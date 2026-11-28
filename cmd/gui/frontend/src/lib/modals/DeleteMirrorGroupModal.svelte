@@ -1,7 +1,7 @@
 <script lang="ts">
   // Confirm removing a mirror group from the config.
   import { fade, slide } from 'svelte/transition';
-  import { bridge } from '../bridge';
+  import { bridgeFor } from '../bridge';
   import { pushNotice, errorText } from '../notices';
   import { t } from '../i18n';
   import Rich from '../Rich.svelte';
@@ -20,10 +20,11 @@
   async function confirmDeleteMirrorGroup() {
     // The session the action started in (#381), captured before any await.
     const session = get(activeSession);
+    const api = bridgeFor(session);
     if (!deleteMirrorGroupConfirm) return;
     try {
-      await bridge.deleteMirrorGroup(deleteMirrorGroupConfirm);
-      session.configStore.set(await bridge.reloadConfig());
+      await api.deleteMirrorGroup(deleteMirrorGroupConfirm);
+      session.configStore.set(await api.reloadConfig());
     } catch (e: any) {
       pushNotice('error', $t('notice.mirrorGroupDeleteFailed'), [errorText(e)]);
     }

@@ -1,7 +1,7 @@
 <script lang="ts">
   // Add a repo to a mirror group, picked from the origin account's repos.
   import { fade, slide } from 'svelte/transition';
-  import { bridge } from '../bridge';
+  import { bridge, bridgeFor } from '../bridge';
   import { pushNotice, errorText } from '../notices';
   import { t } from '../i18n';
   import { dismiss } from '../dismiss';
@@ -47,10 +47,11 @@
   async function submitAddMirrorRepo() {
     // The session the action started in (#381), captured before any await.
     const session = get(activeSession);
+    const api = bridgeFor(session);
     if (!addMirrorRepoModal || !newMirrorRepoKey) return;
     try {
-      await bridge.addMirrorRepo(addMirrorRepoModal, newMirrorRepoKey, newMirrorRepoDirection, newMirrorRepoOrigin);
-      session.configStore.set(await bridge.reloadConfig());
+      await api.addMirrorRepo(addMirrorRepoModal, newMirrorRepoKey, newMirrorRepoDirection, newMirrorRepoOrigin);
+      session.configStore.set(await api.reloadConfig());
       const mirrorKey = addMirrorRepoModal;
       const repoKey = newMirrorRepoKey;
       addMirrorRepoModal = null;

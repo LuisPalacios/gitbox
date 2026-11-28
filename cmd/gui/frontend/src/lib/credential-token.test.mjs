@@ -161,6 +161,7 @@ test('I show GCM as unavailable in a remote window and offer a switch to token',
     const { activeSession } = await server.ssrLoadModule('/src/lib/stores.ts');
     const stores = (await server.ssrLoadModule('svelte/store')).get(activeSession);
     const { gcmRemoteReasonKey, defaultCredentialType } = await server.ssrLoadModule('/src/lib/gcmRemote.ts');
+    const { LOCAL_CAPABILITIES, REMOTE_CAPABILITIES } = await server.ssrLoadModule('/src/lib/readonly.ts');
     const { default: CredentialModal } = await server.ssrLoadModule('/src/lib/modals/CredentialModal.svelte');
     const { render } = await server.ssrLoadModule('svelte/server');
     stores.configStore.set({ accounts: { account: { provider: 'github', url: 'https://github.com', username: 'alice', name: 'A', email: 'a@e', default_credential_type: 'gcm' } }, sources: {} });
@@ -170,7 +171,7 @@ test('I show GCM as unavailable in a remote window and offer a switch to token',
     };
     const option = (body) => body.match(/<option\b[^>]*value="gcm"[^>]*>[^<]*<\/option>/)?.[0] || '';
 
-    stores.remoteWindow.set(true);
+    stores.capabilities.set(REMOTE_CAPABILITIES);
     const remote = render(CredentialModal, { props }).body;
     assert.match(remote, /Not supported on remote hosts/);
     assert.match(remote, /Secret Service keyring/);
@@ -178,15 +179,15 @@ test('I show GCM as unavailable in a remote window and offer a switch to token',
     assert.match(option(remote), /\bdisabled\b/);
     assert.match(option(remote), /not on remote hosts/);
 
-    stores.remoteWindow.set(false);
+    stores.capabilities.set(LOCAL_CAPABILITIES);
     const local = render(CredentialModal, { props }).body;
     assert.doesNotMatch(local, /Not supported on remote hosts|Switch to token/);
     assert.doesNotMatch(option(local), /\bdisabled\b/);
 
     assert.equal(gcmRemoteReasonKey('darwin'), 'error.gcm_unsupported_remote.darwin');
     assert.equal(gcmRemoteReasonKey('plan9'), 'error.gcm_unsupported_remote');
-    assert.equal(defaultCredentialType(true), 'token');
-    assert.equal(defaultCredentialType(false), 'gcm');
+    assert.equal(defaultCredentialType(REMOTE_CAPABILITIES), 'token');
+    assert.equal(defaultCredentialType(LOCAL_CAPABILITIES), 'gcm');
   } finally {
     await server.close();
   }

@@ -7,7 +7,9 @@
   // codes appear only in the connection log.
   import { onMount, onDestroy } from 'svelte';
   import { fade } from 'svelte/transition';
-  import { bridge, events } from '../bridge';
+  import { bridge, events, bridgeFor } from '../bridge';
+  import { get } from 'svelte/store';
+  import { activeSession } from '../stores';
   import type { RemoteState } from '../bridge';
   import { t } from '../i18n';
   import { errorText } from '../notices';
@@ -35,13 +37,15 @@
   $: waiting = st.state === 'connecting' && st.waiting ? $t(`remote.waiting.${st.waiting}`) : '';
 
   onMount(async () => {
+    // The session the action started in, captured before any await (#382).
+    const api = bridgeFor(get(activeSession));
     offs.push(events.on('remote:state', (s) => { st = s as RemoteState; if (s.state === 'failed') showLog = showLog || !simple; }));
     offs.push(events.on('remote:log', (line: string) => { lines = [...lines.slice(-1999), line]; }));
     // The Remote hosts window asks for the log (#330).
     offs.push(events.on('remote:show-log', () => { showLog = true; }));
     try {
-      st = await bridge.remoteInfo();
-      lines = await bridge.remoteLog();
+      st = await api.remoteInfo();
+      lines = await api.remoteLog();
     } catch (e) { console.error(e); }
   });
   onDestroy(() => offs.forEach((off) => off()));

@@ -5,7 +5,8 @@
 // through the proxies in lib/stores.ts.
 import { derived, get, writable } from 'svelte/store';
 import type { RemoteHost } from '../remotehost';
-import { isBlocked } from '../readonly';
+import { isBlocked, LOCAL_CAPABILITIES } from '../readonly';
+import type { Capabilities } from '../readonly';
 import type { CallName } from '../bridge';
 import type { Placeholder } from '../repo-tree';
 import { CALM_RANK, derivePresentation } from '../presentation';
@@ -14,7 +15,9 @@ import type { ConfigDTO, Account, SourceDTO, MirrorDTO, MirrorStatusResult, Repo
 
 export type StoreBundle = ReturnType<typeof createStoreBundle>;
 
-export function createStoreBundle() {
+// id is the session's id as ListSessions reports it ("local",
+// "remote:<alias>"); '' is the process's default session, whatever its id.
+export function createStoreBundle(id = '') {
   // ── Config, loaded from the session's backend ──
   const configStore = writable<ConfigDTO | null>(null);
   const accounts = derived(configStore, ($cfg) => $cfg ? $cfg.accounts : {} as Record<string, Account>);
@@ -179,13 +182,16 @@ export function createStoreBundle() {
   const workspaceUnknown = writable<Set<string>>(new Set());
   const workspaceDiagnostics = writable<Record<string, WorkspaceDiagnosticDTO>>({});
 
-  // ── Remote state ──
-  // remoteWindow is set in a remote session once it connects (#240). Only
-  // the calls its server does not serve are refused there (#294): blocked
-  // says which, the controls that end in one show dimmed (lib/ro.ts) and
-  // the bridge refuses them (lib/readonly.ts).
+  // ── Capabilities and remote state ──
+  // capabilities is what the session offers (#376, #382), from ListSessions;
+  // a local session's until the window reads them. Only the calls the
+  // session cannot serve are refused (#294): blocked says which, the
+  // controls that end in one show dimmed (lib/ro.ts) and the session's
+  // bridge refuses them (lib/readonly.ts).
+  const capabilities = writable<Readonly<Capabilities>>(LOCAL_CAPABILITIES);
+  const blocked = derived(capabilities, ($capabilities) => (name: CallName) => isBlocked(name, $capabilities));
+  // remoteWindow is set in a remote session once it connects (#240).
   const remoteWindow = writable(false);
-  const blocked = derived(remoteWindow, ($remote) => (name: CallName) => isBlocked(name, $remote));
   // remoteHost is the host of a remote session, for its launchers (#243):
   // the editors that open its folders. null in a local session.
   const remoteHost = writable<RemoteHost>(null);
@@ -198,6 +204,7 @@ export function createStoreBundle() {
   const { notices, pushNotice, dismissNotice } = createNotices();
 
   return {
+    id,
     configStore,
     accounts,
     sources,
@@ -213,6 +220,7 @@ export function createStoreBundle() {
     workspaceMembers,
     workspaceUnknown,
     workspaceDiagnostics,
+    capabilities,
     remoteWindow,
     blocked,
     remoteHost,

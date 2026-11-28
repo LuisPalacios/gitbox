@@ -3,7 +3,7 @@
   import { bridge } from '../bridge';
   import { t, languageStore } from '../i18n';
   import { ro } from '../ro';
-  import { remoteWindow } from '../stores';
+  import { capabilities } from '../stores';
   import type { CredentialStatus, IdentityProof } from '../types';
 
   export let simple: boolean;
@@ -101,7 +101,7 @@
           on:click={() => runAction(() => bridge.repairRepoIdentity(source, repo), 'proof.repairError', true)}>{$t('proof.repair')}</button>
       {/if}
       <button type="button" class="text-btn" disabled={busy || loading} on:click={onFixCredential}>{$t('proof.fix')}</button>
-      {#if !$remoteWindow}
+      {#if $capabilities.localEditor}
         <button type="button" class="text-btn" use:ro={'openRepoConfigInEditor'} disabled={busy}
           on:click={() => runAction(() => bridge.openRepoConfigInEditor(source, repo), 'proof.editorError', false)}>{$t('proof.edit')}</button>
       {/if}

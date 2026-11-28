@@ -1,7 +1,7 @@
 <script lang="ts">
   // Only merged branches can be deleted from this preview.
   import { fade, slide } from 'svelte/transition';
-  import { bridge } from '../bridge';
+  import { bridge, bridgeFor } from '../bridge';
   import { pushNotice } from '../notices';
   import { t } from '../i18n';
   import { ro } from '../ro';
@@ -37,10 +37,11 @@
   async function confirmSweepAction() {
     // The session the action started in (#381), captured before any await.
     const session = get(activeSession);
+    const api = bridgeFor(session);
     const selection = sweepModal;
     if (!selection?.preview.id || sweepBusy) return;
     sweepBusy = true;
-    const result = await bridge.confirmSweep(selection.sourceKey, selection.repoKey, selection.preview)
+    const result = await api.confirmSweep(selection.sourceKey, selection.repoKey, selection.preview)
       .finally(() => { sweepBusy = false; });
     if (sweepModal === selection) sweepModal = manual ? { ...selection, merged: [] } : null;
     if (result.error) {
@@ -52,7 +53,7 @@
     if (result.deleted?.length > 0) {
       pushNotice('success', $t('notice.swept'), [$t(result.deleted.length === 1 ? 'notice.sweptOne' : 'notice.sweptN', { n: result.deleted.length }), result.deleted.join(', ')]);
     }
-    bridge.getAllStatus().then(results => { session.applyStatusResults(results); });
+    api.getAllStatus().then(results => { session.applyStatusResults(results); });
   }
 </script>
 

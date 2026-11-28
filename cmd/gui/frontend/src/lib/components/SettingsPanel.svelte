@@ -1,12 +1,12 @@
 <script lang="ts">
   // The Settings panel under the top bar (gear button).
   import { slide } from 'svelte/transition';
-  import { bridge, settingsSaveFailed } from '../bridge';
+  import { bridge, settingsSaveFailed, bridgeFor } from '../bridge';
   import { activeSession, configStore, prSettings } from '../stores';
   import { get } from 'svelte/store';
   import { t } from '../i18n';
   import { ro, remoteOff } from '../ro';
-  import { remoteHost, remoteWindow } from '../stores';
+  import { remoteHost, capabilities } from '../stores';
   import FleetRecipe from './FleetRecipe.svelte';
   import { unavailableOff } from '../remotehost';
   import type { ConfigDTO } from '../types';
@@ -22,9 +22,10 @@
   async function setShowPullPlan(choice: typeof pullPlanChoices[number]) {
     // The session the action started in (#381), captured before any await.
     const session = get(activeSession);
+    const api = bridgeFor(session);
     if (choice === pullPlanChoice) return;
     try {
-      await bridge.setShowPullPlan(choice);
+      await api.setShowPullPlan(choice);
       session.configStore.update(cfg => cfg && {
         ...cfg, global: { ...cfg.global, show_pull_plan: choice === 'auto' ? undefined : choice === 'on' },
       });
@@ -119,7 +120,7 @@
         <span class="settings-value">{configPath}</span>
       </div>
       {/if}
-      {#if !$remoteWindow}<FleetRecipe {roots} onImported={onRecipeImported} />{/if}
+      {#if $capabilities.recipes}<FleetRecipe {roots} onImported={onRecipeImported} />{/if}
       <div class="settings-row">
         <span class="settings-label" use:tooltip={$t('settings.rootsTip')}>{$t('settings.roots')}</span>
         <button class="settings-action-btn" on:click={openRoots}>{$t('settings.change')}</button>

@@ -9,7 +9,7 @@ import path from 'node:path';
 
 const srcDir = fileURLToPath(new URL('..', import.meta.url));
 const bridgeSource = await readFile(new URL('./bridge.ts', import.meta.url), 'utf8');
-const bridgeCalls = new Set([...bridgeSource.slice(0, bridgeSource.indexOf('\n};\n')).matchAll(/^ {2}(\w+): \(/gm)].map((m) => m[1]));
+const bridgeCalls = new Set([...bridgeSource.slice(0, bridgeSource.indexOf('\n});\n')).matchAll(/^ {2}(\w+): \(/gm)].map((m) => m[1]));
 
 async function svelteFiles(dir) {
   const out = [];

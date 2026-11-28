@@ -11,13 +11,14 @@ export function gcmRemoteReasonKey(serverOS: string): string {
   return STORE_OS.has(serverOS) ? `error.gcm_unsupported_remote.${serverOS}` : 'error.gcm_unsupported_remote';
 }
 
-// gcmOffered: GCM is a choice in this window.
-export function gcmOffered(remoteWindow: boolean): boolean {
-  return !remoteWindow;
+// gcmOffered: GCM is a choice in the session with these capabilities
+// (#382): a local one offers it, a remote one does not.
+export function gcmOffered(capabilities: { gcm: boolean }): boolean {
+  return capabilities.gcm;
 }
 
 // defaultCredentialType is the type a new account starts with: GCM where it
 // is offered, a token on a remote host.
-export function defaultCredentialType(remoteWindow: boolean): 'gcm' | 'token' {
-  return gcmOffered(remoteWindow) ? 'gcm' : 'token';
+export function defaultCredentialType(capabilities: { gcm: boolean }): 'gcm' | 'token' {
+  return gcmOffered(capabilities) ? 'gcm' : 'token';
 }

@@ -1,7 +1,7 @@
 <script lang="ts">
   // Create a mirror group: a source and a destination account.
   import { fade, slide } from 'svelte/transition';
-  import { bridge } from '../bridge';
+  import { bridgeFor } from '../bridge';
   import { pushNotice, errorText } from '../notices';
   import { t } from '../i18n';
   import { dismiss } from '../dismiss';
@@ -21,10 +21,11 @@
   async function submitAddMirrorGroup() {
     // The session the action started in (#381), captured before any await.
     const session = get(activeSession);
+    const api = bridgeFor(session);
     if (!newMirrorKey || !newMirrorSrc || !newMirrorDst) return;
     try {
-      await bridge.addMirrorGroup(newMirrorKey, newMirrorSrc, newMirrorDst);
-      session.configStore.set(await bridge.reloadConfig());
+      await api.addMirrorGroup(newMirrorKey, newMirrorSrc, newMirrorDst);
+      session.configStore.set(await api.reloadConfig());
       addMirrorGroupModal = false;
       newMirrorKey = ''; newMirrorSrc = ''; newMirrorDst = '';
     } catch (e: any) {
