@@ -14,8 +14,8 @@ import type { Capabilities } from './readonly';
 import { createTexts } from './i18n';
 import { activeSession } from './session/active';
 import type { StoreBundle } from './session/bundle';
-import { SESSION_METHODS } from './session/methods';
-import type { SessionMethod } from './session/methods';
+import { SESSION_METHODS, SESSION_WINDOW_METHODS } from './session/methods';
+import type { SessionMethod, SessionWindowMethod } from './session/methods';
 
 import type { CredentialFinding, StartupSnapshot, ConfigDTO, CollapsedState, StatusResult, CredentialStatus, OrphanRepoDTO, ReconcileDTO, AccountDeletionImpactDTO, ConfigRepairResult, ConfigBackupInfo, PRSettingsDTO, RootDTO, RemoveRootDTO, TerminalAppInfo, ShellInfo, TerminalProfileInfo } from './types';
 
@@ -30,6 +30,11 @@ type Bindings = typeof App;
 
 const callsOf = (app: Bindings) => ({
   listSessions: (): Promise<SessionInfo[]> => app.ListSessions() as Promise<SessionInfo[]>,
+  // Sessions beside the default one (#386): opened only with the hidden
+  // --multi-session flag, which multiSessionEnabled reports.
+  openSession: (id: string): Promise<SessionInfo> => app.OpenSession(id) as Promise<SessionInfo>,
+  closeSession: (id: string): Promise<void> => app.CloseSession(id),
+  multiSessionEnabled: (): Promise<boolean> => app.MultiSessionEnabled(),
   beginStatus: app.BeginStatus,
   getStartupTiming: app.GetStartupTiming,
   markStartup: app.MarkStartup,
@@ -197,16 +202,17 @@ const callsOf = (app: Bindings) => ({
 
 // dispatch is the binding name run on the session id through SessionCall,
 // with the binding's own parameters and result.
-function dispatch<K extends SessionMethod>(id: string, name: K): Bindings[K] {
+function dispatch<K extends SessionMethod | SessionWindowMethod>(id: string, name: K): Bindings[K] {
   const call = (...args: Parameters<Bindings[K]>) => App.SessionCall(id, name, args) as ReturnType<Bindings[K]>;
   return call as unknown as Bindings[K];
 }
 
 // sessionBindings are the bindings of the session id: SessionCall for every
-// session method, the process's own binding for the rest.
+// session method and every LOCAL binding whose answer is the session's, the
+// process's own binding for the rest.
 function sessionBindings(id: string): Bindings {
   const out: Record<string, unknown> = { ...App };
-  for (const name of SESSION_METHODS) out[name] = dispatch(id, name);
+  for (const name of [...SESSION_METHODS, ...SESSION_WINDOW_METHODS]) out[name] = dispatch(id, name);
   return out as Bindings;
 }
 
@@ -275,6 +281,8 @@ export interface SessionInfo {
   alias?: string;
   state: RemoteStateName;
   capabilities: Capabilities;
+  /** True while the session's tab is closed and the session still alive (#386). */
+  closed?: boolean;
 }
 
 // ── Remote mode types (mirror cmd/gui/remote.go) ──

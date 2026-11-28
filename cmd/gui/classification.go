@@ -194,15 +194,16 @@ var methodClass = map[string]methodInfo{
 	// The session dispatcher and the session bindings (#378). SessionCall
 	// runs REMOTE and MIXED bodies on a session's API, so it is LOCAL
 	// itself: it never goes through Backend.
-	"SessionCall":        {classLocal, "sessions", false},
-	"ListSessions":       {classLocal, "sessions", false},
-	"OpenSession":        {classLocal, "sessions", false},
-	"CloseSession":       {classLocal, "sessions", false},
-	"SetViewMode":        {classLocal, "sessions", false},
-	"ShowWindow":         {classLocal, "P1a", false},
-	"SuggestAccountKey":  {classRemote, "P4", false},
-	"UpdateAccount":      {classRemote, "P5", true},
-	"ValidateRemotePath": {classRemote, "P5", false},
+	"SessionCall":         {classLocal, "sessions", false},
+	"ListSessions":        {classLocal, "sessions", false},
+	"OpenSession":         {classLocal, "sessions", false},
+	"CloseSession":        {classLocal, "sessions", false},
+	"SetViewMode":         {classLocal, "sessions", false},
+	"MultiSessionEnabled": {classLocal, "sessions", false},
+	"ShowWindow":          {classLocal, "P1a", false},
+	"SuggestAccountKey":   {classRemote, "P4", false},
+	"UpdateAccount":       {classRemote, "P5", true},
+	"ValidateRemotePath":  {classRemote, "P5", false},
 }
 
 // backendOnlyClass covers the Backend methods that are not Wails-bound: the

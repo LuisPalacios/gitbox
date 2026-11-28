@@ -94,12 +94,19 @@ func (a *App) GetScheduledTasks() []ScheduledTaskDTO {
 
 // RunTask requests a check now. Concurrent requests share the reservation
 // with periodic runs. The caller that started it waits for actual completion.
+// It runs the default session's checks, as every binding the dispatcher
+// can run on a session does; SessionCall runs another session's (#386).
 func (a *App) RunTask(name string) (string, error) {
+	return a.runTaskOn(a.sessions().defaultSession(), name)
+}
+
+// runTaskOn is RunTask on session s.
+func (a *App) runTaskOn(s *managedSession, name string) (string, error) {
 	if strings.HasPrefix(name, retryConnectionTask) {
-		if s := a.activeRemote(); s != nil && !s.connected() {
+		if r := s.remote; r != nil && !r.connected() {
 			return "", errTaskOffline
 		}
-		if err := a.be().RunFleetCheck(a.localSession.refreshContext(), name); err != nil {
+		if err := s.be().RunFleetCheck(a.localSession.refreshContext(), name); err != nil {
 			return "", err
 		}
 		return "finished", nil
@@ -109,12 +116,12 @@ func (a *App) RunTask(name string) (string, error) {
 	}
 	if name == taskUpdate {
 		// The shell runs no check for a remote session: it has no updater.
-		if !a.capabilities().UpdateCheck {
+		if !s.capabilities().UpdateCheck {
 			return "", errTaskUnknown
 		}
 		return a.tasks.runNow(name)
 	}
-	return a.fleetRegistry().runNow(name)
+	return s.scheduler().runNow(name)
 }
 
 // The account-scoped check is user-triggered and never registered with the scheduler.

@@ -14,6 +14,7 @@ import (
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
 	"github.com/LuisPalacios/gitbox/pkg/remote"
+	"github.com/LuisPalacios/gitbox/pkg/rpc"
 )
 
 // pipeConn is a gitbox-server reached over in-memory pipes: what the real
@@ -38,8 +39,10 @@ func (c *pipeConn) Err() error               { return nil }
 func (c *pipeConn) Close() error             { c.stop(); <-c.done; return nil }
 
 // pipeServer starts a server on the config at path and returns a dialer
-// that connects to it, and how many times it was called.
-func pipeServer(t *testing.T, path string) (remoteDialer, func() int, func() *pipeConn) {
+// that connects to it, and how many times it was called. Each prepare
+// changes the server of a connection before it serves, as a test host's
+// stand-in handlers do.
+func pipeServer(t *testing.T, path string, prepare ...func(*headlessShell, *rpc.Server)) (remoteDialer, func() int, func() *pipeConn) {
 	t.Helper()
 	var mu sync.Mutex
 	dials := 0
@@ -47,6 +50,9 @@ func pipeServer(t *testing.T, path string) (remoteDialer, func() int, func() *pi
 	dial := func(ctx context.Context, alias string, o remote.Options) (remoteConn, error) {
 		host := newServerApp(path)
 		srv := newRPCServer(host, io.Discard)
+		for _, p := range prepare {
+			p(host, srv)
+		}
 		sctx, cancel := context.WithCancel(context.Background())
 		host.be().Init(sctx)
 		c2sR, c2sW := io.Pipe()

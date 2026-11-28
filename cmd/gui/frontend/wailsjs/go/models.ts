@@ -2035,6 +2035,7 @@ export namespace main {
 	    alias?: string;
 	    state: string;
 	    capabilities: SessionCapabilities;
+	    closed?: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new SessionDTO(source);
@@ -2047,6 +2048,7 @@ export namespace main {
 	        this.alias = source["alias"];
 	        this.state = source["state"];
 	        this.capabilities = this.convertValues(source["capabilities"], SessionCapabilities);
+	        this.closed = source["closed"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

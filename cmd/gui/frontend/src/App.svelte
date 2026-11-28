@@ -40,6 +40,11 @@
   import Footer from './lib/components/Footer.svelte';
   import ActivityStrip from './lib/components/ActivityStrip.svelte';
   import Notices from './lib/components/Notices.svelte';
+  import SessionsPanel from './lib/components/SessionsPanel.svelte';
+  import { createSessionRegistry } from './lib/session/registry';
+  import type { SessionRegistry } from './lib/session/registry';
+  import type { StoreBundle } from './lib/session/bundle';
+  import type { SessionInfo } from './lib/bridge';
   import ExternalConfirm from './lib/components/ExternalConfirm.svelte';
   import { setLinkNoticeTitle } from './lib/external';
   import DiscoverModal from './lib/modals/DiscoverModal.svelte';
@@ -146,6 +151,47 @@
   });
   // The components that subscribe through events follow this session.
   events.follow(session.events);
+
+  // ── Sessions beside the default one (#386) ──
+  // Only with the hidden --multi-session flag: the Sessions panel opens
+  // remote hosts as sessions of this process. Each runs its own controller
+  // over its own bundle, in the background: the shell keeps showing this
+  // window's session until tabs switch it (#387).
+  let multiSession: { registry: SessionRegistry; info: SessionInfo } | null = null;
+
+  // backgroundController is the controller of a session the shell does not
+  // show: it keeps its own events, runs and timers, and leaves the window's
+  // state, modals and startup timing to the shown session.
+  function backgroundController(info: SessionInfo, stores: StoreBundle) {
+    const api = bridgeFor(stores);
+    return createSessionController({
+      bridge: { ...api, markStartup: async () => {} },
+      subscribe: sessionEvents.forSession(info.id),
+      stores,
+      host: {
+        simple: () => simple,
+        applySnapshot: () => {},
+        applyReload: () => {},
+        startupChecks: async () => {},
+        askWorkspaceChoices: () => {},
+        markRemote: () => { void multiSession?.registry.sync(); },
+        refreshDetail: () => {},
+        discoverDone: () => {},
+        quit: () => {},
+      },
+    });
+  }
+
+  async function loadMultiSession() {
+    try {
+      if (!(await bridge.multiSessionEnabled())) return;
+      const [own] = await bridge.listSessions();
+      if (!own || lifetime.signal.aborted) return;
+      multiSession = { registry: createSessionRegistry({ calls: bridge, controllerFor: backgroundController }), info: own };
+    } catch (e) {
+      console.error(e);
+    }
+  }
   const {
     syncing, fetchRun, pullRun, fetchingAll, fetchingRepos, lastFetchTime, networkDown, credStatuses,
     mirrorChecking, mirrorSettingUp, mirrorSetupResultModal, mirrorDiscoverLoading, mirrorDiscoverResults,
@@ -1277,6 +1323,7 @@
   onDestroy(() => {
     lifetime.abort();
     session.stop();
+    multiSession?.registry.stopAll();
     clearTimeout(focusTimer);
     rowObserver?.disconnect();
   });
@@ -1419,6 +1466,7 @@
     session.listen();
     await loadCapabilities();
     if (lifetime.signal.aborted) return;
+    if (windowMode === 'main') void loadMultiSession();
 
     // A remote window loads the host's data on each connection.
     if (windowMode === 'remote') {
@@ -1645,6 +1693,9 @@
   <!-- ── RESULT CARDS AND MESSAGES ── -->
   <Notices />
   <ExternalConfirm />
+  {#if multiSession}
+    <SessionsPanel registry={multiSession.registry} defaultInfo={multiSession.info} defaultStores={sessionStores} defaultController={session} />
+  {/if}
 
 </div>
 {/if}

@@ -228,9 +228,10 @@ func windowError(err error) any {
 // localWindowError formats the error of a call on a local session
 // (managedSession.formatError). Local bindings historically return plain
 // messages. Give a settings conflict its stable code so the window can
-// offer the user's action again.
+// offer the user's action again, and a refusal of the session bindings its
+// session.<code>, so the window shows it in the user's language (#386).
 func localWindowError(err error) any {
-	if isConfigChanged(err) || errors.Is(err, errCloneTransferActive) {
+	if _, refused := errors.AsType[*sessionRefusal](err); refused || isConfigChanged(err) || errors.Is(err, errCloneTransferActive) {
 		return windowError(err)
 	}
 	return userMsg(err)

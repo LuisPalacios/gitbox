@@ -15,9 +15,11 @@ const REMOTE = { fileManager: false, localEditor: false, folderPicker: false, gc
 // GetWindowMode says the window is a remote one, as a window launched with
 // --remote is. SessionCall runs the named binding's response, so a test
 // answers a call the same way whichever session it runs on; the call is
-// recorded under that binding's name, with its session.
+// recorded under that binding's name, with its session. A window opens no
+// session beside its own unless a test says it has --multi-session (#386).
 function sessionDefaults(responses: Partial<Calls>, run: (name: Call, args: unknown[], session: string) => Promise<unknown>): Partial<Calls> {
   return {
+    MultiSessionEnabled: (async () => false) as Calls['MultiSessionEnabled'],
     ListSessions: (async () => {
       const mode = await responses.GetWindowMode?.()
       return mode === 'remote'

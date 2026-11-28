@@ -71,6 +71,7 @@ func main() {
 	//                         own OS window so the editor can scroll on its
 	//                         own and the parent window stays interactive).
 	parentPID := 0
+	multiSession := false
 	// --remote <alias> runs this process as the window of one remote
 	// (#239); see runRemoteWindow.
 	remoteArgs, remoteErr := parseRemoteFlags(os.Args[1:])
@@ -121,6 +122,11 @@ func main() {
 		if arg == "--terminals-window" {
 			app.windowMode = "terminals"
 		}
+		// --multi-session (hidden, #386) lets the main window open remote
+		// sessions beside its local one until the tab bar ships (#387).
+		if arg == "--multi-session" {
+			multiSession = true
+		}
 		// --experimental-remote is retired (#336): remote mode is always
 		// on, and the argument is ignored so old shortcuts keep working.
 		// --parent-pid=<PID> tells the Manager subprocess which gitbox.exe
@@ -152,6 +158,7 @@ func main() {
 		runTerminalsWindow(app)
 		return
 	}
+	app.multiSession = multiSession
 
 	// Pre-load config to restore saved window dimensions.
 	width, height := 1040, 700

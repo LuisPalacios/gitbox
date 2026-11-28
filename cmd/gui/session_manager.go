@@ -4,16 +4,19 @@ import (
 	"context"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
 )
 
 // The session manager (#353, #375): the sessions a window process holds,
-// keyed by session id. The process still opens one, from its launch flags:
-// the local session with no flag, the remote session of <alias> with
-// --remote <alias>. Every call that addresses "the" session (a.be(),
-// activeRemote, activeAlias) resolves it here, under the manager's lock.
+// keyed by session id. The process opens one from its launch flags: the
+// local session with no flag, the remote session of <alias> with --remote
+// <alias>. With the hidden --multi-session flag (#386), OpenSession opens
+// more beside it, up to maxSessions. Every call that addresses "the"
+// session (a.be(), activeRemote, activeAlias) resolves it here, under the
+// manager's lock.
 
 // Session ids. The id is stable for the life of the session and names it on
 // its events, except for the default session, whose events carry "" (see
@@ -53,6 +56,16 @@ type managedSession struct {
 	lifeOnce sync.Once
 	life     context.Context
 	endLife  context.CancelFunc
+	// closeOnce makes close run once, whoever closes the session first:
+	// CloseSession, the end of a closed tab, an eviction or the shutdown.
+	closeOnce sync.Once
+
+	// closed is set while the session's tab is closed and the session
+	// still alive (#386). closedAt and closedGen, guarded by the manager's
+	// lock, say since when and which closing the expiry belongs to.
+	closed    atomic.Bool
+	closedAt  time.Time
+	closedGen int
 }
 
 // lifetime is the context of the session's life, cancelled when it closes.
@@ -151,7 +164,9 @@ func (m *managedSession) setFleetInterval(v string) {
 // close ends the session for good: a remote session stops the checks it
 // drives while its link is still up, then disconnects; every session lets
 // other processes see it closed and closes its backend.
-func (m *managedSession) close() {
+func (m *managedSession) close() { m.closeOnce.Do(m.closeNow) }
+
+func (m *managedSession) closeNow() {
 	m.endLifetime()
 	if r := m.remote; r != nil {
 		r.tasks.shutdown()
@@ -174,6 +189,25 @@ type SessionManager struct {
 	// existing bindings address. It is the one the process was launched
 	// for until tab mode switches it.
 	active string
+	// closedFor is how long a closed tab keeps its session alive; zero is
+	// closedTabLifetime. Tests shorten it.
+	closedFor time.Duration
+}
+
+// The cap of a window's sessions and the lifetime of a closed tab (#356):
+// at most maxSessions sessions, closed tabs still alive included, and a
+// closed tab keeps its session for closedTabLifetime, as long as an SSH
+// master outlives its last channel (ControlPersist=600, pkg/remote/ssh.go),
+// so reopening it within that time needs no new connection.
+const (
+	maxSessions       = 8
+	closedTabLifetime = 10 * time.Minute
+)
+
+// errSessionLimit is the refusal of a session beyond the cap while no
+// closed tab can make room.
+func errSessionLimit() error {
+	return &sessionRefusal{sessionLimit, "too many sessions are open; close one first"}
 }
 
 // newSessionManager builds the sessions of a from its launch flags: the
@@ -193,19 +227,119 @@ func newSessionManager(a *App) *SessionManager {
 }
 
 // add opens s in the manager. The first session becomes the active one. A
-// second session of the same id is refused: one connection per host.
+// second session of the same id is refused: one connection per host. A
+// full manager (maxSessions, closed tabs included) makes room by closing
+// its oldest closed tab for good; with none, s is refused with
+// session.limit.
 func (m *SessionManager) add(s *managedSession) error {
+	evicted, err := m.admit(s)
+	if evicted != nil {
+		evicted.close()
+		evicted.wait()
+	}
+	return err
+}
+
+// admit adds s under the lock, taking out the closed tab that makes room
+// for it, which the caller closes. The evicted session's lifetime ends
+// before it leaves the list, so no call reaches it after.
+func (m *SessionManager) admit(s *managedSession) (*managedSession, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if _, ok := m.sessions[s.id]; ok {
-		return errSessionOpen(s.id)
+		return nil, errSessionOpen(s.id)
+	}
+	var evicted *managedSession
+	if len(m.sessions) >= maxSessions {
+		if evicted = m.oldestClosed(); evicted == nil {
+			return nil, errSessionLimit()
+		}
+		evicted.endLifetime()
+		m.drop(evicted.id)
 	}
 	m.sessions[s.id] = s
 	m.order = append(m.order, s.id)
 	if m.active == "" {
 		m.active = s.id
 	}
-	return nil
+	return evicted, nil
+}
+
+// oldestClosed is the session whose tab closed first; nil when every tab
+// is open. The caller holds the lock.
+func (m *SessionManager) oldestClosed() *managedSession {
+	var oldest *managedSession
+	for _, id := range m.order {
+		s := m.sessions[id]
+		if s.closed.Load() && (oldest == nil || s.closedAt.Before(oldest.closedAt)) {
+			oldest = s
+		}
+	}
+	return oldest
+}
+
+// drop takes the session id out of the manager; when it was active, the
+// default session becomes active. The caller holds the lock.
+func (m *SessionManager) drop(id string) {
+	delete(m.sessions, id)
+	m.order = slices.DeleteFunc(m.order, func(o string) bool { return o == id })
+	if m.active == id {
+		m.active = m.order[0]
+	}
+}
+
+// retire closes the tab of the open session id (#386): the session stays
+// alive, its connection and checks running, for the closed-tab lifetime,
+// then closes for good unless revive reopened it first. The default
+// session has no tab to close; a session not open is not retired.
+func (m *SessionManager) retire(id string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	s, ok := m.sessions[id]
+	if !ok || id == m.order[0] {
+		return false
+	}
+	if m.active == id {
+		m.active = m.order[0]
+	}
+	if s.closed.Load() {
+		return true
+	}
+	s.closed.Store(true)
+	s.closedAt = time.Now()
+	s.closedGen++
+	gen, after := s.closedGen, m.closedFor
+	if after <= 0 {
+		after = closedTabLifetime
+	}
+	time.AfterFunc(after, func() { m.expire(s, gen) })
+	return true
+}
+
+// revive reopens the closed tab of session id, which keeps its session.
+func (m *SessionManager) revive(id string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if s, ok := m.sessions[id]; ok && s.closed.Load() {
+		s.closed.Store(false)
+		s.closedAt = time.Time{}
+		s.closedGen++
+	}
+}
+
+// expire closes for good the session whose tab closed, gen being that
+// closing, when the tab is still closed then.
+func (m *SessionManager) expire(s *managedSession, gen int) {
+	m.mu.Lock()
+	if m.sessions[s.id] != s || !s.closed.Load() || s.closedGen != gen {
+		m.mu.Unlock()
+		return
+	}
+	s.endLifetime()
+	m.drop(s.id)
+	m.mu.Unlock()
+	s.close()
+	s.wait()
 }
 
 // activeSession is the session the window shows.
@@ -253,15 +387,12 @@ func (m *SessionManager) remove(id string) (*managedSession, bool) {
 	if !ok || id == m.order[0] {
 		return nil, false
 	}
-	delete(m.sessions, id)
-	m.order = slices.DeleteFunc(m.order, func(o string) bool { return o == id })
-	if m.active == id {
-		m.active = m.order[0]
-	}
+	m.drop(id)
 	return s, true
 }
 
-// list is every open session, in the order they opened.
+// list is every open session, closed tabs still alive included, in the
+// order they opened.
 func (m *SessionManager) list() []*managedSession {
 	m.mu.Lock()
 	defer m.mu.Unlock()
