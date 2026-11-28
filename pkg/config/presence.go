@@ -9,29 +9,41 @@ import (
 	"time"
 )
 
-// Window presence (#330): each remote window holds a lock on a file of its
-// own while it runs, and writes its connection state next to it. Other
-// processes on this machine (the local window, the other remote windows, the
-// Remote hosts window) read them to say which remotes have a window open.
-// The operating system drops the lock when the process ends, however it
-// ends, so a crashed window never counts as open.
+// Window presence (#330), the owner lock of a session (#377): each session
+// a window process opens holds a lock on a file of its own while it runs,
+// and writes its connection state and its owner next to it. Other processes
+// on this machine (the local window, the other remote windows, the Remote
+// hosts window) read them to say which sessions are open and where. The
+// operating system drops the lock when the process ends, however it ends,
+// so a crashed window never counts as open.
 
 // WindowsDir is the presence folder for the client config at cfgPath.
 func WindowsDir(cfgPath string) string {
 	return filepath.Join(filepath.Dir(cfgPath), "windows")
 }
 
-// WindowPresence is the presence a remote window holds.
+// WindowPresence is the presence a session holds.
 type WindowPresence struct {
 	f         *os.File
 	statePath string
+	owner     PresenceOwner
 }
 
-// PresenceState is what a remote window last recorded: its connection state
-// and, while it connects, what the login waits for ("agent", "1password").
+// PresenceOwner is the process that holds a presence: its PID and the id of
+// its single-instance lock, which a second launch reaches to focus it.
+type PresenceOwner struct {
+	PID    int    `json:"pid"`
+	LockID string `json:"lockId,omitempty"`
+}
+
+// PresenceState is what a session last recorded: its connection state and,
+// while it connects, what the login waits for ("agent", "1password"), and
+// the process that owns it. SetState records the holder's own owner,
+// whatever st says.
 type PresenceState struct {
-	State   string `json:"state"`
-	Waiting string `json:"waiting,omitempty"`
+	State   string        `json:"state"`
+	Waiting string        `json:"waiting,omitempty"`
+	Owner   PresenceOwner `json:"owner"`
 }
 
 // windowState is the content of a presence state file.
@@ -40,21 +52,52 @@ type windowState struct {
 	UpdatedAt time.Time `json:"updatedAt"`
 }
 
+// ErrPresenceHeld is what HoldWindow and HoldLocal return when another
+// holder, in this process or another, has the presence.
+var ErrPresenceHeld = errors.New("another window holds this session")
+
+// presenceRetry is how long taking a presence retries a held lock:
+// WindowOpen and LocalOpen probe it by taking it for an instant, so an open
+// that meets a probe would fail spuriously (#356).
+var presenceRetry = 250 * time.Millisecond
+
+const presenceRetryStep = 10 * time.Millisecond
+
+// localPresence is the file name of the local session's presence.
+const localPresence = "local"
+
 func presencePaths(dir, alias string) (lock, state string, err error) {
 	if !ValidRemoteAlias(alias) {
 		return "", "", fmt.Errorf("invalid remote alias")
 	}
-	base := filepath.Join(dir, "remote-"+alias)
-	return base + ".lock", base + ".json", nil
+	lock, state = namedPaths(dir, "remote-"+alias)
+	return lock, state, nil
 }
 
-// HoldWindow takes the presence of the window of alias. It fails when
-// another process holds it.
-func HoldWindow(dir, alias string) (*WindowPresence, error) {
+func namedPaths(dir, name string) (lock, state string) {
+	base := filepath.Join(dir, name)
+	return base + ".lock", base + ".json"
+}
+
+// HoldWindow takes the presence of the session of the remote alias for
+// owner. It fails with ErrPresenceHeld when another holder keeps it.
+func HoldWindow(dir, alias string, owner PresenceOwner) (*WindowPresence, error) {
 	lock, state, err := presencePaths(dir, alias)
 	if err != nil {
 		return nil, err
 	}
+	return hold(dir, lock, state, owner)
+}
+
+// HoldLocal takes the presence of this machine's session for owner, the
+// local window's. It fails with ErrPresenceHeld when another holder keeps
+// it.
+func HoldLocal(dir string, owner PresenceOwner) (*WindowPresence, error) {
+	lock, state := namedPaths(dir, localPresence)
+	return hold(dir, lock, state, owner)
+}
+
+func hold(dir, lock, state string, owner PresenceOwner) (*WindowPresence, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, fmt.Errorf("presence folder cannot be created")
 	}
@@ -62,18 +105,36 @@ func HoldWindow(dir, alias string) (*WindowPresence, error) {
 	if err != nil {
 		return nil, fmt.Errorf("presence file cannot be opened")
 	}
-	if err := tryLock(f); err != nil {
-		_ = f.Close()
-		return nil, fmt.Errorf("another window holds this remote")
+	deadline := time.Now().Add(presenceRetry)
+	for {
+		err = tryLock(f)
+		if err == nil {
+			break
+		}
+		if !errors.Is(err, errLocked) || !time.Now().Before(deadline) {
+			_ = f.Close()
+			if errors.Is(err, errLocked) {
+				return nil, ErrPresenceHeld
+			}
+			return nil, fmt.Errorf("presence file cannot be locked")
+		}
+		time.Sleep(presenceRetryStep)
 	}
-	return &WindowPresence{f: f, statePath: state}, nil
+	p := &WindowPresence{f: f, statePath: state, owner: owner}
+	// The owner shows at once, before the session records any state.
+	if err := p.SetState(PresenceState{}); err != nil {
+		p.Release()
+		return nil, err
+	}
+	return p, nil
 }
 
-// SetState records the connection state of the window.
+// SetState records the connection state of the session, with its owner.
 func (p *WindowPresence) SetState(st PresenceState) error {
 	if p == nil {
 		return nil
 	}
+	st.Owner = p.owner
 	data, err := json.Marshal(windowState{PresenceState: st, UpdatedAt: time.Now().UTC()})
 	if err != nil {
 		return err
@@ -101,13 +162,24 @@ func (p *WindowPresence) Release() {
 	p.f = nil
 }
 
-// WindowOpen reports whether a process holds the presence of alias, and the
-// state it last recorded (empty when it recorded none).
+// WindowOpen reports whether a process holds the presence of the remote
+// alias, and the state it last recorded (empty when it recorded none).
 func WindowOpen(dir, alias string) (bool, PresenceState) {
 	lock, state, err := presencePaths(dir, alias)
 	if err != nil {
 		return false, PresenceState{}
 	}
+	return probe(lock, state)
+}
+
+// LocalOpen reports whether a process holds the presence of this machine's
+// session, and the state it last recorded.
+func LocalOpen(dir string) (bool, PresenceState) {
+	lock, state := namedPaths(dir, localPresence)
+	return probe(lock, state)
+}
+
+func probe(lock, state string) (bool, PresenceState) {
 	f, err := os.OpenFile(lock, os.O_RDWR, 0)
 	if err != nil {
 		return false, PresenceState{}

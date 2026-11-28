@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"slices"
 	"sync"
 	"time"
 )
@@ -488,7 +489,7 @@ func Uninstall(ctx context.Context, alias string, o Options, force bool) (Uninst
 		return out, err
 	}
 	for _, id := range res.fields {
-		if id != "" && id != o.ClientID {
+		if id != "" && id != o.ClientID && !slices.Contains(o.OwnClients, id) {
 			out.OtherClients++
 		}
 	}

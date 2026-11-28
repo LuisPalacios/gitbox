@@ -86,6 +86,9 @@ type App struct {
 	// — keeps the editor in its own OS window so the parent stays
 	// interactive and the editor scrolls on its own).
 	windowMode string
+	// instanceLock is the id of the window's single-instance lock, which
+	// its sessions' presence records for other processes (#377).
+	instanceLock string
 
 	// remotesIdle ends the Remote hosts window's process once it has been
 	// hidden for remotesIdleTimeout (#330); see touchRemotesWindow.

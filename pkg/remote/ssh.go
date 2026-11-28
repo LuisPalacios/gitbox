@@ -29,6 +29,10 @@ type Options struct {
 	// ClientID names this client process on the host: its in-use marker
 	// and the owner of the GC lock. 1 to 64 of [A-Za-z0-9._-].
 	ClientID string
+	// OwnClients are the ids of this process's other sessions (#377): an
+	// uninstall does not count their markers as other clients. Two aliases
+	// can reach the same host.
+	OwnClients []string
 	// Version and Commit are this build's stamp; the server installed must
 	// be the same build.
 	Version, Commit string

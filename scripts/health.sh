@@ -62,6 +62,8 @@ DEADCODE="golang.org/x/tools/cmd/deadcode@v0.50.0"
 # Remote mode (#233): dialRemoteBackend connects a RemoteBackend over any
 # pair of streams, with its events on a sinkEvents host; only tests do that,
 # the remote window connects through its session. Windows update helpers remain portable for fault-injection tests.
+# SessionManager.open opens a session as its owner (#377); tab mode calls it,
+# until then only tests do: the launched session is claimed in domReady.
 DEADCODE_ALLOW='pkg[/\\]credential[/\\]credential[.]go:[0-9]+:[0-9]+: unreachable func: StoreToken$
 pkg[/\\]config[/\\](load|cas)[.]go:[0-9]+:[0-9]+: unreachable func: (LoadWithRepair|SaveIfUnchanged)$
 pkg[/\\]config[/\\]roots[.]go:[0-9]+:[0-9]+: unreachable func: Config[.](AddRoot|PlaceRepo)$
@@ -82,6 +84,7 @@ unreachable func: (SetRunnerForTest|SetDoerForTest)$
 pkg[/\\]git[/\\]testutil[/\\]runner[.]go:[0-9]+:[0-9]+: unreachable func: (RunnerFunc[.]Run|NewBarrier|Barrier[.]Arrive)$
 internal[/\\]secretcheck[/\\]secretcheck[.]go:[0-9]+:[0-9]+: unreachable func: Checker[.]Inspect$
 cmd[/\\]gui[/\\]backend_remote[.]go:[0-9]+:[0-9]+: unreachable func: (dialRemoteBackend|sinkEvents[.](operationStream|transport))$
+cmd[/\\]gui[/\\]session_owner[.]go:[0-9]+:[0-9]+: unreachable func: SessionManager[.]open$
 pkg[/\\]update[/\\]replace_windows_executable[.]go:[0-9]+:[0-9]+: unreachable func: (replaceWindowsExecutable|stageUpdateExecutable|writeUpdateState|cleanupWindowsBackup|regularFileHash)$'
 
 # Advisories npm audit may report: no fixed version exists yet and the package

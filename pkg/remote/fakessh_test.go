@@ -388,6 +388,17 @@ func TestFakeUninstall(t *testing.T) {
 			t.Fatalf("forced Uninstall = %+v, %v", res, err)
 		}
 	})
+	t.Run("does not count this process's other sessions", func(t *testing.T) {
+		f := newFake(t, fakeServer)
+		root := filepath.Join(f.home, ".gitbox-server")
+		touch(t, filepath.Join(root, buildDir(1), markerPrefix+"client-b"), time.Minute, now)
+		touch(t, filepath.Join(root, buildDir(1), markerPrefix+f.opts.ClientID), time.Minute, now)
+		f.opts.OwnClients = []string{"client-b"}
+		res, err := Uninstall(ctx(t), "host", f.opts, false)
+		if err != nil || !res.Done || res.OtherClients != 0 || exists(root) {
+			t.Fatalf("Uninstall with only this process's sessions live = %+v, %v", res, err)
+		}
+	})
 	t.Run("refuses the home folder", func(t *testing.T) {
 		f := newFake(t, fakeServer)
 		touch(t, filepath.Join(f.home, "precious"), 0, now)
