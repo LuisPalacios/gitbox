@@ -14,20 +14,51 @@ func (s *localSession) hostHarnessTask() *scheduledTask {
 	return &scheduledTask{name: taskHarness, every: harnessSyncInterval, next: time.Now().Add(harnessInitialDelay), run: s.detectHarnesses}
 }
 
-// ensureWindowTasks starts the window's checks unless they already run.
-// The window owns the fleet cadence, including for a remote fleet. A
-// headless server registers only host tool detection. The registry's start
-// does nothing while a run is active (#373), and nothing once the window
-// shut down.
-func (a *App) ensureWindowTasks() {
-	tasks := a.fleetTasks()
-	if !a.remoteWindow() {
-		tasks = append(tasks, a.localSession.hostHarnessTask(), &scheduledTask{name: taskUpdate, every: updateCheckInterval, next: time.Now(), run: a.checkForUpdate})
+// startTasks starts the session's periodic checks (#374): tool detection,
+// and with fleet the fleet checks as well, on the session's own interval. A
+// window and a host's daemon run the fleet checks of their session; a
+// server for one session leaves them to the window it serves, which owns
+// their timer. The checks run on the session's run: closeSession stops
+// them, and a call while the session is closed starts nothing. It does
+// nothing while they already run.
+func (s *localSession) startTasks(fleet bool) {
+	var tasks []*scheduledTask
+	if fleet {
+		tasks = fleetTasks(localBackend{s}.RunFleetCheck)
 	}
-	a.tasks.start(a.ctx, tasks)
+	tasks = append(tasks, s.hostHarnessTask())
+	s.sessionTasks.start(s.refreshContext(), tasks)
 }
 
-// fleetTasks are the window's fleet checks, run on its backend.
+// scheduler is the registry of the session's periodic checks.
+func (s *localSession) scheduler() *taskRegistry { return &s.sessionTasks }
+
+// ensureWindowTasks starts the window's checks unless they already run. A
+// local window starts its shell's update check and its session's checks. A
+// remote window has no updater and no session of its own here: its
+// registry drives the fleet checks of the host it shows, unless the host's
+// daemon runs them (syncTaskInterval). The registry's start does nothing
+// while a run is active (#373), and nothing once the window shut down or
+// its session closed.
+func (a *App) ensureWindowTasks() {
+	if a.remoteWindow() {
+		a.tasks.start(a.ctx, a.fleetTasks())
+		return
+	}
+	a.tasks.start(a.ctx, []*scheduledTask{{name: taskUpdate, every: updateCheckInterval, next: time.Now(), run: a.checkForUpdate}})
+	a.localSession.startTasks(true)
+}
+
+// fleetRegistry runs the window's fleet checks: its session's registry, or
+// in a remote window the window's own.
+func (a *App) fleetRegistry() *taskRegistry {
+	if a.remoteWindow() {
+		return &a.tasks
+	}
+	return a.localSession.scheduler()
+}
+
+// fleetTasks are a remote window's fleet checks, run on its backend.
 func (a *App) fleetTasks() []*scheduledTask {
 	return fleetTasks(func(ctx context.Context, name string) error {
 		if a.remote != nil && !a.remote.connected() {
@@ -74,11 +105,14 @@ func (a *App) syncTaskInterval() {
 		go a.remote.pushSchedule(v)
 		return
 	}
-	a.tasks.setFleetInterval(every)
+	a.fleetRegistry().setFleetInterval(every)
 }
 
-// GetScheduledTasks returns the tasks owned by this window.
-func (a *App) GetScheduledTasks() []ScheduledTaskDTO { return a.tasks.snapshot() }
+// GetScheduledTasks returns the tasks of this window: its session's, then
+// its shell's.
+func (a *App) GetScheduledTasks() []ScheduledTaskDTO {
+	return append(a.localSession.scheduler().snapshot(), a.tasks.snapshot()...)
+}
 
 // RunTask requests a check now. Concurrent requests share the reservation
 // with periodic runs. The caller that started it waits for actual completion.
@@ -95,7 +129,10 @@ func (a *App) RunTask(name string) (string, error) {
 	if a.ctx != nil && a.windowMode != "terminals" {
 		a.ensureWindowTasks()
 	}
-	return a.tasks.runNow(name)
+	if name == taskUpdate {
+		return a.tasks.runNow(name)
+	}
+	return a.fleetRegistry().runNow(name)
 }
 
 // The account-scoped check is user-triggered and never registered with the scheduler.
@@ -198,14 +235,14 @@ func (b localBackend) SetFleetSchedule(interval string) error {
 	if !ok {
 		return errFleetInterval
 	}
-	b.s.shell.scheduler().setFleetInterval(every)
+	b.s.sessionTasks.setFleetInterval(every)
 	return nil
 }
 
 // FleetSchedule is the state of those checks.
 func (b localBackend) FleetSchedule() []ScheduledTaskDTO {
 	out := []ScheduledTaskDTO{}
-	for _, t := range b.s.shell.scheduler().snapshot() {
+	for _, t := range b.s.sessionTasks.snapshot() {
 		if slices.Contains(fleetTaskNames, t.Name) {
 			out = append(out, t)
 		}

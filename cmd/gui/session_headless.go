@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"time"
 
 	"github.com/LuisPalacios/gitbox/pkg/diag"
@@ -11,7 +10,8 @@ import (
 // runs (#372). It embeds the session as App does, so the server reaches the
 // session's state the same way, and it owns only what a session borrows
 // from its process: an event stream, the sink that carries the events (the
-// RPC server), the scheduler of the host's checks, and the read-only flag.
+// RPC server), and the read-only flag. The host's checks are the session's
+// own (startTasks, #374): a host has no process-wide check.
 // It builds no shell part of a window: no updater, no terminals window, no
 // window geometry, no diagnostics activity (TestServerBuildsNoShellParts).
 type headlessShell struct {
@@ -19,7 +19,6 @@ type headlessShell struct {
 	eventStream eventStream
 	// events carries every event to the client; nil means nopSink.
 	events EventSink
-	tasks  taskRegistry
 	// readOnly makes a host that changes nothing it reads. No gitbox-server
 	// sets it; the contract tests set it on the side that answers only
 	// reads, to prove a read never saves.
@@ -35,17 +34,6 @@ func newHeadlessShell() *headlessShell {
 
 // be is the backend of the session: always the local one.
 func (h *headlessShell) be() Backend { return localBackend{h.localSession} }
-
-// startTasks starts the host's periodic checks: tool detection, and on a
-// daemon the fleet checks as well (#247). The connected window owns the
-// cadence of a single session's fleet checks; no updater runs on a host.
-func (h *headlessShell) startTasks(ctx context.Context, fleet bool) {
-	tasks := []*scheduledTask{h.hostHarnessTask()}
-	if fleet {
-		tasks = append(tasks, fleetTasks(localBackend{h.localSession}.RunFleetCheck)...)
-	}
-	h.tasks.start(ctx, tasks)
-}
 
 func (h *headlessShell) newOperation() eventOperation  { return startOperation(h) }
 func (h *headlessShell) operationStream() *eventStream { return &h.eventStream }
@@ -64,10 +52,9 @@ func (h *headlessShell) bumpEventRevision(revision *uint64) { h.eventStream.bump
 func (h *headlessShell) recordActivity(diag.OperationCode, time.Time, time.Time, *int, string, error) {
 }
 
-func (h *headlessShell) scheduler() *taskRegistry { return &h.tasks }
-func (h *headlessShell) markStartup(string)       {}
-func (h *headlessShell) isReadOnly() bool         { return h.readOnly }
-func (h *headlessShell) inTestMode() bool         { return false }
+func (h *headlessShell) markStartup(string) {}
+func (h *headlessShell) isReadOnly() bool   { return h.readOnly }
+func (h *headlessShell) inTestMode() bool   { return false }
 
 // fetchAllRepos runs the session's own fetch cycle.
 func (h *headlessShell) fetchAllRepos() error { return h.fetchAllReposLocal() }

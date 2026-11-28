@@ -40,7 +40,9 @@ type scheduledTask struct {
 	run    func(context.Context) error
 }
 
-// taskRegistry schedules a host's periodic checks. It runs them in runs: start
+// taskRegistry schedules periodic checks. A window's shell has one for the
+// process-wide work (App.tasks: the update check), and each session one for
+// its own (localSession.sessionTasks, #374). It runs them in runs: start
 // opens one, stop ends it, and a later start opens the next with fresh tasks
 // once every goroutine of the previous run has returned (#373), so a session
 // that closes and starts again gets its checks back. shutdown ends the host:
@@ -62,8 +64,10 @@ type taskRun struct {
 	wg     sync.WaitGroup
 }
 
-// start opens a run with tasks. It does nothing while a run is active or
-// after shutdown. After stop it first waits for the previous run to return.
+// start opens a run with tasks. It does nothing while a run is active, after
+// shutdown, or once ctx ended: a session's checks start on its run's context
+// (#374), so a start that races the session's close opens nothing. After
+// stop it first waits for the previous run to return.
 func (r *taskRegistry) start(ctx context.Context, tasks []*scheduledTask) {
 	r.mu.Lock()
 	prev := r.run
@@ -79,8 +83,8 @@ func (r *taskRegistry) start(ctx context.Context, tasks []*scheduledTask) {
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.ended || r.run != prev {
-		return // shut down meanwhile, or another start won
+	if r.ended || r.run != prev || ctx.Err() != nil {
+		return // shut down meanwhile, another start won, or ctx ended
 	}
 	run := &taskRun{wake: make(chan struct{}, 1)}
 	run.ctx, run.cancel = context.WithCancel(ctx)

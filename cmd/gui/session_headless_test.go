@@ -118,7 +118,7 @@ func TestServerBuildsNoShellParts(t *testing.T) {
 		srv := newRPCServer(h, io.Discard)
 		ctx, cancel := context.WithCancel(context.Background())
 		h.be().Init(ctx)
-		h.startTasks(ctx, daemon)
+		h.startTasks(daemon)
 
 		if h.shell != h {
 			t.Errorf("daemon=%v: the server hosts its session on %T, want its headless shell", daemon, h.shell)
@@ -127,7 +127,7 @@ func TestServerBuildsNoShellParts(t *testing.T) {
 			t.Errorf("daemon=%v: the server's events go to %T, want the RPC server", daemon, h.transport())
 		}
 		var names []string
-		for _, task := range h.tasks.snapshot() {
+		for _, task := range h.sessionTasks.snapshot() {
 			names = append(names, task.Name)
 		}
 		want := []string{taskHarness}

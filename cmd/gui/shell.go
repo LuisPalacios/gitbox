@@ -73,9 +73,9 @@ func (a *App) shutdown(_ context.Context) {
 	// Stop the backend's workers before test cleanup removes the temp
 	// config dir, so a late pass can't recreate it via config.Save.
 	a.be().Close()
-	if a.remote != nil {
-		a.tasks.wait()
-	}
+	// The local backend's Close waits for the session's checks; the
+	// window's own are its update check, or a remote window's fleet checks.
+	a.tasks.wait()
 	a.toolsWG.Wait()
 	if a.testCleanup != nil {
 		a.testCleanup()

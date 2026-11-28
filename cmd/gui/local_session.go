@@ -125,13 +125,20 @@ type localSession struct {
 	harnessMu         sync.Mutex
 	lastHarnessSyncAt time.Time
 
+	// sessionTasks schedules the session's periodic checks (#374): tool
+	// detection, which belongs to the host where the tools run, and the
+	// fleet checks, on the session's own periodic_sync interval. A run of
+	// it lasts no longer than the session's run; the shell's checks live
+	// in a registry of its own and outlast a restart of the session.
+	sessionTasks taskRegistry
+
 	// shell is the process that hosts the session: see shell.
 	shell shell
 }
 
 // shell is everything a session borrows from the process that hosts it
 // (#353): the event stream its events go out on, the diagnostics activity,
-// the scheduler of its periodic checks, the startup timing, whether the
+// the startup timing, whether the
 // process runs read-only or in test mode, and the backend's fetch cycle. It
 // is the session's only way out to the window: no session file imports the
 // Wails runtime (TestSessionFilesDoNotImportWails), and dialogs and window
@@ -152,9 +159,6 @@ type shell interface {
 	bumpEventRevision(revision *uint64)
 	// recordActivity adds one operation to the diagnostics activity.
 	recordActivity(code diag.OperationCode, started, finished time.Time, queueDepth *int, path string, err error)
-	// scheduler runs the periodic checks of the process: the window's, or
-	// the headless host's.
-	scheduler() *taskRegistry
 	// markStartup records a startup milestone of the window.
 	markStartup(stage string)
 	// isReadOnly reports whether the process runs read-only: the session
@@ -177,8 +181,6 @@ func (a *App) recordActivity(code diag.OperationCode, started, finished time.Tim
 func (a *App) isReadOnly() bool { return a.readOnly }
 
 func (a *App) inTestMode() bool { return a.testMode }
-
-func (a *App) scheduler() *taskRegistry { return &a.tasks }
 
 func (a *App) markStartup(stage string) { a.timing.mark(stage) }
 
