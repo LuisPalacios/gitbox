@@ -4,8 +4,11 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/LuisPalacios/gitbox/pkg/config"
 )
 
 // TestMain gives the tests a home folder of their own. The SSH setup writes
@@ -36,14 +39,22 @@ func runTests(m *testing.M) int {
 	for _, name := range []string{"HOME", "USERPROFILE"} {
 		_ = os.Setenv(name, home)
 	}
+	// config.ConfigRoot prefers XDG_CONFIG_HOME, which GitHub's runners set.
+	// Left in place, it would put every test's credential files in one
+	// folder outside the home, and a test that moves its home would still
+	// share it with the rest (#374).
+	_ = os.Unsetenv("XDG_CONFIG_HOME")
 	return m.Run()
 }
 
-// TestHomeIsTheTestsOwn: the home folder the tests see is the one TestMain
-// made, not the user's.
+// TestHomeIsTheTestsOwn: the home and config folders the tests see are the
+// ones TestMain made, not the user's.
 func TestHomeIsTheTestsOwn(t *testing.T) {
 	home, err := os.UserHomeDir()
 	if err != nil || !strings.Contains(home, "gitbox-gui-home") {
 		t.Errorf("os.UserHomeDir() = %q, %v; want the test home", home, err)
+	}
+	if root := config.ConfigRoot(); root != filepath.Join(home, ".config") {
+		t.Errorf("config.ConfigRoot() = %q, want the test home's .config", root)
 	}
 }

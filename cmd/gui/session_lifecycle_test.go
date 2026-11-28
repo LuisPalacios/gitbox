@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
+	"github.com/LuisPalacios/gitbox/pkg/provider"
 	"github.com/LuisPalacios/gitbox/pkg/status"
 )
 
@@ -211,6 +212,12 @@ func TestDaemonKeepsTheClientsFleetInterval(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h := newServerApp(seedConfig(t, "gitbox.json", nil))
 		h.refreshHooks = &refreshHooks{status: func(*config.Config) []status.RepoStatus { return nil }}
+		// With a token for the account on the host, the PR check would ask
+		// the real provider. On a connection another test pooled outside the
+		// bubble, synctest.Wait returns before that answer arrives (#374).
+		h.prs.lister = prListerFunc(func(context.Context, string, string, string, bool) (provider.AccountPRs, error) {
+			return provider.AccountPRs{Complete: true}, nil
+		})
 		defer h.be().Close() // a failed check leaves no run behind in the bubble
 		scheduledIn := func(run int, d time.Duration) {
 			t.Helper()
