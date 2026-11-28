@@ -187,8 +187,8 @@ func (g commandGraph) addFile(file *ast.File) {
 					case key == "main.localBackend." && x.Sel.Name == "a":
 						// Local backend delegates to its App.
 						node.calls = append(node.calls, "main.App."+e.Sel.Name)
-					case key == "main.localSession." && x.Sel.Name == "app":
-						// The session calls back into App through appServices.
+					case key == "main.localSession." && x.Sel.Name == "shell":
+						// The session calls back into App through its shell.
 						node.calls = append(node.calls, "main.App."+e.Sel.Name)
 					}
 				case *ast.CallExpr:

@@ -309,7 +309,7 @@ func (s *localSession) savePrefs(change func(*config.ClientPrefs) error) error {
 
 // saveRefused is why saveConfig would refuse, or nil. Caller holds s.mu.
 func (s *localSession) saveRefused() error {
-	if s.app.isReadOnly() {
+	if s.shell.isReadOnly() {
 		return &remoteError{remoteReadOnly, "the remote is read-only: nothing is saved on the host"}
 	}
 	if !s.cfgLoaded {
@@ -430,7 +430,7 @@ func minInt(a, b int) int {
 // setRevision advances the status snapshot when saved domain data changes.
 func (s *localSession) setRevision(next config.FileRevision) {
 	if !s.cfgBase.SameDomain(next) {
-		s.app.bumpEventRevision(&s.configRevision)
+		s.shell.bumpEventRevision(&s.configRevision)
 	}
 	s.cfgBase = next
 }
@@ -1183,7 +1183,7 @@ func (s *localSession) detectHarnesses(ctx context.Context) error {
 	}
 	s.mu.Unlock()
 	if changed && ctx.Err() == nil {
-		emit(s.app.newOperation(), "harnesses:updated", list)
+		emit(s.shell.newOperation(), "harnesses:updated", list)
 	}
 	return ctx.Err()
 }
@@ -1228,13 +1228,13 @@ func buildHarnessArgv(command string, args []string) []string {
 // the launcher's default profile (first visible Default, else first visible),
 // so "Open with <harness>" opens in the same terminal as ">_ Open in
 // <default profile>". Errors when no profile exists at all.
-func (a *App) harnessProfileID() (string, error) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if a.cfg == nil {
+func (s *localSession) harnessProfileID() (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.cfg == nil {
 		return "", errors.New("configure a terminal profile first (Settings → Terminals → Manager)")
 	}
-	p, ok := terminals.DefaultLaunchProfile(a.cfg.Global)
+	p, ok := terminals.DefaultLaunchProfile(s.cfg.Global)
 	if !ok {
 		return "", errors.New("configure a terminal profile first (Settings → Terminals → Manager)")
 	}
@@ -1256,7 +1256,7 @@ func (a *App) OpenInAIHarness(path string, command string, args []string) error 
 	if a.remoteWindow() {
 		return a.openRemoteHarness(path, command, args)
 	}
-	profileID, err := a.harnessProfileID()
+	profileID, err := a.localSession.harnessProfileID()
 	if err != nil {
 		return err
 	}
@@ -1290,7 +1290,7 @@ func (a *App) openAccountInAIHarnessLocal(accountKey string, command string, arg
 	if err != nil {
 		return err
 	}
-	profileID, err := a.harnessProfileID()
+	profileID, err := a.localSession.harnessProfileID()
 	if err != nil {
 		return err
 	}

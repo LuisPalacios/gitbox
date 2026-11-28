@@ -112,36 +112,39 @@ type localSession struct {
 	harnessMu         sync.Mutex
 	lastHarnessSyncAt time.Time
 
-	// app is what session code still borrows from App: see appServices.
-	app appServices
+	// shell is the process that hosts the session: see shell.
+	shell shell
 }
 
-// appServices are the App services session code still calls, until events
-// and the shell (#371) move into the session and the server builds a
-// session without App (#372). *App implements it; every App constructor
-// binds it (TestAppConstructorsAllocateLocalSession). Each method runs where
-// the code on *App called it.
-type appServices interface {
-	// newOperation starts an event operation on the App's event stream.
+// shell is everything a session borrows from the process that hosts it
+// (#353): the event stream its events go out on, the diagnostics activity,
+// whether the process runs read-only, and the backend's fetch cycle. It is
+// the session's only way out to the window: no session file imports the
+// Wails runtime (TestSessionFilesDoNotImportWails), and dialogs and window
+// queries stay on the window side (shell.go), because no session method
+// opens a dialog or asks about the window. *App, the window process, implements it; every App
+// constructor binds it (TestAppConstructorsAllocateLocalSession). A session
+// runs on a headless shell too (TestSessionRunsOnAHeadlessShell), which is
+// what the server builds in #372.
+type shell interface {
+	// newOperation starts an event operation on the shell's event stream.
 	newOperation() eventOperation
-	// bumpEventRevision increments *revision and stamps it on the App's
+	// bumpEventRevision increments *revision and stamps it on the shell's
 	// event stream, both under the stream's lock, so the events that follow
 	// carry the new config revision.
 	bumpEventRevision(revision *uint64)
 	// recordActivity adds one operation to the diagnostics activity.
 	recordActivity(code diag.OperationCode, started, finished time.Time, queueDepth *int, path string, err error)
-	// isReadOnly reports App.readOnly: the session must not save the config
-	// or repair clones.
+	// isReadOnly reports whether the process runs read-only: the session
+	// must not save the config or repair clones.
 	isReadOnly() bool
 	// fetchAllRepos is the backend's FetchAllRepos, which the network
 	// watcher starts when a server comes back.
 	fetchAllRepos() error
-	// reconcileServices are the services a reconcile pass still calls.
-	reconcileServices() reconcileServices
 }
 
-// newLocalSession allocates a session bound to the App services of a.
-func newLocalSession(a *App) *localSession { return &localSession{app: a} }
+// newLocalSession allocates a session hosted by the window process a.
+func newLocalSession(a *App) *localSession { return &localSession{shell: a} }
 
 func (a *App) recordActivity(code diag.OperationCode, started, finished time.Time, queueDepth *int, path string, err error) {
 	a.diagnostics.Record(code, started, finished, queueDepth, path, err)
@@ -149,9 +152,4 @@ func (a *App) recordActivity(code diag.OperationCode, started, finished time.Tim
 
 func (a *App) isReadOnly() bool { return a.readOnly }
 
-func (a *App) bumpEventRevision(revision *uint64) {
-	a.eventStream.mu.Lock()
-	*revision++
-	a.eventStream.revision = *revision
-	a.eventStream.mu.Unlock()
-}
+func (a *App) bumpEventRevision(revision *uint64) { a.eventStream.bumpRevision(revision) }

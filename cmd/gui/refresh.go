@@ -167,7 +167,7 @@ func (s *localSession) healRepoContext(ctx context.Context, cfg *config.Config, 
 	if s.refreshHooks != nil && s.refreshHooks.heal != nil {
 		return s.refreshHooks.heal(cfg, source, repo)
 	}
-	if s.app.isReadOnly() {
+	if s.shell.isReadOnly() {
 		return heal.Report{} // the clone stays as it is
 	}
 	ctx, cancel := context.WithTimeout(ctx, healReadTimeout)
@@ -229,7 +229,7 @@ func (s *localSession) requestStatusStream(publishFinal, dirty bool, stream uint
 			pass := call.stream
 			s.refreshMu.Unlock()
 			cfg, revision := s.refreshSnapshot()
-			op := s.app.newOperation().atRevision(revision)
+			op := s.shell.newOperation().atRevision(revision)
 			sweepStarted := time.Now()
 			convert := func(raw []status.RepoStatus) []StatusResult {
 				rows := make([]StatusResult, len(raw))
@@ -261,7 +261,7 @@ func (s *localSession) requestStatusStream(publishFinal, dirty bool, stream uint
 			} else {
 				raw, err = status.CheckAllBatches(s.refreshContext(), cfg, statusTimeout, publish)
 			}
-			s.app.recordActivity(diag.Status, sweepStarted, time.Now(), nil, "", err)
+			s.shell.recordActivity(diag.Status, sweepStarted, time.Now(), nil, "", err)
 			local := convert(raw)
 			current, currentRevision := s.refreshSnapshot()
 			s.refreshMu.Lock()
@@ -323,7 +323,7 @@ func (s *localSession) emitCachedStatus() {
 	s.refreshMu.Lock()
 	defer s.refreshMu.Unlock()
 	if s.cachedStatusConfig != nil && reflect.DeepEqual(current, s.cachedStatusConfig) && !s.refreshClosed {
-		emit(s.app.newOperation().atRevision(revision), "status:updated", s.overlayStatus(s.cachedStatus))
+		emit(s.shell.newOperation().atRevision(revision), "status:updated", s.overlayStatus(s.cachedStatus))
 	}
 }
 
@@ -355,7 +355,7 @@ func (s *localSession) sameRefreshRepoLocked(cfg *config.Config, source, repo st
 }
 
 func (s *localSession) fetchOne(cfg *config.Config, revision uint64, source, repo string, lost *sync.Map) error {
-	op := s.app.newOperation().atRevision(revision)
+	op := s.shell.newOperation().atRevision(revision)
 	src, ok := cfg.Sources[source]
 	if !ok {
 		err := fmt.Errorf("source %q not found", source)
@@ -404,7 +404,7 @@ func (s *localSession) fetchOne(cfg *config.Config, revision uint64, source, rep
 		if lost != nil && fetchEndpointLost(lost, addr) {
 			started := time.Now()
 			err = skipUnreachable(op, source, repo, addr)
-			s.app.recordActivity(diag.Fetch, started, time.Now(), nil, path, err)
+			s.shell.recordActivity(diag.Fetch, started, time.Now(), nil, path, err)
 		} else {
 			err = s.performFetch(op, cfg, source, repo, path, lost)
 			if lost != nil && addr != "" && isConnectionFailure(err) {
@@ -452,7 +452,7 @@ func retryWithBackoff(ctx context.Context, started time.Time, again func() bool)
 func (s *localSession) performFetch(op eventOperation, cfg *config.Config, source, repo, path string, lost *sync.Map) (err error) {
 	started := time.Now()
 	var queueDepth *int
-	defer func() { s.app.recordActivity(diag.Fetch, started, time.Now(), queueDepth, path, err) }()
+	defer func() { s.shell.recordActivity(diag.Fetch, started, time.Now(), queueDepth, path, err) }()
 	ctx := s.refreshContext()
 	report, unlock, err := s.prepareClone(ctx, cfg, repoRef{source, repo}, path, func() {
 		emit(op, "fetch:start", fetchEventDTO{Source: source, Repo: repo})
@@ -510,7 +510,7 @@ func (s *localSession) performFetch(op eventOperation, cfg *config.Config, sourc
 		})
 	}
 	payload := fetchDoneDTO{fetchEventDTO: fetchEventDTO{Source: source, Repo: repo}}
-	if report.Skipped == "" && !s.app.isReadOnly() {
+	if report.Skipped == "" && !s.shell.isReadOnly() {
 		payload.RepairWarnings = append([]string{}, report.OtherWarnings()...)
 	}
 	if errors.Is(err, errServerUnreachable) {
@@ -653,7 +653,7 @@ func (s *localSession) fetchAllReposContext(ctx context.Context) error {
 	call := &fetchFlight{done: make(chan struct{})}
 	s.fetchRun = call
 	s.refreshWG.Go(func() {
-		op := s.app.newOperation()
+		op := s.shell.newOperation()
 		emit(op, "fetch:allstart", any(nil))
 		err := s.fetchCycle()
 		payload := fetchAllDoneDTO{}
@@ -678,7 +678,7 @@ func (s *localSession) fetchAllReposContext(ctx context.Context) error {
 
 func (s *localSession) fetchCycle() (err error) {
 	started := time.Now()
-	defer func() { s.app.recordActivity(diag.FetchAll, started, time.Now(), nil, "", err) }()
+	defer func() { s.shell.recordActivity(diag.FetchAll, started, time.Now(), nil, "", err) }()
 	var errs []error
 	for range 2 {
 		cfg, revision := s.refreshSnapshot()
@@ -740,7 +740,7 @@ func (s *localSession) fetchClones(ctx context.Context, cfg *config.Config, revi
 		addr := serverAddr(cfg.Accounts[cfg.Sources[ref.Source].Account])
 		var err error
 		if fetchEndpointLost(&lost, addr) || !s.reachable(ctx, addr) {
-			err = skipUnreachable(s.app.newOperation().atRevision(revision), ref.Source, ref.Repo, addr)
+			err = skipUnreachable(s.shell.newOperation().atRevision(revision), ref.Source, ref.Repo, addr)
 		} else {
 			err = s.fetchOne(cfg, revision, ref.Source, ref.Repo, &lost)
 		}
@@ -784,7 +784,7 @@ func (s *localSession) verifyRefreshCredentials(cfg *config.Config) {
 		}
 	}
 	if reflect.DeepEqual(cfg.Accounts, current.Accounts) && reflect.DeepEqual(cfg.Global, current.Global) {
-		emit(s.app.newOperation(), "credentials:updated", results)
+		emit(s.shell.newOperation(), "credentials:updated", results)
 	}
 }
 
@@ -946,7 +946,7 @@ func (s *localSession) retryReconcileAfterRefresh() {
 			}
 		}
 		if ctx.Err() == nil {
-			s.runReconcilePass(false, s.app.reconcileServices())
+			s.runReconcilePass(false)
 		}
 	})
 }

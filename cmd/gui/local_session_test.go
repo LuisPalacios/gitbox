@@ -39,16 +39,16 @@ func TestAppAndLocalSessionShareNoFieldNames(t *testing.T) {
 	}
 }
 
-// Every App constructor allocates its session and binds the session's App
-// services to that same App.
+// Every App constructor allocates its session and makes that same App the
+// session's shell.
 func TestAppConstructorsAllocateLocalSession(t *testing.T) {
 	for name, a := range map[string]*App{"NewApp": NewApp(), "newTestApp": newTestApp()} {
 		if a.localSession == nil {
 			t.Errorf("%s left localSession nil", name)
 			continue
 		}
-		if bound, ok := a.localSession.app.(*App); !ok || bound != a {
-			t.Errorf("%s bound the session to %v, want its own App", name, a.localSession.app)
+		if bound, ok := a.localSession.shell.(*App); !ok || bound != a {
+			t.Errorf("%s hosted the session on %v, want its own App", name, a.localSession.shell)
 		}
 	}
 }
@@ -59,7 +59,7 @@ var sessionFiles = []string{
 	"pr.go", "reconcile.go", "roots.go", "containers.go",
 	"refresh.go", "probe.go", "network.go", "status_freshness.go", "pullplan.go",
 	"pathgate.go", "credential_audit.go", "credential_transition.go", "identity_proof.go",
-	"onboarding.go", "sweep.go", "profiles.go", "recipe.go",
+	"onboarding.go", "sweep.go", "profiles.go", "recipe.go", "diagnostics.go",
 }
 
 // sessionFieldNames is the set of localSession field names.

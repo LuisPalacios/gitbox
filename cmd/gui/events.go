@@ -46,20 +46,42 @@ type eventStream struct {
 	session string
 }
 
+// eventHost owns an operation's events: the stream that numbers and stamps
+// them, and the sink that carries them out of the process. An App is one;
+// a headless shell is another (#371).
+type eventHost interface {
+	operationStream() *eventStream
+	transport() EventSink
+}
+
+// bumpRevision increments *revision and stamps it on the stream, both under
+// the stream's lock.
+func (stream *eventStream) bumpRevision(revision *uint64) {
+	stream.mu.Lock()
+	defer stream.mu.Unlock()
+	*revision++
+	stream.revision = *revision
+}
+
 type eventOperation struct {
-	app      *App
+	host     eventHost
 	id       string
 	revision uint64
 	client   bool
 	session  string
 }
 
-func (a *App) newOperation() eventOperation {
-	stream := &a.eventStream
+func (a *App) newOperation() eventOperation { return startOperation(a) }
+
+func (a *App) operationStream() *eventStream { return &a.eventStream }
+
+// startOperation starts an event operation on the stream of host.
+func startOperation(host eventHost) eventOperation {
+	stream := host.operationStream()
 	stream.mu.Lock()
 	defer stream.mu.Unlock()
 	stream.next++
-	return eventOperation{app: a, id: strconv.FormatUint(stream.next, 10), revision: stream.revision, session: stream.session}
+	return eventOperation{host: host, id: strconv.FormatUint(stream.next, 10), revision: stream.revision, session: stream.session}
 }
 
 func (a *App) transport() EventSink {
@@ -75,19 +97,19 @@ func (op eventOperation) atRevision(revision uint64) eventOperation {
 }
 
 func (op eventOperation) currentRevision() eventOperation {
-	stream := &op.app.eventStream
+	stream := op.host.operationStream()
 	stream.mu.Lock()
 	defer stream.mu.Unlock()
 	return op.atRevision(stream.revision)
 }
 
 func emit[T any](op eventOperation, name string, payload T) {
-	stream := &op.app.eventStream
+	stream := op.host.operationStream()
 	stream.mu.Lock()
 	defer stream.mu.Unlock()
 
 	stream.sequence++
-	op.app.transport().Emit(name, Envelope[T]{
+	op.host.transport().Emit(name, Envelope[T]{
 		EventMetadata: EventMetadata{
 			Schema: eventSchema, ConfigRevision: op.revision, OperationID: op.id,
 			Sequence: stream.sequence, Client: op.client || eventClass[name].Class == classLocal,

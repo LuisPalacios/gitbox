@@ -10,15 +10,11 @@ import (
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
 	"github.com/LuisPalacios/gitbox/pkg/recipe"
-	wailsrt "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-// The native dialog picks the file. A bound call never accepts a filesystem
-// path from recipe content or from a remote window.
-var openRecipeFile = wailsrt.OpenFileDialog
-var saveRecipeFile = wailsrt.SaveFileDialog
+// The native dialog picks the file (shell.go). A bound call never accepts a
+// filesystem path from recipe content or from a remote window.
 var errRecipeChanged = errors.New("recipe.changed")
-var recipeFilter = []wailsrt.FileFilter{{DisplayName: "JSON", Pattern: "*.json"}}
 
 type RecipeFile struct {
 	Document    string              `json:"document"`
@@ -67,7 +63,7 @@ func (a *App) ExportRecipe(reviewed string) (bool, error) {
 	if doc != reviewed {
 		return false, errRecipeChanged
 	}
-	path, err := saveRecipeFile(a.ctx, wailsrt.SaveDialogOptions{DefaultFilename: "gitbox-recipe.json", Filters: recipeFilter})
+	path, err := a.saveRecipeDialog()
 	if err != nil {
 		return false, errors.New("recipe.fileError")
 	}
@@ -98,7 +94,7 @@ func (a *App) OpenRecipeImport() (RecipeFile, error) {
 	if err != nil {
 		return RecipeFile{}, err
 	}
-	path, err := openRecipeFile(a.ctx, wailsrt.OpenDialogOptions{Filters: recipeFilter})
+	path, err := a.openRecipeDialog()
 	if err != nil {
 		return RecipeFile{}, errors.New("recipe.fileError")
 	}

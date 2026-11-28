@@ -347,7 +347,7 @@ func (s *localSession) downServers() []string {
 // means the network is back.
 func (s *localSession) publishNetworkState() {
 	hosts := s.downServers()
-	emit(s.app.newOperation(), "network:state", networkStateDTO{Offline: len(hosts) > 0, Hosts: hosts})
+	emit(s.shell.newOperation(), "network:state", networkStateDTO{Offline: len(hosts) > 0, Hosts: hosts})
 }
 
 // watchNetwork starts the watcher unless it is already running. Every
@@ -401,7 +401,7 @@ func (s *localSession) watchNetwork() {
 			if recovered {
 				s.publishNetworkState()
 				// Pick the work up where the outage stopped it.
-				go func() { _ = s.app.fetchAllRepos() }()
+				go func() { _ = s.shell.fetchAllRepos() }()
 			}
 			if remaining == 0 {
 				return

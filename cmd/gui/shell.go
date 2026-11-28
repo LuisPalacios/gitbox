@@ -390,8 +390,32 @@ func (a *App) isPositionOnScreen(x, y, w, h int) bool {
 	return x+w > margin && y+h > margin && x < sw-margin && y < sh-margin
 }
 
-// openDirectoryDialog is the native folder picker; tests replace it.
-var openDirectoryDialog = wailsrt.OpenDirectoryDialog
+// The native dialogs; tests replace them. Session code never opens one: the
+// window-side methods that need a path from me call the ones below.
+var (
+	openDirectoryDialog = wailsrt.OpenDirectoryDialog
+	openRecipeFile      = wailsrt.OpenFileDialog
+	saveRecipeFile      = wailsrt.SaveFileDialog
+	saveDiagnosticsFile = wailsrt.SaveFileDialog
+)
+
+// jsonFiles limits the recipe and diagnostics dialogs to JSON files.
+var jsonFiles = []wailsrt.FileFilter{{DisplayName: "JSON", Pattern: "*.json"}}
+
+// saveRecipeDialog asks where to save a recipe; "" when I cancel.
+func (a *App) saveRecipeDialog() (string, error) {
+	return saveRecipeFile(a.ctx, wailsrt.SaveDialogOptions{DefaultFilename: "gitbox-recipe.json", Filters: jsonFiles})
+}
+
+// openRecipeDialog asks which recipe to import; "" when I cancel.
+func (a *App) openRecipeDialog() (string, error) {
+	return openRecipeFile(a.ctx, wailsrt.OpenDialogOptions{Filters: jsonFiles})
+}
+
+// saveDiagnosticsDialog asks where to save the diagnostics; "" when I cancel.
+func (a *App) saveDiagnosticsDialog() (string, error) {
+	return saveDiagnosticsFile(a.ctx, wailsrt.SaveDialogOptions{DefaultFilename: "gitbox-diagnostics.json", Filters: jsonFiles})
+}
 
 // PickFolder opens the native OS directory picker and returns the selected path.
 // Returns empty string if the user cancels. A remote window never opens it:

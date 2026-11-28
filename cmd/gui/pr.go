@@ -255,8 +255,7 @@ func (s *localSession) nextPRRefresh(ctx context.Context) (string, prRefresh, bo
 	return "", prRefresh{}, false
 }
 
-// refreshPRAccounts is one PR worker. The maintenance lock and the event
-// stream stay on App until they move into the session (#370, #371).
+// refreshPRAccounts is one PR worker.
 func (s *localSession) refreshPRAccounts(ctx context.Context) {
 	maintenance := &s.maintenanceMu
 	for {
@@ -264,21 +263,19 @@ func (s *localSession) refreshPRAccounts(ctx context.Context) {
 		if !ok {
 			return
 		}
-		data, upd, publish := s.fetchPRsForAccount(ctx, key, req)
+		data, upd, fetched := s.fetchPRsForAccount(ctx, key, req)
 		// Credential changes bracket their work with revision bumps under the
 		// maintenance lock. Wait for the last bump before checking the result.
 		maintenance.RLock()
-		s.completePRRefresh(ctx, key, req, data, upd, publish, func(upd PRAccountUpdateDTO) {
-			emit(s.app.newOperation(), "pr:refreshed", upd)
-		})
+		s.completePRRefresh(ctx, key, req, data, upd, fetched)
 		maintenance.RUnlock()
 	}
 }
 
-// completePRRefresh records one account's result and calls publish, under
-// s.mu, when the result is still current. The caller holds the maintenance
-// lock for reading.
-func (s *localSession) completePRRefresh(ctx context.Context, key string, req prRefresh, data provider.AccountPRs, upd PRAccountUpdateDTO, fetched bool, publish func(PRAccountUpdateDTO)) {
+// completePRRefresh records one account's result and emits
+// "pr:refreshed", under s.mu, when the result is still current. The caller
+// holds the maintenance lock for reading.
+func (s *localSession) completePRRefresh(ctx context.Context, key string, req prRefresh, data provider.AccountPRs, upd PRAccountUpdateDTO, fetched bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	current := s.prRefreshIsCurrentLocked(key, req)
@@ -293,7 +290,7 @@ func (s *localSession) completePRRefresh(ctx context.Context, key string, req pr
 			}
 			s.prs.cache[key] = prEntry{req.account, req.includeDrafts, data}
 		}
-		publish(upd)
+		emit(s.shell.newOperation(), "pr:refreshed", upd)
 	}
 	delete(s.prs.active, key)
 }
