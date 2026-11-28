@@ -173,7 +173,7 @@ func (b localBackend) AddRoot(path string) error {
 	return b.a.localSession.addRootLocal(path)
 }
 func (b localBackend) AdoptClones(reqs []AdoptRequestDTO) ReconcileDTO {
-	return b.a.localSession.adoptClonesLocal(reqs, b.a.reconcileServices())
+	return b.a.localSession.adoptClonesLocal(reqs)
 }
 func (b localBackend) ApplyDiscoveredMirrors() error { return b.a.applyDiscoveredMirrorsLocal() }
 func (b localBackend) ChangeCredentialType(accountKey, newType, token string) (ops.StepReport, error) {
@@ -330,7 +330,7 @@ func (b localBackend) RecommendedGlobalGitignoreBody() string {
 	return b.a.localSession.recommendedGlobalGitignoreBodyLocal()
 }
 func (b localBackend) Reconcile() ReconcileDTO {
-	return b.a.localSession.reconcileLocal(b.a.reconcileServices())
+	return b.a.localSession.reconcileLocal()
 }
 func (b localBackend) RedetectProfiles() (ConfigDTO, error) { return b.a.redetectProfilesLocal() }
 func (b localBackend) RefreshAIHarnesses()                  { b.a.refreshAIHarnessesLocal() }

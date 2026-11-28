@@ -13,10 +13,7 @@ import (
 	"github.com/LuisPalacios/gitbox/pkg/diag"
 	"github.com/LuisPalacios/gitbox/pkg/git"
 	"github.com/LuisPalacios/gitbox/pkg/pathkey"
-	wailsrt "github.com/wailsapp/wails/v2/pkg/runtime"
 )
-
-var saveDiagnosticsFile = wailsrt.SaveFileDialog
 
 func (a *App) PreviewDiagnostics() (string, error) {
 	if a.remoteWindow() {
@@ -46,11 +43,7 @@ func (a *App) PreviewDiagnostics() (string, error) {
 		}
 		state.Scheduler = append(state.Scheduler, snapshot)
 	}
-	a.mu.Lock()
-	state.Config = a.cfg
-	bundle := diag.Collect(state, now)
-	a.mu.Unlock()
-	document, err := bundle.Document()
+	document, err := a.localSession.collectDiagnostics(state, now).Document()
 	a.diagnosticsMu.Lock()
 	a.diagnosticsPreview = document
 	a.diagnosticsMu.Unlock()
@@ -69,21 +62,19 @@ func (a *App) ExportDiagnostics(reviewed string) (bool, error) {
 	if document == "" || document != reviewed {
 		return false, errors.New("diagnostics.previewRequired")
 	}
-	path, err := saveDiagnosticsFile(a.ctx, wailsrt.SaveDialogOptions{
-		DefaultFilename: "gitbox-diagnostics.json",
-		Filters:         recipeFilter,
-	})
+	path, err := a.saveDiagnosticsDialog()
 	if err != nil {
 		return false, errors.New("diagnostics.fileError")
 	}
 	if path == "" {
 		return false, nil
 	}
-	if pathkey.Compare(path) == pathkey.Compare(a.cfgPath) {
+	cfgPath := a.localSession.getConfigPathLocal()
+	if pathkey.Compare(path) == pathkey.Compare(cfgPath) {
 		return false, errors.New("diagnostics.fileError")
 	}
 	if target, err := os.Stat(path); err == nil {
-		if active, err := os.Stat(a.cfgPath); err == nil && os.SameFile(target, active) {
+		if active, err := os.Stat(cfgPath); err == nil && os.SameFile(target, active) {
 			return false, errors.New("diagnostics.fileError")
 		}
 	}
@@ -104,4 +95,13 @@ func writeDiagnostics(path, document string) error {
 		return err
 	}
 	return os.Rename(f.Name(), path)
+}
+
+// collectDiagnostics builds the bundle of state and this session's config,
+// under s.mu, so the bundle never sees a config mid-edit.
+func (s *localSession) collectDiagnostics(state diag.State, now time.Time) diag.Bundle {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	state.Config = s.cfg
+	return diag.Collect(state, now)
 }

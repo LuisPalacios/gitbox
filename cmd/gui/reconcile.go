@@ -181,19 +181,9 @@ type RepairDTO struct {
 	Warnings []string `json:"warnings,omitempty"`
 }
 
-// reconcileServices are the App services a reconcile pass still calls,
-// passed in until events (#371) move to the session. Each one runs where the
-// code on *App called it.
-type reconcileServices struct {
-	// publish emits "reconcile:done".
-	publish func(ReconcileDTO)
-}
-
-// reconcileServices binds the services a reconcile pass needs to a.
-func (a *App) reconcileServices() reconcileServices {
-	return reconcileServices{
-		publish: func(out ReconcileDTO) { emit(a.newOperation(), "reconcile:done", out) },
-	}
+// publishReconcile emits "reconcile:done" on the shell's event stream.
+func (s *localSession) publishReconcile(out ReconcileDTO) {
+	emit(s.shell.newOperation(), "reconcile:done", out)
 }
 
 // The caller holds s.mu. Capture the inputs for heal only after a successful
@@ -281,11 +271,11 @@ func (s *localSession) scanConfigWith(scan func(*config.Config) (reconcile.Resul
 func (a *App) Reconcile() ReconcileDTO { return a.be().Reconcile() }
 
 // reconcileLocal is the local backend's Reconcile.
-func (s *localSession) reconcileLocal(svc reconcileServices) ReconcileDTO {
-	return s.runReconcilePass(true, svc)
+func (s *localSession) reconcileLocal() ReconcileDTO {
+	return s.runReconcilePass(true)
 }
 
-func (s *localSession) runReconcilePass(retryStale bool, svc reconcileServices) ReconcileDTO {
+func (s *localSession) runReconcilePass(retryStale bool) ReconcileDTO {
 	s.reconcileMu.Lock()
 	defer s.reconcileMu.Unlock()
 	if !retryStale && s.refreshContext().Err() != nil {
@@ -316,7 +306,7 @@ func (s *localSession) runReconcilePass(retryStale bool, svc reconcileServices) 
 		out := emptyReconcile(userMsg(err))
 		out.WorkspaceUnknown = unknown
 		if unknownChanged {
-			svc.publish(out)
+			s.publishReconcile(out)
 		}
 		return out
 	}
@@ -361,7 +351,7 @@ func (s *localSession) runReconcilePass(retryStale bool, svc reconcileServices) 
 		out.Error = userMsg(saveErr)
 	}
 	if changed || wsChanged || unknownChanged || out.Background || len(out.Skipped) > 0 {
-		svc.publish(out)
+		s.publishReconcile(out)
 	}
 	return out
 }
@@ -429,7 +419,7 @@ func (a *App) AdoptClones(reqs []AdoptRequestDTO) ReconcileDTO { return a.be().A
 
 // adoptClonesLocal is the local backend's AdoptClones. Its fresh pass is the
 // local backend's Reconcile.
-func (s *localSession) adoptClonesLocal(reqs []AdoptRequestDTO, svc reconcileServices) ReconcileDTO {
+func (s *localSession) adoptClonesLocal(reqs []AdoptRequestDTO) ReconcileDTO {
 	reqs = slices.Clone(reqs)
 	for i, req := range reqs {
 		path, err := hostPath(req.Path)
@@ -497,7 +487,7 @@ func (s *localSession) adoptClonesLocal(reqs []AdoptRequestDTO, svc reconcileSer
 	}
 
 	repairs := s.repairAdoptions(snap, placed)
-	out := s.reconcileLocal(svc)
+	out := s.reconcileLocal()
 	out.Adopted += len(placed)
 	out.Repairs = append(repairs, out.Repairs...)
 	if len(errs) > 0 && out.Error == "" {

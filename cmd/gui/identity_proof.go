@@ -65,7 +65,7 @@ func (a *App) RepairRepoIdentity(source, repo string) error {
 }
 
 func (s *localSession) repairRepoIdentityLocal(source, repo string) error {
-	if s.app.isReadOnly() {
+	if s.shell.isReadOnly() {
 		return errors.New("repository repair is unavailable")
 	}
 	cfg := s.snapshotRefreshConfig()

@@ -205,10 +205,10 @@ func (s *localSession) runUpstreamProbe(ctx context.Context, cfg *config.Config,
 				valid := err == nil && requestCtx.Err() == nil
 				cancel()
 				if err == nil {
-					s.app.recordActivity(diag.RepoProbe, started, finished, nil, "", nil)
+					s.shell.recordActivity(diag.RepoProbe, started, finished, nil, "", nil)
 				} else {
 					for _, path := range job.paths {
-						s.app.recordActivity(diag.RepoProbe, started, finished, nil, path, err)
+						s.shell.recordActivity(diag.RepoProbe, started, finished, nil, path, err)
 					}
 				}
 				if valid {

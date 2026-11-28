@@ -558,7 +558,7 @@ func TestReconcile_WorkspaceReadFailurePreservesSavedWorkspace(t *testing.T) {
 	}
 	events := &refreshTestEvents{}
 	a.events = events
-	res := a.localSession.runReconcilePass(false, a.reconcileServices())
+	res := a.localSession.runReconcilePass(false)
 	if res.WorkspacesChanged || !reflect.DeepEqual(res.WorkspaceUnknown, []string{"github-alice/team/frontend"}) {
 		t.Fatalf("workspace scan = %+v, want stale workspace and no changes", res)
 	}
@@ -577,7 +577,7 @@ func TestReconcile_WorkspaceReadFailurePreservesSavedWorkspace(t *testing.T) {
 	if err := os.Rename(moved, dir); err != nil {
 		t.Fatal(err)
 	}
-	res = a.localSession.runReconcilePass(false, a.reconcileServices())
+	res = a.localSession.runReconcilePass(false)
 	if res.WorkspacesChanged || res.WorkspaceUnknown == nil || len(res.WorkspaceUnknown) != 0 || len(events.named("reconcile:done")) != 2 {
 		t.Fatalf("workspace scan = %+v, want a recovery event without a config change", res)
 	}
