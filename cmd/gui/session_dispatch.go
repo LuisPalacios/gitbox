@@ -1,0 +1,227 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"reflect"
+	"strings"
+	"sync"
+
+	"github.com/LuisPalacios/gitbox/pkg/config"
+	"github.com/LuisPalacios/gitbox/pkg/remote"
+	"github.com/LuisPalacios/gitbox/pkg/rpc"
+)
+
+// The session dispatcher (#353, #378): the bindings that address a session
+// by id. SessionCall runs a REMOTE or MIXED binding on one open session, so a
+// call keeps its session when the window switches to another one while the
+// call runs. ListSessions, OpenSession and CloseSession manage the sessions
+// of the window; SetViewMode records how the window shows them.
+
+// sessionCode is the code of a dispatcher refusal: the window receives
+// session.<code> and translates error.session.<code>.
+type sessionCode string
+
+const (
+	// sessionClosed: the session is not open, or it closed while the call
+	// waited.
+	sessionClosed sessionCode = "closed"
+	// sessionUnknown: the id names no session this window can open.
+	sessionUnknown sessionCode = "unknown"
+	// sessionNotDispatched: the method is not a REMOTE or MIXED binding.
+	sessionNotDispatched sessionCode = "not_dispatched"
+	// sessionPinned: the default session closes only with the window.
+	sessionPinned sessionCode = "pinned"
+	// sessionOwnedElsewhere: another window has the session open (#377).
+	sessionOwnedElsewhere sessionCode = "owned_elsewhere"
+	// sessionUnknownViewMode: the view mode is not tabs, pill or windows.
+	sessionUnknownViewMode sessionCode = "unknown_view_mode"
+)
+
+// sessionRefusal is a refusal of the dispatcher. Its text names neither a
+// host nor an argument.
+type sessionRefusal struct {
+	Code   sessionCode
+	Detail string
+}
+
+func (e *sessionRefusal) Error() string { return e.Detail }
+
+// sessionError is the error of a call that SessionCall ran on a session. The
+// window's ErrorFormatter (App.formatError) formats it the way that session
+// formats its errors, whichever session the window shows by then.
+type sessionError struct {
+	session *managedSession
+	err     error
+}
+
+func (e *sessionError) Error() string { return e.err.Error() }
+
+func (e *sessionError) Unwrap() error { return e.err }
+
+// sessionMethods are the methods SessionCall dispatches: the REMOTE and
+// MIXED rows of methodClass, each a method of *sessionAPI.
+var sessionMethods = func() map[string]bool {
+	out := make(map[string]bool)
+	for name, info := range methodClass {
+		if info.Class != classLocal {
+			out[name] = true
+		}
+	}
+	return out
+}()
+
+// SessionCall runs the REMOTE or MIXED binding method on the open session
+// with the positional args, decoded into the method's parameters as a
+// gitbox-server decodes a request (rpc.Func). The call gets the session's
+// lifetime context, and its error is formatted for that session's kind.
+func (a *App) SessionCall(session, method string, args []any) (any, error) {
+	if !sessionMethods[method] {
+		return nil, &sessionRefusal{sessionNotDispatched, "not a session method: " + method}
+	}
+	s, ok := a.sessions().session(session)
+	if !ok {
+		return nil, &sessionRefusal{sessionClosed, "the session is not open"}
+	}
+	ctx := s.lifetime()
+	if ctx.Err() != nil {
+		return nil, &sessionError{s, &sessionRefusal{sessionClosed, "the session closed"}}
+	}
+	params, err := json.Marshal(args)
+	if err != nil {
+		return nil, &sessionError{s, err}
+	}
+	fn := reflect.ValueOf(a.api(s)).MethodByName(method)
+	out, err := rpc.Func(fn.Interface())(ctx, params)
+	if err != nil {
+		return nil, &sessionError{s, err}
+	}
+	return out, nil
+}
+
+// SessionDTO is an open session as ListSessions reports it.
+type SessionDTO struct {
+	// ID is "local" or "remote:<alias>".
+	ID string `json:"id"`
+	// Kind is "local" or "remote".
+	Kind string `json:"kind"`
+	// Alias names the remote host; empty for the local session.
+	Alias string `json:"alias,omitempty"`
+	// State is the connection's: connecting, installing, connected,
+	// failed or disconnected. The local session is always connected.
+	State string `json:"state"`
+	// Capabilities is what the session offers the window.
+	Capabilities SessionCapabilities `json:"capabilities"`
+}
+
+func (m *managedSession) dto() SessionDTO {
+	d := SessionDTO{ID: m.id, Kind: "local", Alias: m.alias, State: remoteConnected, Capabilities: m.capabilities()}
+	if m.kind() == sessionRemote {
+		d.Kind = "remote"
+	}
+	if m.remote != nil {
+		d.State = m.remote.info().State
+	}
+	return d
+}
+
+// ListSessions returns the open sessions in the order they opened.
+func (a *App) ListSessions() []SessionDTO {
+	list := a.sessions().list()
+	out := make([]SessionDTO, 0, len(list))
+	for _, s := range list {
+		out = append(out, s.dto())
+	}
+	return out
+}
+
+// OpenSession makes the session id the one the window shows, and opens it
+// first when it is not open: "remote:<alias>" opens the remote host of the
+// window's remotes list and connects it in the background, as its owner
+// (#377). The local session opens only as the default session of a window
+// launched without --remote.
+func (a *App) OpenSession(id string) (SessionDTO, error) { return a.openSession(id, dialSSH) }
+
+// openSession is OpenSession with the dialer of a new remote session.
+func (a *App) openSession(id string, dial remoteDialer) (SessionDTO, error) {
+	m := a.sessions()
+	if s, ok := m.session(id); ok {
+		m.setActive(id)
+		return s.dto(), nil
+	}
+	alias, ok := strings.CutPrefix(id, "remote:")
+	if !ok || !remote.ValidAlias(alias) {
+		return SessionDTO{}, &sessionRefusal{sessionUnknown, "this window cannot open that session"}
+	}
+	if _, ok := findRemote(a.clientPrefs().Get().Remotes, alias); !ok {
+		return SessionDTO{}, &remoteError{remoteUnknownAlias, "this remote is not configured on this computer"}
+	}
+	s := newRemoteEntry(a, alias, false)
+	r := openRemoteSession(s)
+	r.dial = dial
+	if err := m.open(s, config.WindowsDir(a.prefsPath()), a.presenceOwner()); err != nil {
+		s.close()
+		if _, raced := m.session(id); raced {
+			// Another call opened it meanwhile: show that one.
+			return a.openSession(id, dial)
+		}
+		if errors.Is(err, config.ErrPresenceHeld) {
+			return SessionDTO{}, &sessionRefusal{sessionOwnedElsewhere, "another window has this session open"}
+		}
+		return SessionDTO{}, err
+	}
+	a.syncTaskInterval()
+	s.startTasks(s.lifetime())
+	r.start()
+	m.setActive(id)
+	return s.dto(), nil
+}
+
+// CloseSession closes the open session id for good: calls still running on
+// it see its lifetime end, its checks stop and its connection ends. Closing
+// a session that is not open does nothing; the default session closes only
+// with the window.
+func (a *App) CloseSession(id string) error {
+	m := a.sessions()
+	if m.defaultSession().id == id {
+		return &sessionRefusal{sessionPinned, "this session closes with the window"}
+	}
+	s, ok := m.remove(id)
+	if !ok {
+		return nil
+	}
+	s.close()
+	s.wait()
+	return nil
+}
+
+// View modes of the window's sessions (#356): one tab per session, a pill
+// that switches in place, or a window per session.
+const (
+	viewTabs    = "tabs"
+	viewPill    = "pill"
+	viewWindows = "windows"
+)
+
+// viewMode is the view mode the window recorded. Separate windows is the
+// only one shown until tabs land; the preference that keeps it across
+// launches (global.session_view) comes with them (#391).
+type viewMode struct {
+	mu   sync.Mutex
+	mode string
+}
+
+// SetViewMode records how the window shows its sessions: tabs, pill or
+// windows. Tabs and pill switch in place; a change to or from separate
+// windows applies at the next launch (#391).
+func (a *App) SetViewMode(mode string) error {
+	switch mode {
+	case viewTabs, viewPill, viewWindows:
+	default:
+		return &sessionRefusal{sessionUnknownViewMode, "unknown view mode"}
+	}
+	a.view.mu.Lock()
+	defer a.view.mu.Unlock()
+	a.view.mode = mode
+	return nil
+}

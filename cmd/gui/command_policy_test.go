@@ -41,6 +41,11 @@ import (
 func (a *App) FixturePush(path string) { fixtureHelper(path) }
 func (a *App) FixtureSessionPush(path string) { a.localSession.fixtureSessionPush(path) }
 func (s *localSession) fixtureSessionPush(path string) { fixtureHelper(path) }
+func (a *App) FixtureAPIPush(path string) { a.defaultAPI().FixtureAPIPush(path) }
+func (a *sessionAPI) FixtureAPIPush(path string) { a.be().fixtureBackendPush(path) }
+func (b localBackend) fixtureBackendPush(path string) { fixtureHelper(path) }
+func (a *sessionAPI) FixtureShellPush(path string) { a.shell.fixtureShellPush(path) }
+func (a *App) fixtureShellPush(path string) { fixtureHelper(path) }
 func fixtureHelper(path string) {
 	args := []string{"push", "origin"}
 	git.Run(context.Background(), git.Request{Dir: path, Args: args})
@@ -51,7 +56,12 @@ func fixtureHelper(path string) {
 	}
 	graph.addFile(file)
 	got := graph.violations()
-	want := []string{"FixturePush reaches main.fixtureHelper: git push", "FixtureSessionPush reaches main.fixtureHelper: git push"}
+	want := []string{
+		"FixtureAPIPush reaches main.fixtureHelper: git push",
+		"FixturePush reaches main.fixtureHelper: git push",
+		"FixtureSessionPush reaches main.fixtureHelper: git push",
+		"FixtureShellPush reaches main.fixtureHelper: git push",
+	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("negative fixture: got %v, want %v", got, want)
 	}
@@ -90,7 +100,12 @@ func (g commandGraph) violations() []string {
 	var failures []string
 	seenExceptions := make(map[commandRoute]bool)
 	for start := range g {
+		// The bindings of *App and the session methods SessionCall reaches
+		// by name (#378) are both entry points.
 		entry, ok := strings.CutPrefix(start, "main.App.")
+		if !ok {
+			entry, ok = strings.CutPrefix(start, "main.sessionAPI.")
+		}
 		if !ok || !ast.IsExported(entry) {
 			continue
 		}
@@ -121,7 +136,7 @@ func (g commandGraph) violations() []string {
 		}
 	}
 	slices.Sort(failures)
-	return failures
+	return slices.Compact(failures)
 }
 
 func (g commandGraph) addFile(file *ast.File) {
@@ -192,12 +207,22 @@ func (g commandGraph) addFile(file *ast.File) {
 						// shell: the window's App or the server's headless
 						// shell.
 						node.calls = append(node.calls, "main.App."+e.Sel.Name, "main.headlessShell."+e.Sel.Name)
+					case key == "main.sessionAPI." && x.Sel.Name == "shell":
+						// A session method reaches the window process through
+						// its shell.
+						node.calls = append(node.calls, "main.App."+e.Sel.Name)
 					}
 				case *ast.CallExpr:
-					// App.be resolves to the local or remote backend.
-					// The served remote command runs the local method.
-					if be, ok := x.Fun.(*ast.SelectorExpr); ok && key == "main.App." && be.Sel.Name == "be" {
-						node.calls = append(node.calls, "main.localBackend."+e.Sel.Name)
+					// be resolves to the local or remote backend; the
+					// served remote command runs the local method. A binding
+					// of *App runs its body on a session's API (#378).
+					if fn, ok := x.Fun.(*ast.SelectorExpr); ok {
+						switch {
+						case (key == "main.App." || key == "main.sessionAPI.") && fn.Sel.Name == "be":
+							node.calls = append(node.calls, "main.localBackend."+e.Sel.Name)
+						case key == "main.App." && (fn.Sel.Name == "defaultAPI" || fn.Sel.Name == "api"):
+							node.calls = append(node.calls, "main.sessionAPI."+e.Sel.Name)
+						}
 					}
 				}
 			case *ast.CallExpr:

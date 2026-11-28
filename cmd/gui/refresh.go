@@ -329,10 +329,10 @@ type StatusBatch struct {
 }
 
 // BeginStatus starts a shared local sweep without waiting for every clone.
-func (a *App) BeginStatus(passID uint64) error { return a.be().BeginStatus(passID) }
+func (a *sessionAPI) BeginStatus(passID uint64) error { return a.be().BeginStatus(passID) }
 
 // GetAllStatus shares an active local sweep; a later independent request stays fresh.
-func (a *App) GetAllStatus() []StatusResult { return a.be().GetAllStatus() }
+func (a *sessionAPI) GetAllStatus() []StatusResult { return a.be().GetAllStatus() }
 
 // getAllStatusLocal is the local backend's GetAllStatus.
 func (s *localSession) getAllStatusLocal() []StatusResult {
@@ -342,7 +342,7 @@ func (s *localSession) getAllStatusLocal() []StatusResult {
 }
 
 // RefreshStatus retains at most one pending invalidation while local work runs.
-func (a *App) RefreshStatus() { a.be().RefreshStatus() }
+func (a *sessionAPI) RefreshStatus() { a.be().RefreshStatus() }
 
 // refreshStatusLocal is the local backend's RefreshStatus.
 func (s *localSession) refreshStatusLocal() {
@@ -927,7 +927,9 @@ func (s *localSession) invalidateCredential(key string) {
 }
 
 // CredentialVerify is explicitly fresh after each completed check; only active work is shared.
-func (a *App) CredentialVerify(key string) CredentialStatus { return a.be().CredentialVerify(key) }
+func (a *sessionAPI) CredentialVerify(key string) CredentialStatus {
+	return a.be().CredentialVerify(key)
+}
 
 // credentialVerifyLocal is the local backend's CredentialVerify.
 func (s *localSession) credentialVerifyLocal(key string) CredentialStatus {

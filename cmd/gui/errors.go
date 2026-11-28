@@ -64,6 +64,8 @@ func toUserError(err error) usererr.UserError {
 		out.Code, out.Hint = "remote."+string(re.Code), "error.remote."+string(re.Code)
 	} else if re, ok := errors.AsType[*remote.Error](err); ok {
 		out.Code, out.Hint = "remote."+string(re.Code), "error.remote."+string(re.Code)
+	} else if se, ok := errors.AsType[*sessionRefusal](err); ok {
+		out.Code, out.Hint = "session."+string(se.Code), "error.session."+string(se.Code)
 	}
 	return out
 }

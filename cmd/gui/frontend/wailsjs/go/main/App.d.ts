@@ -50,6 +50,8 @@ export function CheckUpdateRecovery(arg1:boolean):Promise<string>;
 
 export function CloneRepo(arg1:string,arg2:string,arg3:string):Promise<void>;
 
+export function CloseSession(arg1:string):Promise<void>;
+
 export function ConfirmSweep(arg1:string,arg2:string,arg3:main.SweepPreviewDTO):Promise<main.SweepDeleteDTO>;
 
 export function ConnectRemote(arg1:string):Promise<main.RemoteResultDTO>;
@@ -160,6 +162,8 @@ export function ListRoots():Promise<Array<main.RootDTO>>;
 
 export function ListSSHHosts():Promise<Array<main.SSHHostDTO>>;
 
+export function ListSessions():Promise<Array<main.SessionDTO>>;
+
 export function MarkStartup(arg1:string):Promise<void>;
 
 export function MissingModernTerminal():Promise<boolean>;
@@ -193,6 +197,8 @@ export function OpenRemotesWindow():Promise<main.RemoteResultDTO>;
 export function OpenRepoConfigInEditor(arg1:string,arg2:string):Promise<void>;
 
 export function OpenRepoInBrowser(arg1:string,arg2:string,arg3:boolean):Promise<main.ExternalOpenDTO>;
+
+export function OpenSession(arg1:string):Promise<main.SessionDTO>;
 
 export function OpenTerminalsManagerWindow():Promise<void>;
 
@@ -266,6 +272,8 @@ export function SaveTerminalProfilesDTO(arg1:Array<main.TerminalAppInfo>,arg2:Ar
 
 export function ScanFolderForClones(arg1:string):Promise<Array<main.OrphanRepoDTO>>;
 
+export function SessionCall(arg1:string,arg2:string,arg3:Array<any>):Promise<any>;
+
 export function SetAutostart(arg1:boolean):Promise<void>;
 
 export function SetCheckGlobalGitignore(arg1:boolean):Promise<void>;
@@ -297,6 +305,8 @@ export function SetShowPullPlan(arg1:string):Promise<void>;
 export function SetTheme(arg1:string):Promise<void>;
 
 export function SetUIMode(arg1:string):Promise<void>;
+
+export function SetViewMode(arg1:string):Promise<void>;
 
 export function SetupMirrorRepo(arg1:string,arg2:string):Promise<void>;
 

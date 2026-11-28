@@ -33,7 +33,7 @@ type SweepDeleteDTO struct {
 }
 
 // PreviewSweep scans for stale branches without deleting anything.
-func (a *App) PreviewSweep(sourceKey, repoKey string) SweepPreviewDTO {
+func (a *sessionAPI) PreviewSweep(sourceKey, repoKey string) SweepPreviewDTO {
 	return a.be().PreviewSweep(sourceKey, repoKey)
 }
 
@@ -69,7 +69,7 @@ func (s *localSession) previewSweepLocal(sourceKey, repoKey string) SweepPreview
 }
 
 // ConfirmSweep deletes the merged branches found by PreviewSweep.
-func (a *App) ConfirmSweep(sourceKey, repoKey string, selection SweepPreviewDTO) SweepDeleteDTO {
+func (a *sessionAPI) ConfirmSweep(sourceKey, repoKey string, selection SweepPreviewDTO) SweepDeleteDTO {
 	return a.be().ConfirmSweep(sourceKey, repoKey, selection)
 }
 

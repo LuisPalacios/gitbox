@@ -1995,6 +1995,78 @@ export namespace main {
 	        this.lastResult = source["lastResult"];
 	    }
 	}
+	export class SessionCapabilities {
+	    fileManager: boolean;
+	    localEditor: boolean;
+	    folderPicker: boolean;
+	    gcm: boolean;
+	    autostart: boolean;
+	    recipes: boolean;
+	    diagnostics: boolean;
+	    allCalls: boolean;
+	    updateCheck: boolean;
+	    sharedPrefs: boolean;
+	    savesLayout: boolean;
+	    sshLaunch: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new SessionCapabilities(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.fileManager = source["fileManager"];
+	        this.localEditor = source["localEditor"];
+	        this.folderPicker = source["folderPicker"];
+	        this.gcm = source["gcm"];
+	        this.autostart = source["autostart"];
+	        this.recipes = source["recipes"];
+	        this.diagnostics = source["diagnostics"];
+	        this.allCalls = source["allCalls"];
+	        this.updateCheck = source["updateCheck"];
+	        this.sharedPrefs = source["sharedPrefs"];
+	        this.savesLayout = source["savesLayout"];
+	        this.sshLaunch = source["sshLaunch"];
+	    }
+	}
+	export class SessionDTO {
+	    id: string;
+	    kind: string;
+	    alias?: string;
+	    state: string;
+	    capabilities: SessionCapabilities;
+	
+	    static createFrom(source: any = {}) {
+	        return new SessionDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.kind = source["kind"];
+	        this.alias = source["alias"];
+	        this.state = source["state"];
+	        this.capabilities = this.convertValues(source["capabilities"], SessionCapabilities);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class ShellInfo {
 	    id: string;
 	    name: string;

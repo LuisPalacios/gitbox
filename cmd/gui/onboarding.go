@@ -28,7 +28,7 @@ type OnboardingRootPreviewDTO struct {
 	Sampled        bool   `json:"sampled"`
 }
 
-func (a *App) PreviewRoot(path string) (OnboardingRootPreviewDTO, error) {
+func (a *sessionAPI) PreviewRoot(path string) (OnboardingRootPreviewDTO, error) {
 	return a.be().PreviewRoot(path)
 }
 
@@ -103,7 +103,7 @@ func countOnboardingClones(dir string, depth int, budget *int) (int, bool) {
 	return count, sampled
 }
 
-func (a *App) PreviewClonePath(source, repo string) (string, error) {
+func (a *sessionAPI) PreviewClonePath(source, repo string) (string, error) {
 	return a.be().PreviewClonePath(source, repo)
 }
 
@@ -131,7 +131,7 @@ func validOnboardingRepo(repo string) bool {
 
 // AdoptFirstProject confirms one freshly inspected clone. Other eligible
 // clones remain available for the dashboard's normal reconciliation.
-func (a *App) AdoptFirstProject(account, repo, path string) (bool, error) {
+func (a *sessionAPI) AdoptFirstProject(account, repo, path string) (bool, error) {
 	return a.be().AdoptFirstProject(account, repo, path)
 }
 

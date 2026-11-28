@@ -159,6 +159,13 @@ ShowLocalWindow - Bring the local fleet window to the front.
 ShowRemoteLog - Open the selected host's window with its connection log visible.
 ValidateRemotePath - Check whether a typed path is valid on the connected host.
 
+# Sessions of the window
+CloseSession - Close a session the window opened beside its default one.
+ListSessions - List the window's open sessions with their state and capabilities.
+OpenSession - Open a session, or show it when it is already open.
+SessionCall - Run a host or mixed binding on one open session.
+SetViewMode - Record whether the window shows its sessions as tabs, a pill or windows.
+
 # Diagnostics, recipes and application updates
 ApplyRecipeImport - Apply a reviewed add-only fleet recipe import.
 ApplyUpdate - Install the available application update.

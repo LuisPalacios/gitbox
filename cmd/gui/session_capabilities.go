@@ -1,6 +1,9 @@
 package main
 
-import "context"
+import (
+	"context"
+	"errors"
+)
 
 // Session capabilities (#353, #376): what a session offers the window that
 // shows it. A binding whose behaviour depends on where the session runs asks
@@ -15,56 +18,56 @@ const (
 	sessionRemote
 )
 
-// sessionCapabilities is the set of features a session offers. A false
+// SessionCapabilities is the set of features a session offers. A false
 // value refuses the feature or takes its remote path; the comment of each
 // field names the bindings that ask it.
-type sessionCapabilities struct {
+type SessionCapabilities struct {
 	// FileManager: this computer's file manager reveals the session's
 	// folders (OpenInExplorer, OpenAccountFolder).
-	FileManager bool
+	FileManager bool `json:"fileManager"`
 	// LocalEditor: this computer's default application opens the
 	// session's files (OpenFileInEditor, OpenRepoConfigInEditor).
-	LocalEditor bool
+	LocalEditor bool `json:"localEditor"`
 	// FolderPicker: the native folder picker picks a folder of the
 	// session (PickFolder); without it the window takes a typed path
 	// (ValidateRemotePath).
-	FolderPicker bool
+	FolderPicker bool `json:"folderPicker"`
 	// GCM: Git Credential Manager is offered. A host refuses it itself
 	// (gcmRemoteError); the window hides it (gcmRemote.ts).
-	GCM bool
+	GCM bool `json:"gcm"`
 	// Autostart: GitboxApp can start at login for the session; a remote
 	// window keeps it off (readonly.ts).
-	Autostart bool
+	Autostart bool `json:"autostart"`
 	// Recipes: recipe export and import read and change the session's
 	// config (recipe.go).
-	Recipes bool
+	Recipes bool `json:"recipes"`
 	// Diagnostics: the diagnostics preview and export (diagnostics.go).
-	Diagnostics bool
+	Diagnostics bool `json:"diagnostics"`
 	// AllCalls: every binding runs. Without it only the calls the host
 	// serves run, and the window refuses the rest (refuseUnserved,
 	// readonly.ts).
-	AllCalls bool
+	AllCalls bool `json:"allCalls"`
 	// UpdateCheck: the window's shell runs the update check for the
 	// session (ensureWindowTasks, RunTask).
-	UpdateCheck bool
+	UpdateCheck bool `json:"updateCheck"`
 	// SharedPrefs: the window's preferences are client keys of the
 	// session's own config, so the session sets them itself (InitRoot).
-	SharedPrefs bool
+	SharedPrefs bool `json:"sharedPrefs"`
 	// SavesLayout: the session saves the folded account groups and
 	// parent clones (SetCollapsed).
-	SavesLayout bool
+	SavesLayout bool `json:"savesLayout"`
 	// SSHLaunch: editors, terminals and AI harnesses open the session's
 	// folders over ssh from this computer (remote_launch.go).
-	SSHLaunch bool
+	SSHLaunch bool `json:"sshLaunch"`
 }
 
 var (
-	localCapabilities = sessionCapabilities{
+	localCapabilities = SessionCapabilities{
 		FileManager: true, LocalEditor: true, FolderPicker: true, GCM: true,
 		Autostart: true, Recipes: true, Diagnostics: true, AllCalls: true,
 		UpdateCheck: true, SharedPrefs: true, SavesLayout: true,
 	}
-	remoteCapabilities = sessionCapabilities{SSHLaunch: true}
+	remoteCapabilities = SessionCapabilities{SSHLaunch: true}
 )
 
 // kind is where the session runs. A backend set in a test (App.backend)
@@ -80,7 +83,7 @@ func (m *managedSession) kind() sessionKind {
 }
 
 // capabilities is what the session offers the window.
-func (m *managedSession) capabilities() sessionCapabilities {
+func (m *managedSession) capabilities() SessionCapabilities {
 	if m.kind() == sessionRemote {
 		return remoteCapabilities
 	}
@@ -110,12 +113,18 @@ func (m *managedSession) startTasks(ctx context.Context) {
 }
 
 // capabilities is what the session the window shows offers.
-func (a *App) capabilities() sessionCapabilities { return a.activeSession().capabilities() }
+func (a *App) capabilities() SessionCapabilities { return a.activeSession().capabilities() }
 
 // formatError is the window's Wails ErrorFormatter. The session of the call
-// formats it, not the window process: until the bindings dispatch per
-// session (#378), every call addresses the session the window shows.
-func (a *App) formatError(err error) any { return a.activeSession().formatError(err) }
+// formats it, not the window process: an error of SessionCall carries its
+// session (sessionError), and any other comes from a binding of the default
+// session, which today's bindings address (#378).
+func (a *App) formatError(err error) any {
+	if se, ok := errors.AsType[*sessionError](err); ok {
+		return se.session.formatError(se.err)
+	}
+	return a.sessions().defaultSession().formatError(err)
+}
 
 // refuseWithout stops an action the session does not offer: one that has
 // no remote equivalent.

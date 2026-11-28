@@ -18,7 +18,7 @@ import (
 // in place of the session's own counts as a remote session, as the window
 // check it replaces did.
 func TestSessionCapabilitiesOfEachKind(t *testing.T) {
-	want := map[sessionKind]sessionCapabilities{
+	want := map[sessionKind]SessionCapabilities{
 		sessionLocal: {
 			FileManager:  true,
 			LocalEditor:  true,
