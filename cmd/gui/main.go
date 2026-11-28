@@ -189,6 +189,7 @@ func main() {
 		lockID = "com.luispalacios.gitbox.test"
 	}
 
+	app.instanceLock = lockID
 	err := wails.Run(&options.App{
 		Title:       windowTitle,
 		Width:       width,
@@ -341,6 +342,7 @@ func runRemoteWindow(app *App, f remoteFlags) {
 		title += " [test]"
 		lockID += ".test"
 	}
+	app.instanceLock = lockID
 	err := wails.Run(&options.App{
 		Title:       title,
 		Width:       width,

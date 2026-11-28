@@ -1,32 +1,44 @@
 package config
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
 )
 
+var testOwner = PresenceOwner{PID: 4242, LockID: "com.example.gitbox.test"}
+
+// shortRetry makes a refused hold fail fast in a test.
+func shortRetry(t *testing.T, d time.Duration) {
+	t.Helper()
+	old := presenceRetry
+	presenceRetry = d
+	t.Cleanup(func() { presenceRetry = old })
+}
+
 func TestWindowPresence(t *testing.T) {
+	shortRetry(t, 20*time.Millisecond)
 	dir := filepath.Join(t.TempDir(), "windows")
 	if open, _ := WindowOpen(dir, "my-server"); open {
 		t.Fatal("open before any window held it")
 	}
-	p, err := HoldWindow(dir, "my-server")
+	p, err := HoldWindow(dir, "my-server", testOwner)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if open, state := WindowOpen(dir, "my-server"); !open || state != (PresenceState{}) {
-		t.Fatalf("held, no state: open=%v state=%q", open, state)
+	if open, state := WindowOpen(dir, "my-server"); !open || state != (PresenceState{Owner: testOwner}) {
+		t.Fatalf("held, no state: open=%v state=%+v", open, state)
 	}
-	if err := p.SetState(PresenceState{State: "connected", Waiting: "1password"}); err != nil {
+	if err := p.SetState(PresenceState{State: "connected", Waiting: "1password", Owner: PresenceOwner{PID: 1}}); err != nil {
 		t.Fatal(err)
 	}
-	if open, state := WindowOpen(dir, "my-server"); !open || state != (PresenceState{State: "connected", Waiting: "1password"}) {
-		t.Fatalf("after SetState: open=%v state=%q", open, state)
+	if open, state := WindowOpen(dir, "my-server"); !open || state != (PresenceState{State: "connected", Waiting: "1password", Owner: testOwner}) {
+		t.Fatalf("after SetState: open=%v state=%+v", open, state)
 	}
-	if _, err := HoldWindow(dir, "my-server"); err == nil {
-		t.Fatal("a second holder took the presence")
+	if _, err := HoldWindow(dir, "my-server", PresenceOwner{PID: 1}); !errors.Is(err, ErrPresenceHeld) {
+		t.Fatalf("a second holder got %v, want ErrPresenceHeld", err)
 	}
 	if open, _ := WindowOpen(dir, "other"); open {
 		t.Fatal("another alias counts as open")
@@ -34,13 +46,71 @@ func TestWindowPresence(t *testing.T) {
 	p.Release()
 	p.Release()
 	if open, state := WindowOpen(dir, "my-server"); open || state != (PresenceState{}) {
-		t.Fatalf("after Release: open=%v state=%q", open, state)
+		t.Fatalf("after Release: open=%v state=%+v", open, state)
 	}
-	again, err := HoldWindow(dir, "my-server")
+	again, err := HoldWindow(dir, "my-server", testOwner)
 	if err != nil {
 		t.Fatalf("hold after release: %v", err)
 	}
 	again.Release()
+}
+
+// The local session has an owner lock of its own, apart from every remote's
+// (#377).
+func TestLocalPresence(t *testing.T) {
+	shortRetry(t, 20*time.Millisecond)
+	dir := t.TempDir()
+	if open, _ := LocalOpen(dir); open {
+		t.Fatal("open before any window held it")
+	}
+	p, err := HoldLocal(dir, testOwner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if open, state := LocalOpen(dir); !open || state.Owner != testOwner {
+		t.Fatalf("held: open=%v state=%+v", open, state)
+	}
+	if _, err := HoldLocal(dir, PresenceOwner{PID: 1}); !errors.Is(err, ErrPresenceHeld) {
+		t.Fatalf("a second local holder got %v, want ErrPresenceHeld", err)
+	}
+	if open, _ := WindowOpen(dir, "local"); open {
+		t.Fatal("the local session counts as a remote named local")
+	}
+	r, err := HoldWindow(dir, "local", testOwner)
+	if err != nil {
+		t.Fatalf("a remote named local: %v", err)
+	}
+	r.Release()
+	p.Release()
+	if open, _ := LocalOpen(dir); open {
+		t.Fatal("open after Release")
+	}
+}
+
+// A probe takes the lock for an instant; an open that meets it waits for it
+// instead of failing (#356).
+func TestHoldWaitsForAProbe(t *testing.T) {
+	dir := t.TempDir()
+	lock, _, err := presencePaths(dir, "box")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.OpenFile(lock, os.O_RDWR|os.O_CREATE, 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := tryLock(f); err != nil {
+		t.Fatal(err)
+	}
+	probed := make(chan struct{})
+	time.AfterFunc(30*time.Millisecond, func() { unlock(f); close(probed) })
+	p, err := HoldWindow(dir, "box", testOwner)
+	<-probed
+	_ = f.Close()
+	if err != nil {
+		t.Fatalf("hold while a probe held the lock: %v", err)
+	}
+	p.Release()
 }
 
 // A state file a crashed window left behind does not make it open.
@@ -56,14 +126,14 @@ func TestWindowPresenceStale(t *testing.T) {
 		}
 	}
 	if open, st := WindowOpen(dir, "box"); open || st != (PresenceState{}) {
-		t.Fatalf("stale files: open=%v state=%q", open, st)
+		t.Fatalf("stale files: open=%v state=%+v", open, st)
 	}
 }
 
 func TestWindowPresenceRejectsBadAlias(t *testing.T) {
 	dir := t.TempDir()
 	for _, alias := range []string{"", "../x", "-o", "a/b"} {
-		if _, err := HoldWindow(dir, alias); err == nil {
+		if _, err := HoldWindow(dir, alias, testOwner); err == nil {
 			t.Errorf("HoldWindow(%q) succeeded", alias)
 		}
 		if open, _ := WindowOpen(dir, alias); open {

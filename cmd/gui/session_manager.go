@@ -2,9 +2,10 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"sync"
 	"time"
+
+	"github.com/LuisPalacios/gitbox/pkg/config"
 )
 
 // The session manager (#353, #375): the sessions a window process holds,
@@ -40,6 +41,11 @@ type managedSession struct {
 	// The local session always emits there: it reaches its stream through
 	// its shell (localSession.shell).
 	stream *eventStream
+
+	// presence is the session's owner lock (#377, session_owner.go): nil
+	// until claim takes it, and when it could not be taken.
+	presenceMu sync.Mutex
+	presence   *config.WindowPresence
 }
 
 // newLocalEntry is the local session of the window process a.
@@ -121,14 +127,14 @@ func (m *managedSession) setFleetInterval(v string) {
 }
 
 // close ends the session for good: a remote session stops the checks it
-// drives while its link is still up, then disconnects and lets other
-// processes see the window closed; every session closes its backend.
+// drives while its link is still up, then disconnects; every session lets
+// other processes see it closed and closes its backend.
 func (m *managedSession) close() {
 	if r := m.remote; r != nil {
 		r.tasks.shutdown()
 		r.disconnect()
-		r.presence.Release()
 	}
+	m.releasePresence()
 	m.be().Close()
 }
 
@@ -169,7 +175,7 @@ func (m *SessionManager) add(s *managedSession) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if _, ok := m.sessions[s.id]; ok {
-		return fmt.Errorf("session %s is already open", s.id)
+		return errSessionOpen(s.id)
 	}
 	m.sessions[s.id] = s
 	m.order = append(m.order, s.id)

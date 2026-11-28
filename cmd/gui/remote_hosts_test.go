@@ -82,7 +82,7 @@ func TestListRemotesFreshAndOpen(t *testing.T) {
 	}
 
 	// A running window of my-server marks it open with its state.
-	p, err := config.HoldWindow(config.WindowsDir(path), "my-server")
+	p, err := config.HoldWindow(config.WindowsDir(path), "my-server", config.PresenceOwner{PID: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,15 +108,17 @@ func TestRemoteWindowPresenceAndFacts(t *testing.T) {
 	dir := config.WindowsDir(prefsFile)
 	a.events = sink
 
-	a.remote.holdPresence(dir)
+	if err := a.claimActive(); err != nil {
+		t.Fatal(err)
+	}
 	if open, state := config.WindowOpen(dir, "my-server"); !open || state.State != remoteDisconnected {
-		t.Fatalf("before connecting: open=%v state=%q", open, state)
+		t.Fatalf("before connecting: open=%v state=%+v", open, state)
 	}
 	before := time.Now().Add(-time.Second)
 	a.remote.start()
 	st := waitState(t, a, remoteConnected)
 	if open, state := config.WindowOpen(dir, "my-server"); !open || state.State != remoteConnected || state.Waiting != "" {
-		t.Errorf("connected: open=%v state=%q", open, state)
+		t.Errorf("connected: open=%v state=%+v", open, state)
 	}
 	entry, ok := findRemote(loadConfig(t, prefsFile).Global.Remotes, "my-server")
 	if !ok || entry.ServerOS != st.ServerOS || entry.ServerArch != st.ServerArch || entry.ServerVersion != st.ServerVersion || entry.ServerOS == "" {
@@ -134,9 +136,9 @@ func TestRemoteWindowPresenceAndFacts(t *testing.T) {
 	a.RemoteDisconnect()
 	waitState(t, a, remoteDisconnected)
 	if _, state := config.WindowOpen(dir, "my-server"); state.State != remoteDisconnected {
-		t.Errorf("after disconnect: state=%q", state)
+		t.Errorf("after disconnect: state=%+v", state)
 	}
-	a.remote.presence.Release()
+	a.remote.session.releasePresence()
 	if open, _ := config.WindowOpen(dir, "my-server"); open {
 		t.Error("still open after the window released its presence")
 	}
@@ -185,7 +187,7 @@ func TestRemoteHostsWindowBindings(t *testing.T) {
 	if res := a.ShowRemoteLog("my-server"); res.Hint != "error.remote.window_closed" {
 		t.Errorf("ShowRemoteLog without an open window = %+v", res)
 	}
-	p, err := config.HoldWindow(config.WindowsDir(path), "my-server")
+	p, err := config.HoldWindow(config.WindowsDir(path), "my-server", config.PresenceOwner{PID: 1})
 	if err != nil {
 		t.Fatal(err)
 	}

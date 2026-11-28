@@ -132,7 +132,12 @@ func (a *App) domReady(_ context.Context) {
 		wailsrt.WindowShow(a.ctx)
 		a.ensureWindowTasks()
 		s := a.activeRemote()
-		s.holdPresence(config.WindowsDir(a.prefsPath()))
+		// The presence marks this window open for the other processes of
+		// this machine (#330). Another owner only costs them that
+		// knowledge until hand-off exists (#388).
+		if err := a.claimActive(); err != nil {
+			s.log.Printf("window: presence not recorded: %s", userMsg(err))
+		}
 		go a.watchRemoteTint(a.ctx)
 		s.start()
 		return
@@ -168,6 +173,10 @@ func (a *App) domReady(_ context.Context) {
 		return
 	}
 
+	// The local session's owner lock (#377), the remote one's twin.
+	if err := a.claimActive(); err != nil {
+		fmt.Fprintf(os.Stderr, "warning: presence not recorded: %s\n", userMsg(err))
+	}
 	if w := a.savedWindowPos; w != nil {
 		// The saved size is the whole window, title bar included, but on
 		// macOS Wails creates the window with that size as its content, so

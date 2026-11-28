@@ -200,11 +200,6 @@ type remoteSession struct {
 	cancel context.CancelFunc
 	// policy paces the attempts after the link to a daemon dropped.
 	policy remote.ReconnectPolicy
-	// presence tells the other processes of this machine that this
-	// window is open and how its connection is (#330). Nil when it could
-	// not be taken.
-	presence *config.WindowPresence
-
 	// tasks are the fleet checks the window drives on this host, unless
 	// the host's daemon runs them (managedSession.setFleetInterval).
 	tasks taskRegistry
@@ -272,21 +267,8 @@ func (s *remoteSession) set(gen int, change func(*RemoteStateDTO)) {
 	s.state.Editor = editor
 	st := s.state
 	s.mu.Unlock()
-	_ = s.presence.SetState(config.PresenceState{State: st.State, Waiting: st.Waiting})
+	s.session.recordPresence(st.State, st.Waiting)
 	emit(s.session.newOperation(), "remote:state", st)
-}
-
-// holdPresence marks this window open for the other processes of this
-// machine (#330). A failure only costs the other windows that knowledge.
-func (s *remoteSession) holdPresence(dir string) {
-	p, err := config.HoldWindow(dir, s.alias)
-	if err != nil {
-		s.log.Printf("window: presence not recorded: %s", userMsg(err))
-		return
-	}
-	s.presence = p
-	st := s.info()
-	_ = p.SetState(config.PresenceState{State: st.State, Waiting: st.Waiting})
 }
 
 // rememberFacts saves what the host reported to this remote's entry, for
@@ -699,6 +681,9 @@ func (a *App) RemoteUninstall(alias string, force bool) RemoteUninstallDTO {
 	if err != nil {
 		return RemoteUninstallDTO{RemoteResultDTO: resultOf(err)}
 	}
+	// Another alias of this process may reach the same host: its sessions
+	// are not other clients (#377).
+	o.OwnClients = a.ownClientIDs()
 	// A login that waits for the ssh agent says so in the window that asked
 	// (#336); the login limit of pkg/remote ends it when nobody approves.
 	o.OnSlowLogin = func(agent string) {
@@ -706,7 +691,7 @@ func (a *App) RemoteUninstall(alias string, force bool) RemoteUninstallDTO {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), remoteOpTimeout)
 	defer cancel()
-	res, err := remote.Uninstall(ctx, alias, o, force)
+	res, err := uninstallRemote(ctx, alias, o, force)
 	if err != nil {
 		log.Printf("uninstall: failed: %s", userMsg(err))
 		return RemoteUninstallDTO{RemoteResultDTO: resultOf(err)}
@@ -722,6 +707,20 @@ func (a *App) RemoteUninstall(alias string, force bool) RemoteUninstallDTO {
 		NeedsConfirm: !res.Done && res.OtherClients > 0, OtherClients: res.OtherClients,
 		Done: res.Done, RootKept: res.RootKept,
 	}
+}
+
+// uninstallRemote is remote.Uninstall; tests replace it.
+var uninstallRemote = remote.Uninstall
+
+// ownClientIDs are the client ids of this process's remote sessions.
+func (a *App) ownClientIDs() []string {
+	var ids []string
+	for _, m := range a.sessions().list() {
+		if m.remote != nil {
+			ids = append(ids, m.remote.clientID)
+		}
+	}
+	return ids
 }
 
 // RemoteRunDoctor runs gitbox-server --doctor on this window's remote, over
