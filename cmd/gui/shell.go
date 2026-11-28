@@ -123,7 +123,7 @@ func (a *App) domReady(_ context.Context) {
 	// A remote window (#239) shows itself at once and connects in the
 	// background: startup did no network work, so the window is never
 	// held up by ssh. It runs none of the local window's workers.
-	if a.windowMode == "remote" {
+	if a.activeRemote() != nil {
 		if w := a.savedWindowPos; w != nil && a.isPositionOnScreen(w.X, w.Y, w.Width, w.Height) {
 			wailsrt.WindowSetPosition(a.ctx, w.X, w.Y)
 		} else {
@@ -423,11 +423,12 @@ func (a *App) saveDiagnosticsDialog() (string, error) {
 }
 
 // PickFolder opens the native OS directory picker and returns the selected path.
-// Returns empty string if the user cancels. A remote window never opens it:
-// it would pick a folder of this computer, not of the host, so the window
-// takes a typed path instead (ValidateRemotePath, #241).
+// Returns empty string if the user cancels. A session without a folder
+// picker never opens it: in a remote session it would pick a folder of this
+// computer, not of the host, so the window takes a typed path instead
+// (ValidateRemotePath, #241).
 func (a *App) PickFolder(title string) string {
-	if a.remoteWindow() {
+	if !a.capabilities().FolderPicker {
 		return ""
 	}
 	dir, err := openDirectoryDialog(a.ctx, wailsrt.OpenDialogOptions{

@@ -84,7 +84,7 @@ func (s *localSession) repairRepoIdentityLocal(source, repo string) error {
 
 // OpenRepoConfigInEditor opens the shared config of a tracked local clone.
 func (a *App) OpenRepoConfigInEditor(source, repo string) error {
-	if err := a.refuseInRemote(); err != nil {
+	if err := refuseWithout(a.capabilities().LocalEditor); err != nil {
 		return err
 	}
 	cfg := a.localSession.snapshotRefreshConfig()

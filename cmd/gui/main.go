@@ -4,7 +4,6 @@ package main
 
 import (
 	"embed"
-	"errors"
 	"fmt"
 	"os"
 	"slices"
@@ -216,7 +215,7 @@ func main() {
 		OnShutdown:     app.shutdown,
 		OnBeforeClose:  app.beforeClose,
 		OnDomReady:     app.domReady,
-		ErrorFormatter: localWindowError,
+		ErrorFormatter: app.formatError,
 		Bind: []any{
 			app,
 		},
@@ -224,15 +223,6 @@ func main() {
 	if err != nil {
 		println("Error:", err.Error())
 	}
-}
-
-// Local bindings historically return plain messages. Give a settings
-// conflict its stable code so the window can offer the user's action again.
-func localWindowError(err error) any {
-	if isConfigChanged(err) || errors.Is(err, errCloneTransferActive) {
-		return windowError(err)
-	}
-	return userMsg(err)
 }
 
 // runTerminalsWindow runs the dedicated Terminals manager subprocess
@@ -302,7 +292,7 @@ func runTerminalsWindow(app *App) {
 		OnStartup:      app.startup,
 		OnShutdown:     app.shutdown,
 		OnDomReady:     app.domReady,
-		ErrorFormatter: localWindowError,
+		ErrorFormatter: app.formatError,
 		Bind: []any{
 			app,
 		},
@@ -381,9 +371,9 @@ func runRemoteWindow(app *App, f remoteFlags) {
 		OnShutdown:    app.shutdown,
 		OnBeforeClose: app.beforeClose,
 		OnDomReady:    app.domReady,
-		// A failed call carries its code and catalog hint, so the window
-		// translates what the host's backend raised (#240).
-		ErrorFormatter: windowError,
+		// The session of the call formats its error: a remote session's
+		// carries its code and catalog hint (#240, managedSession.formatError).
+		ErrorFormatter: app.formatError,
 		Bind: []any{
 			app,
 		},
@@ -445,7 +435,7 @@ func runRemotesWindow(app *App, f remoteFlags) {
 		OnStartup:      app.startup,
 		OnShutdown:     app.shutdown,
 		OnDomReady:     app.domReady,
-		ErrorFormatter: localWindowError,
+		ErrorFormatter: app.formatError,
 		Bind: []any{
 			app,
 		},

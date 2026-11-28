@@ -23,7 +23,7 @@ type RecipeFile struct {
 }
 
 func (a *App) recipeConfig() (*config.Config, error) {
-	if a.remoteWindow() {
+	if !a.capabilities().Recipes {
 		return nil, errors.New("recipe.localOnly")
 	}
 	return a.localSession.recipeConfigLocal()
@@ -159,7 +159,7 @@ func (a *App) PreviewRecipeImport(doc string, options recipe.Options) (recipe.Im
 }
 
 func (a *App) ApplyRecipeImport(doc string, options recipe.Options, reviewed string) error {
-	if a.remoteWindow() {
+	if !a.capabilities().Recipes {
 		return errors.New("recipe.localOnly")
 	}
 	_, err := a.localSession.commitConfig(func(cfg *config.Config) error {

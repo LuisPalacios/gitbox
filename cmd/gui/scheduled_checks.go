@@ -33,21 +33,20 @@ func (s *localSession) startTasks(fleet bool) {
 // scheduler is the registry of the session's periodic checks.
 func (s *localSession) scheduler() *taskRegistry { return &s.sessionTasks }
 
-// ensureWindowTasks starts the window's checks unless they already run. A
-// local window starts its shell's update check and its session's checks. A
-// remote window has no updater and no session of this machine: the
-// registry of its session drives the fleet checks of the host it shows,
-// unless the host's daemon runs them (managedSession.setFleetInterval).
-// The registry's start does nothing while a run is active (#373), and
-// nothing once the window shut down or its session closed.
+// ensureWindowTasks starts the window's checks unless they already run: the
+// shell's update check when the session offers it, then the session's own
+// checks (managedSession.startTasks). A remote session has no updater and
+// no session of this machine: its registry drives the fleet checks of the
+// host it shows, unless the host's daemon runs them
+// (managedSession.setFleetInterval). The registry's start does nothing
+// while a run is active (#373), and nothing once the window shut down or
+// its session closed.
 func (a *App) ensureWindowTasks() {
-	if a.remoteWindow() {
-		s := a.activeSession()
-		s.scheduler().start(a.ctx, s.fleetTasks())
-		return
+	s := a.activeSession()
+	if s.capabilities().UpdateCheck {
+		a.tasks.start(a.ctx, []*scheduledTask{{name: taskUpdate, every: updateCheckInterval, next: time.Now(), run: a.checkForUpdate}})
 	}
-	a.tasks.start(a.ctx, []*scheduledTask{{name: taskUpdate, every: updateCheckInterval, next: time.Now(), run: a.checkForUpdate}})
-	a.localSession.startTasks(true)
+	s.startTasks(a.ctx)
 }
 
 // fleetRegistry runs the window's fleet checks: the registry of the
@@ -109,8 +108,8 @@ func (a *App) RunTask(name string) (string, error) {
 		a.ensureWindowTasks()
 	}
 	if name == taskUpdate {
-		// The shell of a remote window runs no check: it has no updater.
-		if a.remoteWindow() {
+		// The shell runs no check for a remote session: it has no updater.
+		if !a.capabilities().UpdateCheck {
 			return "", errTaskUnknown
 		}
 		return a.tasks.runNow(name)

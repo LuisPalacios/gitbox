@@ -71,14 +71,15 @@ func ensureListedRoot(cfg *config.Config, path string) (bool, error) {
 // finishes here. A new install starts in Simple mode. On a config that
 // already has roots, the folder becomes the default one.
 //
-// It is MIXED (#241): the backend creates and records the root, and in a
-// remote window the client half starts this computer's preferences in
-// Simple mode, which belong to the client and not to the host.
+// It is MIXED (#241): the backend creates and records the root, and when
+// the window's preferences are not the session's (a remote session) the
+// client half starts this computer's preferences in Simple mode, which
+// belong to the client and not to the host.
 func (a *App) InitRoot(folder string) error {
 	if err := a.be().InitRoot(folder); err != nil {
 		return err
 	}
-	if !a.remoteWindow() {
+	if a.capabilities().SharedPrefs {
 		return nil
 	}
 	return a.clientPrefs().Update(func(p *config.ClientPrefs) {

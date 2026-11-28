@@ -16,7 +16,7 @@ import (
 )
 
 func (a *App) PreviewDiagnostics() (string, error) {
-	if a.remoteWindow() {
+	if !a.capabilities().Diagnostics {
 		return "", errors.New("diagnostics.localOnly")
 	}
 	ctx, cancel := context.WithTimeout(a.localSession.refreshContext(), 2*time.Second)
@@ -53,7 +53,7 @@ func (a *App) PreviewDiagnostics() (string, error) {
 // ExportDiagnostics saves the preview already held by this window. New
 // background activity cannot change the bytes while the user reviews them.
 func (a *App) ExportDiagnostics(reviewed string) (bool, error) {
-	if a.remoteWindow() {
+	if !a.capabilities().Diagnostics {
 		return false, errors.New("diagnostics.localOnly")
 	}
 	a.diagnosticsMu.Lock()

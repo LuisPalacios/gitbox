@@ -207,10 +207,10 @@ type WindowErrorDTO struct {
 	RetryAt int64  `json:"retryAt,omitempty"`
 }
 
-// windowError is the Wails ErrorFormatter of a remote window. The Wails
-// runtime turns whatever it returns into the message of a JavaScript Error,
-// so it returns the DTO as JSON text, which the bridge decodes
-// (readonly.ts, windowError).
+// windowError formats the error of a call on a remote session
+// (managedSession.formatError). The Wails runtime turns whatever it returns
+// into the message of a JavaScript Error, so it returns the DTO as JSON
+// text, which the bridge decodes (readonly.ts, windowError).
 func windowError(err error) any {
 	ue := problem(err)
 	if ue == nil {
@@ -221,6 +221,17 @@ func windowError(err error) any {
 		return ue.String()
 	}
 	return string(data)
+}
+
+// localWindowError formats the error of a call on a local session
+// (managedSession.formatError). Local bindings historically return plain
+// messages. Give a settings conflict its stable code so the window can
+// offer the user's action again.
+func localWindowError(err error) any {
+	if isConfigChanged(err) || errors.Is(err, errCloneTransferActive) {
+		return windowError(err)
+	}
+	return userMsg(err)
 }
 
 // userMsg is the text of err that a string field or payload may carry.
