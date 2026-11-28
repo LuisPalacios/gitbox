@@ -93,7 +93,7 @@ type prRefreshState struct {
 }
 
 // GetPRSettings returns the current PR badge feature flags.
-func (a *App) GetPRSettings() PRSettingsDTO { return a.be().GetPRSettings() }
+func (a *sessionAPI) GetPRSettings() PRSettingsDTO { return a.be().GetPRSettings() }
 
 // getPRSettingsLocal is the local backend's GetPRSettings.
 func (s *localSession) getPRSettingsLocal() PRSettingsDTO {
@@ -107,7 +107,9 @@ func (s *localSession) getPRSettingsLocal() PRSettingsDTO {
 
 // SetPRBadgesEnabled toggles the feature and persists the config.
 // When disabled the frontend clears its store and in-flight results are dropped.
-func (a *App) SetPRBadgesEnabled(enabled bool) error { return a.be().SetPRBadgesEnabled(enabled) }
+func (a *sessionAPI) SetPRBadgesEnabled(enabled bool) error {
+	return a.be().SetPRBadgesEnabled(enabled)
+}
 
 // setPRBadgesEnabledLocal is the local backend's SetPRBadgesEnabled.
 func (s *localSession) setPRBadgesEnabledLocal(enabled bool) error {
@@ -125,7 +127,9 @@ func (s *localSession) setPRBadgesEnabledLocal(enabled bool) error {
 }
 
 // SetPRIncludeDrafts toggles counting draft PRs as "authored" and persists.
-func (a *App) SetPRIncludeDrafts(enabled bool) error { return a.be().SetPRIncludeDrafts(enabled) }
+func (a *sessionAPI) SetPRIncludeDrafts(enabled bool) error {
+	return a.be().SetPRIncludeDrafts(enabled)
+}
 
 // setPRIncludeDraftsLocal is the local backend's SetPRIncludeDrafts.
 func (s *localSession) setPRIncludeDraftsLocal(enabled bool) error {

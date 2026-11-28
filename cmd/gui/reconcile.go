@@ -268,7 +268,7 @@ func (s *localSession) scanConfigWith(scan func(*config.Config) (reconcile.Resul
 // Reconcile runs one pass: re-link moved clones, adopt confident ones in
 // place, and return what needs me. Emits "reconcile:done" when the config
 // or workspace availability changed.
-func (a *App) Reconcile() ReconcileDTO { return a.be().Reconcile() }
+func (a *sessionAPI) Reconcile() ReconcileDTO { return a.be().Reconcile() }
 
 // reconcileLocal is the local backend's Reconcile.
 func (s *localSession) reconcileLocal() ReconcileDTO {
@@ -415,7 +415,9 @@ func (s *localSession) workspaceTree() ([]WorkspaceFolderDTO, []string, []Worksp
 // AdoptClones adopts unmatched or ignored clones into the accounts I
 // picked, in place (an ignored one stops being ignored), then runs a fresh
 // pass and returns it.
-func (a *App) AdoptClones(reqs []AdoptRequestDTO) ReconcileDTO { return a.be().AdoptClones(reqs) }
+func (a *sessionAPI) AdoptClones(reqs []AdoptRequestDTO) ReconcileDTO {
+	return a.be().AdoptClones(reqs)
+}
 
 // adoptClonesLocal is the local backend's AdoptClones. Its fresh pass is the
 // local backend's Reconcile.
@@ -533,7 +535,9 @@ func (s *localSession) scanAdoptionRequests(reqs []AdoptRequestDTO) (reconcile.R
 
 // IgnoreClone remembers (or forgets) that I don't want the clone at path
 // tracked, and persists.
-func (a *App) IgnoreClone(path string, ignore bool) error { return a.be().IgnoreClone(path, ignore) }
+func (a *sessionAPI) IgnoreClone(path string, ignore bool) error {
+	return a.be().IgnoreClone(path, ignore)
+}
 
 // ignoreCloneLocal is the local backend's IgnoreClone.
 func (s *localSession) ignoreCloneLocal(path string, ignore bool) error {

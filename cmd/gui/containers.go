@@ -18,7 +18,7 @@ import (
 // ─── Nested depth ──────────────────────────────────────────────────────────
 
 // GetNestedScanDepth returns the effective nested-scan depth (default applied).
-func (a *App) GetNestedScanDepth() int { return a.be().GetNestedScanDepth() }
+func (a *sessionAPI) GetNestedScanDepth() int { return a.be().GetNestedScanDepth() }
 
 // getNestedScanDepthLocal is the local backend's GetNestedScanDepth.
 func (s *localSession) getNestedScanDepthLocal() int {
@@ -28,7 +28,7 @@ func (s *localSession) getNestedScanDepthLocal() int {
 }
 
 // SetNestedScanDepth sets the nested-scan depth (>=1) and persists.
-func (a *App) SetNestedScanDepth(depth int) error { return a.be().SetNestedScanDepth(depth) }
+func (a *sessionAPI) SetNestedScanDepth(depth int) error { return a.be().SetNestedScanDepth(depth) }
 
 // setNestedScanDepthLocal is the local backend's SetNestedScanDepth.
 func (s *localSession) setNestedScanDepthLocal(depth int) error {
@@ -46,7 +46,7 @@ func (s *localSession) setNestedScanDepthLocal(depth int) error {
 // SetRepoContainer flags (or clears) a managed repo as a multi-repo container,
 // then persists. When set, 'gitbox adopt' / ScanFolderForClones descend into its
 // working tree to discover nested clones.
-func (a *App) SetRepoContainer(sourceKey, repoKey string, container bool) error {
+func (a *sessionAPI) SetRepoContainer(sourceKey, repoKey string, container bool) error {
 	return a.be().SetRepoContainer(sourceKey, repoKey, container)
 }
 
@@ -73,7 +73,7 @@ func (s *localSession) setRepoContainerLocal(sourceKey, repoKey string, containe
 // resolved clone paths, so the GUI can render nested clones indented under their
 // container parent. A repo appears as a key only when it lives inside a
 // container repo's working tree.
-func (a *App) RepoNesting() map[string]string { return a.be().RepoNesting() }
+func (a *sessionAPI) RepoNesting() map[string]string { return a.be().RepoNesting() }
 
 // repoNestingLocal is the local backend's RepoNesting.
 func (s *localSession) repoNestingLocal() map[string]string {
@@ -91,7 +91,7 @@ func (s *localSession) repoNestingLocal() map[string]string {
 // SetRepoWorkspace records which .code-workspace file at a container's root
 // it opens with, remembered as my preferred one, and persists. The file must
 // be at the clone root.
-func (a *App) SetRepoWorkspace(sourceKey, repoKey, file string) error {
+func (a *sessionAPI) SetRepoWorkspace(sourceKey, repoKey, file string) error {
 	return a.be().SetRepoWorkspace(sourceKey, repoKey, file)
 }
 
@@ -124,7 +124,7 @@ func (s *localSession) setRepoWorkspaceLocal(sourceKey, repoKey, file string) er
 }
 
 // RepoWorkspaceFiles lists the .code-workspace files at a clone's root.
-func (a *App) RepoWorkspaceFiles(sourceKey, repoKey string) []string {
+func (a *sessionAPI) RepoWorkspaceFiles(sourceKey, repoKey string) []string {
 	return a.be().RepoWorkspaceFiles(sourceKey, repoKey)
 }
 
@@ -148,7 +148,7 @@ func (s *localSession) repoWorkspaceFilesLocal(sourceKey, repoKey string) []stri
 // ScanFolderForClones runs the orphan scan over an additional caller-picked
 // folder (plus the standard + extra roots and container nested clones) and
 // returns adoptable orphans for the frontend to confirm.
-func (a *App) ScanFolderForClones(path string) []OrphanRepoDTO {
+func (a *sessionAPI) ScanFolderForClones(path string) []OrphanRepoDTO {
 	return a.be().ScanFolderForClones(path)
 }
 

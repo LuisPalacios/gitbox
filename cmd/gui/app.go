@@ -55,6 +55,8 @@ type App struct {
 	// session, the client keys of cfg (see prefs.go).
 	prefs  prefsStore
 	timing startupTiming
+	// view is the view mode SetViewMode recorded (session_dispatch.go).
+	view viewMode
 
 	diagnostics        diag.Activity
 	diagnosticsMu      sync.Mutex
@@ -392,7 +394,7 @@ func (a *App) checkForUpdate(ctx context.Context) error {
 // GetOS returns the GOOS of the machine that shows the window, for its
 // shortcut labels and wording: "darwin", "windows", "linux". The host's own
 // is StartupSnapshot.ServerOS; Backend.GetOS is what a server answers.
-func (a *App) GetOS() string { return a.getOSLocal() }
+func (a *sessionAPI) GetOS() string { return a.shell.getOSLocal() }
 
 // getOSLocal is the local backend's GetOS.
 func (s *localSession) getOSLocal() string {
@@ -512,7 +514,7 @@ type MirrorCredentialCheck struct {
 }
 
 // GetConfig returns the full configuration for the frontend.
-func (a *App) GetConfig() (ConfigDTO, error) {
+func (a *sessionAPI) GetConfig() (ConfigDTO, error) {
 	dto, err := a.be().GetConfig()
 	if err != nil {
 		return ConfigDTO{}, err
@@ -573,22 +575,22 @@ type StartupSnapshot struct {
 
 // GetStartupSnapshot keeps preferences, configured rows and nesting consistent
 // in the first frontend update. Pending status never delays this response.
-func (a *App) GetStartupSnapshot() (StartupSnapshot, error) {
+func (a *sessionAPI) GetStartupSnapshot() (StartupSnapshot, error) {
 	snap, err := a.be().GetStartupSnapshot()
 	if err != nil {
 		return StartupSnapshot{}, err
 	}
 	a.overlayPrefs(&snap.Config)
-	a.syncTaskInterval()
+	a.shell.syncTaskInterval()
 	snap.ServerOS = snap.OS
 	if remote, ok := a.be().(*RemoteBackend); ok {
-		snap.AppVersion = a.getAppVersion()
+		snap.AppVersion = a.shell.getAppVersion()
 		snap.ServerVersion = remote.ServerVersion()
 		snap.ServerOS = identifier(snap.OS)
-		snap.OS = a.getOSLocal()
+		snap.OS = a.shell.getOSLocal()
 	}
-	a.timing.mark("snapshot")
-	snap.RemoteAlias = a.activeAlias()
+	a.shell.timing.mark("snapshot")
+	snap.RemoteAlias = a.alias()
 	return snap, nil
 }
 
@@ -613,7 +615,7 @@ func (s *localSession) getStartupSnapshotLocal() (StartupSnapshot, error) {
 
 // ReloadConfig re-reads the config from disk. Call after external edits
 // or when the window regains focus.
-func (a *App) ReloadConfig() (ConfigDTO, error) {
+func (a *sessionAPI) ReloadConfig() (ConfigDTO, error) {
 	dto, err := a.be().ReloadConfig()
 	if err != nil {
 		return ConfigDTO{}, err
@@ -624,7 +626,7 @@ func (a *App) ReloadConfig() (ConfigDTO, error) {
 		r.Reload()
 	}
 	a.overlayPrefs(&dto)
-	a.syncTaskInterval()
+	a.shell.syncTaskInterval()
 	return dto, nil
 }
 
@@ -660,7 +662,7 @@ func buildMirrorsDTO(cfg *config.Config) map[string]MirrorDTO {
 }
 
 // GetConfigPath returns the path to the config file.
-func (a *App) GetConfigPath() string { return a.be().GetConfigPath() }
+func (a *sessionAPI) GetConfigPath() string { return a.be().GetConfigPath() }
 
 // getConfigPathLocal is the local backend's GetConfigPath.
 func (s *localSession) getConfigPathLocal() string {
@@ -761,7 +763,7 @@ func (s *localSession) resolveAccountFolder(accountKey string) (string, error) {
 // OpenAccountFolder reveals the account's parent folder in the OS file
 // manager. Errors if the folder does not exist yet (no repos cloned). A
 // session without a file manager refuses it, like OpenInExplorer.
-func (a *App) OpenAccountFolder(accountKey string) error {
+func (a *sessionAPI) OpenAccountFolder(accountKey string) error {
 	if err := refuseWithout(a.capabilities().FileManager); err != nil {
 		return err
 	}
@@ -795,7 +797,7 @@ func (s *localSession) openAccountFolderLocal(accountKey string) error {
 // OpenAccountInApp opens the account's parent folder in a specific editor.
 // In a session that launches over ssh the host resolves the folder and this
 // computer opens it in an editor that supports remote folders (#243).
-func (a *App) OpenAccountInApp(accountKey string, command string) error {
+func (a *sessionAPI) OpenAccountInApp(accountKey string, command string) error {
 	if a.capabilities().SSHLaunch {
 		dir, err := a.remoteAccountFolder(accountKey)
 		if err != nil {
@@ -824,7 +826,7 @@ func (s *localSession) openAccountInAppLocal(accountKey string, command string) 
 // OpenAccountInBrowser opens the provider profile page for the account. The
 // backend, which may be on another host, resolves the link; this machine
 // opens it through the funnel.
-func (a *App) OpenAccountInBrowser(accountKey string, confirmed bool) (ExternalOpenDTO, error) {
+func (a *sessionAPI) OpenAccountInBrowser(accountKey string, confirmed bool) (ExternalOpenDTO, error) {
 	url, err := a.be().OpenAccountInBrowser(accountKey)
 	if err != nil {
 		return ExternalOpenDTO{}, err
@@ -868,7 +870,7 @@ func (s *localSession) repoWebURL(sourceKey, repoKey string) (string, error) {
 // is resolved by the backend so a stale frontend store can never turn the
 // action into a silent no-op; lookup failures come back as errors the UI
 // shows in a dialog. This machine opens the link through the funnel.
-func (a *App) OpenRepoInBrowser(sourceKey, repoKey string, confirmed bool) (ExternalOpenDTO, error) {
+func (a *sessionAPI) OpenRepoInBrowser(sourceKey, repoKey string, confirmed bool) (ExternalOpenDTO, error) {
 	url, err := a.be().OpenRepoInBrowser(sourceKey, repoKey)
 	if err != nil {
 		return ExternalOpenDTO{}, err
@@ -908,7 +910,7 @@ func (a *App) OpenInApp(path string, command string) error {
 		return fmt.Errorf("command is required")
 	}
 	if a.capabilities().SSHLaunch {
-		return a.openRemoteEditor(path, command)
+		return a.api(a.activeSession()).openRemoteEditor(path, command)
 	}
 	return startEditor([]string{command, path})
 }
@@ -1202,7 +1204,7 @@ func (s *localSession) detectHarnesses(ctx context.Context) error {
 }
 
 // RefreshAIHarnesses rechecks the host catalog on focus, subject to a cooldown.
-func (a *App) RefreshAIHarnesses() { a.be().RefreshAIHarnesses() }
+func (a *sessionAPI) RefreshAIHarnesses() { a.be().RefreshAIHarnesses() }
 
 func (s *localSession) refreshAIHarnessesLocal() {
 	if s.harnessSyncDue() {
@@ -1267,7 +1269,7 @@ func (a *App) OpenInAIHarness(path string, command string, args []string) error 
 		return fmt.Errorf("AI harness command is required")
 	}
 	if a.capabilities().SSHLaunch {
-		return a.openRemoteHarness(path, command, args)
+		return a.api(a.activeSession()).openRemoteHarness(path, command, args)
 	}
 	profileID, err := a.localSession.harnessProfileID()
 	if err != nil {
@@ -1280,7 +1282,7 @@ func (a *App) OpenInAIHarness(path string, command string, args []string) error 
 // parent folder (<global.folder>/<accountKey>) inside the default Terminal
 // Profile's shell. Errors out when the account is unknown or the folder is
 // missing, matching OpenAccountProfile.
-func (a *App) OpenAccountInAIHarness(accountKey string, command string, args []string) error {
+func (a *sessionAPI) OpenAccountInAIHarness(accountKey string, command string, args []string) error {
 	if a.capabilities().SSHLaunch {
 		if command == "" {
 			return fmt.Errorf("AI harness command is required")
@@ -1329,7 +1331,7 @@ func isDarwin() bool {
 // ─── First run ────────────────────────────────────────────────
 
 // IsFirstRun returns true if no root is configured (fresh install).
-func (a *App) IsFirstRun() bool { return a.be().IsFirstRun() }
+func (a *sessionAPI) IsFirstRun() bool { return a.be().IsFirstRun() }
 
 // isFirstRunLocal is the local backend's IsFirstRun.
 func (s *localSession) isFirstRunLocal() bool {
@@ -1342,7 +1344,7 @@ func (s *localSession) isFirstRunLocal() bool {
 // failed to parse. The frontend should show this to the user and offer
 // Repair / Start fresh / Exit. Returns "" if config loaded successfully or
 // didn't exist.
-func (a *App) GetConfigLoadError() string { return a.be().GetConfigLoadError() }
+func (a *sessionAPI) GetConfigLoadError() string { return a.be().GetConfigLoadError() }
 
 // getConfigLoadErrorLocal is the local backend's GetConfigLoadError.
 func (s *localSession) getConfigLoadErrorLocal() string {
@@ -1355,7 +1357,7 @@ func (s *localSession) getConfigLoadErrorLocal() string {
 // proceed through onboarding and overwrite the broken file. Called when the
 // user chooses "Start fresh" from the corruption modal — the backup taken
 // on the next Save preserves the pre-overwrite copy.
-func (a *App) AcknowledgeConfigError() { a.be().AcknowledgeConfigError() }
+func (a *sessionAPI) AcknowledgeConfigError() { a.be().AcknowledgeConfigError() }
 
 // acknowledgeConfigErrorLocal is the local backend's AcknowledgeConfigError.
 func (s *localSession) acknowledgeConfigErrorLocal() {
@@ -1383,7 +1385,7 @@ type ConfigRepairResult struct {
 //
 // The normal Save() backup sweep covers the pre-repair file, so users who
 // regret the repair can roll back manually from ~/.config/gitbox/gitbox-*.json.
-func (a *App) RepairConfig() ConfigRepairResult { return a.be().RepairConfig() }
+func (a *sessionAPI) RepairConfig() ConfigRepairResult { return a.be().RepairConfig() }
 
 // repairConfigLocal is the local backend's RepairConfig.
 func (s *localSession) repairConfigLocal() ConfigRepairResult {
@@ -1422,7 +1424,7 @@ type ConfigBackupInfo struct {
 // newest first, including numbered same-second snapshots from Save.
 // Safe to call while the config
 // is unloaded — reads only filesystem state.
-func (a *App) ListConfigBackups() []ConfigBackupInfo { return a.be().ListConfigBackups() }
+func (a *sessionAPI) ListConfigBackups() []ConfigBackupInfo { return a.be().ListConfigBackups() }
 
 // listConfigBackupsLocal is the local backend's ListConfigBackups.
 // listedBackup reports whether path is one of the backups of cfgPath,
@@ -1474,7 +1476,7 @@ func (s *localSession) listConfigBackupsLocal() []ConfigBackupInfo {
 // The backup path must live in the same directory as gitbox.json; any
 // other path is rejected to prevent a rogue frontend from pointing at an
 // arbitrary file.
-func (a *App) RestoreFromBackup(backupPath string) ConfigRepairResult {
+func (a *sessionAPI) RestoreFromBackup(backupPath string) ConfigRepairResult {
 	return a.be().RestoreFromBackup(backupPath)
 }
 
@@ -1540,9 +1542,9 @@ func (s *localSession) saveReplacement(cfg *config.Config, base config.FileRevis
 // window shows: its own, or the general one when it has none (#385).
 //
 // The window owns the interval even when its fleet lives on another host.
-func (a *App) GetPeriodicSync() string {
+func (a *sessionAPI) GetPeriodicSync() string {
 	p := a.clientPrefs().Get()
-	return p.PeriodicSyncFor(a.activeAlias())
+	return p.PeriodicSyncFor(a.alias())
 }
 
 // getPeriodicSyncLocal is the local backend's GetPeriodicSync.
@@ -1585,13 +1587,13 @@ func (a *App) SetShowPullPlan(choice string) error {
 	default:
 		return fmt.Errorf("invalid pull plan preference")
 	}
-	return a.updateSessionPrefs(func(s *config.SessionPrefs) { s.ShowPullPlan = choice })
+	return a.api(a.activeSession()).updateSessionPrefs(func(s *config.SessionPrefs) { s.ShowPullPlan = choice })
 }
 
-// updateSessionPrefs changes the own preferences of the session the window
-// shows (#385) and saves them.
-func (a *App) updateSessionPrefs(change func(*config.SessionPrefs)) error {
-	alias := a.activeAlias()
+// updateSessionPrefs changes the own preferences of the API's session
+// (#385) and saves them.
+func (a *sessionAPI) updateSessionPrefs(change func(*config.SessionPrefs)) error {
+	alias := a.alias()
 	found := true
 	err := a.clientPrefs().Update(func(p *config.ClientPrefs) {
 		found = p.UpdateSession(alias, change)
@@ -1640,11 +1642,11 @@ func (s *localSession) getCollapsedLocal() config.CollapsedState {
 // ("source/repo"). Save prunes keys that no longer exist.
 // The sidebar rail goes to the client preferences, and only when it changed;
 // the backend stores the rest and ignores it.
-func (a *App) SetCollapsed(state config.CollapsedState) error {
+func (a *sessionAPI) SetCollapsed(state config.CollapsedState) error {
 	// The rail is the session's own once it changes; until then the
 	// session follows the general value (#385).
 	p := a.clientPrefs().Get()
-	if p.SidebarCollapsedFor(a.activeAlias()) != state.Sidebar {
+	if p.SidebarCollapsedFor(a.alias()) != state.Sidebar {
 		folded := state.Sidebar
 		if err := a.updateSessionPrefs(func(s *config.SessionPrefs) { s.SidebarCollapsed = &folded }); err != nil {
 			return err
@@ -1681,12 +1683,12 @@ func (s *localSession) setCollapsedLocal(state config.CollapsedState) error {
 
 // SetPeriodicSync saves the periodic sync interval of the session the
 // window shows. Other sessions and the general value keep theirs (#385).
-func (a *App) SetPeriodicSync(interval string) error {
+func (a *sessionAPI) SetPeriodicSync(interval string) error {
 	if !validPeriodicSync(interval) {
 		return fmt.Errorf("invalid periodic sync interval: %s", interval)
 	}
 	err := a.updateSessionPrefs(func(s *config.SessionPrefs) { s.PeriodicSync = interval })
-	a.syncTaskInterval()
+	a.shell.syncTaskInterval()
 	return err
 }
 
@@ -1760,7 +1762,9 @@ func toStatusResult(rs status.RepoStatus) StatusResult {
 // CloneRepo clones a single repo. Emits clone:progress and clone:done events.
 // A non-empty root is the root the person picked: the repo clones there and
 // its account remembers it for the next clone (#149).
-func (a *App) CloneRepo(sourceKey, repoKey, root string) { a.be().CloneRepo(sourceKey, repoKey, root) }
+func (a *sessionAPI) CloneRepo(sourceKey, repoKey, root string) {
+	a.be().CloneRepo(sourceKey, repoKey, root)
+}
 
 // cloneRepoLocal is the local backend's CloneRepo: the clone runs in the
 // background until the app closes.
@@ -1922,13 +1926,13 @@ func failedCloneError(dest string, cloneErr error) error {
 // ─── Pull ─────────────────────────────────────────────────────
 
 // PullRepo pulls a single repo. Emits pull:done event.
-func (a *App) PullRepo(sourceKey, repoKey string) { a.be().PullRepo(sourceKey, repoKey) }
+func (a *sessionAPI) PullRepo(sourceKey, repoKey string) { a.be().PullRepo(sourceKey, repoKey) }
 
 // PullAll updates eligible clones, then downloads configured missing clones.
-func (a *App) PullAll(run, planID string) { a.be().PullAll(run, planID) }
+func (a *sessionAPI) PullAll(run, planID string) { a.be().PullAll(run, planID) }
 
 // PreviewPullAll summarizes the cached status without touching the checkouts.
-func (a *App) PreviewPullAll() (PullPlanDTO, error) { return a.be().PreviewPullAll() }
+func (a *sessionAPI) PreviewPullAll() (PullPlanDTO, error) { return a.be().PreviewPullAll() }
 
 // RepoDetail holds human-readable status information for a single repo.
 type RepoDetail struct {
@@ -1948,7 +1952,7 @@ type RepoDetail struct {
 
 // GetRepoDetail returns local files, incoming commits and the latest upstream flag.
 // I share the bounded background probe without delaying expanded details.
-func (a *App) GetRepoDetail(sourceKey, repoKey string) RepoDetail {
+func (a *sessionAPI) GetRepoDetail(sourceKey, repoKey string) RepoDetail {
 	return a.be().GetRepoDetail(sourceKey, repoKey)
 }
 
@@ -2001,7 +2005,7 @@ func (s *localSession) getRepoDetailLocal(sourceKey, repoKey string) RepoDetail 
 }
 
 // FetchRepo runs git fetch on a single repo and emits fetch:done + refreshes status.
-func (a *App) FetchRepo(sourceKey, repoKey string) { a.be().FetchRepo(sourceKey, repoKey) }
+func (a *sessionAPI) FetchRepo(sourceKey, repoKey string) { a.be().FetchRepo(sourceKey, repoKey) }
 
 // fetchRepoLocal is the local backend's FetchRepo.
 func (s *localSession) fetchRepoLocal(sourceKey, repoKey string) {
@@ -2033,7 +2037,7 @@ type AddAccountRequest struct {
 
 // SuggestAccountKey returns an unused account key such as "github-alice"
 // for the guided setup, which never asks for one.
-func (a *App) SuggestAccountKey(provider, username string) string {
+func (a *sessionAPI) SuggestAccountKey(provider, username string) string {
 	return a.be().SuggestAccountKey(provider, username)
 }
 
@@ -2046,7 +2050,9 @@ func (s *localSession) suggestAccountKeyLocal(provider, username string) string 
 
 // DiscardAccount removes a just-added account (no repos yet) from the config
 // so the guided setup can start over. It never touches the disk.
-func (a *App) DiscardAccount(accountKey string) error { return a.be().DiscardAccount(accountKey) }
+func (a *sessionAPI) DiscardAccount(accountKey string) error {
+	return a.be().DiscardAccount(accountKey)
+}
 
 // discardAccountLocal is the local backend's DiscardAccount.
 func (s *localSession) discardAccountLocal(accountKey string) error {
@@ -2062,7 +2068,7 @@ func (s *localSession) discardAccountLocal(accountKey string) error {
 
 // AddAccount creates a new account and a matching source, then saves.
 // Populates the credential sub-objects (GCM/SSH/Token) based on credential type.
-func (a *App) AddAccount(req AddAccountRequest) error { return a.be().AddAccount(req) }
+func (a *sessionAPI) AddAccount(req AddAccountRequest) error { return a.be().AddAccount(req) }
 
 // addAccountLocal is the local backend's AddAccount.
 func (s *localSession) addAccountLocal(req AddAccountRequest) error {
@@ -2094,7 +2100,7 @@ type UpdateAccountRequest struct {
 }
 
 // UpdateAccount updates the editable fields of an existing account and saves.
-func (a *App) UpdateAccount(req UpdateAccountRequest) error { return a.be().UpdateAccount(req) }
+func (a *sessionAPI) UpdateAccount(req UpdateAccountRequest) error { return a.be().UpdateAccount(req) }
 
 // updateAccountLocal is the local backend's UpdateAccount.
 func (s *localSession) updateAccountLocal(req UpdateAccountRequest) error {
@@ -2139,14 +2145,14 @@ func (s *localSession) updateAccountLocal(req UpdateAccountRequest) error {
 }
 
 // RenameAccount changes an account's key and preserves its clone paths.
-func (a *App) RenameAccount(oldKey, newKey string) (ops.StepReport, error) {
+func (a *sessionAPI) RenameAccount(oldKey, newKey string) (ops.StepReport, error) {
 	return a.be().RenameAccount(oldKey, newKey)
 }
 
 // ─── Identity ────────────────────────────────────────────────
 
 // CheckGlobalIdentity returns whether ~/.gitconfig has user.name/user.email.
-func (a *App) CheckGlobalIdentity() identity.GlobalIdentityStatus {
+func (a *sessionAPI) CheckGlobalIdentity() identity.GlobalIdentityStatus {
 	return a.be().CheckGlobalIdentity()
 }
 
@@ -2156,7 +2162,7 @@ func (s *localSession) checkGlobalIdentityLocal() identity.GlobalIdentityStatus 
 }
 
 // RemoveGlobalIdentity removes user.name/user.email from ~/.gitconfig.
-func (a *App) RemoveGlobalIdentity() error { return a.be().RemoveGlobalIdentity() }
+func (a *sessionAPI) RemoveGlobalIdentity() error { return a.be().RemoveGlobalIdentity() }
 
 // removeGlobalIdentityLocal is the local backend's RemoveGlobalIdentity.
 func (s *localSession) removeGlobalIdentityLocal() error {
@@ -2167,7 +2173,7 @@ func (s *localSession) removeGlobalIdentityLocal() error {
 // should be evaluated at all — true when at least one account uses GCM.
 // Frontends gate the banner render on this so pure SSH/token users never
 // see it.
-func (a *App) IsGlobalGCMConfigNeeded() bool { return a.be().IsGlobalGCMConfigNeeded() }
+func (a *sessionAPI) IsGlobalGCMConfigNeeded() bool { return a.be().IsGlobalGCMConfigNeeded() }
 
 // isGlobalGCMConfigNeededLocal is the local backend's IsGlobalGCMConfigNeeded.
 func (s *localSession) isGlobalGCMConfigNeededLocal() bool {
@@ -2180,7 +2186,7 @@ func (s *localSession) isGlobalGCMConfigNeededLocal() bool {
 // gitbox expects for GCM-backed fills (credential.helper,
 // credential.credentialStore). The frontend surfaces a yellow warning
 // banner whenever NeedsFix is true AND IsGlobalGCMConfigNeeded() is true.
-func (a *App) CheckGlobalGCMConfig() credential.GlobalGCMConfigStatus {
+func (a *sessionAPI) CheckGlobalGCMConfig() credential.GlobalGCMConfigStatus {
 	return a.be().CheckGlobalGCMConfig()
 }
 
@@ -2194,7 +2200,7 @@ func (s *localSession) checkGlobalGCMConfigLocal() credential.GlobalGCMConfigSta
 // FixGlobalGCMConfig writes the expected credential.helper and
 // credential.credentialStore to ~/.gitconfig and backfills OS defaults
 // into gitbox.json when the persisted config predates them.
-func (a *App) FixGlobalGCMConfig() error { return a.be().FixGlobalGCMConfig() }
+func (a *sessionAPI) FixGlobalGCMConfig() error { return a.be().FixGlobalGCMConfig() }
 
 // fixGlobalGCMConfigLocal is the local backend's FixGlobalGCMConfig.
 func (s *localSession) fixGlobalGCMConfigLocal() error {
@@ -2231,7 +2237,9 @@ func (s *localSession) fixGlobalGCMConfigLocked() error {
 // block is installed and core.excludesfile is set. The frontend calls
 // this on startup so it can surface a notification when
 // status.NeedsAction is true.
-func (a *App) CheckGlobalGitignore() (gitignore.Status, error) { return a.be().CheckGlobalGitignore() }
+func (a *sessionAPI) CheckGlobalGitignore() (gitignore.Status, error) {
+	return a.be().CheckGlobalGitignore()
+}
 
 // checkGlobalGitignoreLocal is the local backend's CheckGlobalGitignore.
 func (s *localSession) checkGlobalGitignoreLocal() (gitignore.Status, error) {
@@ -2243,7 +2251,7 @@ func (s *localSession) checkGlobalGitignoreLocal() (gitignore.Status, error) {
 // file and pointing core.excludesfile at it. Idempotent: when the block
 // is already up to date and the config key is already set, this is a
 // no-op (no rewrite, no backup).
-func (a *App) InstallGlobalGitignore() (gitignore.InstallResult, error) {
+func (a *sessionAPI) InstallGlobalGitignore() (gitignore.InstallResult, error) {
 	return a.be().InstallGlobalGitignore()
 }
 
@@ -2260,7 +2268,7 @@ func (s *localSession) recommendedGlobalGitignoreBodyLocal() string {
 // GetCheckGlobalGitignore returns the user's preference for whether
 // the GUI runs an automatic startup check of ~/.gitignore_global.
 // Defaults to true when the field is missing from gitbox.json.
-func (a *App) GetCheckGlobalGitignore() bool { return a.be().GetCheckGlobalGitignore() }
+func (a *sessionAPI) GetCheckGlobalGitignore() bool { return a.be().GetCheckGlobalGitignore() }
 
 // getCheckGlobalGitignoreLocal is the local backend's GetCheckGlobalGitignore.
 func (s *localSession) getCheckGlobalGitignoreLocal() bool {
@@ -2272,7 +2280,7 @@ func (s *localSession) getCheckGlobalGitignoreLocal() bool {
 // SetCheckGlobalGitignore persists the user's preference into the
 // global section of gitbox.json. The setting only gates the automatic
 // startup check; an explicit Install click always runs.
-func (a *App) SetCheckGlobalGitignore(enabled bool) error {
+func (a *sessionAPI) SetCheckGlobalGitignore(enabled bool) error {
 	return a.be().SetCheckGlobalGitignore(enabled)
 }
 
@@ -2351,7 +2359,7 @@ func gcmSignInTimeoutMessage(username, host string) string {
 }
 
 // CredentialSetupGCM triggers GCM browser authentication for an account.
-func (a *App) CredentialSetupGCM(accountKey string) CredentialSetupResult {
+func (a *sessionAPI) CredentialSetupGCM(accountKey string) CredentialSetupResult {
 	return a.be().CredentialSetupGCM(accountKey)
 }
 
@@ -2493,7 +2501,7 @@ func signInGCM(acct config.Account, managed *config.GlobalConfig) (string, error
 }
 
 // CredentialStoreToken stores a PAT in the credential file for an account.
-func (a *App) CredentialStoreToken(accountKey, token string) CredentialSetupResult {
+func (a *sessionAPI) CredentialStoreToken(accountKey, token string) CredentialSetupResult {
 	return a.be().CredentialStoreToken(accountKey, token)
 }
 
@@ -2538,7 +2546,7 @@ type TokenGuideInfo struct {
 }
 
 // GetTokenGuide returns provider-specific PAT creation info.
-func (a *App) GetTokenGuide(accountKey string) TokenGuideInfo {
+func (a *sessionAPI) GetTokenGuide(accountKey string) TokenGuideInfo {
 	return a.be().GetTokenGuide(accountKey)
 }
 
@@ -2558,7 +2566,7 @@ func (s *localSession) getTokenGuideLocal(accountKey string) TokenGuideInfo {
 }
 
 // CredentialSetupSSH generates an SSH key and configures ~/.ssh/config.
-func (a *App) CredentialSetupSSH(accountKey string) CredentialSetupResult {
+func (a *sessionAPI) CredentialSetupSSH(accountKey string) CredentialSetupResult {
 	return a.be().CredentialSetupSSH(accountKey)
 }
 
@@ -2629,7 +2637,7 @@ func (s *localSession) runSSHSetup(accountKey string, setup func(context.Context
 
 // CredentialRegenerateSSH deletes the existing SSH key and config entry,
 // then runs CredentialSetupSSH to create fresh ones.
-func (a *App) CredentialRegenerateSSH(accountKey string) CredentialSetupResult {
+func (a *sessionAPI) CredentialRegenerateSSH(accountKey string) CredentialSetupResult {
 	return a.be().CredentialRegenerateSSH(accountKey)
 }
 
@@ -2655,7 +2663,7 @@ type SSHAgentReportDTO struct {
 
 // CredentialSSHAgentReport reports which key git uses for an SSH account:
 // its own key file or one of the agent's.
-func (a *App) CredentialSSHAgentReport(accountKey string) SSHAgentReportDTO {
+func (a *sessionAPI) CredentialSSHAgentReport(accountKey string) SSHAgentReportDTO {
 	return a.be().CredentialSSHAgentReport(accountKey)
 }
 
@@ -2686,13 +2694,13 @@ func (s *localSession) credentialSSHAgentReportLocal(accountKey string) SSHAgent
 // ─── Delete ───────────────────────────────────────────────────
 
 // StopTrackingRepo forgets a repo and leaves its folder intact.
-func (a *App) StopTrackingRepo(sourceKey, repoKey string) error {
+func (a *sessionAPI) StopTrackingRepo(sourceKey, repoKey string) error {
 	return a.be().StopTrackingRepo(sourceKey, repoKey)
 }
 
 // DeleteRepoFolder deletes the clone folder when the Advanced window confirms.
-func (a *App) DeleteRepoFolder(sourceKey, repoKey string) error {
-	if a.GetUIMode() == uiModeSimple {
+func (a *sessionAPI) DeleteRepoFolder(sourceKey, repoKey string) error {
+	if a.shell.GetUIMode() == uiModeSimple {
 		return errDeleteFoldersAdvanced
 	}
 	return a.be().DeleteRepoFolder(sourceKey, repoKey)
@@ -2766,7 +2774,7 @@ type AccountDeletionImpactDTO struct {
 // account — every source and mirror that references it,
 // plus the total repo count and how many are currently cloned on disk.
 // Read-only.
-func (a *App) AccountDeletionImpact(accountKey string) AccountDeletionImpactDTO {
+func (a *sessionAPI) AccountDeletionImpact(accountKey string) AccountDeletionImpactDTO {
 	return a.be().AccountDeletionImpact(accountKey)
 }
 
@@ -2793,8 +2801,8 @@ func (s *localSession) accountDeletionImpactLocal(accountKey string) AccountDele
 
 // DeleteAccount removes the account and credentials. The Advanced window
 // may explicitly opt in to removing tracked clone folders as well.
-func (a *App) DeleteAccount(accountKey string, removeFolders bool) ([]string, error) {
-	if removeFolders && a.GetUIMode() == uiModeSimple {
+func (a *sessionAPI) DeleteAccount(accountKey string, removeFolders bool) ([]string, error) {
+	if removeFolders && a.shell.GetUIMode() == uiModeSimple {
 		return nil, errDeleteFoldersAdvanced
 	}
 	return a.be().DeleteAccount(accountKey, removeFolders)
@@ -2839,13 +2847,13 @@ func (s *localSession) deleteAccountLocal(accountKey string, removeFolders bool)
 }
 
 // ChangeCredentialType verifies a replacement before switching the account.
-func (a *App) ChangeCredentialType(accountKey, newType, token string) (ops.StepReport, error) {
+func (a *sessionAPI) ChangeCredentialType(accountKey, newType, token string) (ops.StepReport, error) {
 	return a.be().ChangeCredentialType(accountKey, newType, token)
 }
 
 // CredentialDelete removes the credential artifacts for an account and clears
 // its credential configuration so it can be set up from scratch.
-func (a *App) CredentialDelete(accountKey string) CredentialSetupResult {
+func (a *sessionAPI) CredentialDelete(accountKey string) CredentialSetupResult {
 	return a.be().CredentialDelete(accountKey)
 }
 
@@ -2880,7 +2888,7 @@ type DiscoverResult struct {
 }
 
 // Discover lists remote repos for an account. Emits discover:done event.
-func (a *App) Discover(accountKey string) { a.be().Discover(accountKey) }
+func (a *sessionAPI) Discover(accountKey string) { a.be().Discover(accountKey) }
 
 // discoverLocal is the local backend's Discover. The listing is work of the
 // refresh run: closing the session cancels it (#373).
@@ -2925,7 +2933,7 @@ func (s *localSession) discoverLocal(accountKey string) {
 // AddDiscoveredRepos adds discovered repos to the config and saves.
 // The key can be either a source key or an account key — if it's an account
 // key, the first source referencing that account is used.
-func (a *App) AddDiscoveredRepos(key string, repoNames []string) error {
+func (a *sessionAPI) AddDiscoveredRepos(key string, repoNames []string) error {
 	return a.be().AddDiscoveredRepos(key, repoNames)
 }
 
@@ -2961,7 +2969,7 @@ type CredentialStatus struct {
 
 // GetMirrorStatus checks live sync status for all repos in a mirror group.
 // Runs async; emits "mirror:status" event with []MirrorStatusResult.
-func (a *App) GetMirrorStatus(mirrorKey string) { a.be().GetMirrorStatus(mirrorKey) }
+func (a *sessionAPI) GetMirrorStatus(mirrorKey string) { a.be().GetMirrorStatus(mirrorKey) }
 
 // getMirrorStatusLocal is the local backend's GetMirrorStatus.
 func (s *localSession) getMirrorStatusLocal(mirrorKey string) {
@@ -3023,7 +3031,9 @@ func (s *localSession) checkMirrorStatus(ctx context.Context, cfg *config.Config
 // Runs async; emits "mirror:setup:done" event with MirrorSetupResult.
 // On success, stamps MirrorRepo.LastSync so CheckStatus can tell "never set up"
 // from "set up and target is genuinely missing" (issue #59).
-func (a *App) SetupMirrorRepo(mirrorKey, repoKey string) { a.be().SetupMirrorRepo(mirrorKey, repoKey) }
+func (a *sessionAPI) SetupMirrorRepo(mirrorKey, repoKey string) {
+	a.be().SetupMirrorRepo(mirrorKey, repoKey)
+}
 
 // setupMirrorRepoLocal is the local backend's SetupMirrorRepo: the setup
 // runs in the background until the app closes.
@@ -3069,7 +3079,7 @@ func (s *localSession) setupMirrorRepoRun(ctx context.Context, mirrorKey, repoKe
 }
 
 // AddMirrorGroup creates a new mirror group pairing two accounts.
-func (a *App) AddMirrorGroup(key, accountSrc, accountDst string) error {
+func (a *sessionAPI) AddMirrorGroup(key, accountSrc, accountDst string) error {
 	return a.be().AddMirrorGroup(key, accountSrc, accountDst)
 }
 
@@ -3089,7 +3099,7 @@ func (s *localSession) addMirrorGroupLocal(key, accountSrc, accountDst string) e
 }
 
 // DeleteMirrorGroup removes a mirror group and all its repos.
-func (a *App) DeleteMirrorGroup(key string) error { return a.be().DeleteMirrorGroup(key) }
+func (a *sessionAPI) DeleteMirrorGroup(key string) error { return a.be().DeleteMirrorGroup(key) }
 
 // deleteMirrorGroupLocal is the local backend's DeleteMirrorGroup.
 func (s *localSession) deleteMirrorGroupLocal(key string) error {
@@ -3103,7 +3113,7 @@ func (s *localSession) deleteMirrorGroupLocal(key string) error {
 }
 
 // AddMirrorRepo adds a repo to a mirror group.
-func (a *App) AddMirrorRepo(mirrorKey, repoKey, direction, origin string) error {
+func (a *sessionAPI) AddMirrorRepo(mirrorKey, repoKey, direction, origin string) error {
 	return a.be().AddMirrorRepo(mirrorKey, repoKey, direction, origin)
 }
 
@@ -3123,7 +3133,7 @@ func (s *localSession) addMirrorRepoLocal(mirrorKey, repoKey, direction, origin 
 }
 
 // DeleteMirrorRepo removes a repo from a mirror group.
-func (a *App) DeleteMirrorRepo(mirrorKey, repoKey string) error {
+func (a *sessionAPI) DeleteMirrorRepo(mirrorKey, repoKey string) error {
 	return a.be().DeleteMirrorRepo(mirrorKey, repoKey)
 }
 
@@ -3139,7 +3149,7 @@ func (s *localSession) deleteMirrorRepoLocal(mirrorKey, repoKey string) error {
 }
 
 // ListRemoteRepos returns the repo list for an account, for use in mirror repo pickers.
-func (a *App) ListRemoteRepos(accountKey string) []DiscoverResult {
+func (a *sessionAPI) ListRemoteRepos(accountKey string) []DiscoverResult {
 	return a.be().ListRemoteRepos(accountKey)
 }
 
@@ -3175,7 +3185,7 @@ func (s *localSession) listRemoteReposLocal(accountKey string) []DiscoverResult 
 
 // ListAccountOrgs returns the organizations/namespaces available for an account.
 // The first entry is always the personal username.
-func (a *App) ListAccountOrgs(accountKey string) ([]string, error) {
+func (a *sessionAPI) ListAccountOrgs(accountKey string) ([]string, error) {
 	return a.be().ListAccountOrgs(accountKey)
 }
 
@@ -3195,7 +3205,7 @@ func (s *localSession) listAccountOrgsLocal(accountKey string) ([]string, error)
 
 // CreateNewRepo creates a repository on the provider and optionally adds it
 // to the config and clones it locally.
-func (a *App) CreateNewRepo(accountKey, owner, repoName, description string, private, cloneAfter bool, root string) error {
+func (a *sessionAPI) CreateNewRepo(accountKey, owner, repoName, description string, private, cloneAfter bool, root string) error {
 	return a.be().CreateNewRepo(accountKey, owner, repoName, description, private, cloneAfter, root)
 }
 
@@ -3252,7 +3262,7 @@ func (s *localSession) createNewRepoLocal(accountKey, owner, repoName, descripti
 
 // DiscoverMirrors scans all account pairs to detect mirror relationships.
 // Runs async; emits "mirror:discover:done" event with results.
-func (a *App) DiscoverMirrors() { a.be().DiscoverMirrors() }
+func (a *sessionAPI) DiscoverMirrors() { a.be().DiscoverMirrors() }
 
 // discoverMirrorsLocal is the local backend's DiscoverMirrors. Like
 // discoverLocal, it runs as work of the refresh run.
@@ -3282,7 +3292,7 @@ func (s *localSession) discoverMirrorsLocal() {
 }
 
 // ApplyDiscoveredMirrors merges discovered mirrors into the config.
-func (a *App) ApplyDiscoveredMirrors() error { return a.be().ApplyDiscoveredMirrors() }
+func (a *sessionAPI) ApplyDiscoveredMirrors() error { return a.be().ApplyDiscoveredMirrors() }
 
 // applyDiscoveredMirrorsLocal is the local backend's ApplyDiscoveredMirrors.
 func (s *localSession) applyDiscoveredMirrorsLocal() error {
@@ -3316,7 +3326,7 @@ func (s *localSession) applyDiscoveredMirrorsLocal() error {
 
 // CheckMirrorCredentials checks whether an account has the portable PAT
 // needed for mirror operations (remote servers can't use GCM OAuth tokens).
-func (a *App) CheckMirrorCredentials(accountKey string) MirrorCredentialCheck {
+func (a *sessionAPI) CheckMirrorCredentials(accountKey string) MirrorCredentialCheck {
 	return a.be().CheckMirrorCredentials(accountKey)
 }
 
@@ -3390,7 +3400,7 @@ type DoctorPrecheckDTO struct {
 // DoctorRun probes every tool gitbox knows about and annotates each with
 // whether it's required for the current config. Used by the GUI Settings
 // "System check" row.
-func (a *App) DoctorRun() DoctorReport { return a.be().DoctorRun() }
+func (a *sessionAPI) DoctorRun() DoctorReport { return a.be().DoctorRun() }
 
 // doctorRunLocal is the local backend's DoctorRun.
 func (s *localSession) doctorRunLocal() DoctorReport {
@@ -3437,7 +3447,7 @@ func makeDoctorReport(results []doctor.Result, required map[string]string, findi
 // Called by the GUI add-account / change-credential-type flows BEFORE the
 // user commits, so they learn about a missing dependency with an install
 // command instead of hitting a cryptic error at auth time.
-func (a *App) DoctorPrecheck(credentialType string) DoctorPrecheckDTO {
+func (a *sessionAPI) DoctorPrecheck(credentialType string) DoctorPrecheckDTO {
 	return a.be().DoctorPrecheck(credentialType)
 }
 

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"slices"
 	"sync"
 	"time"
 
@@ -46,7 +47,28 @@ type managedSession struct {
 	// until claim takes it, and when it could not be taken.
 	presenceMu sync.Mutex
 	presence   *config.WindowPresence
+
+	// life is the session's lifetime: every call the dispatcher runs on
+	// the session gets it, and close ends it (#378).
+	lifeOnce sync.Once
+	life     context.Context
+	endLife  context.CancelFunc
 }
+
+// lifetime is the context of the session's life, cancelled when it closes.
+func (m *managedSession) lifetime() context.Context {
+	m.lifeOnce.Do(m.startLife)
+	return m.life
+}
+
+// endLifetime cancels the session's lifetime: calls still running see it
+// done, and the dispatcher refuses new ones.
+func (m *managedSession) endLifetime() {
+	m.lifeOnce.Do(m.startLife)
+	m.endLife()
+}
+
+func (m *managedSession) startLife() { m.life, m.endLife = context.WithCancel(context.Background()) }
 
 // newLocalEntry is the local session of the window process a.
 func newLocalEntry(a *App) *managedSession {
@@ -130,6 +152,7 @@ func (m *managedSession) setFleetInterval(v string) {
 // drives while its link is still up, then disconnects; every session lets
 // other processes see it closed and closes its backend.
 func (m *managedSession) close() {
+	m.endLifetime()
 	if r := m.remote; r != nil {
 		r.tasks.shutdown()
 		r.disconnect()
@@ -198,6 +221,44 @@ func (m *SessionManager) session(id string) (*managedSession, bool) {
 	defer m.mu.Unlock()
 	s, ok := m.sessions[id]
 	return s, ok
+}
+
+// defaultSession is the session the process was launched for: the first
+// one opened. Today's bindings address it (session_bindings.go), whichever
+// session is active, and it stays open until the process ends.
+func (m *SessionManager) defaultSession() *managedSession {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.sessions[m.order[0]]
+}
+
+// setActive makes the open session id the one the window shows.
+func (m *SessionManager) setActive(id string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if _, ok := m.sessions[id]; !ok {
+		return false
+	}
+	m.active = id
+	return true
+}
+
+// remove takes the session id out of the manager and returns it. The
+// default session is never removed; when the active session goes, the
+// default one becomes active.
+func (m *SessionManager) remove(id string) (*managedSession, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	s, ok := m.sessions[id]
+	if !ok || id == m.order[0] {
+		return nil, false
+	}
+	delete(m.sessions, id)
+	m.order = slices.DeleteFunc(m.order, func(o string) bool { return o == id })
+	if m.active == id {
+		m.active = m.order[0]
+	}
+	return s, true
 }
 
 // list is every open session, in the order they opened.

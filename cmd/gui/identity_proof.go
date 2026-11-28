@@ -34,7 +34,7 @@ func credentialCheckIdentity(cfg *config.Config, key string, revision uint64) st
 }
 
 // GetIdentityProof reads the owning host's Git config without repairing it.
-func (a *App) GetIdentityProof(source, repo string) (IdentityProofDTO, error) {
+func (a *sessionAPI) GetIdentityProof(source, repo string) (IdentityProofDTO, error) {
 	return a.be().GetIdentityProof(source, repo)
 }
 
@@ -60,7 +60,7 @@ func (s *localSession) getIdentityProofLocal(source, repo string) IdentityProofD
 }
 
 // RepairRepoIdentity applies the existing clone maintenance without a network fetch.
-func (a *App) RepairRepoIdentity(source, repo string) error {
+func (a *sessionAPI) RepairRepoIdentity(source, repo string) error {
 	return a.be().RepairRepoIdentity(source, repo)
 }
 

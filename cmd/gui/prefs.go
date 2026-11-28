@@ -153,10 +153,10 @@ func (f *filePrefs) Update(change func(*config.ClientPrefs)) error {
 // backend: the frontend sees the host's domain data with this machine's
 // preferences, and the periodic sync, pull plan and sidebar values the
 // session it shows resolves to (#385).
-func (a *App) overlayPrefs(dto *ConfigDTO) {
+func (a *sessionAPI) overlayPrefs(dto *ConfigDTO) {
 	tmp := config.Config{Global: dto.Global}
 	p := a.clientPrefs().Get()
-	config.ApplyPrefs(&tmp, p.ForSession(a.activeAlias()))
+	config.ApplyPrefs(&tmp, p.ForSession(a.alias()))
 	dto.Global = tmp.Global
 }
 

@@ -140,8 +140,8 @@ func syncTerminalProfiles(store prefsStore) {
 // RedetectProfiles re-runs terminal profile detection and returns the refreshed config DTO.
 // Detection is local, so it never asks the backend; the config it returns
 // is the backend's with the refreshed preferences laid over it.
-func (a *App) RedetectProfiles() (ConfigDTO, error) {
-	a.syncProfiles()
+func (a *sessionAPI) RedetectProfiles() (ConfigDTO, error) {
+	a.shell.syncProfiles()
 	return a.GetConfig()
 }
 
@@ -174,14 +174,14 @@ func (s *localSession) missingModernTerminal() bool {
 // runs ssh -t into it (#243, remote_launch.go).
 func (a *App) OpenProfile(path, profileID string) error {
 	if a.capabilities().SSHLaunch {
-		return a.openRemoteTerminal(path, profileID, nil)
+		return a.api(a.activeSession()).openRemoteTerminal(path, profileID, nil)
 	}
 	return a.localSession.launchProfile(path, profileID, nil)
 }
 
 // OpenAccountProfile launches the given profile in the account's parent
 // folder. In a session that launches over ssh the host resolves the folder.
-func (a *App) OpenAccountProfile(accountKey, profileID string) error {
+func (a *sessionAPI) OpenAccountProfile(accountKey, profileID string) error {
 	if a.capabilities().SSHLaunch {
 		dir, err := a.remoteAccountFolder(accountKey)
 		if err != nil {

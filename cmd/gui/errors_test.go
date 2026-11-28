@@ -170,6 +170,9 @@ func TestHintKeysInCatalog(t *testing.T) {
 		remoteNotConnected, remoteNotImplemented, remoteServerCrashed, remoteUnknownAlias, remoteReadOnly, remoteWindowClosed, remoteTintUnsupported} {
 		keys = append(keys, toUserError(&remoteError{Code: c}).Hint)
 	}
+	for _, c := range []sessionCode{sessionClosed, sessionUnknown, sessionNotDispatched, sessionPinned, sessionOwnedElsewhere, sessionUnknownViewMode} {
+		keys = append(keys, toUserError(&sessionRefusal{Code: c}).Hint)
+	}
 	for _, c := range []remote.Code{remote.CodeUnsupportedOS, remote.CodeUnsupportedArch, remote.CodeUnsupportedIntelMac} {
 		keys = append(keys, toUserError(&remote.Error{Code: c}).Hint)
 	}

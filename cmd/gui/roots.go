@@ -75,7 +75,7 @@ func ensureListedRoot(cfg *config.Config, path string) (bool, error) {
 // the window's preferences are not the session's (a remote session) the
 // client half starts this computer's preferences in Simple mode, which
 // belong to the client and not to the host.
-func (a *App) InitRoot(folder string) error {
+func (a *sessionAPI) InitRoot(folder string) error {
 	if err := a.be().InitRoot(folder); err != nil {
 		return err
 	}
@@ -128,7 +128,7 @@ func (s *localSession) initRootLocal(folder string) error {
 
 // ListRoots returns the clone roots, the default first. Always a non-nil
 // slice so it serializes to a JSON array.
-func (a *App) ListRoots() []RootDTO { return a.be().ListRoots() }
+func (a *sessionAPI) ListRoots() []RootDTO { return a.be().ListRoots() }
 
 // listRootsLocal is the local backend's ListRoots.
 func (s *localSession) listRootsLocal() []RootDTO {
@@ -143,7 +143,7 @@ func (s *localSession) listRootsLocal() []RootDTO {
 }
 
 // AddRoot adds a clone root (created when missing, deduped) and persists.
-func (a *App) AddRoot(path string) error { return a.be().AddRoot(path) }
+func (a *sessionAPI) AddRoot(path string) error { return a.be().AddRoot(path) }
 
 // addRootLocal is the local backend's AddRoot.
 func (s *localSession) addRootLocal(path string) error {
@@ -163,7 +163,7 @@ func (s *localSession) addRootLocal(path string) error {
 // RemoveRoot drops a clone root and persists. When repos still resolve
 // under it, nothing changes unless forget is set: then those repos leave the
 // config, and their files stay on disk.
-func (a *App) RemoveRoot(path string, forget bool) (RemoveRootDTO, error) {
+func (a *sessionAPI) RemoveRoot(path string, forget bool) (RemoveRootDTO, error) {
 	return a.be().RemoveRoot(path, forget)
 }
 
@@ -190,7 +190,7 @@ func (s *localSession) removeRootLocal(path string, forget bool) (RemoveRootDTO,
 
 // SetDefaultRoot makes a listed root the default and persists. No clone
 // moves: accounts that followed the old default stay on it.
-func (a *App) SetDefaultRoot(path string) error { return a.be().SetDefaultRoot(path) }
+func (a *sessionAPI) SetDefaultRoot(path string) error { return a.be().SetDefaultRoot(path) }
 
 // setDefaultRootLocal is the local backend's SetDefaultRoot.
 func (s *localSession) setDefaultRootLocal(path string) error {

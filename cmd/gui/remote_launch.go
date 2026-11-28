@@ -47,8 +47,8 @@ type remoteTarget struct {
 	family remote.Family
 }
 
-func (a *App) remoteTarget() (remoteTarget, error) {
-	s := a.activeRemote()
+func (a *sessionAPI) remoteTarget() (remoteTarget, error) {
+	s := a.s.remote
 	backend, ok := a.be().(*RemoteBackend)
 	if s == nil || !ok || backend.current() == nil {
 		return remoteTarget{}, &remoteError{remoteNotConnected, "not connected to the remote"}
@@ -107,7 +107,7 @@ func (a *App) prefsGlobal() config.GlobalConfig {
 
 // openRemoteEditor opens dir of the host in an editor that supports remote
 // folders.
-func (a *App) openRemoteEditor(dir, command string) error {
+func (a *sessionAPI) openRemoteEditor(dir, command string) error {
 	t, err := a.remoteTarget()
 	if err != nil {
 		return err
@@ -146,7 +146,7 @@ func (a *App) openRemoteEditor(dir, command string) error {
 // profile starts ssh.exe in a console of its own (remote.StartConsole),
 // because Windows Terminal, cmd.exe and the other launchers re-parse a
 // command line.
-func (a *App) openRemoteTerminal(dir, profileID string, program []string) error {
+func (a *sessionAPI) openRemoteTerminal(dir, profileID string, program []string) error {
 	t, err := a.remoteTarget()
 	if err != nil {
 		return err
@@ -170,7 +170,7 @@ func (a *App) openRemoteTerminal(dir, profileID string, program []string) error 
 	if err != nil {
 		home = ""
 	}
-	global := a.prefsGlobal()
+	global := a.shell.prefsGlobal()
 	if remoteClientOS == "windows" && (profileID == "" || !terminals.ProgramArgvSafe(global, profileID, remoteClientOS)) {
 		return remoteSpawn(remoteSpawnSpec{Console: argv, Dir: home})
 	}
@@ -191,13 +191,13 @@ func (a *App) openRemoteTerminal(dir, profileID string, program []string) error 
 
 // openRemoteHarness runs an AI harness of the catalog in dir of the host,
 // in a terminal of the default profile.
-func (a *App) openRemoteHarness(dir, command string, args []string) error {
+func (a *sessionAPI) openRemoteHarness(dir, command string, args []string) error {
 	cmd, ok := harness.RemoteCommand(command, args)
 	if !ok {
 		return &remote.Error{Code: remote.CodeHarnessNotAllowed, Detail: "only an AI harness of the catalog runs on a remote host"}
 	}
 	profileID := ""
-	if p, ok := terminals.DefaultLaunchProfile(a.prefsGlobal()); ok {
+	if p, ok := terminals.DefaultLaunchProfile(a.shell.prefsGlobal()); ok {
 		profileID = p.ID
 	} else if remoteClientOS != "windows" {
 		// A Windows client falls back to a console of its own.
@@ -207,6 +207,6 @@ func (a *App) openRemoteHarness(dir, command string, args []string) error {
 }
 
 // remoteAccountFolder asks the host for an account's folder.
-func (a *App) remoteAccountFolder(accountKey string) (string, error) {
+func (a *sessionAPI) remoteAccountFolder(accountKey string) (string, error) {
 	return a.be().AccountFolder(accountKey)
 }

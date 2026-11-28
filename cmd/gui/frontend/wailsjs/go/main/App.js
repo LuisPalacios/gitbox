@@ -86,6 +86,10 @@ export function CloneRepo(arg1, arg2, arg3) {
   return window['go']['main']['App']['CloneRepo'](arg1, arg2, arg3);
 }
 
+export function CloseSession(arg1) {
+  return window['go']['main']['App']['CloseSession'](arg1);
+}
+
 export function ConfirmSweep(arg1, arg2, arg3) {
   return window['go']['main']['App']['ConfirmSweep'](arg1, arg2, arg3);
 }
@@ -306,6 +310,10 @@ export function ListSSHHosts() {
   return window['go']['main']['App']['ListSSHHosts']();
 }
 
+export function ListSessions() {
+  return window['go']['main']['App']['ListSessions']();
+}
+
 export function MarkStartup(arg1) {
   return window['go']['main']['App']['MarkStartup'](arg1);
 }
@@ -372,6 +380,10 @@ export function OpenRepoConfigInEditor(arg1, arg2) {
 
 export function OpenRepoInBrowser(arg1, arg2, arg3) {
   return window['go']['main']['App']['OpenRepoInBrowser'](arg1, arg2, arg3);
+}
+
+export function OpenSession(arg1) {
+  return window['go']['main']['App']['OpenSession'](arg1);
 }
 
 export function OpenTerminalsManagerWindow() {
@@ -518,6 +530,10 @@ export function ScanFolderForClones(arg1) {
   return window['go']['main']['App']['ScanFolderForClones'](arg1);
 }
 
+export function SessionCall(arg1, arg2, arg3) {
+  return window['go']['main']['App']['SessionCall'](arg1, arg2, arg3);
+}
+
 export function SetAutostart(arg1) {
   return window['go']['main']['App']['SetAutostart'](arg1);
 }
@@ -580,6 +596,10 @@ export function SetTheme(arg1) {
 
 export function SetUIMode(arg1) {
   return window['go']['main']['App']['SetUIMode'](arg1);
+}
+
+export function SetViewMode(arg1) {
+  return window['go']['main']['App']['SetViewMode'](arg1);
 }
 
 export function SetupMirrorRepo(arg1, arg2) {

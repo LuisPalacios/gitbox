@@ -52,7 +52,7 @@ type RemotePathDTO struct {
 
 // ValidateRemotePath resolves a folder typed in a remote window against the
 // host (#241). It is a read: it creates and removes only a probe file.
-func (a *App) ValidateRemotePath(p string) RemotePathDTO { return a.be().ValidateRemotePath(p) }
+func (a *sessionAPI) ValidateRemotePath(p string) RemotePathDTO { return a.be().ValidateRemotePath(p) }
 
 // validateRemotePathLocal is the local backend's ValidateRemotePath.
 func validateRemotePathLocal(p string) RemotePathDTO {
