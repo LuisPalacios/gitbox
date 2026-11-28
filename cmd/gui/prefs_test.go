@@ -158,9 +158,13 @@ func TestCollapsedSplit(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	local := loadConfig(t, localPath).Global.Collapsed
-	if want := (&config.CollapsedState{Sidebar: true}); !reflect.DeepEqual(local, want) {
-		t.Errorf("local collapsed = %+v, want only the sidebar", local)
+	// The rail is the session's own (#385), in the client's file.
+	localGlobal := loadConfig(t, localPath).Global
+	if local := localGlobal.Collapsed; local != nil {
+		t.Errorf("local collapsed = %+v, want none: the rail is the session's", local)
+	}
+	if p := config.ExtractPrefs(&config.Config{Global: localGlobal}); !p.SidebarCollapsedFor(a.activeAlias()) || p.SidebarCollapsed {
+		t.Errorf("local session prefs = %+v, want only the session's rail folded", p.Remotes)
 	}
 	backend := loadConfig(t, backendPath).Global.Collapsed
 	if want := (&config.CollapsedState{Sources: []string{"acct"}, View: "all"}); !reflect.DeepEqual(backend, want) {
@@ -237,7 +241,9 @@ func TestLocalModeSingleFile(t *testing.T) {
 	want := loadConfig(t, wantPath)
 	want.Global.Theme = "dark"
 	want.Global.Language = "es"
-	want.Global.Collapsed = &collapsed
+	// The rail is the local session's own (#385); the rest of collapsed is domain.
+	want.Global.Collapsed = &config.CollapsedState{Sources: collapsed.Sources, View: collapsed.View}
+	want.Global.Local = &config.SessionPrefs{SidebarCollapsed: new(true)}
 	want.Global.TerminalApps = []config.TerminalApp{{ID: "wez", Name: "WezTerm", Command: "wezterm", ArgsTemplate: []string{"start", "--cwd", "{path}"}}}
 	want.Global.Shells = []config.ShellEntry{{ID: "zsh", Name: "zsh", Command: "/bin/zsh", Args: []string{"-l"}}}
 	want.Global.TerminalProfiles = []config.TerminalProfile{{ID: "wez-zsh", Name: "WezTerm + zsh", TerminalID: "wez", ShellID: "zsh", Default: true, Source: "user"}}
@@ -373,8 +379,8 @@ func TestLocalSaveKeepsAnotherWindowsPrefs(t *testing.T) {
 		t.Fatal(err)
 	}
 	disk = loadConfig(t, w.path).Global
-	if disk.UIMode != uiModeSimple || disk.Collapsed == nil || !disk.Collapsed.Sidebar || !slices.Equal(disk.Collapsed.Sources, []string{"acct"}) {
-		t.Errorf("after SetCollapsed: ui mode %q, collapsed %+v", disk.UIMode, disk.Collapsed)
+	if disk.UIMode != uiModeSimple || disk.Collapsed == nil || !localSidebar(disk) || !slices.Equal(disk.Collapsed.Sources, []string{"acct"}) {
+		t.Errorf("after SetCollapsed: ui mode %q, collapsed %+v, local %+v", disk.UIMode, disk.Collapsed, disk.Local)
 	}
 
 	w.remoteSets(t, func(p *config.ClientPrefs) { p.Language = "en" })
@@ -439,6 +445,11 @@ func TestTerminalsWindowWritesOnlyPrefs(t *testing.T) {
 	}
 }
 
+// localSidebar is the local session's own sidebar rail (#385).
+func localSidebar(g config.GlobalConfig) bool {
+	return g.Local != nil && g.Local.SidebarCollapsed != nil && *g.Local.SidebarCollapsed
+}
+
 // Inside one process, preference changes and domain saves take the same
 // lock: running them side by side neither deadlocks nor loses an update.
 func TestPrefChangesAndDomainSavesInterleave(t *testing.T) {
@@ -476,8 +487,8 @@ func TestPrefChangesAndDomainSavesInterleave(t *testing.T) {
 		}
 	}
 	disk := loadConfig(t, w.path).Global
-	if disk.NestedScanDepth != rounds || disk.Theme != "dark" || disk.Language != "es" || disk.Collapsed == nil || !disk.Collapsed.Sidebar {
-		t.Errorf("an update was lost: depth %d, theme %q, language %q, collapsed %+v", disk.NestedScanDepth, disk.Theme, disk.Language, disk.Collapsed)
+	if disk.NestedScanDepth != rounds || disk.Theme != "dark" || disk.Language != "es" || disk.Collapsed == nil || !localSidebar(disk) {
+		t.Errorf("an update was lost: depth %d, theme %q, language %q, collapsed %+v, local %+v", disk.NestedScanDepth, disk.Theme, disk.Language, disk.Collapsed, disk.Local)
 	}
 	if got := w.local.clientPrefs().Get(); got.Theme != disk.Theme || got.Language != disk.Language {
 		t.Errorf("memory %q/%q, disk %q/%q", got.Theme, got.Language, disk.Theme, disk.Language)

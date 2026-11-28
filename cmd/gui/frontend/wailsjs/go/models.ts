@@ -164,6 +164,42 @@ export namespace config {
 	        this.credential_store = source["credential_store"];
 	    }
 	}
+	export class SessionPrefs {
+	    periodic_sync?: string;
+	    show_pull_plan?: string;
+	    sidebar_collapsed?: boolean;
+	    window?: WindowState;
+	
+	    static createFrom(source: any = {}) {
+	        return new SessionPrefs(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.periodic_sync = source["periodic_sync"];
+	        this.show_pull_plan = source["show_pull_plan"];
+	        this.sidebar_collapsed = source["sidebar_collapsed"];
+	        this.window = this.convertValues(source["window"], WindowState);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class RemoteEntry {
 	    alias: string;
 	    server_dir?: string;
@@ -173,6 +209,9 @@ export namespace config {
 	    server_version?: string;
 	    last_connected?: string;
 	    window?: WindowState;
+	    periodic_sync?: string;
+	    show_pull_plan?: string;
+	    sidebar_collapsed?: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new RemoteEntry(source);
@@ -188,6 +227,9 @@ export namespace config {
 	        this.server_version = source["server_version"];
 	        this.last_connected = source["last_connected"];
 	        this.window = this.convertValues(source["window"], WindowState);
+	        this.periodic_sync = source["periodic_sync"];
+	        this.show_pull_plan = source["show_pull_plan"];
+	        this.sidebar_collapsed = source["sidebar_collapsed"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -356,6 +398,7 @@ export namespace config {
 	    check_global_gitignore?: boolean;
 	    remotes?: RemoteEntry[];
 	    remote_tint?: string;
+	    local?: SessionPrefs;
 	
 	    static createFrom(source: any = {}) {
 	        return new GlobalConfig(source);
@@ -387,6 +430,7 @@ export namespace config {
 	        this.check_global_gitignore = source["check_global_gitignore"];
 	        this.remotes = this.convertValues(source["remotes"], RemoteEntry);
 	        this.remote_tint = source["remote_tint"];
+	        this.local = this.convertValues(source["local"], SessionPrefs);
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -472,6 +516,7 @@ export namespace config {
 	        this.workspace_preferred = source["workspace_preferred"];
 	    }
 	}
+	
 	
 	
 	

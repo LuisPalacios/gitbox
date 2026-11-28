@@ -73,16 +73,16 @@ func (s *remoteSession) connected() bool {
 	return s.state.State == remoteConnected
 }
 
-// syncTaskInterval applies the periodic_sync preference to the fleet checks
-// of every session. It reads the latest stored interval while holding the
-// reschedule lock: a focus reload racing a preference save always installs
-// the newest value.
+// syncTaskInterval applies each session's periodic_sync preference, its
+// own or the general one (#385), to that session's fleet checks. It reads
+// the latest stored intervals while holding the reschedule lock: a focus
+// reload racing a preference save always installs the newest value.
 func (a *App) syncTaskInterval() {
 	a.taskPrefsMu.Lock()
 	defer a.taskPrefsMu.Unlock()
-	v := a.GetPeriodicSync()
+	p := a.clientPrefs().Get()
 	for _, s := range a.sessions().list() {
-		s.setFleetInterval(v)
+		s.setFleetInterval(p.PeriodicSyncFor(s.alias))
 	}
 }
 

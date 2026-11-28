@@ -94,7 +94,7 @@ func (a *App) beforeClose(_ context.Context) bool {
 	if x, y, w, h, ok := a.geometry(); ok {
 		ws := &config.WindowState{X: x, Y: y, Width: w, Height: h}
 		_ = a.clientPrefs().Update(func(p *config.ClientPrefs) {
-			p.SetWindow(a.activeAlias(), ws)
+			p.SetWindow(a.activeAlias(), a.windowPerSession(), ws)
 		})
 	}
 	return false // don't prevent closing

@@ -112,6 +112,10 @@ type GlobalConfig struct {
 	// remote windows (#331), one of RemoteTintPresets; empty means the
 	// default blue. A client preference.
 	RemoteTint string `json:"remote_tint,omitempty"`
+	// Local holds the preferences of this machine's own session (#385);
+	// each unset value falls back to the general key. A client preference:
+	// see SessionPrefs in prefs.go.
+	Local *SessionPrefs `json:"local,omitempty"`
 
 	extra extraJSON
 }

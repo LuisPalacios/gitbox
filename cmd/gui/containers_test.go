@@ -157,8 +157,9 @@ func TestSetCollapsed_SidebarAndView(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if c := reloaded.Global.Collapsed; c == nil || !c.Sidebar || c.View != "account:github-alice" {
-		t.Errorf("persisted Collapsed = %+v, want sidebar and the account view", c)
+	// The rail is the local session's own (#385); the view stays in collapsed.
+	if c := reloaded.Global.Collapsed; c == nil || c.View != "account:github-alice" || !localSidebar(reloaded.Global) {
+		t.Errorf("persisted Collapsed = %+v, local %+v, want sidebar and the account view", c, reloaded.Global.Local)
 	}
 	if cfg, err := a.GetConfig(); err != nil {
 		t.Fatal(err)

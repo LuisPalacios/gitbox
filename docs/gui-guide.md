@@ -161,7 +161,7 @@ The sidebar on the left picks what the main area shows:
 
 The GitBox logo at the top left, or ⌘B on macOS and Ctrl+B elsewhere, folds the sidebar to an icon rail. The rail keeps the provider logos with their health mark and attention count; hovering one shows the account name and its health, and one click switches to it. In a window narrower than 780 px the sidebar always shows as the rail, and the logo opens the full sidebar over the content until you pick a view.
 
-Gitbox remembers the last view and the folded sidebar across restarts. If that account no longer exists, or Simple can't show Mirrors, Needs attention opens instead. Renaming an account keeps its view.
+Gitbox remembers the last view and the folded sidebar across restarts, and each session keeps its own folded sidebar. If that account no longer exists, or Simple can't show Mirrors, Needs attention opens instead. Renaming an account keeps its view.
 
 ### Understanding the account card
 
@@ -208,7 +208,7 @@ A repo checked out on a non-default branch shows a small branch badge next to it
 
 Click **Pull all** (down-arrow icon) in the top bar to check the configured clones for updates. Gitbox pulls clean clones that are behind their known upstream with `git pull --ff-only --no-autostash`, then clones repositories whose destination is missing. A behind row's **Pull · FF only** button checks the same local conditions and can discover newer upstream commits on demand. In Simple, the button is **Update all**.
 
-In Simple, **Update all** opens a plan by default. It shows how many projects Gitbox reviewed, what it can download or update, and which projects it will leave alone. Advanced opens the plan only if I enable it, and lists each repository, its proposed action and any reason to skip it. In Settings, **Show plan before Pull all** (Simple: **Show plan before Update all**) can follow the mode or stay on or off in both modes. Gitbox saves an explicit choice as `global.show_pull_plan`.
+In Simple, **Update all** opens a plan by default. It shows how many projects Gitbox reviewed, what it can download or update, and which projects it will leave alone. Advanced opens the plan only if I enable it, and lists each repository, its proposed action and any reason to skip it. In Settings, **Show plan before Pull all** (Simple: **Show plan before Update all**) can follow the mode or stay on or off in both modes. Gitbox saves the choice for the session the window shows, in `global.local.show_pull_plan` for this computer or in the remote's entry for a remote host; a session without a choice of its own uses `global.show_pull_plan`.
 
 The plan uses the last completed local status check. Gitbox marks it as potentially out of date if the check is missing, belongs to an older config or predates a fetch. **Cancel** closes it. **Go** rechecks the proposed downloads and updates before starting them. New candidates wait for the next run. The result card counts projects Gitbox had planned to change but had to skip, for example when I edited files after opening the plan.
 
@@ -508,7 +508,7 @@ Click the **gear icon** to open the settings panel. It groups its rows under two
 - **Version** — the current app version.
 - **Author** — the project author and a link to the GitHub repository.
 
-**Session** holds the preferences of the config the window manages:
+**Session** holds the preferences of the config the window manages. **Periodic status check** and **Show plan before Pull all** belong to the session the window shows: changing them leaves the other sessions alone, and a session that never changed them uses the general value.
 
 - **Config** — the path to your config file, with an **Open in Editor** button.
 - **Fleet recipe** — **Export recipe** and **Import recipe** move accounts and projects between computers (see [Portable fleet recipes](#portable-fleet-recipes)).

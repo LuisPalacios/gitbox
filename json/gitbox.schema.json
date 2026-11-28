@@ -116,7 +116,53 @@
                                     "width": { "type": "integer", "description": "Window width in pixels." },
                                     "height": { "type": "integer", "description": "Window height in pixels." }
                                 }
+                            },
+                            "periodic_sync": {
+                                "type": "string",
+                                "enum": ["off", "5m", "15m", "30m"],
+                                "description": "This remote session's own periodic fetch interval. Absent means the general global.periodic_sync."
+                            },
+                            "show_pull_plan": {
+                                "type": "string",
+                                "enum": ["auto", "on", "off"],
+                                "description": "This remote session's own choice for the plan before Pull all: auto follows the UI mode. Absent means the general global.show_pull_plan."
+                            },
+                            "sidebar_collapsed": {
+                                "type": "boolean",
+                                "description": "Whether this remote session folds its sidebar to the icon rail. Absent means the general global.collapsed.sidebar."
                             }
+                        }
+                    }
+                },
+                "local": {
+                    "type": "object",
+                    "description": "Preferences of this machine's own session, each falling back to the general key when absent. A client preference.",
+                    "additionalProperties": false,
+                    "properties": {
+                        "window": {
+                            "type": "object",
+                            "description": "Position and size of the local session's own window while each session has a window of its own. Absent means global.window. Saved automatically.",
+                            "additionalProperties": false,
+                            "properties": {
+                                "x": { "type": "integer", "description": "Window horizontal position (pixels from left edge of screen)." },
+                                "y": { "type": "integer", "description": "Window vertical position (pixels from top edge of screen)." },
+                                "width": { "type": "integer", "description": "Window width in pixels." },
+                                "height": { "type": "integer", "description": "Window height in pixels." }
+                            }
+                        },
+                        "periodic_sync": {
+                            "type": "string",
+                            "enum": ["off", "5m", "15m", "30m"],
+                            "description": "The local session's own periodic fetch interval. Absent means the general global.periodic_sync."
+                        },
+                        "show_pull_plan": {
+                            "type": "string",
+                            "enum": ["auto", "on", "off"],
+                            "description": "The local session's own choice for the plan before Pull all: auto follows the UI mode. Absent means the general global.show_pull_plan."
+                        },
+                        "sidebar_collapsed": {
+                            "type": "boolean",
+                            "description": "Whether the local session folds its sidebar to the icon rail. Absent means the general global.collapsed.sidebar."
                         }
                     }
                 },
