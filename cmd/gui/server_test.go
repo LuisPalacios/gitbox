@@ -123,7 +123,7 @@ func TestServerSendsNoClientPrefs(t *testing.T) {
 	a := newServerApp(path)
 	newRPCServer(a, io.Discard)
 	a.be().Init(context.Background())
-	host := reflect.ValueOf(Backend(hostBackend{localBackend{a}}))
+	host := reflect.ValueOf(Backend(hostBackend{localBackend{a.localSession}}))
 
 	var checked []string
 	for m := range reflect.TypeFor[Backend]().Methods() {
@@ -174,15 +174,16 @@ func TestServerSendsNoClientPrefs(t *testing.T) {
 func TestServerKeepsHostPrefs(t *testing.T) {
 	run := func(t *testing.T, server bool) (before, after map[string]json.RawMessage) {
 		path := hostConfig(t, "dark")
-		var a *App
+		var b Backend
 		if server {
 			// A server saves the served config mutations (#294).
-			a = newServerApp(path)
-			newRPCServer(a, io.Discard)
+			h := newServerApp(path)
+			newRPCServer(h, io.Discard)
+			b = h.be()
 		} else {
-			a = newTestApp(withCfgPath(path))
+			b = newTestApp(withCfgPath(path)).be()
 		}
-		a.be().Init(context.Background())
+		b.Init(context.Background())
 
 		// Meanwhile the host's own GitboxApp changes its preferences.
 		host := loadConfig(t, path)
@@ -194,7 +195,7 @@ func TestServerKeepsHostPrefs(t *testing.T) {
 		}
 		before = globalKeys(t, path)
 
-		if err := a.AddRoot(t.TempDir()); err != nil {
+		if err := b.AddRoot(t.TempDir()); err != nil {
 			t.Fatalf("AddRoot: %v", err)
 		}
 		return before, globalKeys(t, path)

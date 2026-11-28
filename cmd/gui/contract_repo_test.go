@@ -285,7 +285,7 @@ func TestBackendContractRepoMutations(t *testing.T) {
 	local.events = left.events
 	local.be().Init(context.Background())
 	t.Cleanup(local.closeLocal)
-	left.b = Backend(hostBackend{localBackend{local}})
+	left.b = Backend(hostBackend{localBackend{local.localSession}})
 
 	right := repoHost(t, serverURL)
 	link := serveRemote(t, right.path, nil)

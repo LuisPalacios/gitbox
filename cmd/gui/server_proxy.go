@@ -49,8 +49,8 @@ type proxyEnv struct {
 	// spawn starts the daemon of the state folder.
 	spawn     func(stateDir string) (<-chan error, error)
 	startWait time.Duration
-	// newApp builds the App of a session served without the daemon.
-	newApp func() *App
+	// newApp builds the session served without the daemon.
+	newApp func() *headlessShell
 }
 
 // proxyMain is the entry point of gitbox-server proxy. Before anything
@@ -59,7 +59,7 @@ type proxyEnv struct {
 // the only change of working folder, and it happens here alone.
 func proxyMain(clientID string, stdin io.Reader, stdout, stderr io.Writer) int {
 	env := proxyEnv{clientID: clientID, spawn: spawnDaemon, startWait: daemonStartWait,
-		newApp: func() *App { return newServerApp("") }}
+		newApp: func() *headlessShell { return newServerApp("") }}
 	if installedBuild != nil {
 		env.buildDir = installedBuild()
 	}

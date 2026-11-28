@@ -57,9 +57,9 @@ type daemonConfig struct {
 	peerUID func(net.Conn) (int, error)
 	// ready, when set, is closed once the daemon listens.
 	ready chan<- struct{}
-	// prepare, when set, sees the App and the server before the daemon
-	// serves: tests add handlers there.
-	prepare func(*App, *rpc.Server)
+	// prepare, when set, sees the session's host and the server before the
+	// daemon serves: tests add handlers there.
+	prepare func(*headlessShell, *rpc.Server)
 }
 
 // replayedEvent names the events a reconnecting client gets again: those
@@ -95,15 +95,15 @@ func runDaemon(ctx context.Context, d daemonConfig) error {
 
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	a := newServerApp(d.cfgPath)
-	srv := newRPCServer(a, d.log)
+	h := newServerApp(d.cfgPath)
+	srv := newRPCServer(h, d.log)
 	srv.Persistent = &rpc.Persistent{Instance: newInstanceID(), Journal: journal, Replay: replayedEvent}
 	if d.prepare != nil {
-		d.prepare(a, srv)
+		d.prepare(h, srv)
 	}
-	backend := a.be()
+	backend := h.be()
 	backend.Init(ctx)
-	a.tasks.start(ctx, append([]*scheduledTask{a.hostHarnessTask()}, a.fleetTasks()...))
+	h.startTasks(ctx, true)
 	hash := d.selfHash
 	if hash == "" {
 		hash = "unknown"
@@ -133,7 +133,7 @@ func runDaemon(ctx context.Context, d daemonConfig) error {
 			if since.IsZero() {
 				since = started
 			}
-			if act.Attached == 0 && act.InFlight == 0 && !a.tasks.busy() && time.Since(since) >= idle {
+			if act.Attached == 0 && act.InFlight == 0 && !h.tasks.busy() && time.Since(since) >= idle {
 				logf("daemon: no client for %s and nothing running; stopping", idle.Round(time.Second))
 				running = false
 			}
@@ -145,7 +145,7 @@ func runDaemon(ctx context.Context, d daemonConfig) error {
 	if !srv.Wait(rpc.ShutdownGrace) {
 		logf("daemon: stopping with requests still running")
 	}
-	a.tasks.stop()
+	h.tasks.stop()
 	backend.Close()
 	_ = os.Remove(d.socket)
 	return nil

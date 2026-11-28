@@ -184,12 +184,14 @@ func (g commandGraph) addFile(file *ast.File) {
 						// App and the local backend delegate to the session
 						// (a.localSession.x, b.a.localSession.x).
 						node.calls = append(node.calls, "main.localSession."+e.Sel.Name)
-					case key == "main.localBackend." && x.Sel.Name == "a":
-						// Local backend delegates to its App.
-						node.calls = append(node.calls, "main.App."+e.Sel.Name)
+					case key == "main.localBackend." && x.Sel.Name == "s":
+						// Local backend delegates to its session.
+						node.calls = append(node.calls, "main.localSession."+e.Sel.Name)
 					case key == "main.localSession." && x.Sel.Name == "shell":
-						// The session calls back into App through its shell.
-						node.calls = append(node.calls, "main.App."+e.Sel.Name)
+						// The session calls back into its host through its
+						// shell: the window's App or the server's headless
+						// shell.
+						node.calls = append(node.calls, "main.App."+e.Sel.Name, "main.headlessShell."+e.Sel.Name)
 					}
 				case *ast.CallExpr:
 					// App.be resolves to the local or remote backend.

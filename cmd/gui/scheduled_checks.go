@@ -10,8 +10,8 @@ import (
 	"github.com/LuisPalacios/gitbox/pkg/config"
 )
 
-func (a *App) hostHarnessTask() *scheduledTask {
-	return &scheduledTask{name: taskHarness, every: harnessSyncInterval, next: time.Now().Add(harnessInitialDelay), run: a.localSession.detectHarnesses}
+func (s *localSession) hostHarnessTask() *scheduledTask {
+	return &scheduledTask{name: taskHarness, every: harnessSyncInterval, next: time.Now().Add(harnessInitialDelay), run: s.detectHarnesses}
 }
 
 func (a *App) ensureWindowTasks() {
@@ -23,23 +23,28 @@ func (a *App) ensureWindowTasks() {
 func (a *App) startWindowTasks() {
 	tasks := a.fleetTasks()
 	if !a.remoteWindow() {
-		tasks = append(tasks, a.hostHarnessTask(), &scheduledTask{name: taskUpdate, every: updateCheckInterval, next: time.Now(), run: a.checkForUpdate})
+		tasks = append(tasks, a.localSession.hostHarnessTask(), &scheduledTask{name: taskUpdate, every: updateCheckInterval, next: time.Now(), run: a.checkForUpdate})
 	}
 	a.tasks.start(a.ctx, tasks)
+}
+
+// fleetTasks are the window's fleet checks, run on its backend.
+func (a *App) fleetTasks() []*scheduledTask {
+	return fleetTasks(func(ctx context.Context, name string) error {
+		if a.remote != nil && !a.remote.connected() {
+			return errTaskOffline
+		}
+		return a.be().RunFleetCheck(ctx, name)
+	})
 }
 
 // fleetTasks are fetch-all, mirror status and PR refresh, with no interval
 // until one is set. A window runs them on its backend; the daemon of a host
 // runs them on its own (#247).
-func (a *App) fleetTasks() []*scheduledTask {
+func fleetTasks(run func(ctx context.Context, name string) error) []*scheduledTask {
 	var tasks []*scheduledTask
 	for _, name := range fleetTaskNames {
-		tasks = append(tasks, &scheduledTask{name: name, run: func(ctx context.Context) error {
-			if a.remote != nil && !a.remote.connected() {
-				return errTaskOffline
-			}
-			return a.be().RunFleetCheck(ctx, name)
-		}})
+		tasks = append(tasks, &scheduledTask{name: name, run: func(ctx context.Context) error { return run(ctx, name) }})
 	}
 	return tasks
 }
@@ -103,29 +108,29 @@ func (b localBackend) RunFleetCheck(ctx context.Context, name string) error {
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
-	a := b.a
+	s := b.s
 	if key, ok := strings.CutPrefix(name, retryConnectionTask); ok {
-		a.mu.Lock()
-		account, exists := a.cfg.Accounts[key]
-		a.mu.Unlock()
+		s.mu.Lock()
+		account, exists := s.cfg.Accounts[key]
+		s.mu.Unlock()
 		if !exists {
 			return config.ErrNotFound
 		}
-		a.localSession.recheckDownServer(ctx, serverAddr(account))
+		s.recheckDownServer(ctx, serverAddr(account))
 		return ctx.Err()
 	}
 	switch name {
 	case taskFetch:
-		return a.localSession.fetchAllReposContext(ctx)
+		return s.fetchAllReposContext(ctx)
 	case taskMirrors:
-		a.mu.Lock()
-		cfg := a.localSession.snapshotLocked()
-		a.mu.Unlock()
+		s.mu.Lock()
+		cfg := s.snapshotLocked()
+		s.mu.Unlock()
 		// Groups used to start independently from the dashboard. Keep a slow
 		// server in one group from delaying status in every other group.
 		results := make(chan error, len(cfg.Mirrors))
 		for key := range cfg.Mirrors {
-			go func() { results <- a.checkMirrorStatus(ctx, cfg, key) }()
+			go func() { results <- s.checkMirrorStatus(ctx, cfg, key) }()
 		}
 		var result error
 		for range cfg.Mirrors {
@@ -135,9 +140,9 @@ func (b localBackend) RunFleetCheck(ctx context.Context, name string) error {
 		}
 		return result
 	case taskPRs:
-		pass := a.localSession.queuePRs(true)
+		pass := s.queuePRs(true)
 		if pass == nil {
-			return a.localSession.refreshContext().Err()
+			return s.refreshContext().Err()
 		}
 		select {
 		case <-ctx.Done():
@@ -194,14 +199,14 @@ func (b localBackend) SetFleetSchedule(interval string) error {
 	if !ok {
 		return errFleetInterval
 	}
-	b.a.tasks.setFleetInterval(every)
+	b.s.shell.scheduler().setFleetInterval(every)
 	return nil
 }
 
 // FleetSchedule is the state of those checks.
 func (b localBackend) FleetSchedule() []ScheduledTaskDTO {
 	out := []ScheduledTaskDTO{}
-	for _, t := range b.a.tasks.snapshot() {
+	for _, t := range b.s.shell.scheduler().snapshot() {
 		if slices.Contains(fleetTaskNames, t.Name) {
 			out = append(out, t)
 		}

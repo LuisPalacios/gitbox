@@ -36,10 +36,10 @@ func pullEligibility(st git.RepoStatus, reason git.PullSkipReason) PullEligibili
 }
 
 // checkPullEligibility reads the checkout again at execution time.
-func (a *App) checkPullEligibility(ctx context.Context, path string) (PullEligibility, git.RepoStatus, error) {
+func (s *localSession) checkPullEligibility(ctx context.Context, path string) (PullEligibility, git.RepoStatus, error) {
 	check := git.PullPreflightContext
-	if a.refreshHooks != nil && a.refreshHooks.pullCheck != nil {
-		check = a.refreshHooks.pullCheck
+	if s.refreshHooks != nil && s.refreshHooks.pullCheck != nil {
+		check = s.refreshHooks.pullCheck
 	}
 	reason, st, err := check(ctx, path)
 	eligibility := pullEligibility(st, reason)
@@ -62,27 +62,27 @@ type pullAllDoneDTO struct {
 	PlanExpired         bool   `json:"planExpired,omitempty"`
 }
 
-func (a *App) pullRepoLocal(source, repo string) {
-	a.localSession.goTracked(func() { a.pullRepoRun(a.localSession.refreshContext(), source, repo) })
+func (s *localSession) pullRepoLocal(source, repo string) {
+	s.goTracked(func() { s.pullRepoRun(s.refreshContext(), source, repo) })
 }
 
-func (a *App) pullRepoRun(ctx context.Context, source, repo string) {
-	cfg, revision := a.localSession.refreshSnapshot()
-	a.runSafePull(ctx, cfg, revision, repoRef{source, repo}, "", pullTarget{})
+func (s *localSession) pullRepoRun(ctx context.Context, source, repo string) {
+	cfg, revision := s.refreshSnapshot()
+	s.runSafePull(ctx, cfg, revision, repoRef{source, repo}, "", pullTarget{})
 }
 
-func (a *App) runSafePull(ctx context.Context, cfg *config.Config, revision uint64, ref repoRef, run string, target pullTarget) pullDoneDTO {
-	op := a.newOperation().atRevision(revision)
+func (s *localSession) runSafePull(ctx context.Context, cfg *config.Config, revision uint64, ref repoRef, run string, target pullTarget) pullDoneDTO {
+	op := s.shell.newOperation().atRevision(revision)
 	if _, ok := cfg.Sources[ref.Source].Repos[ref.Repo]; ok {
 		emit(op, "pull:start", repoRunDTO{Source: ref.Source, Repo: ref.Repo, Run: run})
 	}
-	result := a.safePull(ctx, cfg, ref.Source, ref.Repo, run == "", target)
+	result := s.safePull(ctx, cfg, ref.Source, ref.Repo, run == "", target)
 	result.Run = run
-	op = a.localSession.currentRepoOperation(op, cfg, ref.Source, ref.Repo)
+	op = s.currentRepoOperation(op, cfg, ref.Source, ref.Repo)
 	emit(op, "pull:done", result)
 	if result.Error == "" && result.Skipped.IsZero() && !result.Unchanged {
 		path := status.RepoPath(cfg, ref.Source, ref.Repo, cfg.Sources[ref.Source].Repos[ref.Repo])
-		a.localSession.publishCompletionStatus(ctx, op, cfg, ref.Source, ref.Repo, path)
+		s.publishCompletionStatus(ctx, op, cfg, ref.Source, ref.Repo, path)
 	}
 	return result
 }
@@ -97,9 +97,9 @@ func describePullStatus(result *pullDoneDTO, st git.RepoStatus) {
 
 // safePull rechecks the configuration and the working tree under the same
 // clone gate that protects fetch and repair.
-func (a *App) safePull(ctx context.Context, cfg *config.Config, source, repo string, requested bool, target pullTarget) pullDoneDTO {
+func (s *localSession) safePull(ctx context.Context, cfg *config.Config, source, repo string, requested bool, target pullTarget) pullDoneDTO {
 	result := pullDoneDTO{Source: source, Repo: repo}
-	addr, err := a.pullUnderGate(ctx, cfg, source, repo, requested, target, &result)
+	addr, err := s.pullUnderGate(ctx, cfg, source, repo, requested, target, &result)
 	if errors.Is(err, errServerUnreachable) {
 		result.Error, result.Code, result.Host = unreachableDetails(addr)
 		result.Skipped = skipReason{v: true}
@@ -115,7 +115,7 @@ func (a *App) safePull(ctx context.Context, cfg *config.Config, source, repo str
 	return result
 }
 
-func (a *App) pullUnderGate(ctx context.Context, cfg *config.Config, source, repo string, requested bool, target pullTarget, result *pullDoneDTO) (address string, err error) {
+func (s *localSession) pullUnderGate(ctx context.Context, cfg *config.Config, source, repo string, requested bool, target pullTarget, result *pullDoneDTO) (address string, err error) {
 	started := time.Now()
 	src, ok := cfg.Sources[source]
 	if !ok {
@@ -127,19 +127,19 @@ func (a *App) pullUnderGate(ctx context.Context, cfg *config.Config, source, rep
 	}
 	path := status.RepoPath(cfg, source, repo, r)
 	var queueDepth *int
-	defer func() { a.diagnostics.Record(diag.Pull, started, time.Now(), queueDepth, path, err) }()
+	defer func() { s.shell.recordActivity(diag.Pull, started, time.Now(), queueDepth, path, err) }()
 	account := cfg.Accounts[src.Account]
 	eligible := func(ctx context.Context) (bool, error) {
 		if target.branch != "" && (status.RepoRootOffline(cfg, source, r) || git.IsIncompleteClone(path) ||
 			(!git.IsRepo(path) && !git.IsLinkedWorktree(path))) {
 			return false, errPullPlanChanged
 		}
-		eligibility, st, err := a.checkPullEligibility(ctx, path)
+		eligibility, st, err := s.checkPullEligibility(ctx, path)
 		if err != nil {
 			return false, err
 		}
 		result.BehindBefore = eligibility.Behind
-		if !a.localSession.sameRefreshRepo(cfg, source, repo) ||
+		if !s.sameRefreshRepo(cfg, source, repo) ||
 			(target.branch != "" && (target.branch != st.Branch || target.upstream != st.Upstream)) {
 			result.Skipped = skipReason{v: pullSettingsChanged}
 			return false, nil
@@ -171,7 +171,7 @@ func (a *App) pullUnderGate(ctx context.Context, cfg *config.Config, source, rep
 		}
 	}
 
-	report, unlock, err := a.localSession.prepareClone(ctx, cfg, repoRef{source, repo}, path, nil, precheck)
+	report, unlock, err := s.prepareClone(ctx, cfg, repoRef{source, repo}, path, nil, precheck)
 	if errors.Is(err, errCloneSettingsChanged) {
 		result.Skipped = skipReason{v: pullSettingsChanged}
 		return "", nil
@@ -180,7 +180,7 @@ func (a *App) pullUnderGate(ctx context.Context, cfg *config.Config, source, rep
 		return "", err
 	}
 	defer unlock()
-	if report.Skipped == "" && !a.readOnly {
+	if report.Skipped == "" && !s.shell.isReadOnly() {
 		result.RepairWarnings = append([]string{}, report.OtherWarnings()...)
 	}
 	if len(report.Trust) > 0 {
@@ -191,8 +191,8 @@ func (a *App) pullUnderGate(ctx context.Context, cfg *config.Config, source, rep
 	}
 
 	pull := git.PullQuietContext
-	if a.refreshHooks != nil && a.refreshHooks.pull != nil {
-		pull = a.refreshHooks.pull
+	if s.refreshHooks != nil && s.refreshHooks.pull != nil {
+		pull = s.refreshHooks.pull
 	}
 	ctx, cancel := context.WithTimeout(ctx, pullTimeout)
 	defer cancel()
@@ -200,8 +200,8 @@ func (a *App) pullUnderGate(ctx context.Context, cfg *config.Config, source, rep
 		return "", err
 	}
 	addr := serverAddr(account)
-	return addr, a.localSession.onServerCtx(ctx, addr, func(ctx context.Context) error {
-		release, depth, err := a.fetches.acquire(ctx, fetchHostname(account.URL))
+	return addr, s.onServerCtx(ctx, addr, func(ctx context.Context) error {
+		release, depth, err := s.fetches.acquire(ctx, fetchHostname(account.URL))
 		queueDepth = &depth
 		if err != nil {
 			return err
@@ -217,7 +217,7 @@ func (a *App) pullUnderGate(ctx context.Context, cfg *config.Config, source, rep
 		// An editor can write after preflight. If Git refused the transfer,
 		// report any new local work rather than interpreting its error text.
 		if err != nil && ctx.Err() == nil {
-			if eligibility, now, statusErr := a.checkPullEligibility(ctx, path); statusErr == nil && eligibility.Reason != "" {
+			if eligibility, now, statusErr := s.checkPullEligibility(ctx, path); statusErr == nil && eligibility.Reason != "" {
 				describePullStatus(result, now)
 				result.Skipped = skipReason{v: eligibility.Reason}
 				return nil
@@ -227,13 +227,13 @@ func (a *App) pullUnderGate(ctx context.Context, cfg *config.Config, source, rep
 	})
 }
 
-func (a *App) pullAllLocal(run, planID string) {
-	a.localSession.goTracked(func() { a.pullAllRun(a.localSession.refreshContext(), run, planID) })
+func (s *localSession) pullAllLocal(run, planID string) {
+	s.goTracked(func() { s.pullAllRun(s.refreshContext(), run, planID) })
 }
 
-func (a *App) pullAllRun(ctx context.Context, run, planID string) {
-	cfg, revision := a.localSession.refreshSnapshot()
-	op := a.newOperation().atRevision(revision)
+func (s *localSession) pullAllRun(ctx context.Context, run, planID string) {
+	cfg, revision := s.refreshSnapshot()
+	op := s.shell.newOperation().atRevision(revision)
 	if run == "" || identifier(run) != run {
 		emit(op.currentRevision(), "pull:alldone", pullAllDoneDTO{Run: run, PlanID: planID, Error: "Invalid pull run identifier"})
 		return
@@ -243,7 +243,7 @@ func (a *App) pullAllRun(ctx context.Context, run, planID string) {
 	if planID == "" {
 		scope.Pulls, scope.Clones = livePullScope(cfg)
 	} else {
-		plan, ok := a.localSession.takePullPlan(planID)
+		plan, ok := s.takePullPlan(planID)
 		if !ok {
 			emit(op.currentRevision(), "pull:alldone", pullAllDoneDTO{Run: run, PlanID: planID, PlanExpired: true})
 			return
@@ -255,13 +255,13 @@ func (a *App) pullAllRun(ctx context.Context, run, planID string) {
 	emit(op, "pull:allstart", scope)
 	var skipped atomic.Int64
 	dispatchByHost(ctx, cfg, scope.Pulls, func(ref repoRef) {
-		result := a.runSafePull(ctx, cfg, revision, ref, run, targets[ref])
+		result := s.runSafePull(ctx, cfg, revision, ref, run, targets[ref])
 		if planID != "" && result.Error == "" && (!result.Skipped.IsZero() || result.Unchanged) {
 			skipped.Add(1)
 		}
 	})
 	dispatchByHost(ctx, cfg, scope.Clones, func(ref repoRef) {
-		if a.cloneRepoForRun(ctx, ref.Source, ref.Repo, "", cfg, run, planID != "") {
+		if s.cloneRepoForRun(ctx, ref.Source, ref.Repo, "", cfg, run, planID != "") {
 			skipped.Add(1)
 		}
 	})

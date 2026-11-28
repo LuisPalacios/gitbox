@@ -28,7 +28,7 @@ func (a *App) clientPrefs() prefsStore {
 	if a.prefs != nil {
 		return a.prefs
 	}
-	return sharedPrefs{a}
+	return sharedPrefs{a.localSession}
 }
 
 // sharedPrefs is local mode: the preferences are the client keys of the one
@@ -37,26 +37,26 @@ func (a *App) clientPrefs() prefsStore {
 // preference change starts from the preferences on disk and a domain save
 // keeps them (savePrefs, saveConfig): neither reverts what another process
 // saved (#240).
-type sharedPrefs struct{ a *App }
+type sharedPrefs struct{ s *localSession }
 
 func (s sharedPrefs) Get() config.ClientPrefs {
-	s.a.mu.Lock()
-	defer s.a.mu.Unlock()
-	if s.a.cfg == nil {
+	s.s.mu.Lock()
+	defer s.s.mu.Unlock()
+	if s.s.cfg == nil {
 		return config.ClientPrefs{}
 	}
-	return config.ExtractPrefs(s.a.cfg)
+	return config.ExtractPrefs(s.s.cfg)
 }
 
 func (s sharedPrefs) Update(change func(*config.ClientPrefs)) error {
-	s.a.mu.Lock()
-	defer s.a.mu.Unlock()
-	if s.a.cfg == nil {
+	s.s.mu.Lock()
+	defer s.s.mu.Unlock()
+	if s.s.cfg == nil {
 		return fmt.Errorf("config not loaded")
 	}
 	// Only the keys change touches change on disk: another process may
 	// have saved the others since this one loaded the file (#240).
-	return s.a.localSession.savePrefs(func(p *config.ClientPrefs) error {
+	return s.s.savePrefs(func(p *config.ClientPrefs) error {
 		change(p)
 		return config.ValidateRemotes(p.Remotes)
 	})

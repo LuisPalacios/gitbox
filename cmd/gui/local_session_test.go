@@ -60,6 +60,7 @@ var sessionFiles = []string{
 	"refresh.go", "probe.go", "network.go", "status_freshness.go", "pullplan.go",
 	"pathgate.go", "credential_audit.go", "credential_transition.go", "identity_proof.go",
 	"onboarding.go", "sweep.go", "profiles.go", "recipe.go", "diagnostics.go",
+	"safepull.go", "session_headless.go", "server.go", "server_daemon.go", "server_proxy.go",
 }
 
 // sessionFieldNames is the set of localSession field names.

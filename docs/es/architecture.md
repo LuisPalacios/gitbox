@@ -105,7 +105,7 @@ El renderer de Svelte llama a los bindings generados a través de `frontend/src/
 
 El struct `App` hace dos trabajos, y `cmd/gui` los mantiene separados para que el modo remoto pueda ejecutar el primero en otro host:
 
-- **El trabajo** (config, git, credenciales, proveedores) queda detrás de la interfaz `Backend` en `backend.go`. Cada método enlazado que hace trabajo llama a `a.be()`, y `localBackend` ejecuta el cuerpo original, que sigue en `*App` como un método no exportado `<nombre>Local`. `localBackend` no posee estado. `Init` y `Close` son la mitad de backend de los hooks de ciclo de vida de Wails.
+- **El trabajo** (config, git, credenciales, proveedores) queda detrás de la interfaz `Backend` en `backend.go`. Cada método enlazado que hace trabajo llama a `a.be()`, y `localBackend` ejecuta el cuerpo en la sesión (`localSession`, `local_session.go`) como un método no exportado `<nombre>Local`. `localBackend` no posee estado. `Init` y `Close` son la mitad de backend de los hooks de ciclo de vida de Wails. La sesión llega a su proceso solo a través de la interfaz `shell`: el `App` de la ventana la implementa, y `gitbox-server` aloja su sesión en un `headlessShell` (`session_headless.go`), sin `App`, actualizador, ventana de terminales ni geometría de ventana.
 - **La ventana** (geometría, diálogos, el actualizador, el autoarranque, lanzar apps locales) es el shell local. Esos métodos nunca pasan por `Backend`. Los que llaman al runtime de Wails viven en `shell.go`.
 
 Cada evento pasa por un único `EventSink` (`events.go`): el código llama a `a.sink().Emit("nombre", …)` con un nombre literal, `startup` instala el sink de Wails, y un `App` sin sink descarta los eventos.

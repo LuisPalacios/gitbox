@@ -183,14 +183,15 @@ func (b hostBackend) GetStartupSnapshot() (StartupSnapshot, error) {
 	return snap, err
 }
 
-// newServerApp builds the App a server runs: no window, and a config whose
-// client preferences are the host's own and never the server's to change
-// (saveConfig takes them from the file before every save, under the guard
-// of #241). cfgPath empty means the host's default gitbox.json.
-func newServerApp(cfgPath string) *App {
-	a := NewApp()
-	a.cfgPath = cfgPath
-	return a
+// newServerApp builds what a server runs: a session on a headless shell, with
+// no window (#372), and a config whose client preferences are the host's own
+// and never the server's to change (saveConfig takes them from the file
+// before every save, under the guard of #241). cfgPath empty means the
+// host's default gitbox.json.
+func newServerApp(cfgPath string) *headlessShell {
+	h := newHeadlessShell()
+	h.cfgPath = cfgPath
+	return h
 }
 
 // servedSet is servedMethods as a set, for the client's per-method gate.
@@ -256,12 +257,12 @@ var mutationIdempotence = map[string]string{
 	"UpdateAccount":              "writing the same fields again changes nothing; a missing account returns config.not_found",
 }
 
-// newRPCServer returns the server that answers servedMethods from a's
-// backend and carries a's events to the client.
-func newRPCServer(a *App, log io.Writer) *rpc.Server {
-	backend := reflect.ValueOf(Backend(hostBackend{localBackend{a}}))
-	requestBound := requestBoundHandlers(a)
-	maps.Copy(requestBound, hostCredentialHandlers(a))
+// newRPCServer returns the server that answers servedMethods from h's
+// session and carries its events to the client.
+func newRPCServer(h *headlessShell, log io.Writer) *rpc.Server {
+	backend := reflect.ValueOf(Backend(hostBackend{localBackend{h.localSession}}))
+	requestBound := requestBoundHandlers(h.localSession)
+	maps.Copy(requestBound, hostCredentialHandlers(h.localSession))
 	handlers := make(map[string]rpc.Handler, len(servedMethods))
 	for _, name := range servedMethods {
 		method := backend.MethodByName(name)
@@ -284,8 +285,8 @@ func newRPCServer(a *App, log io.Writer) *rpc.Server {
 		// request id (#294, #247): a read is never answered from the cache.
 		Remember: rememberedMethod,
 	}
-	a.events = srv
-	a.hostLog = log
+	h.events = srv
+	h.hostLog = log
 	return srv
 }
 
@@ -296,19 +297,19 @@ func newRPCServer(a *App, log io.Writer) *rpc.Server {
 // tree kill stops its git processes. Each answers once its done event is
 // queued, which is before the answer on the same connection. The window's
 // backend returns at once and waits in the background (RemoteBackend.goLong).
-func requestBoundHandlers(a *App) map[string]rpc.Handler {
+func requestBoundHandlers(s *localSession) map[string]rpc.Handler {
 	return map[string]rpc.Handler{
 		"CloneRepo": rpc.Func(func(ctx context.Context, sourceKey, repoKey, root string) error {
-			return a.inRequest(ctx, func(ctx context.Context) { a.cloneRepoRun(ctx, sourceKey, repoKey, root) })
+			return s.inRequest(ctx, func(ctx context.Context) { s.cloneRepoRun(ctx, sourceKey, repoKey, root) })
 		}),
 		"PullAll": rpc.Func(func(ctx context.Context, run, planID string) error {
-			return a.inRequest(ctx, func(ctx context.Context) { a.pullAllRun(ctx, run, planID) })
+			return s.inRequest(ctx, func(ctx context.Context) { s.pullAllRun(ctx, run, planID) })
 		}),
 		"PullRepo": rpc.Func(func(ctx context.Context, sourceKey, repoKey string) error {
-			return a.inRequest(ctx, func(ctx context.Context) { a.pullRepoRun(ctx, sourceKey, repoKey) })
+			return s.inRequest(ctx, func(ctx context.Context) { s.pullRepoRun(ctx, sourceKey, repoKey) })
 		}),
 		"SetupMirrorRepo": rpc.Func(func(ctx context.Context, mirrorKey, repoKey string) error {
-			return a.inRequest(ctx, func(ctx context.Context) { a.setupMirrorRepoRun(ctx, mirrorKey, repoKey) })
+			return s.inRequest(ctx, func(ctx context.Context) { s.setupMirrorRepoRun(ctx, mirrorKey, repoKey) })
 		}),
 	}
 }
@@ -324,8 +325,8 @@ var secretParams = rpc.SecretParams{"CredentialStoreToken": {1}, "ChangeCredenti
 // in an ssh session. The refusal is deterministic: the server never tries
 // GCM first, because whether it works depends on the state of the host's
 // keyring. Switching an account to GCM is refused the same way.
-func hostCredentialHandlers(a *App) map[string]rpc.Handler {
-	b := hostBackend{localBackend{a}}
+func hostCredentialHandlers(s *localSession) map[string]rpc.Handler {
+	b := hostBackend{localBackend{s}}
 	return map[string]rpc.Handler{
 		"CredentialSetupGCM": rpc.Func(func(accountKey string) (CredentialSetupResult, error) {
 			return CredentialSetupResult{}, gcmOnHost()
@@ -345,16 +346,16 @@ func gcmOnHost() error { return &gcmRemoteError{OS: runtime.GOOS} }
 // errServerClosing answers a request that arrives while the server stops.
 var errServerClosing = &remoteError{remoteNotConnected, "the server is closing"}
 
-// inRequest runs work as tracked work of a (closing the app waits for it)
-// under a ctx that ends with the request or with the app, and returns when
-// work does.
-func (a *App) inRequest(ctx context.Context, work func(context.Context)) error {
+// inRequest runs work as tracked work of s (closing the session waits for
+// it) under a ctx that ends with the request or with the session, and
+// returns when work does.
+func (s *localSession) inRequest(ctx context.Context, work func(context.Context)) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	stop := context.AfterFunc(a.localSession.refreshContext(), cancel)
+	stop := context.AfterFunc(s.refreshContext(), cancel)
 	defer stop()
 	done := make(chan struct{})
-	if !a.localSession.goTracked(func() { defer close(done); work(ctx) }) {
+	if !s.goTracked(func() { defer close(done); work(ctx) }) {
 		return errServerClosing
 	}
 	<-done
@@ -438,7 +439,7 @@ func serverMain(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 // serve answers one client until its input ends. The end of the input is the
 // only shutdown signal: it cancels everything in flight, git processes and
 // what they started included, and the process exits.
-func serve(a *App, clientID string, stdin io.Reader, stdout, stderr io.Writer) int {
+func serve(h *headlessShell, clientID string, stdin io.Reader, stdout, stderr io.Writer) int {
 	// When the ssh connection drops, a write to stdout or stderr would end
 	// the process with SIGPIPE at once, maybe while a save holds the config
 	// lock. Ignored, the write fails instead: the connection ends, and the
@@ -449,25 +450,25 @@ func serve(a *App, clientID string, stdin io.Reader, stdout, stderr io.Writer) i
 	if serverLog != nil {
 		log = serverLog(stderr)
 	}
-	return serveSession(a, clientID, "", stdin, stdout, log)
+	return serveSession(h, clientID, "", stdin, stdout, log)
 }
 
 // serveSession is serve with its log already open. fallback, when set, is
 // why a proxy serves this session itself instead of the daemon (#247); the
 // handshake tells the client.
-func serveSession(a *App, clientID, fallback string, stdin io.Reader, stdout, log io.Writer) int {
+func serveSession(h *headlessShell, clientID, fallback string, stdin io.Reader, stdout, log io.Writer) int {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	if onServe != nil {
 		defer onServe(clientID, log)()
 	}
-	srv := newRPCServer(a, log)
+	srv := newRPCServer(h, log)
 	srv.Self.Fallback = fallback
-	backend := a.be()
+	backend := h.be()
 	backend.Init(ctx)
 	// Detect tools on this host and save through its config guard. The
 	// connected window owns the timer for fleet checks.
-	a.tasks.start(ctx, []*scheduledTask{a.hostHarnessTask()})
+	h.startTasks(ctx, false)
 	defer backend.Close()
 
 	if clientID != "" {

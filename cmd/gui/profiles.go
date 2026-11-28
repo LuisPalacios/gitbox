@@ -115,7 +115,10 @@ func (a *App) saveTerminalProfiles(apps []config.TerminalApp, shells []config.Sh
 // syncProfiles reconciles config's TerminalApps + Shells + TerminalProfiles
 // arrays with what the host catalog reports as installed. Idempotent — only
 // writes when the resulting payload differs from what's already persisted.
-func (a *App) syncProfiles() {
+func (a *App) syncProfiles() { syncTerminalProfiles(a.clientPrefs()) }
+
+// syncTerminalProfiles is syncProfiles on the preferences of store.
+func syncTerminalProfiles(store prefsStore) {
 	detected := terminals.Detect(runtime.GOOS)
 	// ApplyDetection works on a Config and only touches the terminal keys,
 	// so it runs on a scratch one that holds just the preferences.
@@ -128,7 +131,6 @@ func (a *App) syncProfiles() {
 		*p = config.ExtractPrefs(scratch)
 		return true
 	}
-	store := a.clientPrefs()
 	if p := store.Get(); !apply(&p) {
 		return
 	}
@@ -144,9 +146,9 @@ func (a *App) RedetectProfiles() (ConfigDTO, error) {
 }
 
 // redetectProfilesLocal is the local backend's RedetectProfiles.
-func (a *App) redetectProfilesLocal() (ConfigDTO, error) {
-	a.syncProfiles()
-	return a.GetConfig()
+func (s *localSession) redetectProfilesLocal() (ConfigDTO, error) {
+	syncTerminalProfiles(sharedPrefs{s})
+	return s.getConfigLocal()
 }
 
 // MissingModernTerminal reports whether the GUI banner ("install Windows
@@ -174,7 +176,7 @@ func (a *App) OpenProfile(path, profileID string) error {
 	if a.remoteWindow() {
 		return a.openRemoteTerminal(path, profileID, nil)
 	}
-	return a.launchProfile(path, profileID, nil)
+	return a.localSession.launchProfile(path, profileID, nil)
 }
 
 // OpenAccountProfile launches the given profile in the account's parent
@@ -191,23 +193,23 @@ func (a *App) OpenAccountProfile(accountKey, profileID string) error {
 }
 
 // openAccountProfileLocal is the local backend's OpenAccountProfile.
-func (a *App) openAccountProfileLocal(accountKey, profileID string) error {
-	path, err := a.resolveAccountFolder(accountKey)
+func (s *localSession) openAccountProfileLocal(accountKey, profileID string) error {
+	path, err := s.resolveAccountFolder(accountKey)
 	if err != nil {
 		return err
 	}
-	return a.OpenProfile(path, profileID)
+	return s.launchProfile(path, profileID, nil)
 }
 
 // launchProfile resolves a profile (plain, or hosting an AI harness when
 // harnessArgv is non-empty) through the shared pkg/terminals resolver and
 // executes it. The resolver owns the argv rules; this method only owns the
 // exec side.
-func (a *App) launchProfile(path, profileID string, harnessArgv []string) error {
+func (s *localSession) launchProfile(path, profileID string, harnessArgv []string) error {
 	if profileID == "" {
 		return fmt.Errorf("profile id is required")
 	}
-	global := a.localSession.globalConfig()
+	global := s.globalConfig()
 	l, err := terminals.ResolveLaunch(terminals.LaunchRequest{
 		Global:       global,
 		ProfileID:    profileID,

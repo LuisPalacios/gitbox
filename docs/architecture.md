@@ -105,7 +105,7 @@ The Svelte renderer calls the generated bindings through `frontend/src/lib/bridg
 
 The `App` struct does two jobs, and `cmd/gui` keeps them apart so that remote mode can run the first one on another host:
 
-- **The work** (config, git, credentials, providers) sits behind the `Backend` interface in `backend.go`. Each bound method that does work calls `a.be()`, and `localBackend` runs the original body, which stays on `*App` as an unexported `<name>Local` method. `localBackend` owns no state. `Init` and `Close` are the backend half of the Wails lifecycle hooks.
+- **The work** (config, git, credentials, providers) sits behind the `Backend` interface in `backend.go`. Each bound method that does work calls `a.be()`, and `localBackend` runs the body on the session (`localSession`, `local_session.go`) as an unexported `<name>Local` method. `localBackend` owns no state. `Init` and `Close` are the backend half of the Wails lifecycle hooks. The session reaches its process only through the `shell` interface: the window's `App` implements it, and `gitbox-server` hosts its session on a `headlessShell` (`session_headless.go`), with no `App`, updater, terminals window or window geometry.
 - **The window** (geometry, dialogs, the updater, autostart, launching local apps) is the local shell. Those methods never go through `Backend`. The ones that call the Wails runtime live in `shell.go`.
 
 Every event goes through one `EventSink` (`events.go`): code calls `a.sink().Emit("name", …)` with a literal name, `startup` installs the Wails sink, and an `App` without a sink drops events.

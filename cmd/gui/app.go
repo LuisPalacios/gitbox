@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/url"
 	"os"
 	"os/exec"
@@ -49,10 +48,11 @@ type App struct {
 	// events.go). startup installs the Wails sink.
 	events      EventSink
 	eventStream eventStream
-	// backend does the work; nil means localBackend{a} (see backend.go).
+	// backend does the work; nil means the session's local backend (see
+	// backend.go).
 	backend Backend
-	// prefs holds the client preferences; nil means sharedPrefs{a}, the
-	// client keys of cfg (see prefs.go).
+	// prefs holds the client preferences; nil means sharedPrefs on the
+	// session, the client keys of cfg (see prefs.go).
 	prefs  prefsStore
 	timing startupTiming
 
@@ -60,13 +60,10 @@ type App struct {
 	diagnosticsMu      sync.Mutex
 	diagnosticsPreview string // guarded by diagnosticsMu
 	// readOnly makes an App that changes nothing it reads: saveConfig
-	// refuses and fetch skips the repair of a clone's .git/config. No
-	// gitbox-server sets it since the mutations are served (#294, #295);
-	// the contract tests set it on the side that answers only reads, to
-	// prove a read never saves.
+	// refuses and fetch skips the repair of a clone's .git/config. The
+	// contract tests set it on the side that answers only reads, to prove a
+	// read never saves; a server has its own (headlessShell.readOnly).
 	readOnly bool
-	// hostLog is where a gitbox-server writes for a human; nil elsewhere.
-	hostLog io.Writer
 	// remoteAlias names the remote this window shows; empty is the local
 	// window. It selects where the window geometry is stored.
 	remoteAlias string
@@ -77,10 +74,9 @@ type App struct {
 	checkAlias func(ctx context.Context, alias string) error
 	// windowGeom reads the window position and size; nil asks Wails. Tests
 	// set it to run without a Wails runtime.
-	windowGeom   func() (x, y, w, h int, ok bool)
-	testFirstRun bool   // explicitly empty test fixture for the first-launch wizard
-	testMode     bool   // true when launched with --test-mode
-	testCleanup  func() // cleanup function for test-mode temp dir
+	windowGeom  func() (x, y, w, h int, ok bool)
+	testMode    bool   // true when launched with --test-mode
+	testCleanup func() // cleanup function for test-mode temp dir
 	// windowMode selects which UI the frontend should render. Empty (or
 	// "main") = the full gitbox app. "terminals" = the standalone Profile
 	// editor sub-process spawned by OpenTerminalsManagerWindow (issue #69
@@ -103,11 +99,9 @@ type App struct {
 	terminalsMu  sync.Mutex
 	terminalsCmd *exec.Cmd
 
-	toolsOnce sync.Once
-	toolsWG   sync.WaitGroup
-	// discoverMirrors replaces mirror.DiscoverMirrors in tests.
-	discoverMirrors func(context.Context, *config.Config, func(mirror.DiscoverProgress)) ([]mirror.DiscoveryResult, error)
-	savedWindowPos  *config.WindowState // window state pre-loaded from config
+	toolsOnce      sync.Once
+	toolsWG        sync.WaitGroup
+	savedWindowPos *config.WindowState // window state pre-loaded from config
 
 	// tasks owns the periodic checks for this window or headless host.
 	tasks           taskRegistry
@@ -127,18 +121,17 @@ func NewApp() *App {
 
 // initLocal loads the config and the credential audit. It is the local
 // backend's Init: the GUI calls it from startup, gitbox-server from main.
-func (a *App) initLocal(ctx context.Context) {
-	a.ctx = ctx
-	if a.cfgPath == "" {
-		a.cfgPath = config.DefaultV2Path()
+func (s *localSession) initLocal(context.Context) {
+	if s.cfgPath == "" {
+		s.cfgPath = config.DefaultV2Path()
 	}
-	cfg, _, base, err := config.LoadRevision(a.cfgPath, false)
-	a.localSession.setRevision(base)
+	cfg, _, base, err := config.LoadRevision(s.cfgPath, false)
+	s.setRevision(base)
 	if err != nil {
 		if !errors.Is(err, os.ErrNotExist) {
 			// Config exists but failed to parse — store error for the frontend to display.
-			a.cfgLoadError = fmt.Sprintf("Failed to load %s:\n%v", a.cfgPath, err)
-			fmt.Fprintf(os.Stderr, "warning: %s\n", a.cfgLoadError)
+			s.cfgLoadError = fmt.Sprintf("Failed to load %s:\n%v", s.cfgPath, err)
+			fmt.Fprintf(os.Stderr, "warning: %s\n", s.cfgLoadError)
 		}
 		// Config doesn't exist or is unreadable — start with empty config for onboarding.
 		cfg = &config.Config{
@@ -148,22 +141,22 @@ func (a *App) initLocal(ctx context.Context) {
 			Sources:  make(map[string]config.Source),
 		}
 	} else {
-		a.cfgLoaded = true
-		a.timing.mark("decode")
-		if a.testFirstRun {
+		s.cfgLoaded = true
+		s.shell.markStartup("decode")
+		if s.testFirstRun {
 			cfg.Global.Roots = nil
-			a.testFirstRun = false
+			s.testFirstRun = false
 		}
 	}
-	a.cfg = cfg
-	a.localSession.refreshCredentialAudit()
+	s.cfg = cfg
+	s.refreshCredentialAudit()
 }
 
 // closeLocal stops the local backend's background workers.
-func (a *App) closeLocal() {
-	a.tasks.stop()
-	a.localSession.stopRefresh()
-	a.tasks.wg.Wait()
+func (s *localSession) closeLocal() {
+	s.shell.scheduler().stop()
+	s.stopRefresh()
+	s.shell.scheduler().wg.Wait()
 }
 
 // saveConfig persists the in-memory config to disk, with the client
@@ -385,7 +378,7 @@ func (a *App) remoteWindow() bool {
 }
 
 // getOSLocal is the local backend's GetOS.
-func (a *App) getOSLocal() string {
+func (s *localSession) getOSLocal() string {
 	return runtime.GOOS
 }
 
@@ -512,22 +505,22 @@ func (a *App) GetConfig() (ConfigDTO, error) {
 }
 
 // getConfigLocal is the local backend's GetConfig.
-func (a *App) getConfigLocal() (ConfigDTO, error) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	return a.configDTO()
+func (s *localSession) getConfigLocal() (ConfigDTO, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.configDTO()
 }
 
 // configDTO detaches the response from mutable config before Wails serializes it.
-// Caller holds a.mu.
-func (a *App) configDTO() (ConfigDTO, error) {
-	conflicts := a.localSession.auditClonePathsLocked(a.hostLog)
-	sources := make(map[string]SourceDTO, len(a.cfg.Sources))
-	for key, src := range a.cfg.Sources {
+// Caller holds s.mu.
+func (s *localSession) configDTO() (ConfigDTO, error) {
+	conflicts := s.auditClonePathsLocked(s.hostLog)
+	sources := make(map[string]SourceDTO, len(s.cfg.Sources))
+	for key, src := range s.cfg.Sources {
 		sources[key] = SourceDTO{Account: src.Account, Folder: src.Folder, Repos: src.Repos, RepoOrder: src.OrderedRepoKeys()}
 	}
-	dto := ConfigDTO{Revision: a.configRevision, Version: a.cfg.Version, Global: a.cfg.Global, Accounts: a.cfg.Accounts,
-		Sources: sources, Mirrors: buildMirrorsDTO(a.cfg)}
+	dto := ConfigDTO{Revision: s.configRevision, Version: s.cfg.Version, Global: s.cfg.Global, Accounts: s.cfg.Accounts,
+		Sources: sources, Mirrors: buildMirrorsDTO(s.cfg)}
 	dto.PathConflicts = conflicts
 	data, err := json.Marshal(dto)
 	if err != nil {
@@ -583,21 +576,22 @@ func (a *App) GetStartupSnapshot() (StartupSnapshot, error) {
 }
 
 // getStartupSnapshotLocal is the local backend's GetStartupSnapshot.
-func (a *App) getStartupSnapshotLocal() (StartupSnapshot, error) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	cfg, err := a.configDTO()
+func (s *localSession) getStartupSnapshotLocal() (StartupSnapshot, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cfg, err := s.configDTO()
 	if err != nil {
 		return StartupSnapshot{}, err
 	}
 	nesting := make(map[string]string)
-	for child, parent := range status.ComputeNesting(a.cfg).ParentOf {
+	for child, parent := range status.ComputeNesting(s.cfg).ParentOf {
 		nesting[child.Source+"/"+child.Repo] = parent.Source + "/" + parent.Repo
 	}
-	a.eventStream.mu.Lock()
-	watermark := a.eventStream.sequence
-	a.eventStream.mu.Unlock()
-	return StartupSnapshot{EventWatermark: watermark, Config: cfg, Nesting: nesting, ConfigPath: a.cfgPath, AppVersion: formatAppVersion(version, commit), OS: runtime.GOOS, CredentialFindings: slices.Clone(a.credentialFindings)}, nil
+	stream := s.shell.operationStream()
+	stream.mu.Lock()
+	watermark := stream.sequence
+	stream.mu.Unlock()
+	return StartupSnapshot{EventWatermark: watermark, Config: cfg, Nesting: nesting, ConfigPath: s.cfgPath, AppVersion: formatAppVersion(version, commit), OS: runtime.GOOS, CredentialFindings: slices.Clone(s.credentialFindings)}, nil
 }
 
 // ReloadConfig re-reads the config from disk. Call after external edits
@@ -618,21 +612,21 @@ func (a *App) ReloadConfig() (ConfigDTO, error) {
 }
 
 // reloadConfigLocal is the local backend's ReloadConfig.
-func (a *App) reloadConfigLocal() (ConfigDTO, error) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
+func (s *localSession) reloadConfigLocal() (ConfigDTO, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 
-	cfg, _, base, err := config.LoadRevision(a.cfgPath, false)
+	cfg, _, base, err := config.LoadRevision(s.cfgPath, false)
 	if err != nil {
 		return ConfigDTO{}, fmt.Errorf("reloading config: %w", err)
 	}
-	a.localSession.refreshPRConfigLocked(cfg)
-	a.cfg = cfg
-	a.localSession.setRevision(base)
-	a.cfgLoaded, a.cfgLoadError = true, ""
-	a.pathsAudited = false
+	s.refreshPRConfigLocked(cfg)
+	s.cfg = cfg
+	s.setRevision(base)
+	s.cfgLoaded, s.cfgLoadError = true, ""
+	s.pathsAudited = false
 
-	return a.configDTO()
+	return s.configDTO()
 }
 
 func buildMirrorsDTO(cfg *config.Config) map[string]MirrorDTO {
@@ -724,11 +718,11 @@ func (a *App) OpenInBrowser(url string, confirmed bool) (ExternalOpenDTO, error)
 // folder: <root>/<source folder> of the account's source (the one keyed like
 // the account, else the first in order). Returns an error if the account key
 // is unknown or the folder does not exist on disk.
-func (a *App) resolveAccountFolder(accountKey string) (string, error) {
-	a.mu.Lock()
-	_, ok := a.cfg.Accounts[accountKey]
-	path := accountFolder(a.cfg, accountKey)
-	a.mu.Unlock()
+func (s *localSession) resolveAccountFolder(accountKey string) (string, error) {
+	s.mu.Lock()
+	_, ok := s.cfg.Accounts[accountKey]
+	path := accountFolder(s.cfg, accountKey)
+	s.mu.Unlock()
 	if !ok {
 		return "", fmt.Errorf("account %q not found", accountKey)
 	}
@@ -756,13 +750,13 @@ func (a *App) OpenAccountFolder(accountKey string) error {
 }
 
 // accountFolderLocal is the local backend's AccountFolder.
-func (a *App) accountFolderLocal(accountKey string) (string, error) {
-	return a.resolveAccountFolder(accountKey)
+func (s *localSession) accountFolderLocal(accountKey string) (string, error) {
+	return s.resolveAccountFolder(accountKey)
 }
 
 // openAccountFolderLocal is the local backend's OpenAccountFolder.
-func (a *App) openAccountFolderLocal(accountKey string) error {
-	path, err := a.resolveAccountFolder(accountKey)
+func (s *localSession) openAccountFolderLocal(accountKey string) error {
+	path, err := s.resolveAccountFolder(accountKey)
 	if err != nil {
 		return err
 	}
@@ -794,11 +788,11 @@ func (a *App) OpenAccountInApp(accountKey string, command string) error {
 }
 
 // openAccountInAppLocal is the local backend's OpenAccountInApp.
-func (a *App) openAccountInAppLocal(accountKey string, command string) error {
+func (s *localSession) openAccountInAppLocal(accountKey string, command string) error {
 	if command == "" {
 		return fmt.Errorf("command is required")
 	}
-	path, err := a.resolveAccountFolder(accountKey)
+	path, err := s.resolveAccountFolder(accountKey)
 	if err != nil {
 		return err
 	}
@@ -821,10 +815,10 @@ func (a *App) OpenAccountInBrowser(accountKey string, confirmed bool) (ExternalO
 
 // openAccountInBrowserLocal is the local backend's OpenAccountInBrowser: it
 // resolves the link and opens nothing.
-func (a *App) openAccountInBrowserLocal(accountKey string) (string, error) {
-	a.mu.Lock()
-	acct, ok := a.cfg.Accounts[accountKey]
-	a.mu.Unlock()
+func (s *localSession) openAccountInBrowserLocal(accountKey string) (string, error) {
+	s.mu.Lock()
+	acct, ok := s.cfg.Accounts[accountKey]
+	s.mu.Unlock()
 	if !ok {
 		return "", fmt.Errorf("account %q not found", accountKey)
 	}
@@ -834,17 +828,17 @@ func (a *App) openAccountInBrowserLocal(accountKey string) (string, error) {
 // repoWebURL resolves the provider web page for a configured repo from the
 // authoritative in-memory config: <account url>/<owner>/<name>, the same
 // shape git.RepoWebURL produces (#79).
-func (a *App) repoWebURL(sourceKey, repoKey string) (string, error) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	src, ok := a.cfg.Sources[sourceKey]
+func (s *localSession) repoWebURL(sourceKey, repoKey string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	src, ok := s.cfg.Sources[sourceKey]
 	if !ok {
 		return "", fmt.Errorf("source %q not found", sourceKey)
 	}
 	if _, ok := src.Repos[repoKey]; !ok {
 		return "", fmt.Errorf("repo %q not found in source %q", repoKey, sourceKey)
 	}
-	acct, ok := a.cfg.Accounts[src.Account]
+	acct, ok := s.cfg.Accounts[src.Account]
 	if !ok {
 		return "", fmt.Errorf("account %q not found", src.Account)
 	}
@@ -865,8 +859,8 @@ func (a *App) OpenRepoInBrowser(sourceKey, repoKey string, confirmed bool) (Exte
 
 // openRepoInBrowserLocal is the local backend's OpenRepoInBrowser: it
 // resolves the link and opens nothing.
-func (a *App) openRepoInBrowserLocal(sourceKey, repoKey string) (string, error) {
-	return a.repoWebURL(sourceKey, repoKey)
+func (s *localSession) openRepoInBrowserLocal(sourceKey, repoKey string) (string, error) {
+	return s.repoWebURL(sourceKey, repoKey)
 }
 
 // resolveRepoPath looks up a repo's local path from config. Returns ("", error) if not found.
@@ -1191,13 +1185,13 @@ func (s *localSession) detectHarnesses(ctx context.Context) error {
 // RefreshAIHarnesses rechecks the host catalog on focus, subject to a cooldown.
 func (a *App) RefreshAIHarnesses() { a.be().RefreshAIHarnesses() }
 
-func (a *App) refreshAIHarnessesLocal() {
-	if a.localSession.harnessSyncDue() {
-		a.localSession.goTracked(func() {
-			if _, err := a.tasks.runNow(taskHarness); errors.Is(err, errTaskStopped) && a.localSession.refreshContext().Err() == nil {
+func (s *localSession) refreshAIHarnessesLocal() {
+	if s.harnessSyncDue() {
+		s.goTracked(func() {
+			if _, err := s.shell.scheduler().runNow(taskHarness); errors.Is(err, errTaskStopped) && s.refreshContext().Err() == nil {
 				// A host without a periodic worker (e.g. a backend embedded on its own)
 				// can still honor an explicit refresh.
-				_ = a.localSession.detectHarnesses(a.localSession.refreshContext())
+				_ = s.detectHarnesses(s.refreshContext())
 			}
 		})
 	}
@@ -1260,7 +1254,7 @@ func (a *App) OpenInAIHarness(path string, command string, args []string) error 
 	if err != nil {
 		return err
 	}
-	return a.launchProfile(path, profileID, buildHarnessArgv(command, args))
+	return a.localSession.launchProfile(path, profileID, buildHarnessArgv(command, args))
 }
 
 // OpenAccountInAIHarness launches the given AI harness in the account's
@@ -1282,19 +1276,19 @@ func (a *App) OpenAccountInAIHarness(accountKey string, command string, args []s
 }
 
 // openAccountInAIHarnessLocal is the local backend's OpenAccountInAIHarness.
-func (a *App) openAccountInAIHarnessLocal(accountKey string, command string, args []string) error {
+func (s *localSession) openAccountInAIHarnessLocal(accountKey string, command string, args []string) error {
 	if command == "" {
 		return fmt.Errorf("AI harness command is required")
 	}
-	path, err := a.resolveAccountFolder(accountKey)
+	path, err := s.resolveAccountFolder(accountKey)
 	if err != nil {
 		return err
 	}
-	profileID, err := a.localSession.harnessProfileID()
+	profileID, err := s.harnessProfileID()
 	if err != nil {
 		return err
 	}
-	return a.launchProfile(path, profileID, buildHarnessArgv(command, args))
+	return s.launchProfile(path, profileID, buildHarnessArgv(command, args))
 }
 
 // ─── Platform helpers ─────────────────────────────────────────────────────
@@ -1332,10 +1326,10 @@ func (s *localSession) isFirstRunLocal() bool {
 func (a *App) GetConfigLoadError() string { return a.be().GetConfigLoadError() }
 
 // getConfigLoadErrorLocal is the local backend's GetConfigLoadError.
-func (a *App) getConfigLoadErrorLocal() string {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	return a.cfgLoadError
+func (s *localSession) getConfigLoadErrorLocal() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.cfgLoadError
 }
 
 // AcknowledgeConfigError clears the pending cfgLoadError so the user can
@@ -1345,10 +1339,10 @@ func (a *App) getConfigLoadErrorLocal() string {
 func (a *App) AcknowledgeConfigError() { a.be().AcknowledgeConfigError() }
 
 // acknowledgeConfigErrorLocal is the local backend's AcknowledgeConfigError.
-func (a *App) acknowledgeConfigErrorLocal() {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	a.cfgLoadError = ""
+func (s *localSession) acknowledgeConfigErrorLocal() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.cfgLoadError = ""
 }
 
 // ConfigRepairResult is the frontend-friendly outcome of a RepairConfig call.
@@ -1373,18 +1367,18 @@ type ConfigRepairResult struct {
 func (a *App) RepairConfig() ConfigRepairResult { return a.be().RepairConfig() }
 
 // repairConfigLocal is the local backend's RepairConfig.
-func (a *App) repairConfigLocal() ConfigRepairResult {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if a.readOnly {
-		return ConfigRepairResult{Success: false, Error: userMsg(a.localSession.saveRefused())}
+func (s *localSession) repairConfigLocal() ConfigRepairResult {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.shell.isReadOnly() {
+		return ConfigRepairResult{Success: false, Error: userMsg(s.saveRefused())}
 	}
 
-	cfg, repairs, base, err := config.LoadRevision(a.cfgPath, true)
+	cfg, repairs, base, err := config.LoadRevision(s.cfgPath, true)
 	if err != nil {
 		return ConfigRepairResult{Success: false, Error: userMsg(err)}
 	}
-	if err := a.saveReplacement(cfg, base); err != nil {
+	if err := s.saveReplacement(cfg, base); err != nil {
 		return ConfigRepairResult{Success: false, Error: userMsg(err)}
 	}
 
@@ -1427,10 +1421,10 @@ func listedBackup(cfgPath, path string) bool {
 	return false
 }
 
-func (a *App) listConfigBackupsLocal() []ConfigBackupInfo {
-	a.mu.Lock()
-	cfgPath := a.cfgPath
-	a.mu.Unlock()
+func (s *localSession) listConfigBackupsLocal() []ConfigBackupInfo {
+	s.mu.Lock()
+	cfgPath := s.cfgPath
+	s.mu.Unlock()
 
 	backups, err := config.ListBackups(cfgPath)
 	if err != nil {
@@ -1466,11 +1460,11 @@ func (a *App) RestoreFromBackup(backupPath string) ConfigRepairResult {
 }
 
 // restoreFromBackupLocal is the local backend's RestoreFromBackup.
-func (a *App) restoreFromBackupLocal(backupPath string) ConfigRepairResult {
-	a.mu.Lock()
-	defer a.mu.Unlock()
+func (s *localSession) restoreFromBackupLocal(backupPath string) ConfigRepairResult {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 
-	cfgDir := filepath.Dir(a.cfgPath)
+	cfgDir := filepath.Dir(s.cfgPath)
 	absBackup, err := filepath.Abs(backupPath)
 	if err != nil {
 		return ConfigRepairResult{Success: false, Error: userText(fmt.Sprintf("resolving backup path: %v", err))}
@@ -1478,11 +1472,11 @@ func (a *App) restoreFromBackupLocal(backupPath string) ConfigRepairResult {
 	if filepath.Dir(absBackup) != cfgDir {
 		return ConfigRepairResult{Success: false, Error: fmt.Sprintf("backup must live under %s", cfgDir)}
 	}
-	if absBackup == a.cfgPath {
+	if absBackup == s.cfgPath {
 		return ConfigRepairResult{Success: false, Error: "cannot restore the active config onto itself"}
 	}
 	// Only a file the backup list names is restored (#241).
-	if !listedBackup(a.cfgPath, absBackup) {
+	if !listedBackup(s.cfgPath, absBackup) {
 		return ConfigRepairResult{Success: false, Error: "that file is not one of the config backups"}
 	}
 
@@ -1492,7 +1486,7 @@ func (a *App) restoreFromBackupLocal(backupPath string) ConfigRepairResult {
 		return ConfigRepairResult{Success: false, Error: fmt.Sprintf("backup %s is also invalid: %v", filepath.Base(absBackup), err)}
 	}
 
-	if err := a.saveReplacement(cfg, a.cfgBase); err != nil {
+	if err := s.saveReplacement(cfg, s.cfgBase); err != nil {
 		return ConfigRepairResult{Success: false, Error: userMsg(err)}
 	}
 
@@ -1503,9 +1497,9 @@ func (a *App) restoreFromBackupLocal(backupPath string) ConfigRepairResult {
 }
 
 // saveReplacement adopts a repair or restore only once the file it replaces
-// has been checked and the replacement written. Caller holds a.mu.
-func (a *App) saveReplacement(cfg *config.Config, base config.FileRevision) error {
-	next, err := base.Save(cfg, a.cfgPath, func(disk *config.Config) error {
+// has been checked and the replacement written. Caller holds s.mu.
+func (s *localSession) saveReplacement(cfg *config.Config, base config.FileRevision) error {
+	next, err := base.Save(cfg, s.cfgPath, func(disk *config.Config) error {
 		if disk != nil {
 			config.PreserveClientPrefs(cfg, disk)
 		}
@@ -1513,13 +1507,13 @@ func (a *App) saveReplacement(cfg *config.Config, base config.FileRevision) erro
 	})
 	if err != nil {
 		if isConfigChanged(err) {
-			a.localSession.reloadAfterConflict()
+			s.reloadAfterConflict()
 		}
 		return err
 	}
-	a.localSession.refreshPRConfigLocked(cfg)
-	a.localSession.setRevision(next)
-	a.cfg, a.cfgLoaded, a.cfgLoadError = cfg, true, ""
+	s.refreshPRConfigLocked(cfg)
+	s.setRevision(next)
+	s.cfg, s.cfgLoaded, s.cfgLoadError = cfg, true, ""
 	return nil
 }
 
@@ -1534,13 +1528,13 @@ func (a *App) GetPeriodicSync() string {
 }
 
 // getPeriodicSyncLocal is the local backend's GetPeriodicSync.
-func (a *App) getPeriodicSyncLocal() string {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if a.cfg.Global.PeriodicSync == "" {
+func (s *localSession) getPeriodicSyncLocal() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.cfg.Global.PeriodicSync == "" {
 		return "off"
 	}
-	return a.cfg.Global.PeriodicSync
+	return s.cfg.Global.PeriodicSync
 }
 
 const (
@@ -1604,13 +1598,13 @@ func (a *App) SetLanguage(lang string) error {
 }
 
 // getCollapsedLocal is the local backend's GetCollapsed.
-func (a *App) getCollapsedLocal() config.CollapsedState {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if a.cfg == nil || a.cfg.Global.Collapsed == nil {
+func (s *localSession) getCollapsedLocal() config.CollapsedState {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.cfg == nil || s.cfg.Global.Collapsed == nil {
 		return config.CollapsedState{}
 	}
-	return *a.cfg.Global.Collapsed
+	return *s.cfg.Global.Collapsed
 }
 
 // SetCollapsed saves the folded account groups ("source") and parent clones
@@ -1634,21 +1628,21 @@ func (a *App) SetCollapsed(state config.CollapsedState) error {
 }
 
 // setCollapsedLocal is the local backend's SetCollapsed.
-func (a *App) setCollapsedLocal(state config.CollapsedState) error {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if a.cfg == nil {
+func (s *localSession) setCollapsedLocal(state config.CollapsedState) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.cfg == nil {
 		return fmt.Errorf("config not loaded")
 	}
 	// Folding is pure layout. Apply it once more against the new accounts
 	// after an external domain change; pruning drops obsolete keys.
 	save := func() error {
-		state.Sidebar = a.cfg.Global.Collapsed != nil && a.cfg.Global.Collapsed.Sidebar
-		a.cfg.Global.Collapsed = &state
-		return a.localSession.saveConfig()
+		state.Sidebar = s.cfg.Global.Collapsed != nil && s.cfg.Global.Collapsed.Sidebar
+		s.cfg.Global.Collapsed = &state
+		return s.saveConfig()
 	}
 	err := save()
-	if changed, ok := errors.AsType[*config.ChangedError](err); ok && !changed.Locked && a.cfgLoaded {
+	if changed, ok := errors.AsType[*config.ChangedError](err); ok && !changed.Locked && s.cfgLoaded {
 		return save()
 	}
 	return err
@@ -1676,16 +1670,16 @@ func validPeriodicSync(interval string) bool {
 }
 
 // setPeriodicSyncLocal is the local backend's SetPeriodicSync.
-func (a *App) setPeriodicSyncLocal(interval string) error {
+func (s *localSession) setPeriodicSyncLocal(interval string) error {
 	if !validPeriodicSync(interval) {
 		return fmt.Errorf("invalid periodic sync interval: %s", interval)
 	}
 	if interval == "off" {
 		interval = ""
 	}
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	return a.localSession.savePrefs(func(p *config.ClientPrefs) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.savePrefs(func(p *config.ClientPrefs) error {
 		p.PeriodicSync = interval
 		return nil
 	})
@@ -1747,8 +1741,8 @@ func (a *App) CloneRepo(sourceKey, repoKey, root string) { a.be().CloneRepo(sour
 
 // cloneRepoLocal is the local backend's CloneRepo: the clone runs in the
 // background until the app closes.
-func (a *App) cloneRepoLocal(sourceKey, repoKey, root string) {
-	a.localSession.goTracked(func() { a.cloneRepoRun(a.localSession.refreshContext(), sourceKey, repoKey, root) })
+func (s *localSession) cloneRepoLocal(sourceKey, repoKey, root string) {
+	s.goTracked(func() { s.cloneRepoRun(s.refreshContext(), sourceKey, repoKey, root) })
 }
 
 // cloneRepoRun clones one repo and emits clone:progress and clone:done. It
@@ -1757,23 +1751,23 @@ func (a *App) cloneRepoLocal(sourceKey, repoKey, root string) {
 // folder, and one killed outright leaves a folder that Reconcile reports as
 // incomplete. Its origin is already the token-free URL the plan cloned
 // from, so nothing needs resetting.
-func (a *App) cloneRepoRun(ctx context.Context, sourceKey, repoKey, root string) {
-	a.cloneRepoForRun(ctx, sourceKey, repoKey, root, nil, "", false)
+func (s *localSession) cloneRepoRun(ctx context.Context, sourceKey, repoKey, root string) {
+	s.cloneRepoForRun(ctx, sourceKey, repoKey, root, nil, "", false)
 }
 
-func (a *App) cloneRepoForRun(ctx context.Context, sourceKey, repoKey, root string, expected *config.Config, run string, confirmed bool) bool {
-	op := a.newOperation()
+func (s *localSession) cloneRepoForRun(ctx context.Context, sourceKey, repoKey, root string, expected *config.Config, run string, confirmed bool) bool {
+	op := s.shell.newOperation()
 	started := time.Now()
 	var err error
 	var plan ops.ClonePlan
 	var queueDepth *int
-	defer func() { a.diagnostics.Record(diag.Clone, started, time.Now(), queueDepth, plan.Dest, err) }()
+	defer func() { s.shell.recordActivity(diag.Clone, started, time.Now(), queueDepth, plan.Dest, err) }()
 	if root != "" {
 		_, err = hostPath(root)
 	}
-	a.mu.Lock()
+	s.mu.Lock()
 	if expected != nil {
-		if !a.localSession.sameRefreshRepoLocked(expected, sourceKey, repoKey) {
+		if !s.sameRefreshRepoLocked(expected, sourceKey, repoKey) {
 			err = errCloneSettingsChanged
 		} else {
 			repo := expected.Sources[sourceKey].Repos[repoKey]
@@ -1786,21 +1780,21 @@ func (a *App) cloneRepoForRun(ctx context.Context, sourceKey, repoKey, root stri
 	}
 	if err == nil && root != "" {
 		var changed bool
-		changed, err = a.cfg.PlaceRepoChecked(sourceKey, repoKey, root)
+		changed, err = s.cfg.PlaceRepoChecked(sourceKey, repoKey, root)
 		if changed && err == nil {
-			err = a.localSession.saveConfig()
+			err = s.saveConfig()
 		}
 	}
 	var cfg *config.Config
 	if err == nil {
-		plan, err = ops.PlanClone(a.cfg, sourceKey, repoKey)
+		plan, err = ops.PlanClone(s.cfg, sourceKey, repoKey)
 		if err == nil {
-			cfg = a.localSession.refreshConfigLocked()
+			cfg = s.refreshConfigLocked()
 		}
 	}
-	account := a.cfg.Accounts[a.cfg.Sources[sourceKey].Account]
-	op = op.atRevision(a.configRevision)
-	a.mu.Unlock()
+	account := s.cfg.Accounts[s.cfg.Sources[sourceKey].Account]
+	op = op.atRevision(s.configRevision)
+	s.mu.Unlock()
 	if err != nil {
 		if confirmed && (errors.Is(err, errCloneSettingsChanged) || errors.Is(err, errPullPlanChanged)) {
 			emit(op, "clone:done", cloneDoneDTO{Run: run, Source: sourceKey, Repo: repoKey, Skipped: true})
@@ -1812,7 +1806,7 @@ func (a *App) cloneRepoForRun(ctx context.Context, sourceKey, repoKey, root stri
 	emit(op, "clone:start", repoRunDTO{Run: run, Source: sourceKey, Repo: repoKey})
 	// A clone does not start against a server that does not answer.
 	addr := serverAddr(account)
-	if !a.localSession.reachable(ctx, addr) {
+	if !s.reachable(ctx, addr) {
 		err = errServerUnreachable
 		errorText, code, host := unreachableDetails(addr)
 		emit(op, "clone:done", cloneDoneDTO{Run: run, Source: sourceKey, Repo: repoKey, Error: errorText, Code: code, Host: host, Skipped: true})
@@ -1823,11 +1817,11 @@ func (a *App) cloneRepoForRun(ctx context.Context, sourceKey, repoKey, root stri
 	var release func()
 	if run != "" {
 		var depth int
-		release, depth, err = a.fetches.acquire(ctx, fetchHostname(account.URL))
+		release, depth, err = s.fetches.acquire(ctx, fetchHostname(account.URL))
 		queueDepth = &depth
 	}
 	if err == nil {
-		err = a.transferClone(ctx, cfg, sourceKey, repoKey, plan, confirmed, func(p git.CloneProgress) {
+		err = s.transferClone(ctx, cfg, sourceKey, repoKey, plan, confirmed, func(p git.CloneProgress) {
 			emit(op, "clone:progress", cloneProgressDTO{Run: run, Source: sourceKey, Repo: repoKey, Phase: p.Phase, Percent: p.Percent})
 		})
 	}
@@ -1836,7 +1830,7 @@ func (a *App) cloneRepoForRun(ctx context.Context, sourceKey, repoKey, root stri
 	}
 
 	if confirmed && (errors.Is(err, errCloneSettingsChanged) || errors.Is(err, errPullPlanChanged)) {
-		op = a.localSession.currentRepoOperation(op, cfg, sourceKey, repoKey)
+		op = s.currentRepoOperation(op, cfg, sourceKey, repoKey)
 		emit(op, "clone:done", cloneDoneDTO{Run: run, Source: sourceKey, Repo: repoKey, Skipped: true})
 		return true
 	}
@@ -1854,7 +1848,7 @@ func (a *App) cloneRepoForRun(ctx context.Context, sourceKey, repoKey, root stri
 		// URL, and configures per-repo credential isolation. Warnings are
 		// returned instead of panicking so a partial heal (e.g. token
 		// file missing) still reports clone success.
-		report, current := a.localSession.repairClone(cfg, sourceKey, repoKey)
+		report, current := s.repairClone(cfg, sourceKey, repoKey)
 		if !current {
 			report.Warnings = []string{"Repository settings changed before clone repair"}
 		}
@@ -1865,23 +1859,23 @@ func (a *App) cloneRepoForRun(ctx context.Context, sourceKey, repoKey, root stri
 			result.Fixes = report.Fixed
 		}
 	}
-	op = a.localSession.currentRepoOperation(op, cfg, sourceKey, repoKey)
+	op = s.currentRepoOperation(op, cfg, sourceKey, repoKey)
 	emit(op, "clone:done", result)
 	if err == nil {
-		a.localSession.publishCompletionStatus(ctx, op, cfg, sourceKey, repoKey, plan.Dest)
+		s.publishCompletionStatus(ctx, op, cfg, sourceKey, repoKey, plan.Dest)
 	}
 	return false
 }
 
 // Protect the destination only during the transfer; repair acquires the
 // same gate separately. A queued clone rechecks that it is still tracked.
-func (a *App) transferClone(ctx context.Context, cfg *config.Config, source, repo string, plan ops.ClonePlan, confirmed bool, progress func(git.CloneProgress)) error {
-	unlock, err := a.localSession.lockClonePath(ctx, plan.Dest)
+func (s *localSession) transferClone(ctx context.Context, cfg *config.Config, source, repo string, plan ops.ClonePlan, confirmed bool, progress func(git.CloneProgress)) error {
+	unlock, err := s.lockClonePath(ctx, plan.Dest)
 	if err != nil {
 		return err
 	}
 	defer unlock()
-	if !a.localSession.sameRefreshRepo(cfg, source, repo) {
+	if !s.sameRefreshRepo(cfg, source, repo) {
 		return errCloneSettingsChanged
 	}
 	if confirmed {
@@ -1936,26 +1930,26 @@ func (a *App) GetRepoDetail(sourceKey, repoKey string) RepoDetail {
 }
 
 // getRepoDetailLocal is the local backend's GetRepoDetail.
-func (a *App) getRepoDetailLocal(sourceKey, repoKey string) RepoDetail {
-	a.mu.Lock()
-	src, ok := a.cfg.Sources[sourceKey]
+func (s *localSession) getRepoDetailLocal(sourceKey, repoKey string) RepoDetail {
+	s.mu.Lock()
+	src, ok := s.cfg.Sources[sourceKey]
 	if !ok {
-		a.mu.Unlock()
+		s.mu.Unlock()
 		return RepoDetail{Error: fmt.Sprintf("source %q not found", sourceKey)}
 	}
 	repo, ok := src.Repos[repoKey]
 	if !ok {
-		a.mu.Unlock()
+		s.mu.Unlock()
 		return RepoDetail{Error: fmt.Sprintf("repo %q not found", repoKey)}
 	}
-	path := status.RepoPath(a.cfg, sourceKey, repoKey, repo)
-	a.mu.Unlock()
+	path := status.RepoPath(s.cfg, sourceKey, repoKey, repo)
+	s.mu.Unlock()
 
 	// I show local details immediately and share the bounded background probe.
-	a.localSession.probeUpstreamExistenceAsync()
-	a.mu.Lock()
-	goneFlag := a.upstreamGone[sourceKey+"/"+repoKey]
-	a.mu.Unlock()
+	s.probeUpstreamExistenceAsync()
+	s.mu.Lock()
+	goneFlag := s.upstreamGone[sourceKey+"/"+repoKey]
+	s.mu.Unlock()
 
 	branch, ahead, behind, changed, untracked, err := git.DetailedStatus(path)
 	if err != nil {
@@ -1987,18 +1981,18 @@ func (a *App) getRepoDetailLocal(sourceKey, repoKey string) RepoDetail {
 func (a *App) FetchRepo(sourceKey, repoKey string) { a.be().FetchRepo(sourceKey, repoKey) }
 
 // fetchRepoLocal is the local backend's FetchRepo.
-func (a *App) fetchRepoLocal(sourceKey, repoKey string) {
-	a.refreshMu.Lock()
-	if a.refreshClosed {
-		a.refreshMu.Unlock()
+func (s *localSession) fetchRepoLocal(sourceKey, repoKey string) {
+	s.refreshMu.Lock()
+	if s.refreshClosed {
+		s.refreshMu.Unlock()
 		return
 	}
-	a.refreshWG.Go(func() {
-		cfg, revision := a.localSession.refreshSnapshot()
-		_ = a.localSession.fetchOne(cfg, revision, sourceKey, repoKey, nil)
-		a.RefreshStatus()
+	s.refreshWG.Go(func() {
+		cfg, revision := s.refreshSnapshot()
+		_ = s.fetchOne(cfg, revision, sourceKey, repoKey, nil)
+		s.refreshStatusLocal()
 	})
-	a.refreshMu.Unlock()
+	s.refreshMu.Unlock()
 }
 
 // ─── Account CRUD ─────────────────────────────────────────────
@@ -2866,12 +2860,12 @@ type DiscoverResult struct {
 func (a *App) Discover(accountKey string) { a.be().Discover(accountKey) }
 
 // discoverLocal is the local backend's Discover.
-func (a *App) discoverLocal(accountKey string) {
+func (s *localSession) discoverLocal(accountKey string) {
 	go func() {
-		a.mu.Lock()
-		acct, ok := a.cfg.Accounts[accountKey]
-		op := a.newOperation().atRevision(a.configRevision)
-		a.mu.Unlock()
+		s.mu.Lock()
+		acct, ok := s.cfg.Accounts[accountKey]
+		op := s.shell.newOperation().atRevision(s.configRevision)
+		s.mu.Unlock()
 
 		if !ok {
 			emit(op, "discover:done", discoverDoneDTO{AccountKey: accountKey, Error: fmt.Sprintf("account %q not found", accountKey)})
@@ -2880,7 +2874,7 @@ func (a *App) discoverLocal(accountKey string) {
 
 		var repos []provider.RemoteRepo
 		err := errServerUnreachable
-		if a.localSession.reachable(a.localSession.refreshContext(), serverAddr(acct)) {
+		if s.reachable(s.refreshContext(), serverAddr(acct)) {
 			repos, err = ops.ListRemoteRepos(context.Background(), acct, accountKey)
 		}
 		if err != nil {
@@ -2911,14 +2905,14 @@ func (a *App) AddDiscoveredRepos(key string, repoNames []string) error {
 }
 
 // addDiscoveredReposLocal is the local backend's AddDiscoveredRepos.
-func (a *App) addDiscoveredReposLocal(key string, repoNames []string) error {
-	a.mu.Lock()
-	defer a.mu.Unlock()
+func (s *localSession) addDiscoveredReposLocal(key string, repoNames []string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 
-	if err := ops.AddDiscoveredRepos(a.cfg, key, repoNames); err != nil {
+	if err := ops.AddDiscoveredRepos(s.cfg, key, repoNames); err != nil {
 		return err
 	}
-	return a.localSession.saveConfig()
+	return s.saveConfig()
 }
 
 // ─── Credential Verification ──────────────────────────────────
@@ -2945,16 +2939,16 @@ type CredentialStatus struct {
 func (a *App) GetMirrorStatus(mirrorKey string) { a.be().GetMirrorStatus(mirrorKey) }
 
 // getMirrorStatusLocal is the local backend's GetMirrorStatus.
-func (a *App) getMirrorStatusLocal(mirrorKey string) {
-	a.localSession.goTracked(func() {
-		a.mu.Lock()
-		cfg := a.localSession.snapshotLocked()
-		a.mu.Unlock()
-		_ = a.checkMirrorStatus(a.localSession.refreshContext(), cfg, mirrorKey)
+func (s *localSession) getMirrorStatusLocal(mirrorKey string) {
+	s.goTracked(func() {
+		s.mu.Lock()
+		cfg := s.snapshotLocked()
+		s.mu.Unlock()
+		_ = s.checkMirrorStatus(s.refreshContext(), cfg, mirrorKey)
 	})
 }
 
-func (a *App) checkMirrorStatus(ctx context.Context, cfg *config.Config, mirrorKey string) error {
+func (s *localSession) checkMirrorStatus(ctx context.Context, cfg *config.Config, mirrorKey string) error {
 	m, ok := cfg.Mirrors[mirrorKey]
 	if !ok {
 		return nil
@@ -2965,7 +2959,7 @@ func (a *App) checkMirrorStatus(ctx context.Context, cfg *config.Config, mirrorK
 
 	// A mirror needs both of its servers: without one, every repo reads
 	// unreachable at once instead of timing out one by one.
-	online := a.localSession.reachable(ctx, serverAddr(cfg.Accounts[m.AccountSrc])) && a.localSession.reachable(ctx, serverAddr(cfg.Accounts[m.AccountDst]))
+	online := s.reachable(ctx, serverAddr(cfg.Accounts[m.AccountSrc])) && s.reachable(ctx, serverAddr(cfg.Accounts[m.AccountDst]))
 	var results []MirrorStatusResult
 	var err error
 	for repoKey := range m.Repos {
@@ -2993,7 +2987,7 @@ func (a *App) checkMirrorStatus(ctx context.Context, cfg *config.Config, mirrorK
 			Error:      userText(r.Error),
 		})
 	}
-	emit(a.newOperation(), "mirror:status", results)
+	emit(s.shell.newOperation(), "mirror:status", results)
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
@@ -3008,16 +3002,16 @@ func (a *App) SetupMirrorRepo(mirrorKey, repoKey string) { a.be().SetupMirrorRep
 
 // setupMirrorRepoLocal is the local backend's SetupMirrorRepo: the setup
 // runs in the background until the app closes.
-func (a *App) setupMirrorRepoLocal(mirrorKey, repoKey string) {
-	a.localSession.goTracked(func() { a.setupMirrorRepoRun(a.localSession.refreshContext(), mirrorKey, repoKey) })
+func (s *localSession) setupMirrorRepoLocal(mirrorKey, repoKey string) {
+	s.goTracked(func() { s.setupMirrorRepoRun(s.refreshContext(), mirrorKey, repoKey) })
 }
 
 // setupMirrorRepoRun sets up one mirror repo and emits mirror:setup:done.
 // It stops when ctx is cancelled, and after mirrorSetupTimeout.
-func (a *App) setupMirrorRepoRun(ctx context.Context, mirrorKey, repoKey string) {
-	a.mu.Lock()
-	cfg := a.localSession.snapshotLocked()
-	a.mu.Unlock()
+func (s *localSession) setupMirrorRepoRun(ctx context.Context, mirrorKey, repoKey string) {
+	s.mu.Lock()
+	cfg := s.snapshotLocked()
+	s.mu.Unlock()
 
 	ctx, cancel := context.WithTimeout(ctx, mirrorSetupTimeout)
 	defer cancel()
@@ -3034,19 +3028,19 @@ func (a *App) setupMirrorRepoRun(ctx context.Context, mirrorKey, repoKey string)
 	}
 
 	if r.Error == "" {
-		a.mu.Lock()
-		if m, ok := a.cfg.Mirrors[mirrorKey]; ok {
+		s.mu.Lock()
+		if m, ok := s.cfg.Mirrors[mirrorKey]; ok {
 			if mr, ok := m.Repos[repoKey]; ok {
 				mr.LastSync = time.Now().UTC().Format(time.RFC3339)
 				m.Repos[repoKey] = mr
-				a.cfg.Mirrors[mirrorKey] = m
-				_ = a.localSession.saveConfig()
+				s.cfg.Mirrors[mirrorKey] = m
+				_ = s.saveConfig()
 			}
 		}
-		a.mu.Unlock()
+		s.mu.Unlock()
 	}
 
-	emit(a.newOperation(), "mirror:setup:done", result)
+	emit(s.shell.newOperation(), "mirror:setup:done", result)
 }
 
 // AddMirrorGroup creates a new mirror group pairing two accounts.
@@ -3055,32 +3049,32 @@ func (a *App) AddMirrorGroup(key, accountSrc, accountDst string) error {
 }
 
 // addMirrorGroupLocal is the local backend's AddMirrorGroup.
-func (a *App) addMirrorGroupLocal(key, accountSrc, accountDst string) error {
-	a.mu.Lock()
-	defer a.mu.Unlock()
+func (s *localSession) addMirrorGroupLocal(key, accountSrc, accountDst string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 
 	m := config.Mirror{
 		AccountSrc: accountSrc,
 		AccountDst: accountDst,
 	}
-	if err := a.cfg.AddMirror(key, m); err != nil {
+	if err := s.cfg.AddMirror(key, m); err != nil {
 		return err
 	}
-	return a.localSession.saveConfig()
+	return s.saveConfig()
 }
 
 // DeleteMirrorGroup removes a mirror group and all its repos.
 func (a *App) DeleteMirrorGroup(key string) error { return a.be().DeleteMirrorGroup(key) }
 
 // deleteMirrorGroupLocal is the local backend's DeleteMirrorGroup.
-func (a *App) deleteMirrorGroupLocal(key string) error {
-	a.mu.Lock()
-	defer a.mu.Unlock()
+func (s *localSession) deleteMirrorGroupLocal(key string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 
-	if err := a.cfg.DeleteMirror(key); err != nil {
+	if err := s.cfg.DeleteMirror(key); err != nil {
 		return err
 	}
-	return a.localSession.saveConfig()
+	return s.saveConfig()
 }
 
 // AddMirrorRepo adds a repo to a mirror group.
@@ -3089,18 +3083,18 @@ func (a *App) AddMirrorRepo(mirrorKey, repoKey, direction, origin string) error 
 }
 
 // addMirrorRepoLocal is the local backend's AddMirrorRepo.
-func (a *App) addMirrorRepoLocal(mirrorKey, repoKey, direction, origin string) error {
-	a.mu.Lock()
-	defer a.mu.Unlock()
+func (s *localSession) addMirrorRepoLocal(mirrorKey, repoKey, direction, origin string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 
 	repo := config.MirrorRepo{
 		Direction: direction,
 		Origin:    origin,
 	}
-	if err := a.cfg.AddMirrorRepo(mirrorKey, repoKey, repo); err != nil {
+	if err := s.cfg.AddMirrorRepo(mirrorKey, repoKey, repo); err != nil {
 		return err
 	}
-	return a.localSession.saveConfig()
+	return s.saveConfig()
 }
 
 // DeleteMirrorRepo removes a repo from a mirror group.
@@ -3109,14 +3103,14 @@ func (a *App) DeleteMirrorRepo(mirrorKey, repoKey string) error {
 }
 
 // deleteMirrorRepoLocal is the local backend's DeleteMirrorRepo.
-func (a *App) deleteMirrorRepoLocal(mirrorKey, repoKey string) error {
-	a.mu.Lock()
-	defer a.mu.Unlock()
+func (s *localSession) deleteMirrorRepoLocal(mirrorKey, repoKey string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 
-	if err := a.cfg.DeleteMirrorRepo(mirrorKey, repoKey); err != nil {
+	if err := s.cfg.DeleteMirrorRepo(mirrorKey, repoKey); err != nil {
 		return err
 	}
-	return a.localSession.saveConfig()
+	return s.saveConfig()
 }
 
 // ListRemoteRepos returns the repo list for an account, for use in mirror repo pickers.
@@ -3125,10 +3119,10 @@ func (a *App) ListRemoteRepos(accountKey string) []DiscoverResult {
 }
 
 // listRemoteReposLocal is the local backend's ListRemoteRepos.
-func (a *App) listRemoteReposLocal(accountKey string) []DiscoverResult {
-	a.mu.Lock()
-	acct, ok := a.cfg.Accounts[accountKey]
-	a.mu.Unlock()
+func (s *localSession) listRemoteReposLocal(accountKey string) []DiscoverResult {
+	s.mu.Lock()
+	acct, ok := s.cfg.Accounts[accountKey]
+	s.mu.Unlock()
 	if !ok {
 		return nil
 	}
@@ -3161,10 +3155,10 @@ func (a *App) ListAccountOrgs(accountKey string) ([]string, error) {
 }
 
 // listAccountOrgsLocal is the local backend's ListAccountOrgs.
-func (a *App) listAccountOrgsLocal(accountKey string) ([]string, error) {
-	a.mu.Lock()
-	acct, ok := a.cfg.Accounts[accountKey]
-	a.mu.Unlock()
+func (s *localSession) listAccountOrgsLocal(accountKey string) ([]string, error) {
+	s.mu.Lock()
+	acct, ok := s.cfg.Accounts[accountKey]
+	s.mu.Unlock()
 	if !ok {
 		return nil, fmt.Errorf("account %q not found", accountKey)
 	}
@@ -3181,16 +3175,16 @@ func (a *App) CreateNewRepo(accountKey, owner, repoName, description string, pri
 }
 
 // createNewRepoLocal is the local backend's CreateNewRepo.
-func (a *App) createNewRepoLocal(accountKey, owner, repoName, description string, private, cloneAfter bool, root string) error {
+func (s *localSession) createNewRepoLocal(accountKey, owner, repoName, description string, private, cloneAfter bool, root string) error {
 	// Checked before the repository is created on the provider (#241).
 	if root != "" {
 		if _, err := hostPath(root); err != nil {
 			return err
 		}
 	}
-	a.mu.Lock()
-	acct, ok := a.cfg.Accounts[accountKey]
-	a.mu.Unlock()
+	s.mu.Lock()
+	acct, ok := s.cfg.Accounts[accountKey]
+	s.mu.Unlock()
 	if !ok {
 		return fmt.Errorf("account %q not found", accountKey)
 	}
@@ -3207,9 +3201,9 @@ func (a *App) createNewRepoLocal(accountKey, owner, repoName, description string
 		repoKey := owner + "/" + repoName
 
 		// Add to config as a source and save.
-		a.mu.Lock()
+		s.mu.Lock()
 		sourceKey := accountKey
-		src, srcOK := a.cfg.Sources[sourceKey]
+		src, srcOK := s.cfg.Sources[sourceKey]
 		if !srcOK {
 			src = config.Source{
 				Account: accountKey,
@@ -3217,15 +3211,15 @@ func (a *App) createNewRepoLocal(accountKey, owner, repoName, description string
 			}
 		}
 		src.Repos[repoKey] = config.Repo{}
-		a.cfg.Sources[sourceKey] = src
-		saveErr := a.localSession.saveConfig()
-		a.mu.Unlock()
+		s.cfg.Sources[sourceKey] = src
+		saveErr := s.saveConfig()
+		s.mu.Unlock()
 		if saveErr != nil {
 			return fmt.Errorf("saving config: %w", saveErr)
 		}
 
 		// Trigger clone (reuses existing async clone flow).
-		a.CloneRepo(sourceKey, repoKey, root)
+		s.cloneRepoLocal(sourceKey, repoKey, root)
 	}
 
 	return nil
@@ -3236,17 +3230,17 @@ func (a *App) createNewRepoLocal(accountKey, owner, repoName, description string
 func (a *App) DiscoverMirrors() { a.be().DiscoverMirrors() }
 
 // discoverMirrorsLocal is the local backend's DiscoverMirrors.
-func (a *App) discoverMirrorsLocal() {
+func (s *localSession) discoverMirrorsLocal() {
 	go func() {
-		a.mu.Lock()
-		cfg := a.localSession.snapshotLocked()
-		op := a.newOperation().atRevision(a.configRevision)
-		a.mu.Unlock()
+		s.mu.Lock()
+		cfg := s.snapshotLocked()
+		op := s.shell.newOperation().atRevision(s.configRevision)
+		s.mu.Unlock()
 
 		ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 		defer cancel()
 
-		if !a.localSession.anyServerReachable(ctx, cfg) {
+		if !s.anyServerReachable(ctx, cfg) {
 			emit(op, "mirror:discover:done", mirrorDiscoverDoneDTO{Error: userMsg(errServerUnreachable)})
 			return
 		}
@@ -3265,18 +3259,18 @@ func (a *App) discoverMirrorsLocal() {
 func (a *App) ApplyDiscoveredMirrors() error { return a.be().ApplyDiscoveredMirrors() }
 
 // applyDiscoveredMirrorsLocal is the local backend's ApplyDiscoveredMirrors.
-func (a *App) applyDiscoveredMirrorsLocal() error {
+func (s *localSession) applyDiscoveredMirrorsLocal() error {
 	// The discovery talks to every server for up to two minutes: it runs on
 	// a snapshot without the lock (#173). ApplyDiscovery only adds, so it is
 	// safe against a config that changed meanwhile.
-	a.mu.Lock()
-	snap := a.localSession.snapshotLocked()
-	a.mu.Unlock()
+	s.mu.Lock()
+	snap := s.snapshotLocked()
+	s.mu.Unlock()
 
 	ctx, cancel := context.WithTimeout(context.Background(), discoverMirrorsTimeout)
 	defer cancel()
 
-	discover := a.discoverMirrors
+	discover := s.discoverMirrors
 	if discover == nil {
 		discover = mirror.DiscoverMirrors
 	}
@@ -3285,11 +3279,11 @@ func (a *App) applyDiscoveredMirrorsLocal() error {
 		return err
 	}
 
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	added, _ := mirror.ApplyDiscovery(a.cfg, results)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	added, _ := mirror.ApplyDiscovery(s.cfg, results)
 	if added > 0 {
-		return a.localSession.saveConfig()
+		return s.saveConfig()
 	}
 	return nil
 }
@@ -3301,10 +3295,10 @@ func (a *App) CheckMirrorCredentials(accountKey string) MirrorCredentialCheck {
 }
 
 // checkMirrorCredentialsLocal is the local backend's CheckMirrorCredentials.
-func (a *App) checkMirrorCredentialsLocal(accountKey string) MirrorCredentialCheck {
-	a.mu.Lock()
-	acct, ok := a.cfg.GetAccountByKey(accountKey)
-	a.mu.Unlock()
+func (s *localSession) checkMirrorCredentialsLocal(accountKey string) MirrorCredentialCheck {
+	s.mu.Lock()
+	acct, ok := s.cfg.GetAccountByKey(accountKey)
+	s.mu.Unlock()
 
 	if !ok {
 		return MirrorCredentialCheck{AccountKey: accountKey, Message: "account not found"}
@@ -3373,15 +3367,15 @@ type DoctorPrecheckDTO struct {
 func (a *App) DoctorRun() DoctorReport { return a.be().DoctorRun() }
 
 // doctorRunLocal is the local backend's DoctorRun.
-func (a *App) doctorRunLocal() DoctorReport {
-	a.mu.Lock()
-	cfg := a.localSession.snapshotLocked()
-	a.mu.Unlock()
+func (s *localSession) doctorRunLocal() DoctorReport {
+	s.mu.Lock()
+	cfg := s.snapshotLocked()
+	s.mu.Unlock()
 
 	results := doctor.Check(doctor.StandardTools())
 	required := gatherRequiredTools(cfg)
 
-	findings := a.localSession.refreshCredentialAudit()
+	findings := s.refreshCredentialAudit()
 	return makeDoctorReport(results, required, findings)
 }
 
@@ -3422,7 +3416,7 @@ func (a *App) DoctorPrecheck(credentialType string) DoctorPrecheckDTO {
 }
 
 // doctorPrecheckLocal is the local backend's DoctorPrecheck.
-func (a *App) doctorPrecheckLocal(credentialType string) DoctorPrecheckDTO {
+func (s *localSession) doctorPrecheckLocal(credentialType string) DoctorPrecheckDTO {
 	pc := doctor.PrecheckForCredentialType(credentialType)
 	out := DoctorPrecheckDTO{OK: pc.OK, Summary: pc.Summary, Hint: pc.Hint}
 	for _, m := range pc.Missing {
