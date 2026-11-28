@@ -53,8 +53,8 @@ func (t *wireTap) String() string {
 // stdout.
 type remoteLink struct {
 	Remote *RemoteBackend
-	// Host is the server's App: the same code gitbox-server runs.
-	Host   *App
+	// Host is the server's session host: the same code gitbox-server runs.
+	Host   *headlessShell
 	Events *recordingSink
 	// Sent is everything the server wrote to the client, Received
 	// everything the client wrote to the server (#242).
@@ -388,7 +388,7 @@ func TestBackendContract(t *testing.T) {
 	local := newTestApp(withCfgPath(path), withEvents(localSink), withUpstreamGone(map[string]bool{}), withReadOnly())
 	local.be().Init(context.Background())
 	t.Cleanup(local.closeLocal)
-	direct := Backend(hostBackend{localBackend{local}})
+	direct := Backend(hostBackend{localBackend{local.localSession}})
 
 	link := serveRemote(t, path, nil)
 	link.Host.readOnly = true
@@ -1071,7 +1071,7 @@ func TestStartupSnapshotCarriesTheServerVersion(t *testing.T) {
 	var link *remoteLink
 	link = serveRemote(t, contractConfig(t), map[string]rpc.Handler{
 		"GetStartupSnapshot": rpc.Func(func() (StartupSnapshot, error) {
-			snap, err := hostBackend{localBackend{link.Host}}.GetStartupSnapshot()
+			snap, err := hostBackend{localBackend{link.Host.localSession}}.GetStartupSnapshot()
 			snap.AppVersion = "the-server-says-so"
 			return snap, err
 		}),

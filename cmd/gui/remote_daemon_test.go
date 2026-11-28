@@ -137,11 +137,11 @@ func logHas(a *App, sub string) bool {
 // the clone ran once and its done event reached the window once.
 func TestRemoteWindowReconnectsToTheDaemon(t *testing.T) {
 	h := newDaemonHost(t)
-	var host *App
+	var host *headlessShell
 	var clones atomic.Int32
 	cloneStarted, release := make(chan struct{}, 1), make(chan struct{})
 	d := h.config(time.Hour)
-	d.prepare = func(a *App, srv *rpc.Server) {
+	d.prepare = func(a *headlessShell, srv *rpc.Server) {
 		host = a
 		srv.Handlers["CloneRepo"] = rpc.Func(func(ctx context.Context, source, repo, root string) error {
 			clones.Add(1)
@@ -211,7 +211,7 @@ func TestRemoteWindowDisconnectLeavesHostWorkRunning(t *testing.T) {
 	var cancelled atomic.Bool
 	started, release, finished := make(chan struct{}, 1), make(chan struct{}), make(chan struct{})
 	d := h.config(time.Hour)
-	d.prepare = func(a *App, srv *rpc.Server) {
+	d.prepare = func(a *headlessShell, srv *rpc.Server) {
 		srv.Handlers["PullRepo"] = rpc.Func(func(ctx context.Context, source, repo string) error {
 			started <- struct{}{}
 			select {
@@ -265,7 +265,7 @@ func TestRemoteWindowGivesUpAfterTheAttempts(t *testing.T) {
 	h := newDaemonHost(t)
 	started := make(chan struct{}, 1)
 	d := h.config(time.Hour)
-	d.prepare = func(a *App, srv *rpc.Server) {
+	d.prepare = func(a *headlessShell, srv *rpc.Server) {
 		srv.Handlers["PullRepo"] = rpc.Func(func(ctx context.Context, source, repo string) error {
 			started <- struct{}{}
 			<-ctx.Done()
@@ -333,7 +333,7 @@ func TestRemoteWindowCloseNeverCancelsHostChecks(t *testing.T) {
 	var cancelled atomic.Bool
 	started, release, finished := make(chan struct{}, 1), make(chan struct{}), make(chan struct{})
 	d := h.config(time.Hour)
-	d.prepare = func(a *App, srv *rpc.Server) {
+	d.prepare = func(a *headlessShell, srv *rpc.Server) {
 		srv.Handlers["RunFleetCheck"] = rpc.Func(func(ctx context.Context, name string) error {
 			started <- struct{}{}
 			select {
@@ -387,7 +387,7 @@ func newFleetFetchHost(t *testing.T, h *daemonHost) *fleetFetchHost {
 		started: make(chan struct{}, 4), release: make(chan struct{}), finished: make(chan struct{}, 4),
 	}
 	d := h.config(time.Hour)
-	d.prepare = func(host *App, srv *rpc.Server) {
+	d.prepare = func(host *headlessShell, srv *rpc.Server) {
 		srv.Handlers["RunFleetCheck"] = rpc.Func(func(ctx context.Context, name string) error {
 			if name != taskFetch {
 				return errTaskUnknown

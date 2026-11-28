@@ -10,29 +10,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
-	"github.com/LuisPalacios/gitbox/pkg/diag"
 )
-
-// headlessShell hosts a session without a window, as the server will
-// (#372): its own event stream and sink, no diagnostics, never read-only.
-type headlessShell struct {
-	stream eventStream
-	sink   recordingSink
-}
-
-func (h *headlessShell) operationStream() *eventStream { return &h.stream }
-func (h *headlessShell) transport() EventSink          { return &h.sink }
-func (h *headlessShell) newOperation() eventOperation  { return startOperation(h) }
-func (h *headlessShell) bumpEventRevision(revision *uint64) {
-	h.stream.bumpRevision(revision)
-}
-func (h *headlessShell) recordActivity(diag.OperationCode, time.Time, time.Time, *int, string, error) {
-}
-func (h *headlessShell) isReadOnly() bool     { return false }
-func (h *headlessShell) fetchAllRepos() error { return nil }
 
 // TestSessionRunsOnAHeadlessShell: a session saves and publishes through its
 // shell alone. With a headless shell in place of the App, the revision bump
@@ -42,8 +22,9 @@ func TestSessionRunsOnAHeadlessShell(t *testing.T) {
 	a := windowOn(t, seedConfig(t, "gitbox.json", nil))
 	window := &recordingSink{}
 	a.events = window
-	h := &headlessShell{}
+	sink := &recordingSink{}
 	s := a.localSession
+	h := &headlessShell{localSession: s, events: sink}
 	s.shell = h
 
 	if _, err := s.commitConfig(func(cfg *config.Config) error {
@@ -55,11 +36,11 @@ func TestSessionRunsOnAHeadlessShell(t *testing.T) {
 	s.publishNetworkState()
 	s.publishReconcile(emptyReconcile(""))
 
-	if s.configRevision == 0 || h.stream.revision != s.configRevision {
-		t.Errorf("save stamped revision %d on the shell, session at %d", h.stream.revision, s.configRevision)
+	if s.configRevision == 0 || h.eventStream.revision != s.configRevision {
+		t.Errorf("save stamped revision %d on the shell, session at %d", h.eventStream.revision, s.configRevision)
 	}
 	for _, name := range []string{"network:state", "reconcile:done"} {
-		got := h.sink.named(name)
+		got := sink.named(name)
 		if len(got) != 1 || got[0].meta.ConfigRevision != s.configRevision {
 			t.Errorf("%s on the headless shell = %+v, want one at revision %d", name, got, s.configRevision)
 		}

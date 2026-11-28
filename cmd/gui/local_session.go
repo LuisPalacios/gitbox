@@ -2,12 +2,14 @@ package main
 
 import (
 	"context"
+	"io"
 	"sync"
 	"time"
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
 	"github.com/LuisPalacios/gitbox/pkg/credential"
 	"github.com/LuisPalacios/gitbox/pkg/diag"
+	"github.com/LuisPalacios/gitbox/pkg/mirror"
 	"github.com/LuisPalacios/gitbox/pkg/reconcile"
 	"github.com/LuisPalacios/gitbox/pkg/workspace"
 )
@@ -29,6 +31,13 @@ type localSession struct {
 	// cfgBase identifies the config bytes observed at the last load or save.
 	cfgBase        config.FileRevision
 	configRevision uint64
+	// testFirstRun loads the test fixture with no roots, for the
+	// first-launch wizard; initLocal clears it.
+	testFirstRun bool
+	// hostLog is where a gitbox-server writes for a human; nil elsewhere.
+	hostLog io.Writer
+	// discoverMirrors replaces mirror.DiscoverMirrors in tests.
+	discoverMirrors func(context.Context, *config.Config, func(mirror.DiscoverProgress)) ([]mirror.DiscoveryResult, error)
 
 	sweepPreview       *pendingSweep
 	credentialFindings []credential.Finding // cached metadata-only audit
@@ -118,26 +127,37 @@ type localSession struct {
 
 // shell is everything a session borrows from the process that hosts it
 // (#353): the event stream its events go out on, the diagnostics activity,
-// whether the process runs read-only, and the backend's fetch cycle. It is
-// the session's only way out to the window: no session file imports the
+// the scheduler of its periodic checks, the startup timing, whether the
+// process runs read-only or in test mode, and the backend's fetch cycle. It
+// is the session's only way out to the window: no session file imports the
 // Wails runtime (TestSessionFilesDoNotImportWails), and dialogs and window
 // queries stay on the window side (shell.go), because no session method
-// opens a dialog or asks about the window. *App, the window process, implements it; every App
-// constructor binds it (TestAppConstructorsAllocateLocalSession). A session
-// runs on a headless shell too (TestSessionRunsOnAHeadlessShell), which is
-// what the server builds in #372.
+// opens a dialog or asks about the window. *App, the window process,
+// implements it; every App constructor binds it
+// (TestAppConstructorsAllocateLocalSession). gitbox-server hosts its session
+// on a headlessShell (session_headless.go), with no App at all
+// (TestServerBuildsNoShellParts).
 type shell interface {
 	// newOperation starts an event operation on the shell's event stream.
 	newOperation() eventOperation
+	// operationStream is that event stream.
+	operationStream() *eventStream
 	// bumpEventRevision increments *revision and stamps it on the shell's
 	// event stream, both under the stream's lock, so the events that follow
 	// carry the new config revision.
 	bumpEventRevision(revision *uint64)
 	// recordActivity adds one operation to the diagnostics activity.
 	recordActivity(code diag.OperationCode, started, finished time.Time, queueDepth *int, path string, err error)
+	// scheduler runs the periodic checks of the process: the window's, or
+	// the headless host's.
+	scheduler() *taskRegistry
+	// markStartup records a startup milestone of the window.
+	markStartup(stage string)
 	// isReadOnly reports whether the process runs read-only: the session
 	// must not save the config or repair clones.
 	isReadOnly() bool
+	// inTestMode reports whether the process was launched with --test-mode.
+	inTestMode() bool
 	// fetchAllRepos is the backend's FetchAllRepos, which the network
 	// watcher starts when a server comes back.
 	fetchAllRepos() error
@@ -151,5 +171,11 @@ func (a *App) recordActivity(code diag.OperationCode, started, finished time.Tim
 }
 
 func (a *App) isReadOnly() bool { return a.readOnly }
+
+func (a *App) inTestMode() bool { return a.testMode }
+
+func (a *App) scheduler() *taskRegistry { return &a.tasks }
+
+func (a *App) markStartup(stage string) { a.timing.mark(stage) }
 
 func (a *App) bumpEventRevision(revision *uint64) { a.eventStream.bumpRevision(revision) }

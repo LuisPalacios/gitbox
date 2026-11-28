@@ -55,7 +55,7 @@ func fileBackend(t *testing.T, path string) Backend {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return localBackend{newTestApp(withCfg(cfg), withCfgPath(path), withCfgLoaded())}
+	return localBackend{newTestApp(withCfg(cfg), withCfgPath(path), withCfgLoaded()).localSession}
 }
 
 func loadConfig(t *testing.T, path string) *config.Config {

@@ -47,7 +47,7 @@ func waitNamed(t *testing.T, sink *recordingSink, name string, n int) []recorded
 
 // serveHost starts another server on the config at path and returns the
 // ends a RemoteBackend connects with.
-func serveHost(t *testing.T, path string) (*App, io.Reader, io.WriteCloser) {
+func serveHost(t *testing.T, path string) (*headlessShell, io.Reader, io.WriteCloser) {
 	t.Helper()
 	host := newServerApp(path)
 	srv := newRPCServer(host, io.Discard)

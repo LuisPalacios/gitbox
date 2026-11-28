@@ -219,7 +219,7 @@ func TestBackendContractMutations(t *testing.T) {
 	local := newServerApp(base)
 	local.be().Init(context.Background())
 	t.Cleanup(local.closeLocal)
-	left := mutationSide{b: Backend(hostBackend{localBackend{local}}), cfgPath: base, home: t.TempDir()}
+	left := mutationSide{b: Backend(hostBackend{localBackend{local.localSession}}), cfgPath: base, home: t.TempDir()}
 	link := serveRemote(t, copyPath, nil)
 	right := mutationSide{b: link.Remote, cfgPath: copyPath, home: t.TempDir()}
 

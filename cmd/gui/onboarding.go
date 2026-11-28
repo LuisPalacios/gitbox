@@ -33,7 +33,7 @@ func (a *App) PreviewRoot(path string) (OnboardingRootPreviewDTO, error) {
 }
 
 func (b localBackend) PreviewRoot(path string) (OnboardingRootPreviewDTO, error) {
-	return b.a.localSession.previewRootLocal(path, b.a.testMode)
+	return b.s.previewRootLocal(path, b.s.shell.inTestMode())
 }
 
 // previewRootLocal is the local backend's PreviewRoot. In test mode the
@@ -108,7 +108,7 @@ func (a *App) PreviewClonePath(source, repo string) (string, error) {
 }
 
 func (b localBackend) PreviewClonePath(source, repo string) (string, error) {
-	return b.a.localSession.previewClonePathLocal(source, repo)
+	return b.s.previewClonePathLocal(source, repo)
 }
 
 // previewClonePathLocal is the local backend's PreviewClonePath.
@@ -136,7 +136,7 @@ func (a *App) AdoptFirstProject(account, repo, path string) (bool, error) {
 }
 
 func (b localBackend) AdoptFirstProject(account, repo, path string) (bool, error) {
-	return b.a.localSession.adoptFirstProjectLocal(account, repo, path)
+	return b.s.adoptFirstProjectLocal(account, repo, path)
 }
 
 // adoptFirstProjectLocal is the local backend's AdoptFirstProject. It holds

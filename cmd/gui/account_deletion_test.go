@@ -114,7 +114,7 @@ func TestDeleteFolderBindingsRefuseSimpleMode(t *testing.T) {
 	if err := config.Save(cfg, path); err != nil {
 		t.Fatal(err)
 	}
-	app := newServerApp(path)
+	app := newTestApp(withCfgPath(path))
 	app.be().Init(context.Background())
 	t.Cleanup(app.be().Close)
 	if err := app.DeleteRepoFolder("acct", "org/repo"); !errors.Is(err, errDeleteFoldersAdvanced) {
@@ -130,7 +130,7 @@ func TestDeleteFolderBindingsRefuseSimpleMode(t *testing.T) {
 
 func TestDeleteFolderChecksConfigRevisionBeforeTouchingDisk(t *testing.T) {
 	path, clone := trackedAccountClone(t)
-	app := newServerApp(path)
+	app := newTestApp(withCfgPath(path))
 	app.be().Init(context.Background())
 	t.Cleanup(app.be().Close)
 	if _, err := config.UpdateFile(path, func(c *config.Config) error {

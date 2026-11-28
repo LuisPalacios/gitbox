@@ -114,7 +114,7 @@ func (h *daemonHost) env(clientID string) proxyEnv {
 		spawn: func(string) (<-chan error, error) {
 			return nil, &remote.DaemonError{Reason: remote.ReasonStartFailed, Detail: "no daemon in this test"}
 		},
-		newApp: func() *App { return newServerApp(h.cfgPath) },
+		newApp: func() *headlessShell { return newServerApp(h.cfgPath) },
 	}
 }
 
