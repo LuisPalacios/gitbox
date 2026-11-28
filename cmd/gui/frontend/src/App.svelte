@@ -1,17 +1,14 @@
 <script lang="ts">
   import { createSessionController } from './lib/session/controller';
   import { onDestroy, onMount, tick } from 'svelte';
+  import { get } from 'svelte/store';
   import { settingsSaveFailed, bridgeFor, events, sessionEvents } from './lib/bridge';
   import type { main } from '../wailsjs/go/models';
   import PullPlanModal from './lib/modals/PullPlanModal.svelte';
   import type { DoctorPrecheckDTO } from './lib/bridge';
   import { backgroundAllowed } from './lib/readonly';
-  import {
-    configStore, accounts, sources, mirrors, repoStates, themeStore,
-    prSettings, workspacePlaceholders,
-    remoteHost
-  } from './lib/stores';
-  import { defaultBundle } from './lib/session/active';
+  import { themeStore } from './lib/stores';
+  import { activeSession, defaultBundle } from './lib/session/active';
   import { detailLocked, accountHealth } from './lib/status';
   import { derivePresentation, CALM_RANK } from './lib/presentation';
   import { createDetailLoader } from './lib/repo-detail';
@@ -19,8 +16,8 @@
   import { editorOff } from './lib/remotehost';
   import type { ErrorActions } from './lib/explain';
   import { resolveView, viewAccount, accountView, attentionCounts } from './lib/views';
-  import { languageStore, normalizeLanguage, t } from './lib/i18n';
-  import { pushNotice, errorText } from './lib/notices';
+  import { createTexts, languageStore, normalizeLanguage } from './lib/i18n';
+  import { errorText } from './lib/notices';
   import { Quit } from '../wailsjs/runtime/runtime';
   import type { ConfigDTO, CredentialFinding, CredentialStatus, RepoState, MirrorCredentialCheck, EditorInfo, AIHarnessInfo, TerminalAppInfo, ShellInfo, TerminalProfileInfo, WorkspaceChoiceDTO, RepoDetailView, GlobalIdentityWarn, GCMWarn, GitignoreWarn, GitignoreInstalled, StartupSnapshot } from './lib/types';
   import Onboarding from './lib/Onboarding.svelte';
@@ -40,11 +37,9 @@
   import Footer from './lib/components/Footer.svelte';
   import ActivityStrip from './lib/components/ActivityStrip.svelte';
   import Notices from './lib/components/Notices.svelte';
-  import SessionsPanel from './lib/components/SessionsPanel.svelte';
-  import { createSessionRegistry } from './lib/session/registry';
-  import { showHeldSessions } from './lib/session/focus';
-  import type { SessionRegistry } from './lib/session/registry';
   import type { StoreBundle } from './lib/session/bundle';
+  import { sessionTabs } from './lib/session/tabs';
+  import type { SessionController } from './lib/session/controller';
   import type { SessionInfo } from './lib/bridge';
   import ExternalConfirm from './lib/components/ExternalConfirm.svelte';
   import { setLinkNoticeTitle } from './lib/external';
@@ -73,6 +68,27 @@
   import { themeChoiceOf, accountPrefill } from './lib/theme';
   import { applyTint } from './lib/tint';
   import type { ThemeChoice } from './lib/theme';
+
+  // ── The session this shell shows (#353, #387) ──
+  // A window shows its default session; with --multi-session (#386) the
+  // window (Window.svelte) also mounts one shell per tab. Each shell owns
+  // its session's controller, layout, banners and modals, reads its own
+  // store bundle and calls through its own bridge, so nothing it does
+  // reaches another tab. Only the active shell renders its dashboard; a
+  // hidden one keeps its timers, events and open modals for its return.
+  /** The session's store bundle: the window's default one unless this is another tab. */
+  export let stores: StoreBundle = defaultBundle;
+  /** The tab's session, as Go reported it; null for the window's default session. */
+  export let info: SessionInfo | null = null;
+  /** Whether this shell is the one on screen. */
+  export let active = true;
+  /** Hands the window this shell's controller, for its tab. */
+  export let onSession: ((controller: SessionController) => void) | null = null;
+  // The tabs of the window (#387), null without --multi-session.
+  const tabs = sessionTabs();
+  // The default session runs the window's lifecycle: the window mode, the
+  // startup timing, update recovery and quitting.
+  const primary = info === null;
 
   let languageChoice: 'en' | 'es' = 'en';
 
@@ -124,19 +140,23 @@
   let gitignoreError = '';
   let checkGitignorePref = true;
 
-  // ── Session (#379, #380, #381, #383) ──
+  // ── Session (#379, #380, #381, #383, #387) ──
   // The controller owns its event router and listeners, the run bookkeeping
-  // they update and the lifecycle; the window renders from its stores and
-  // keeps layout, modals and navigation. The window's session is the
-  // process's default one: what the window changes in its stores goes to its
-  // bundle (sessionStores), and the shared stores follow it while it is active.
-  // Its calls go through its own bridge (#382), whichever session is active
-  // when they end.
-  const sessionStores = defaultBundle;
-  const bridge = bridgeFor(sessionStores);
+  // they update and the lifecycle; the shell renders from its stores and
+  // keeps layout, modals and navigation. What the shell changes in its
+  // stores goes to its bundle (sessionStores), its notices go to that
+  // session, and its calls go through its own bridge (#382), whichever tab
+  // is active when they end. A tab's session leaves the startup timing to
+  // the window's.
+  const sessionStores = stores;
+  const ownBridge = bridgeFor(sessionStores);
+  const bridge: typeof ownBridge = primary ? ownBridge : { ...ownBridge, markStartup: async () => {} };
+  const { t } = createTexts(sessionStores.remoteTextHost);
+  const pushNotice = sessionStores.pushNotice;
+  const { configStore, accounts, sources, mirrors, repoStates, prSettings, workspacePlaceholders, remoteHost } = sessionStores;
   const session = createSessionController({
     bridge,
-    subscribe: sessionEvents.forSession(''),
+    subscribe: sessionEvents.forSession(info?.id ?? ''),
     stores: sessionStores,
     host: {
       simple: () => simple,
@@ -148,57 +168,34 @@
       refreshDetail,
       discoverDone: (data) => discoverDialog?.onDone(data),
       // A session Go shows, handed over by another process or opened by
-      // Connect, gets its controller (#388).
-      showSession: (id) => { multiSession?.registry.open(id).catch((e) => console.error(e)); },
-      quit: () => Quit(),
+      // Connect (#388), shows in its tab; the window reports a tab that
+      // did not open.
+      showSession: (id) => { void get(tabs)?.open(id); },
+      quit: () => { if (primary) Quit(); },
     },
   });
-  // The components that subscribe through events follow this session.
-  events.follow(session.events);
+  onSession?.(session);
 
-  // ── Sessions beside the default one (#386) ──
-  // Only with the hidden --multi-session flag: the Sessions panel opens
-  // remote hosts as sessions of this process. Each runs its own controller
-  // over its own bundle, in the background: the shell keeps showing this
-  // window's session until tabs switch it (#387).
-  let multiSession: { registry: SessionRegistry; info: SessionInfo } | null = null;
-
-  // backgroundController is the controller of a session the shell does not
-  // show: it keeps its own events, runs and timers, and leaves the window's
-  // state, modals and startup timing to the shown session.
-  function backgroundController(info: SessionInfo, stores: StoreBundle) {
-    const api = bridgeFor(stores);
-    return createSessionController({
-      bridge: { ...api, markStartup: async () => {} },
-      subscribe: sessionEvents.forSession(info.id),
-      stores,
-      host: {
-        simple: () => simple,
-        applySnapshot: () => {},
-        applyReload: () => {},
-        startupChecks: async () => {},
-        askWorkspaceChoices: () => {},
-        markRemote: () => { void multiSession?.registry.sync(); },
-        refreshDetail: () => {},
-        discoverDone: () => {},
-        showSession: () => {},
-        quit: () => {},
-      },
-    });
+  // follow puts this session on screen: the shared stores follow its bundle
+  // and the components that subscribe through events follow its router. It
+  // runs before the dashboard mounts, so its components subscribe to this
+  // session. A shell that comes back on screen also gives the window its
+  // theme, language and tint again (the tint follows active below).
+  let shownActive = active;
+  let loaded = false;
+  function follow() {
+    activeSession.set(sessionStores);
+    events.follow(session.events);
   }
-
-  async function loadMultiSession() {
-    try {
-      if (!(await bridge.multiSessionEnabled())) return;
-      const [own] = await bridge.listSessions();
-      if (!own || lifetime.signal.aborted) return;
-      const registry = createSessionRegistry({ calls: bridge, controllerFor: backgroundController });
-      multiSession = { registry, info: own };
-      // A session Go opened before the shell listened, from a launch with
-      // --open-session, gets its controller too (#388).
-      void showHeldSessions({ open: registry.open, listSessions: bridge.listSessions });
-    } catch (e) {
-      console.error(e);
+  if (active) follow();
+  $: if (active !== shownActive) {
+    shownActive = active;
+    if (active) {
+      follow();
+      if (loaded) {
+        applyTheme();
+        languageStore.set(languageChoice);
+      }
     }
   }
   const {
@@ -311,7 +308,7 @@
 
   // ── Onboarding ──
   // The dashboard loads the language, but onboarding shows before it does.
-  $: if ($firstRun) bridge.getLanguage().then((l) => languageStore.set(normalizeLanguage(l))).catch(() => {});
+  $: if ($firstRun) bridge.getLanguage().then((l) => showLanguage(normalizeLanguage(l))).catch(() => {});
 
   // ── Config-load-error screen (issue #60, smoke-test feedback) ──
   // Rendered when the session found a config file that existed but failed
@@ -375,16 +372,26 @@
   let resolvedTheme: 'light' | 'dark' = 'dark';
   // remoteTint is the color a remote window tints its top bar and sidebar
   // with (#331); a local window never paints it.
-  $: applyTint(document.documentElement, windowMode === 'remote' && $remoteTint ? $remoteTint : null, $themeStore);
+  // The window shows the tint of the tab on screen.
+  $: if (active) applyTint(document.documentElement, windowMode === 'remote' && $remoteTint ? $remoteTint : null, $themeStore);
 
+  // applyTheme resolves the session's theme; the window takes it while the
+  // session is on screen.
   function applyTheme() {
     if (themeChoice === 'system') {
       resolvedTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     } else {
       resolvedTheme = themeChoice;
     }
+    if (!active) return;
     themeStore.set(resolvedTheme);
     document.documentElement.setAttribute('data-theme', resolvedTheme);
+  }
+
+  // showLanguage gives the window the session's language while it is on screen.
+  function showLanguage(lang: 'en' | 'es') {
+    languageChoice = lang;
+    if (active) languageStore.set(lang);
   }
 
   function setTheme(choice: ThemeChoice) {
@@ -636,6 +643,7 @@
 
   // ⌘B (macOS) or Ctrl+B folds the sidebar, except while typing.
   function sidebarKey(e: KeyboardEvent) {
+    if (!active) return;
     if (e.key.toLowerCase() !== 'b' || e.altKey || e.shiftKey || !(hostOS === 'darwin' ? e.metaKey : e.ctrlKey)) return;
     if ($firstRun || $cfgLoadErrorModal || windowMode !== 'main') return;
     if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
@@ -1127,7 +1135,8 @@
   // them. The default session is the first one ListSessions reports.
   async function loadCapabilities() {
     try {
-      const [own] = await bridge.listSessions();
+      const list = await bridge.listSessions();
+      const own = info ? list.find((s) => s.id === info.id) : list[0];
       if (own) sessionStores.capabilities.set(own.capabilities);
     } catch (e) { console.error(e); }
   }
@@ -1268,8 +1277,8 @@
     collapsedRepos = new Set(collapsed?.repos || []);
     sidebarCollapsed = !!collapsed?.sidebar;
     if (!keepView) view = collapsed?.view || 'attention';
-    languageChoice = normalizeLanguage(cfg.global?.language);
-    languageStore.set(languageChoice);
+    showLanguage(normalizeLanguage(cfg.global?.language));
+    loaded = true;
     appVersion = snapshot.appVersion;
     hostOS = snapshot.os;
     fetchInterval = cfg.global?.periodic_sync || 'off';
@@ -1320,8 +1329,7 @@
 
   async function setLanguage(lang: 'en' | 'es') {
     if (languageChoice === lang) return;
-    languageChoice = lang;
-    languageStore.set(lang);
+    showLanguage(lang);
     await bridge.setLanguage(lang);
     const cfg = await bridge.getConfig();
     sessionStores.configStore.set(cfg);
@@ -1332,7 +1340,6 @@
   onDestroy(() => {
     lifetime.abort();
     session.stop();
-    multiSession?.registry.stopAll();
     clearTimeout(focusTimer);
     rowObserver?.disconnect();
   });
@@ -1341,17 +1348,21 @@
     session.markStartup('mount');
     // Load the window mode before anything else — the terminals sub-process
     // skips most of the heavy init below and renders only the Profile
-    // editor.
-    try {
-      const mode = await bridge.getWindowMode();
-      if (mode === 'terminals') {
-        windowMode = 'terminals';
-      } else if (mode === 'remote') {
-        windowMode = 'remote';
-      } else if (mode === 'remotes') {
-        windowMode = 'remotes';
-      }
-    } catch { /* fall back to main mode */ }
+    // editor. A tab of a remote host renders as a remote window does.
+    if (info) {
+      windowMode = info.kind === 'remote' ? 'remote' : 'main';
+    } else {
+      try {
+        const mode = await bridge.getWindowMode();
+        if (mode === 'terminals') {
+          windowMode = 'terminals';
+        } else if (mode === 'remote') {
+          windowMode = 'remote';
+        } else if (mode === 'remotes') {
+          windowMode = 'remotes';
+        }
+      } catch { /* fall back to main mode */ }
+    }
 
     if (lifetime.signal.aborted) return;
 
@@ -1360,7 +1371,8 @@
       // before the connection; the theme follows the OS until the host's
       // config arrives. The rest of the setup below runs too, and the
       // host's data loads once the connection is up (session.start).
-      try { languageStore.set(normalizeLanguage(await bridge.getLanguage())); } catch (e) { console.error(e); }
+      try { showLanguage(normalizeLanguage(await bridge.getLanguage())); } catch (e) { console.error(e); }
+      loaded = true;
       try { uiMode = (await bridge.getUIMode()) === 'simple' ? 'simple' : 'advanced'; } catch (e) { console.error(e); }
       try { hostOS = await bridge.getOS(); } catch (e) { console.error(e); }
       applyTheme();
@@ -1461,6 +1473,9 @@
     // A remote window does the same on the host (#295), only while it is
     // connected and not still syncing after a reconnect.
     window.addEventListener('focus', () => {
+      // A tab in the background keeps its own timers; the tab on screen
+      // picks up what changed while the window was away.
+      if (!active) return;
       // Showing this window for the first time already has a fresh snapshot.
       if (!lostFocus && !session.statusComplete()) return;
       lostFocus = false;
@@ -1475,7 +1490,6 @@
     session.listen();
     await loadCapabilities();
     if (lifetime.signal.aborted) return;
-    if (windowMode === 'main') void loadMultiSession();
 
     // A remote window loads the host's data on each connection.
     if (windowMode === 'remote') {
@@ -1535,10 +1549,12 @@
 
 <!-- ── REMOTE WINDOW (#239, #240): the connection card until the host's
      data arrives, then the full UI below, limited ── -->
-{#if windowMode === 'remote' && RemoteConnected && !remoteShowMain}
+{#if windowMode === 'remote' && RemoteConnected && !remoteShowMain && active}
   <svelte:component this={RemoteConnected} {simple} />
 {/if}
 
+<!-- A shell in the background (#387) keeps its modals, onboarding and
+     pull plan mounted and hidden, and renders no dashboard. -->
 {#if windowMode === 'main' || remoteShowMain}
 
 {#if $rollbackVersion}
@@ -1553,15 +1569,20 @@
 {/if}
 <!-- ── CONFIG LOAD ERROR ── -->
 {#if $cfgLoadErrorModal}
+{#if active}
 <ConfigErrorScreen configPath={$configPath} cfgLoadErrorMsg={$cfgLoadErrorMsg} cfgRepairFailure={$cfgRepairFailure} cfgBackups={$cfgBackups} cfgLoadErrorBusy={$cfgLoadErrorBusy} {cfgRestoreBackup} {cfgDoRepair} {cfgStartFresh} />
+{/if}
 
 <!-- ── ONBOARDING ── -->
 {:else if $firstRun}
+<div class="session-layer" class:inactive={!active}>
 <Onboarding {simple} mode="first-run" onDone={finishOnboarding} />
+</div>
 {:else}
 
-<div class="app" class:remote-offline={remoteOffline}>
+<div class="app" class:remote-offline={remoteOffline} class:inactive={!active}>
 
+  {#if active}
   {#if remoteOffline && $remoteState}
     <div class="remote-offline-banner" role="status">
       {#if $remoteState.state === 'connected'}
@@ -1627,6 +1648,7 @@
 
   <!-- ── SUMMARY FOOTER ── -->
   <Footer {simple} bind:updateInfo={$updateInfo} bind:updateApplying={$updateApplying} bind:updateError bind:updateDismissed={$updateDismissed} updateProgress={$updateProgress} updateDone={$updateDone} />
+  {/if}
 
   {#if pullPlan}
     <PullPlanModal plan={pullPlan} {simple} onCancel={() => { pullPlan = null; }} onConfirm={confirmPullPlan} />
@@ -1700,10 +1722,9 @@
   <CreateRepoModal bind:this={createRepoDialog} />
 
   <!-- ── RESULT CARDS AND MESSAGES ── -->
-  <Notices />
-  <ExternalConfirm />
-  {#if multiSession}
-    <SessionsPanel registry={multiSession.registry} defaultInfo={multiSession.info} defaultStores={sessionStores} defaultController={session} />
+  {#if active}
+    <Notices />
+    <ExternalConfirm />
   {/if}
 
 </div>
@@ -1725,7 +1746,10 @@
     border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 28px #0004;
   }
   .rollback-title { width: 100%; }
-  .app { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  /* The tab bar of --multi-session (#387) takes --tabs-h off the top. */
+  .app { height: calc(100vh - var(--tabs-h, 0px)); display: flex; flex-direction: column; overflow: hidden; }
+  /* A shell in the background: its modals stay mounted, out of sight. */
+  .inactive { display: none !important; }
   /* A remote window after a disconnect (#240): the last state stays,
      dimmed and inert, under the banner. */
   .app.remote-offline > :global(:not(.remote-offline-banner)) { opacity: 0.45; pointer-events: none; filter: grayscale(0.6); transition: opacity 0.2s; }

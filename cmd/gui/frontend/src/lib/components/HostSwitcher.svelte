@@ -13,10 +13,19 @@
   import { t } from '../i18n';
   import { errorText } from '../notices';
   import ConnectionLog from './ConnectionLog.svelte';
+  import { sessionTabs } from '../session/tabs';
 
   // state is this remote window's connection; null in the local window.
   export let state: RemoteState | null = null;
   export let simple = false;
+
+  // In a window with tabs (#387) the menu shows a host in its tab, opening
+  // or reopening it first, and this computer in the window's own tab,
+  // instead of opening another window.
+  const tabsContext = sessionTabs();
+  $: tabs = $tabsContext;
+  $: tabActive = tabs?.active;
+  $: tabList = tabs?.sessions;
 
   let open = false;
   let list: RemotesList = { remotes: [] };
@@ -35,13 +44,27 @@
     ? $t('remote.badgeTip', { alias: state.alias, os: state.serverOS || '?', state: $t(`remote.state.${state.state}`) })
       + (state.truncated ? '\n' + $t('remote.truncated') : '')
     : $t('switcher.localTip');
-  $: hosts = list.remotes.map((r) => ({
-    ...r,
-    current: r.alias === list.current,
-    status: r.alias === list.current || r.open
-      ? $t(`remote.state.${r.state || 'connecting'}`)
-      : $t('switcher.closed'),
-  }));
+  $: hosts = list.remotes.map((r) => {
+    if (!tabs) {
+      return {
+        ...r,
+        current: r.alias === list.current,
+        status: r.alias === list.current || r.open
+          ? $t(`remote.state.${r.state || 'connecting'}`)
+          : $t('switcher.closed'),
+      };
+    }
+    const id = `remote:${r.alias}`;
+    const tab = $tabList?.find((s) => s.id === id);
+    return {
+      ...r,
+      current: $tabActive === id,
+      open: !!tab && !tab.closed,
+      state: tab?.state ?? r.state,
+      status: !tab ? $t('switcher.noTab') : tab.closed ? $t('switcher.tabClosed') : $t(`remote.state.${tab.state || 'connecting'}`),
+    };
+  });
+  $: currentText = $t(tabs ? 'switcher.currentTab' : 'switcher.current');
 
   async function toggle() {
     if (open) { close(false); return; }
@@ -65,8 +88,16 @@
     } catch (e) { message = errorText(e); }
   }
 
-  const chooseThisComputer = () => (state ? act(() => bridge.showLocalWindow()) : close(true));
-  const chooseHost = (alias: string, current: boolean) => (current ? close(true) : act(() => bridge.connectRemote(alias)));
+  // showTab shows session id in its tab; the window reports a tab that did
+  // not open.
+  function showTab(id: string) {
+    close(false);
+    if (tabs) void tabs.open(id);
+  }
+
+  const chooseThisComputer = () => (tabs ? showTab(tabs.defaultID) : state ? act(() => bridge.showLocalWindow()) : close(true));
+  const chooseHost = (alias: string, current: boolean) => (current ? close(true)
+    : tabs ? showTab(`remote:${alias}`) : act(() => bridge.connectRemote(alias)));
   const manage = () => act(() => bridge.openRemotesWindow());
 
   async function openLog() {
@@ -124,13 +155,13 @@
       <div class="heading">{$t('switcher.heading')}</div>
       <button class="item" class:current={!state} role="menuitem" on:click={chooseThisComputer}>
         <svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="8" rx="1.5" /><path d="M6 14h4M8 11v3" /></svg>
-        <span class="two"><span class="name">{$t('switcher.thisComputer')}</span>{#if !state}<small>{$t('switcher.current')}</small>{/if}</span>
+        <span class="two"><span class="name">{$t('switcher.thisComputer')}</span>{#if !state}<small>{currentText}</small>{/if}</span>
         {#if !state}<svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" /></svg>{/if}
       </button>
       {#each hosts as h (h.alias)}
         <button class="item" class:current={h.current} role="menuitem" on:click={() => chooseHost(h.alias, h.current)}>
           <svg class="glyph host" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="4.5" rx="1" /><rect x="2" y="9" width="12" height="4.5" rx="1" /></svg>
-          <span class="two"><span class="name mono" translate="no">{h.alias}</span><small>{h.current ? $t('switcher.current') : h.status}</small></span>
+          <span class="two"><span class="name mono" translate="no">{h.alias}</span><small>{h.current ? currentText : h.status}</small></span>
           {#if h.current}
             <svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" /></svg>
           {:else if h.open}

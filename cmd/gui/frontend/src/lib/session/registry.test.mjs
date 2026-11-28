@@ -5,12 +5,12 @@ import { after, test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { build } from 'vite'
 
-// Sessions beside the default one (#386): the registry opens each on its
-// own store bundle and controller, keeps Go's active session on the one the
-// shell shows, keeps a closed tab's controller while Go keeps its session,
-// and stops one Go closed for good. The registry and the real bridge and
-// controller are bundled with vite, as in bridge.test.mjs, over a fake Wails
-// App object. No host, no account, no token.
+// The tabs of --multi-session (#386, #387): the registry opens each
+// session on its own store bundle, keeps Go's active session on the tab on
+// screen, keeps a closed tab's bundle while Go keeps its session, and
+// forgets one Go closed for good. The registry and the real bridge and
+// controller are bundled with vite, as in bridge.test.mjs, over a fake
+// Wails App object. No host, no account, no token.
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 const lib = fileURLToPath(new URL('../', import.meta.url))
 const scratch = await mkdtemp(join(root, 'node_modules', '.registry-test-'))
@@ -67,66 +67,82 @@ function goSessions(m) {
   return { go, calls, end, active: () => active }
 }
 
-// stub is a controller that records its lifecycle.
-function stub(info) {
-  const life = []
-  return { info, life, listen: () => life.push('listen'), start: async (remote) => { life.push(`start:${remote}`) }, stop: () => life.push('stop') }
-}
+const local = { id: 'local', kind: 'local', state: 'connected', capabilities: {} }
 
-test('the registry opens each session on its own bundle and controller and keeps Go on the shown session', async () => {
+test('the registry opens each session in its own tab and keeps Go on the tab on screen', async () => {
   const m = await load()
   const g = goSessions(m)
-  const built = []
-  const registry = m.createSessionRegistry({ calls: g.go, controllerFor: (info, stores) => { const c = stub(info); built.push({ c, stores }); return c } })
+  const registry = m.createSessionRegistry({ calls: g.go, defaultInfo: local })
+  assert.equal(m.get(registry.active), 'local')
 
   const a = await registry.open('remote:a')
-  assert.deepEqual(g.calls.slice(0, 3), [['ListSessions'], ['OpenSession', 'remote:a'], ['OpenSession', 'local']], 'Go goes back to the shown session')
-  assert.equal(g.active(), 'local')
-  assert.equal(a.stores.id, 'remote:a')
-  assert.deepEqual(m.get(a.stores.capabilities), m.REMOTE_CAPABILITIES)
-  assert.deepEqual(a.controller.life, ['listen', 'start:true'])
+  assert.equal(a.id, 'remote:a')
+  assert.deepEqual(g.calls.slice(0, 2), [['OpenSession', 'remote:a'], ['ListSessions']], 'no step back to another session')
+  assert.equal(g.active(), 'remote:a', 'Go shows the tab on screen')
+  assert.equal(m.get(registry.active), 'remote:a')
+  const [entryA] = m.get(registry.sessions)
+  assert.equal(entryA.stores.id, 'remote:a')
+  assert.notEqual(entryA.stores, m.defaultBundle)
+  assert.deepEqual(m.get(entryA.stores.capabilities), m.REMOTE_CAPABILITIES)
   const [b, again] = await Promise.all([registry.open('remote:b'), registry.open('remote:b')])
   assert.equal(b, again, 'two opens at once share one session')
-  assert.equal(built.length, 2)
-  assert.notEqual(a.stores, b.stores)
-  assert.notEqual(a.stores, m.defaultBundle)
+  assert.equal(g.calls.filter((c) => c[0] === 'OpenSession' && c[1] === 'remote:b').length, 1)
   assert.deepEqual(m.get(registry.sessions).map((s) => s.info.id), ['remote:a', 'remote:b'])
+  assert.notEqual(m.get(registry.sessions)[1].stores, entryA.stores)
 
-  // A closed tab keeps its controller while Go keeps its session.
+  // Choosing a tab that is open switches Go too, and builds nothing.
+  await registry.open('local')
+  assert.equal(g.active(), 'local')
+  assert.equal(m.get(registry.active), 'local')
+  await registry.open('remote:a')
+  assert.equal(m.get(registry.sessions)[0].stores, entryA.stores, 'the tab keeps its bundle')
+
+  // A closed tab keeps its bundle while Go keeps its session; the window
+  // shows the default session again.
   await registry.close('remote:a')
   assert.equal(m.get(registry.sessions)[0].info.closed, true)
-  assert.deepEqual(a.controller.life, ['listen', 'start:true'], 'closing the tab stops nothing')
-  const reopened = await registry.open('remote:a')
-  assert.equal(reopened.controller, a.controller, 'reopening reuses its controller')
-  assert.equal(reopened.info.closed, undefined)
-  assert.equal(built.length, 2)
+  assert.equal(m.get(registry.active), 'local')
   assert.equal(g.active(), 'local')
+  const reopened = await registry.open('remote:a')
+  assert.equal(reopened.closed, undefined)
+  assert.equal(m.get(registry.sessions)[0].stores, entryA.stores, 'reopening reuses its bundle')
+  assert.equal(m.get(registry.active), 'remote:a')
+  await registry.close('local')
+  assert.ok(!g.calls.some((c) => c[0] === 'CloseSession' && c[1] === 'local'), 'the default tab never closes')
 
-  // A session Go closed for good stops here at the next sync.
+  // A session Go closed for good leaves at the next sync, and a window on
+  // it shows the default session.
   g.end('remote:a')
   await registry.sync()
-  assert.deepEqual(a.controller.life, ['listen', 'start:true', 'stop'])
   assert.deepEqual(m.get(registry.sessions).map((s) => s.info.id), ['remote:b'])
+  assert.equal(m.get(registry.active), 'local')
+
+  // A closed tab that ended in Go before any sync reopens as a new session.
+  await registry.close('remote:b')
+  const entryB = m.get(registry.sessions)[0]
+  g.end('remote:b')
+  await registry.open('remote:b')
+  const [fresh] = m.get(registry.sessions)
+  assert.equal(fresh.info.id, 'remote:b')
+  assert.notEqual(fresh.stores, entryB.stores, 'an ended session leaves nothing to reuse')
   registry.stopAll()
-  assert.deepEqual(b.controller.life, ['listen', 'start:true', 'stop'])
   assert.deepEqual(m.get(registry.sessions), [])
 })
 
-test('a refused open builds nothing and leaves Go on the shown session', async () => {
+test('a refused open builds nothing and keeps the tab on screen', async () => {
   const m = await load()
   const g = goSessions(m)
   g.go.openSession = async (id) => { g.calls.push(['OpenSession', id]); throw new Error('session.limit') }
-  let built = 0
-  const registry = m.createSessionRegistry({ calls: g.go, controllerFor: (info) => { built++; return stub(info) } })
+  const registry = m.createSessionRegistry({ calls: g.go, defaultInfo: local })
   await assert.rejects(registry.open('remote:c'), /session.limit/)
-  assert.equal(built, 0)
-  assert.deepEqual(g.calls, [['ListSessions'], ['OpenSession', 'remote:c']])
+  assert.deepEqual(g.calls, [['OpenSession', 'remote:c']])
   assert.deepEqual(m.get(registry.sessions), [])
+  assert.equal(m.get(registry.active), 'local')
 })
 
 // The acceptance case with real controllers: a fetch in one session runs
 // on that session alone, and a session in the background keeps applying
-// its own events while the shell shows another.
+// its own events while another tab is on screen.
 test('a fetch in one session affects only that one and a background session keeps its events', async (t) => {
   const m = await load()
   const wailsCalls = []
@@ -159,19 +175,25 @@ test('a fetch in one session affects only that one and a background session keep
   }
   const host = { simple: () => false, applySnapshot() {}, applyReload() {}, async startupChecks() {}, askWorkspaceChoices() {}, markRemote() {}, refreshDetail() {}, discoverDone() {}, quit() {} }
   const g = goSessions(m)
-  const registry = m.createSessionRegistry({
-    calls: g.go,
-    controllerFor: (info, stores) => m.createSessionController({ bridge: m.bridgeFor(stores), subscribe: sessions.forSession(info.id), stores, host }),
-  })
-  t.after(() => registry.stopAll())
+  const registry = m.createSessionRegistry({ calls: g.go, defaultInfo: local })
+  // Each tab's shell builds its controller over the tab's bundle.
+  const controllers = []
+  const controllerOf = (entry) => {
+    const controller = m.createSessionController({ bridge: m.bridgeFor(entry.stores), subscribe: sessions.forSession(entry.info.id), stores: entry.stores, host })
+    controllers.push(controller)
+    controller.listen()
+    return { stores: entry.stores, controller }
+  }
+  t.after(() => { registry.stopAll(); for (const c of controllers) c.stop() })
   const config = { version: 5, revision: 1, global: { roots: ['/fixture'] }, accounts: { demo: {} }, sources: { fixture: { account: 'demo', repos: { 'example/one': {} } } } }
-  const a = await registry.open('remote:a')
-  const b = await registry.open('remote:b')
+  await registry.open('remote:a')
+  await registry.open('remote:b')
+  const [a, b] = m.get(registry.sessions).map(controllerOf)
   for (const s of [a, b]) {
     s.stores.configStore.set(config)
     s.controller.events.snapshot(0, () => 1)
   }
-  assert.equal(m.get(m.activeSession), m.defaultBundle, 'the shell shows the default session')
+  assert.equal(m.get(m.activeSession), m.defaultBundle, 'the registry leaves the shared stores to the shells')
 
   // Fetch all in B runs on B.
   await b.controller.runFetchAll(true)

@@ -120,7 +120,7 @@
 
 <style>
   .remote-window {
-    height: 100vh; box-sizing: border-box; padding: 28px 28px 20px;
+    height: calc(100vh - var(--tabs-h, 0px)); box-sizing: border-box; padding: 28px 28px 20px;
     display: flex; flex-direction: column; gap: 16px;
     background:
       radial-gradient(1200px 500px at 0% -10%, rgba(59, 130, 246, 0.10), transparent 60%),
