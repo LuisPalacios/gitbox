@@ -73,6 +73,12 @@ The current total is 1132 Go tests (822 in `pkg/`, 308 in `cmd/gui/`, 2 in `inte
 
 - **`internal/secretcheck`** (2) — the structural secret canary that `cmd/gui` and `pkg/rpc` share: a field named like a token, secret, password or PAT is reported, nested or not, unless the allowlist names that field with its exact type and JSON name (#242).
 
+### Benchmark harness (`test/fleetbench/`)
+
+The inventory totals above don't include these tests.
+
+- **`test/fleetbench`** (7) — the [refresh and Fetch all benchmark](testing.md#refresh-and-fetch-all-benchmark) without a fleet: trace2 events grouped into processes started by gitbox and by git, ssh transports, processes placed in a phase by their start time, the wall-time tolerance, a run comparison that ignores timing-only values and reports a count difference, repetitions folded into the fastest, the checks that reject a run whose fixture did not do what a phase needs, provider routes reported without repository names, and the account split of every fleet size.
+
 ### Fuzz properties
 
 I keep fuzz targets separate from the `Test*` counts above. `HEALTH_FUZZ=1 ./scripts/health.sh fuzz` runs each target for a fixed number of executions with two workers: 600,000 for `FuzzDecodeRoundTrip` and 1,000,000 for the others, about 10 seconds each on an idle Apple silicon Mac and longer under load. The four targets run at the same time, so the pass takes about as long as the slowest one (14 s idle, against 42 s one after another, #416). A timed run (`-fuzztime=10s`) that found nothing can fail with a bare `context deadline exceeded` before Go 1.26.12 and 1.27.5 (golang/go#75804, #409): when the time ends, the coordinator compares the deadline error with that of a child context the timer has not cancelled yet. An exec count sets no deadline. A crasher still fails the check and writes its minimized input under `testdata/fuzz/`. `pkg/config/fuzz_test.go` compares sets of source, repo, resolved clone path, effective credential type, container flag and workspace after `Parse` → `Marshal` → `Parse`; both parses must yield `CurrentVersion`. The seed corpus contains the comment-free `json/gitbox.jsonc` example and the existing v2, v3 and v4 migration fixtures. The external `config_test` package lets the property call `status.RepoPath` without a config/status import cycle.

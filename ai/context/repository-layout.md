@@ -81,6 +81,7 @@ scripts/
   demo-fleet/              Fake fleet + mock provider API + window capture for README screenshots (build.sh, run.sh, mock.py, shot.ps1)
 test/sshd/                The gitbox-sshd image of those tests: Debian slim, OpenSSH, fish, a key-only test user, and a git-shell git user for the SSH account tests
 test/fakeforge/           Fake Gitea API + git smart HTTP behind file tokens, copied into the container by TestTokenCanary
+test/fleetbench/          Refresh and Fetch all benchmark (#432): drives gitbox-server over pkg/rpc on a loopback fixture fleet, counts trace2 git processes, fetches, API requests and SSH connections; run through scripts/demo-fleet/refresh-bench.sh
 .githooks/pre-push        Pre-push hook (AI attribution check on pushed commits + gate marker for main + gofmt -s check, go vet and unit tests; builds the frontend if dist is missing)
 .githooks/commit-msg      Commit-msg hook: rejects AI attribution in the commit message
 .githooks/ai-attribution.sh  Shared AI attribution checker used by both hooks and merge-pr

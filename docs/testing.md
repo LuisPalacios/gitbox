@@ -46,6 +46,33 @@ I close the window after the single `startup-timing` JSON line appears. For each
 
 Values are monotonic milliseconds since the window’s Go application object was created. `decode` records the configuration load, `mount` the renderer mount, `snapshot` the detached snapshot, `firstRow` the first repository row inserted in the current view, `firstStatus` the first applied status, `fullStatus` the completed local sweep and `firstRemote` the first fleet network task scheduled. I retain absent fields as missing observations. The report contains timing only and stays on the machine.
 
+## Refresh and Fetch all benchmark
+
+I measure what the status sweep, Fetch all and the periodic status check cost with `scripts/demo-fleet/refresh-bench.sh`, on macOS or Linux. It builds `gitbox-server` from the checkout and the `test/fleetbench` harness, then drives the real session over the server's protocol on a fixture fleet of 50, 200 or 500 clones:
+
+```bash
+fleet=$(mktemp -d)
+scripts/demo-fleet/refresh-bench.sh 50 "$fleet" -json "$fleet/report.json"
+```
+
+The fleet has four accounts on three loopback hostnames, because Fetch all shares its per-host slots by hostname. `bench-main` is a GitHub account on `127.0.0.1` with most of the clones, `bench-team` a Gitea account on `localhost` with a quarter of them, `bench-ssh` a tenth of them over SSH with its API on the `localhost` server, and `bench-far` a Gitea account on `[::1]` with two clones. Each server is a fake provider API and Git smart HTTP through `git http-backend` over its own bare repositories, so every fetch is a real network fetch and every branch head comes from the upstream. A fake SSH Git host serves the SSH clones. The home folder, gitbox config, token files, Git settings and SSH folder all live in the fixture, and no traffic leaves loopback.
+
+Each run builds a fresh fixture and measures these phases:
+
+- `warmup`: the first Fetch all, which writes each clone's credential helper once.
+- `status`: the local status sweep.
+- `fetch-unchanged`: Fetch all with nothing new upstream.
+- `tick-unchanged`: the periodic status check, the `fetch-all` fleet check.
+- `fetch-changed`: Fetch all after one commit lands upstream on five clones, two of `bench-main` and one of each other account.
+- `status-changed`: the status sweep, which must show exactly those five clones as Behind.
+- `fetch-blackhole`: Fetch all while the `bench-far` server accepts connections and never answers. Its two fetches end at the 120-second fetch bound, and the report gives each account's first and last completion time, so I see whether the healthy servers wait on it.
+
+Every phase but `warmup` and `fetch-blackhole` runs three times in a row (`-repeat`), and each `fetch-changed` repetition adds one more upstream commit to the same five clones. Every repetition must count the same, and the report keeps the counts and completion times of the first. The table gives each phase's cost. `wall ms` runs from the call to its answer, the fastest of the repetitions, because on a busy machine noise only adds time; the JSON keeps every repetition. `git top` counts the git processes gitbox started, `git all` adds the ones git started itself, and `git fetch` counts the fetch processes. `net fetches` counts the Git network operations that reached a server: smart HTTP ref advertisements plus SSH `git-upload-pack` sessions. `packs` counts those that asked for objects. `api` counts provider requests, and `branch-head` the branch, commit, ref and GraphQL lookups among them. `ssh conns` counts the TCP connections the fake SSH host accepted, and `ssh max` the most it had open at once. The process counts come from Git's own trace2 events: `GIT_TRACE2_EVENT` points at a folder, Git writes one file per process, and each process belongs to the phase in which it started. The network and provider counts come from the servers. Below the table, the report breaks each phase down by git command and provider route, and lists any route the fake does not serve.
+
+The harness runs twice by default and exits nonzero when a run fails its checks or when the two runs disagree. Every count must match, and each wall time but the cold `warmup` must be within the larger of 300 ms and 20%. `ssh max` and the completion times depend on scheduling, so the comparison leaves them out. The blackhole phase takes about two minutes per run; `-skip fetch-blackhole` gives a quick run and `-runs 1` a single one. `GITBOX_SERVER=<path>` measures another `gitbox-server` build with the same harness, so I compare a baseline and a change on the same fleet. The report holds no paths.
+
+The server's `PATH` starts with the fixture's `ssh` wrapper, which runs the real `ssh` with `-F <fixture>/ssh/config`. `ssh` then reads neither `~/.ssh/config` nor the system config, and gitbox's own SSH options still reach it. The fixture sets neither `GIT_SSH_COMMAND` nor `core.sshCommand`: gitbox reuses SSH connections only when both are unset (#433), so setting either would hide that reuse from the measurement. Before each run the harness asks the wrapped `ssh -v -G` what it would do and stops unless it reads only the fixture's config and uses only the fixture's key and known hosts.
+
 ## Fuzz tests
 
 I keep small Go seed corpora under each package's `testdata/fuzz/<target>/`. Ordinary `go test` and `go test -short` execute these inputs without generating mutations. I run the seeds directly with:
