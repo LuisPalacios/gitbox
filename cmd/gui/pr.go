@@ -109,10 +109,8 @@ func (s *localSession) getPRSettingsLocal() PRSettingsDTO {
 // When disabled the frontend clears its store and in-flight results are dropped.
 func (a *App) SetPRBadgesEnabled(enabled bool) error { return a.be().SetPRBadgesEnabled(enabled) }
 
-// setPRBadgesEnabledLocal is the local backend's SetPRBadgesEnabled. save
-// persists the config under s.mu; it is App.saveConfig until the save moves
-// into the session.
-func (s *localSession) setPRBadgesEnabledLocal(enabled bool, save func() error) error {
+// setPRBadgesEnabledLocal is the local backend's SetPRBadgesEnabled.
+func (s *localSession) setPRBadgesEnabledLocal(enabled bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if enabled != s.cfg.Global.PRBadgesOn() {
@@ -123,15 +121,14 @@ func (s *localSession) setPRBadgesEnabledLocal(enabled bool, save func() error) 
 	if enabled && s.prs.pass != nil && s.prs.pass.scheduled {
 		s.queuePRAccountsLocked()
 	}
-	return save()
+	return s.saveConfig()
 }
 
 // SetPRIncludeDrafts toggles counting draft PRs as "authored" and persists.
 func (a *App) SetPRIncludeDrafts(enabled bool) error { return a.be().SetPRIncludeDrafts(enabled) }
 
-// setPRIncludeDraftsLocal is the local backend's SetPRIncludeDrafts; save
-// works as in setPRBadgesEnabledLocal.
-func (s *localSession) setPRIncludeDraftsLocal(enabled bool, save func() error) error {
+// setPRIncludeDraftsLocal is the local backend's SetPRIncludeDrafts.
+func (s *localSession) setPRIncludeDraftsLocal(enabled bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if enabled != s.cfg.Global.PRDraftsIncluded() {
@@ -142,7 +139,7 @@ func (s *localSession) setPRIncludeDraftsLocal(enabled bool, save func() error) 
 	if s.cfg.Global.PRBadgesOn() && s.prs.pass != nil && s.prs.pass.scheduled {
 		s.queuePRAccountsLocked()
 	}
-	return save()
+	return s.saveConfig()
 }
 
 // getPRsForRepoLocal returns the cached PR summary for a clone.
@@ -261,7 +258,7 @@ func (s *localSession) nextPRRefresh(ctx context.Context) (string, prRefresh, bo
 // refreshPRAccounts is one PR worker. The maintenance lock and the event
 // stream stay on App until they move into the session (#370, #371).
 func (s *localSession) refreshPRAccounts(ctx context.Context) {
-	maintenance := s.app.maintenanceLock()
+	maintenance := &s.maintenanceMu
 	for {
 		key, req, ok := s.nextPRRefresh(ctx)
 		if !ok {
@@ -386,6 +383,15 @@ func (s *localSession) refreshPRConfigLocked(next *config.Config) {
 // Caller holds s.mu.
 func (s *localSession) forgetPRAccountLocked(key string) {
 	delete(s.prs.cache, key)
+}
+
+// renamePRAccountLocked moves the cached PRs of a renamed account to its new
+// key. Caller holds s.mu.
+func (s *localSession) renamePRAccountLocked(oldKey, newKey string) {
+	if entry, ok := s.prs.cache[oldKey]; oldKey != newKey && ok {
+		s.prs.cache[newKey] = entry
+		delete(s.prs.cache, oldKey)
+	}
 }
 
 // lookupRepoSummary case-insensitively finds a repo inside an AccountPRs.

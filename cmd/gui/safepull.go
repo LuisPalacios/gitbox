@@ -171,7 +171,7 @@ func (a *App) pullUnderGate(ctx context.Context, cfg *config.Config, source, rep
 		}
 	}
 
-	report, unlock, err := a.prepareClone(ctx, cfg, repoRef{source, repo}, path, nil, precheck)
+	report, unlock, err := a.localSession.prepareClone(ctx, cfg, repoRef{source, repo}, path, nil, precheck)
 	if errors.Is(err, errCloneSettingsChanged) {
 		result.Skipped = skipReason{v: pullSettingsChanged}
 		return "", nil

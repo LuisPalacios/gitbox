@@ -155,7 +155,7 @@ func TestSyncAIHarnessesReordersToMatchKnownList(t *testing.T) {
 		{Name: first.Name, Command: "/custom/" + first.Command},
 		{Name: "My Private Bot", Command: "/opt/mybot"},
 	})
-	if !a.syncAIHarnesses() {
+	if !a.localSession.syncAIHarnessesLocal() {
 		t.Fatal("reorder + classification must report a change")
 	}
 	cfg := a.cfg
@@ -204,7 +204,7 @@ func TestSyncAIHarnessesDedupByName(t *testing.T) {
 		{Name: "Duplicated", Command: "/bin/first"},
 		{Name: "Duplicated", Command: "/bin/second"},
 	})
-	a.syncAIHarnesses()
+	a.localSession.syncAIHarnessesLocal()
 	cfg := a.cfg
 
 	n := 0
@@ -242,7 +242,7 @@ func TestSyncAIHarnessesPrunesRetired(t *testing.T) {
 		{Name: retiredName, Command: "/usr/local/bin/retired"},
 		{Name: "My Private Bot", Command: "/opt/mybot"},
 	})
-	a.syncAIHarnesses()
+	a.localSession.syncAIHarnessesLocal()
 	cfg := a.cfg
 
 	for _, h := range cfg.Global.AIHarnesses {
@@ -267,20 +267,20 @@ func TestSyncAIHarnessesFlagsMissingAndRestoresOnReinstall(t *testing.T) {
 	})
 
 	// Uninstalled: flagged and kept (the menu hides Missing entries).
-	if !a.syncAIHarnesses() {
+	if !a.localSession.syncAIHarnessesLocal() {
 		t.Fatal("flagging missing must report a change")
 	}
 	if got := a.cfg.Global.AIHarnesses; len(got) != 1 || !got[0].Missing {
 		t.Fatalf("expected the entry kept and flagged missing: %+v", got)
 	}
 	// Nothing changed on the host → no-op pass, no save.
-	if a.syncAIHarnesses() {
+	if a.localSession.syncAIHarnessesLocal() {
 		t.Error("idempotent pass reported a change")
 	}
 
 	// Reinstall somewhere else: flag cleared, path updated, args intact.
 	have[tool.Command] = "/new/" + tool.Command
-	if !a.syncAIHarnesses() {
+	if !a.localSession.syncAIHarnessesLocal() {
 		t.Fatal("reinstall must report a change")
 	}
 	got := a.cfg.Global.AIHarnesses[0]
@@ -314,7 +314,7 @@ func TestSyncAIHarnessesSkipsApplyWhenConfigReplacedDuringProbe(t *testing.T) {
 		}
 		return ""
 	}
-	if a.syncAIHarnesses() {
+	if a.localSession.syncAIHarnessesLocal() {
 		t.Fatal("sync must not apply a result computed from a stale snapshot")
 	}
 	if got := a.cfg.Global.AIHarnesses; len(got) != 1 || got[0].Name != "Hand Made" {

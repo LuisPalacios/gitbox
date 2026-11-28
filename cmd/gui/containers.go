@@ -31,14 +31,14 @@ func (s *localSession) getNestedScanDepthLocal() int {
 func (a *App) SetNestedScanDepth(depth int) error { return a.be().SetNestedScanDepth(depth) }
 
 // setNestedScanDepthLocal is the local backend's SetNestedScanDepth.
-func (s *localSession) setNestedScanDepthLocal(depth int, save func() error) error {
+func (s *localSession) setNestedScanDepthLocal(depth int) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if depth < 1 {
 		return fmt.Errorf("nested scan depth must be >= 1")
 	}
 	s.cfg.Global.NestedScanDepth = depth
-	return save()
+	return s.saveConfig()
 }
 
 // ─── Container flag ────────────────────────────────────────────────────────
@@ -51,7 +51,7 @@ func (a *App) SetRepoContainer(sourceKey, repoKey string, container bool) error 
 }
 
 // setRepoContainerLocal is the local backend's SetRepoContainer.
-func (s *localSession) setRepoContainerLocal(sourceKey, repoKey string, container bool, save func() error) error {
+func (s *localSession) setRepoContainerLocal(sourceKey, repoKey string, container bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -66,7 +66,7 @@ func (s *localSession) setRepoContainerLocal(sourceKey, repoKey string, containe
 	repo.Container = container
 	src.Repos[repoKey] = repo
 	s.cfg.Sources[sourceKey] = src
-	return save()
+	return s.saveConfig()
 }
 
 // RepoNesting returns child→parent links (keys are "source/repo") derived from
@@ -96,7 +96,7 @@ func (a *App) SetRepoWorkspace(sourceKey, repoKey, file string) error {
 }
 
 // setRepoWorkspaceLocal is the local backend's SetRepoWorkspace.
-func (s *localSession) setRepoWorkspaceLocal(sourceKey, repoKey, file string, save func() error) error {
+func (s *localSession) setRepoWorkspaceLocal(sourceKey, repoKey, file string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -120,7 +120,7 @@ func (s *localSession) setRepoWorkspaceLocal(sourceKey, repoKey, file string, sa
 	}
 	repo.Workspace, repo.WorkspacePreferred = file, file
 	src.Repos[repoKey] = repo
-	return save()
+	return s.saveConfig()
 }
 
 // RepoWorkspaceFiles lists the .code-workspace files at a clone's root.
@@ -194,7 +194,7 @@ func (s *localSession) scanFolderForClonesLocal(path string) []OrphanRepoDTO {
 
 // addDiscoveredReposToFolderLocal adds newly discovered repositories to a
 // custom clone directory. An empty directory uses the standard layout.
-func (s *localSession) addDiscoveredReposToFolderLocal(key string, repoNames []string, cloneFolder string, save func() error) error {
+func (s *localSession) addDiscoveredReposToFolderLocal(key string, repoNames []string, cloneFolder string) error {
 	if cloneFolder != "" {
 		abs, err := hostPath(cloneFolder)
 		if err != nil {
@@ -208,5 +208,5 @@ func (s *localSession) addDiscoveredReposToFolderLocal(key string, repoNames []s
 	if err := ops.AddDiscoveredReposToFolder(s.cfg, key, repoNames, cloneFolder); err != nil {
 		return err
 	}
-	return save()
+	return s.saveConfig()
 }

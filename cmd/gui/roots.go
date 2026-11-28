@@ -88,9 +88,8 @@ func (a *App) InitRoot(folder string) error {
 	})
 }
 
-// initRootLocal is the local backend's InitRoot. save and merge are
-// App.saveConfig and App.mergeDiskPrefs, called under s.mu.
-func (s *localSession) initRootLocal(folder string, save func() error, merge func(*config.Config) error) error {
+// initRootLocal is the local backend's InitRoot.
+func (s *localSession) initRootLocal(folder string) error {
 	folder = strings.TrimSpace(folder)
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -98,7 +97,7 @@ func (s *localSession) initRootLocal(folder string, save func() error, merge fun
 	// A new install (no root yet) starts in Simple mode. A config that
 	// already chose a mode keeps it, also one another window saved.
 	if onDisk, err := config.Load(s.cfgPath); err == nil {
-		_ = merge(onDisk)
+		_ = s.mergeDiskPrefs(onDisk)
 	}
 	first := len(s.cfg.Global.Roots) == 0
 	if _, err := ensureListedRoot(s.cfg, folder); err != nil {
@@ -117,7 +116,7 @@ func (s *localSession) initRootLocal(folder string, save func() error, merge fun
 		return fmt.Errorf("cannot complete onboarding while a config load error is pending: %s", s.cfgLoadError)
 	}
 	s.cfgLoaded = true
-	if err := save(); err != nil {
+	if err := s.saveConfig(); err != nil {
 		if !isConfigChanged(err) {
 			s.cfgLoaded = false
 		}
@@ -146,7 +145,7 @@ func (s *localSession) listRootsLocal() []RootDTO {
 func (a *App) AddRoot(path string) error { return a.be().AddRoot(path) }
 
 // addRootLocal is the local backend's AddRoot.
-func (s *localSession) addRootLocal(path string, save func() error) error {
+func (s *localSession) addRootLocal(path string) error {
 	path = strings.TrimSpace(path)
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -155,7 +154,7 @@ func (s *localSession) addRootLocal(path string, save func() error) error {
 		return err
 	}
 	if changed {
-		return save()
+		return s.saveConfig()
 	}
 	return nil
 }
@@ -168,7 +167,7 @@ func (a *App) RemoveRoot(path string, forget bool) (RemoveRootDTO, error) {
 }
 
 // removeRootLocal is the local backend's RemoveRoot.
-func (s *localSession) removeRootLocal(path string, forget bool, save func() error) (RemoveRootDTO, error) {
+func (s *localSession) removeRootLocal(path string, forget bool) (RemoveRootDTO, error) {
 	path, err := hostPath(path)
 	if err != nil {
 		return RemoveRootDTO{}, err
@@ -182,7 +181,7 @@ func (s *localSession) removeRootLocal(path string, forget bool, save func() err
 	if err != nil {
 		return RemoveRootDTO{}, err
 	}
-	if err := save(); err != nil {
+	if err := s.saveConfig(); err != nil {
 		return RemoveRootDTO{}, err
 	}
 	return RemoveRootDTO{Forgotten: append([]string{}, refs...)}, nil
@@ -193,7 +192,7 @@ func (s *localSession) removeRootLocal(path string, forget bool, save func() err
 func (a *App) SetDefaultRoot(path string) error { return a.be().SetDefaultRoot(path) }
 
 // setDefaultRootLocal is the local backend's SetDefaultRoot.
-func (s *localSession) setDefaultRootLocal(path string, save func() error) error {
+func (s *localSession) setDefaultRootLocal(path string) error {
 	path, err := hostPath(path)
 	if err != nil {
 		return err
@@ -204,7 +203,7 @@ func (s *localSession) setDefaultRootLocal(path string, save func() error) error
 		return fmt.Errorf("%s is not a clone root", path)
 	}
 	s.cfg.SetDefaultRoot(path)
-	return save()
+	return s.saveConfig()
 }
 
 // auditClonePathsLocked returns the folder collisions shown in Needs

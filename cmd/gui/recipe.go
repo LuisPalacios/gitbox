@@ -30,12 +30,17 @@ func (a *App) recipeConfig() (*config.Config, error) {
 	if a.remoteWindow() {
 		return nil, errors.New("recipe.localOnly")
 	}
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if err := a.saveRefused(); err != nil {
+	return a.localSession.recipeConfigLocal()
+}
+
+// recipeConfigLocal is a copy of the config a recipe reads or changes.
+func (s *localSession) recipeConfigLocal() (*config.Config, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := s.saveRefused(); err != nil {
 		return nil, errors.New("recipe.configUnavailable")
 	}
-	return a.cfg.Clone()
+	return s.cfg.Clone()
 }
 
 func (a *App) PreviewRecipeExport() (string, error) {
@@ -70,7 +75,7 @@ func (a *App) ExportRecipe(reviewed string) (bool, error) {
 		return false, nil
 	}
 	if target, err := os.Stat(path); err == nil {
-		if active, err := os.Stat(a.cfgPath); err == nil && os.SameFile(target, active) {
+		if active, err := os.Stat(a.localSession.getConfigPathLocal()); err == nil && os.SameFile(target, active) {
 			return false, errors.New("recipe.fileError")
 		}
 	}
@@ -161,7 +166,7 @@ func (a *App) ApplyRecipeImport(doc string, options recipe.Options, reviewed str
 	if a.remoteWindow() {
 		return errors.New("recipe.localOnly")
 	}
-	_, err := a.commitConfig(func(cfg *config.Config) error {
+	_, err := a.localSession.commitConfig(func(cfg *config.Config) error {
 		plan, err := planRecipe(cfg, doc, options)
 		if err != nil || plan.Digest != reviewed || plan.Collisions > 0 {
 			return errRecipeChanged

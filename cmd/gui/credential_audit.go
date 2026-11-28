@@ -8,12 +8,12 @@ import (
 
 // refreshCredentialAudit performs filesystem inspection outside the config lock.
 // A separate lock prevents concurrent System check requests from caching stale results.
-func (a *App) refreshCredentialAudit() []credential.Finding {
-	a.credentialAuditMu.Lock()
-	defer a.credentialAuditMu.Unlock()
+func (s *localSession) refreshCredentialAudit() []credential.Finding {
+	s.credentialAuditMu.Lock()
+	defer s.credentialAuditMu.Unlock()
 	findings := credential.AuditCredentialDir()
-	a.mu.Lock()
-	a.credentialFindings = slices.Clone(findings)
-	a.mu.Unlock()
+	s.mu.Lock()
+	s.credentialFindings = slices.Clone(findings)
+	s.mu.Unlock()
 	return findings
 }

@@ -56,7 +56,7 @@ func (s sharedPrefs) Update(change func(*config.ClientPrefs)) error {
 	}
 	// Only the keys change touches change on disk: another process may
 	// have saved the others since this one loaded the file (#240).
-	return s.a.savePrefs(func(p *config.ClientPrefs) error {
+	return s.a.localSession.savePrefs(func(p *config.ClientPrefs) error {
 		change(p)
 		return config.ValidateRemotes(p.Remotes)
 	})

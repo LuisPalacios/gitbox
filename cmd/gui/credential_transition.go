@@ -6,60 +6,59 @@ import (
 	"github.com/LuisPalacios/gitbox/pkg/ops"
 )
 
-func (a *App) credentialTransitionConfig() (*config.Config, error) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if err := a.saveRefused(); err != nil {
+// editableConfig is a copy of the config for work that saves through
+// commitConfig later, or why saving is refused.
+func (s *localSession) editableConfig() (*config.Config, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := s.saveRefused(); err != nil {
 		return nil, err
 	}
-	return a.cfg.Clone()
+	return s.cfg.Clone()
 }
 
-func (a *App) renameAccountLocal(oldKey, newKey string) (ops.StepReport, error) {
-	a.maintenanceMu.Lock()
-	defer a.maintenanceMu.Unlock()
-	a.localSession.invalidateCredential(oldKey)
-	a.localSession.invalidateCredential(newKey)
-	defer a.localSession.invalidateCredential(oldKey)
-	defer a.localSession.invalidateCredential(newKey)
+func (s *localSession) renameAccountLocal(oldKey, newKey string) (ops.StepReport, error) {
+	s.maintenanceMu.Lock()
+	defer s.maintenanceMu.Unlock()
+	s.invalidateCredential(oldKey)
+	s.invalidateCredential(newKey)
+	defer s.invalidateCredential(oldKey)
+	defer s.invalidateCredential(newKey)
 
-	cfg, err := a.credentialTransitionConfig()
+	cfg, err := s.editableConfig()
 	if err != nil {
 		return ops.StepReport{}, err
 	}
-	return ops.RenameAccount(a.localSession.refreshContext(), cfg, oldKey, newKey, ops.TransitionOwner{
+	return ops.RenameAccount(s.refreshContext(), cfg, oldKey, newKey, ops.TransitionOwner{
 		Commit: func(change func(*config.Config) error) (*config.Config, error) {
-			saved, err := a.commitConfig(change)
+			saved, err := s.commitConfig(change)
 			if err == nil {
 				if _, oldExists := saved.Accounts[oldKey]; oldExists {
 					return saved, nil
 				}
-				a.mu.Lock()
-				if entry, ok := a.prs.cache[oldKey]; oldKey != newKey && ok {
-					a.prs.cache[newKey] = entry
-					delete(a.prs.cache, oldKey)
-				}
-				a.mu.Unlock()
+				s.mu.Lock()
+				s.renamePRAccountLocked(oldKey, newKey)
+				s.mu.Unlock()
 			}
 			return saved, err
 		},
-		Repair: a.repairUnderMaintenance,
+		Repair: s.repairUnderMaintenance,
 	})
 }
 
-func (a *App) changeCredentialTypeLocal(key, typ, token string) (ops.StepReport, error) {
-	a.maintenanceMu.Lock()
-	defer a.maintenanceMu.Unlock()
-	a.localSession.invalidateCredential(key)
-	defer a.localSession.invalidateCredential(key)
+func (s *localSession) changeCredentialTypeLocal(key, typ, token string) (ops.StepReport, error) {
+	s.maintenanceMu.Lock()
+	defer s.maintenanceMu.Unlock()
+	s.invalidateCredential(key)
+	defer s.invalidateCredential(key)
 
-	cfg, err := a.credentialTransitionConfig()
+	cfg, err := s.editableConfig()
 	if err != nil {
 		return ops.StepReport{}, err
 	}
-	return ops.ChangeCredentialType(a.localSession.refreshContext(), cfg, key, typ, token, ops.TransitionOwner{
-		Commit: a.commitConfig,
-		Repair: a.repairUnderMaintenance,
+	return ops.ChangeCredentialType(s.refreshContext(), cfg, key, typ, token, ops.TransitionOwner{
+		Commit: s.commitConfig,
+		Repair: s.repairUnderMaintenance,
 		PrepareGCM: func(cfg *config.Config, acct config.Account) (string, error) {
 			if _, err := credential.FixGlobalGCMConfig(cfg); err != nil {
 				return "", err

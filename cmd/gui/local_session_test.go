@@ -58,6 +58,8 @@ func TestAppConstructorsAllocateLocalSession(t *testing.T) {
 var sessionFiles = []string{
 	"pr.go", "reconcile.go", "roots.go", "containers.go",
 	"refresh.go", "probe.go", "network.go", "status_freshness.go", "pullplan.go",
+	"pathgate.go", "credential_audit.go", "credential_transition.go", "identity_proof.go",
+	"onboarding.go", "sweep.go", "profiles.go", "recipe.go",
 }
 
 // sessionFieldNames is the set of localSession field names.
@@ -86,7 +88,10 @@ func appSessionReads(t *testing.T, name string, src []byte, fields map[string]bo
 			continue
 		}
 		star, ok := fn.Recv.List[0].Type.(*ast.StarExpr)
-		if id, isIdent := star.X.(*ast.Ident); !ok || !isIdent || id.Name != "App" {
+		if !ok {
+			continue
+		}
+		if id, isIdent := star.X.(*ast.Ident); !isIdent || id.Name != "App" {
 			continue
 		}
 		recv := fn.Recv.List[0].Names[0].Name
@@ -126,13 +131,14 @@ func TestSessionFilesReadNoSessionStateThroughApp(t *testing.T) {
 	}
 
 	// The check itself finds both spellings and ignores method calls and
-	// other receivers.
+	// other receivers, value receivers included.
 	bad := []byte(`package main
 
 func (a *App) promoted() bool { return a.cfg == nil }
 func (x *App) spelled() { x.localSession.prs.workers++ }
-func (a *App) call() { a.localSession.startPRPass(false, nil); a.maintenanceMu.RLock() }
+func (a *App) call() { a.localSession.startPRPass(false, nil); a.diagnosticsMu.Lock() }
 func (s *localSession) owner() bool { return s.cfg == nil }
+func (b localBackend) forward() bool { return b.a.localSession.isFirstRunLocal() }
 `)
 	found := appSessionReads(t, "fixture.go", bad, fields)
 	if len(found) != 2 || !strings.Contains(found[0], "promoted reads cfg") || !strings.Contains(found[1], "spelled reads prs") {

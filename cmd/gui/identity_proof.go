@@ -38,23 +38,23 @@ func (a *App) GetIdentityProof(source, repo string) (IdentityProofDTO, error) {
 	return a.be().GetIdentityProof(source, repo)
 }
 
-func (a *App) getIdentityProofLocal(source, repo string) IdentityProofDTO {
-	a.mu.Lock()
-	cfg := a.localSession.refreshConfigLocked()
+func (s *localSession) getIdentityProofLocal(source, repo string) IdentityProofDTO {
+	s.mu.Lock()
+	cfg := s.refreshConfigLocked()
 	account := cfg.Sources[source].Account
-	revision := a.credentialRevision[account]
-	a.mu.Unlock()
+	revision := s.credentialRevision[account]
+	s.mu.Unlock()
 
-	a.refreshMu.Lock()
-	cached := a.proofChecks[account]
-	a.refreshMu.Unlock()
+	s.refreshMu.Lock()
+	cached := s.proofChecks[account]
+	s.refreshMu.Unlock()
 	var check heal.Verification
 	acct := cfg.Accounts[account]
 	r := cfg.Sources[source].Repos[repo]
 	if r.EffectiveCredentialType(&acct) == acct.DefaultCredentialType && cached.identity == credentialCheckIdentity(cfg, account, revision) {
 		check = cached.value
 	}
-	ctx, cancel := context.WithTimeout(a.localSession.refreshContext(), healReadTimeout)
+	ctx, cancel := context.WithTimeout(s.refreshContext(), healReadTimeout)
 	defer cancel()
 	return IdentityProofDTO(heal.Proof(ctx, cfg, source, repo, check, time.Now()))
 }
@@ -64,15 +64,15 @@ func (a *App) RepairRepoIdentity(source, repo string) error {
 	return a.be().RepairRepoIdentity(source, repo)
 }
 
-func (a *App) repairRepoIdentityLocal(source, repo string) error {
-	if a.readOnly {
+func (s *localSession) repairRepoIdentityLocal(source, repo string) error {
+	if s.app.isReadOnly() {
 		return errors.New("repository repair is unavailable")
 	}
-	cfg := a.localSession.snapshotRefreshConfig()
+	cfg := s.snapshotRefreshConfig()
 	if _, ok := cfg.Sources[source].Repos[repo]; !ok {
 		return errors.New("tracked clone not found")
 	}
-	report, current := a.repairClone(cfg, source, repo)
+	report, current := s.repairClone(cfg, source, repo)
 	if !current || report.Skipped != "" {
 		return errors.New("tracked clone is unavailable")
 	}
