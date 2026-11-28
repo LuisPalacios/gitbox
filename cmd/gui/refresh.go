@@ -124,29 +124,62 @@ func (s *localSession) refreshContext() context.Context {
 	return s.refreshContextLocked()
 }
 
-// stopRefresh cancels every piece of work in flight and waits for it to
-// stop, for shutdownWait at most. The cancel already reached the git
-// processes and what they started, so a worker still running after that is
-// stuck outside git, and closing the app does not wait for it.
+// startRefresh opens a refresh run after stopRefresh closed the last one
+// (#373); on a session that never closed it does nothing. It first waits
+// for every worker of the closed run to return, however long that takes,
+// so no goroutine of that run outlives it and every flight it left is
+// finished. The new run gets a fresh context, and drops what the closed one
+// learnt while it was cancelled: the status cache of its last sweep and
+// the servers it found down, whose watcher is gone.
+func (s *localSession) startRefresh() {
+	s.refreshMu.Lock()
+	drained := s.refreshDrained
+	s.refreshMu.Unlock()
+	if drained != nil {
+		<-drained
+	}
+	s.refreshMu.Lock()
+	defer s.refreshMu.Unlock()
+	if !s.refreshClosed {
+		return
+	}
+	s.refreshClosed, s.refreshDrained = false, nil
+	s.refreshCtx, s.refreshCancel = context.WithCancel(context.Background())
+	s.cachedStatus, s.cachedStatusConfig = nil, nil
+	s.forgetNetworkDown()
+}
+
+// stopRefresh closes the refresh run: it cancels every piece of work in
+// flight and waits for it to stop, for shutdownWait at most. The cancel
+// already reached the git processes and what they started, so a worker
+// still running after that is stuck outside git, and closing the app does
+// not wait for it; startRefresh does.
 func (s *localSession) stopRefresh() {
 	s.refreshMu.Lock()
-	s.refreshClosed = true
-	s.refreshContextLocked()
-	s.refreshCancel()
+	if !s.refreshClosed {
+		s.refreshClosed = true
+		s.refreshContextLocked()
+		s.refreshCancel()
+		drained := make(chan struct{})
+		s.refreshDrained = drained
+		go func() {
+			s.refreshWG.Wait()
+			close(drained)
+		}()
+	}
+	drained := s.refreshDrained
 	s.refreshMu.Unlock()
-	done := make(chan struct{})
-	go func() {
-		s.refreshWG.Wait()
-		close(done)
-	}()
+	if drained == nil {
+		return // closed with nothing started
+	}
 	select {
-	case <-done:
+	case <-drained:
 	case <-time.After(shutdownWait):
 	}
 }
 
 // goTracked runs work as part of what stopRefresh waits for. It reports
-// false, without running it, when the app is closing.
+// false, without running it, while the refresh run is closed.
 func (s *localSession) goTracked(work func()) bool {
 	s.refreshMu.Lock()
 	defer s.refreshMu.Unlock()

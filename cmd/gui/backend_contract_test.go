@@ -387,7 +387,7 @@ func TestBackendContract(t *testing.T) {
 	// (contract_mutations_test.go, contract_repo_test.go).
 	local := newTestApp(withCfgPath(path), withEvents(localSink), withUpstreamGone(map[string]bool{}), withReadOnly())
 	local.be().Init(context.Background())
-	t.Cleanup(local.closeLocal)
+	t.Cleanup(local.closeSession)
 	direct := Backend(hostBackend{localBackend{local.localSession}})
 
 	link := serveRemote(t, path, nil)

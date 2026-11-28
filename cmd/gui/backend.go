@@ -147,8 +147,8 @@ type Backend interface {
 // state: every method calls the session's body (#353).
 type localBackend struct{ s *localSession }
 
-func (b localBackend) Init(ctx context.Context) { b.s.initLocal(ctx) }
-func (b localBackend) Close()                   { b.s.closeLocal() }
+func (b localBackend) Init(ctx context.Context) { b.s.startSession(ctx) }
+func (b localBackend) Close()                   { b.s.closeSession() }
 
 func (b localBackend) AccountDeletionImpact(accountKey string) AccountDeletionImpactDTO {
 	return b.s.accountDeletionImpactLocal(accountKey)

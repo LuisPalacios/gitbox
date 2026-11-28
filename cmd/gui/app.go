@@ -103,10 +103,9 @@ type App struct {
 	toolsWG        sync.WaitGroup
 	savedWindowPos *config.WindowState // window state pre-loaded from config
 
-	// tasks owns the periodic checks for this window or headless host.
-	tasks           taskRegistry
-	windowTasksOnce sync.Once
-	taskPrefsMu     sync.Mutex
+	// tasks owns the periodic checks for this window.
+	tasks       taskRegistry
+	taskPrefsMu sync.Mutex
 }
 
 // NewApp creates a new App instance.
@@ -119,9 +118,21 @@ func NewApp() *App {
 
 // ─── Lifecycle ────────────────────────────────────────────────
 
-// initLocal loads the config and the credential audit. It is the local
-// backend's Init: the GUI calls it from startup, gitbox-server from main.
+// startSession starts a run of the session (#373): it opens the refresh
+// run and loads the config and the credential audit. It is the local
+// backend's Init: the GUI calls it from startup, gitbox-server when it
+// serves. After closeSession it starts the session again in the same
+// process, once every worker of the previous run has returned. The host
+// never runs it alongside the session's requests or closeSession.
+func (s *localSession) startSession(ctx context.Context) {
+	s.startRefresh()
+	s.initLocal(ctx)
+}
+
+// initLocal loads the config and the credential audit, forgetting the
+// outcome of an earlier load.
 func (s *localSession) initLocal(context.Context) {
+	s.cfgLoaded, s.cfgLoadError = false, ""
 	if s.cfgPath == "" {
 		s.cfgPath = config.DefaultV2Path()
 	}
@@ -152,11 +163,13 @@ func (s *localSession) initLocal(context.Context) {
 	s.refreshCredentialAudit()
 }
 
-// closeLocal stops the local backend's background workers.
-func (s *localSession) closeLocal() {
+// closeSession ends the run of the session: it stops the scheduled checks
+// and the refresh workers and waits for the checks to return. It is the
+// local backend's Close; startSession starts the session again.
+func (s *localSession) closeSession() {
 	s.shell.scheduler().stop()
 	s.stopRefresh()
-	s.shell.scheduler().wg.Wait()
+	s.shell.scheduler().wait()
 }
 
 // saveConfig persists the in-memory config to disk, with the client
@@ -2859,9 +2872,11 @@ type DiscoverResult struct {
 // Discover lists remote repos for an account. Emits discover:done event.
 func (a *App) Discover(accountKey string) { a.be().Discover(accountKey) }
 
-// discoverLocal is the local backend's Discover.
+// discoverLocal is the local backend's Discover. The listing is work of the
+// refresh run: closing the session cancels it (#373).
 func (s *localSession) discoverLocal(accountKey string) {
-	go func() {
+	s.goTracked(func() {
+		ctx := s.refreshContext()
 		s.mu.Lock()
 		acct, ok := s.cfg.Accounts[accountKey]
 		op := s.shell.newOperation().atRevision(s.configRevision)
@@ -2874,8 +2889,8 @@ func (s *localSession) discoverLocal(accountKey string) {
 
 		var repos []provider.RemoteRepo
 		err := errServerUnreachable
-		if s.reachable(s.refreshContext(), serverAddr(acct)) {
-			repos, err = ops.ListRemoteRepos(context.Background(), acct, accountKey)
+		if s.reachable(ctx, serverAddr(acct)) {
+			repos, err = ops.ListRemoteRepos(ctx, acct, accountKey)
 		}
 		if err != nil {
 			emit(op, "discover:done", discoverDoneDTO{AccountKey: accountKey, Error: userMsg(err), Problem: problem(err)})
@@ -2894,7 +2909,7 @@ func (s *localSession) discoverLocal(accountKey string) {
 		}
 
 		emit(op, "discover:done", discoverDoneDTO{AccountKey: accountKey, Repos: results})
-	}()
+	})
 }
 
 // AddDiscoveredRepos adds discovered repos to the config and saves.
@@ -3229,15 +3244,16 @@ func (s *localSession) createNewRepoLocal(accountKey, owner, repoName, descripti
 // Runs async; emits "mirror:discover:done" event with results.
 func (a *App) DiscoverMirrors() { a.be().DiscoverMirrors() }
 
-// discoverMirrorsLocal is the local backend's DiscoverMirrors.
+// discoverMirrorsLocal is the local backend's DiscoverMirrors. Like
+// discoverLocal, it runs as work of the refresh run.
 func (s *localSession) discoverMirrorsLocal() {
-	go func() {
+	s.goTracked(func() {
 		s.mu.Lock()
 		cfg := s.snapshotLocked()
 		op := s.shell.newOperation().atRevision(s.configRevision)
 		s.mu.Unlock()
 
-		ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+		ctx, cancel := context.WithTimeout(s.refreshContext(), 120*time.Second)
 		defer cancel()
 
 		if !s.anyServerReachable(ctx, cfg) {
@@ -3252,7 +3268,7 @@ func (s *localSession) discoverMirrorsLocal() {
 			return
 		}
 		emit(op, "mirror:discover:done", mirrorDiscoverDoneDTO{Results: results})
-	}()
+	})
 }
 
 // ApplyDiscoveredMirrors merges discovered mirrors into the config.

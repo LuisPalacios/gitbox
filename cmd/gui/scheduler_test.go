@@ -15,7 +15,7 @@ import (
 func TestSchedulerCadenceAndConcurrentRunNow(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var r taskRegistry
-		t.Cleanup(func() { r.stop(); r.wg.Wait() })
+		t.Cleanup(func() { r.stop(); r.wait() })
 		release := make(chan struct{})
 		var hits, fast atomic.Int32
 		slow := &scheduledTask{name: taskFetch, run: func(ctx context.Context) error {
@@ -69,7 +69,7 @@ func TestSchedulerReloadAndDisable(t *testing.T) {
 		a := windowOn(t, path)
 		runs := 0
 		a.tasks.start(t.Context(), []*scheduledTask{{name: taskFetch, run: func(context.Context) error { runs++; return nil }}})
-		t.Cleanup(func() { a.tasks.stop(); a.tasks.wg.Wait() })
+		t.Cleanup(func() { a.tasks.stop(); a.tasks.wait() })
 		if err := a.SetPeriodicSync("5m"); err != nil {
 			t.Fatal(err)
 		}
@@ -125,10 +125,52 @@ func TestSchedulerShutdownCancelsInFlightWork(t *testing.T) {
 		synctest.Wait()
 		r.stop()
 		r.stop()
-		r.wg.Wait()
+		r.wait()
 		got := r.snapshot()[0]
 		if !exited || got.InFlight || got.LastResult != "cancelled" {
 			t.Fatalf("shutdown: %+v", got)
+		}
+		if _, err := r.runNow(taskUpdate); !errors.Is(err, errTaskStopped) {
+			t.Fatalf("after shutdown: %v", err)
+		}
+	})
+}
+
+// TestSchedulerRestartsAfterStop: stop ends a run and start opens the next
+// with its own tasks (#373); shutdown ends the registry for good, as a
+// window that closes.
+func TestSchedulerRestartsAfterStop(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var r taskRegistry
+		var runs atomic.Int32
+		tasks := func() []*scheduledTask {
+			return []*scheduledTask{{name: taskUpdate, next: time.Now(), run: func(ctx context.Context) error {
+				runs.Add(1)
+				<-ctx.Done()
+				return ctx.Err()
+			}}}
+		}
+		for want := int32(1); want <= 3; want++ {
+			r.start(t.Context(), tasks())
+			r.start(t.Context(), tasks()) // a running registry ignores a second start
+			synctest.Wait()
+			if got := runs.Load(); got != want {
+				t.Fatalf("run %d: the task ran %d times in all", want, got)
+			}
+			r.stop()
+			r.wait()
+			if got := r.snapshot()[0]; got.InFlight || got.LastResult != "cancelled" {
+				t.Fatalf("run %d after stop: %+v", want, got)
+			}
+		}
+		r.start(t.Context(), tasks())
+		synctest.Wait()
+		r.shutdown()
+		r.wait()
+		r.start(t.Context(), tasks())
+		synctest.Wait()
+		if got := runs.Load(); got != 4 {
+			t.Fatalf("after shutdown the task ran %d times in all, want 4", got)
 		}
 		if _, err := r.runNow(taskUpdate); !errors.Is(err, errTaskStopped) {
 			t.Fatalf("after shutdown: %v", err)
@@ -154,7 +196,7 @@ func TestSchedulerBootWithSavedInterval(t *testing.T) {
 				if earlySnapshot {
 					start()
 				}
-				t.Cleanup(func() { a.tasks.stop(); a.tasks.wg.Wait() })
+				t.Cleanup(func() { a.tasks.stop(); a.tasks.wait() })
 				time.Sleep(4 * time.Minute)
 				a.syncTaskInterval()
 				time.Sleep(time.Minute)
@@ -182,7 +224,7 @@ func TestScheduledPRCheckWaitsForProviderResult(t *testing.T) {
 				return provider.AccountPRs{}, ctx.Err()
 			}
 		})
-		t.Cleanup(a.closeLocal)
+		t.Cleanup(a.closeSession)
 		a.tasks.start(t.Context(), []*scheduledTask{{name: taskPRs, run: func(ctx context.Context) error { return a.be().RunFleetCheck(ctx, taskPRs) }}})
 		done := make(chan error, 1)
 		go func() { _, err := a.RunTask(taskPRs); done <- err }()
@@ -205,7 +247,7 @@ func TestScheduledRemoteChecksStayOnConnectedHost(t *testing.T) {
 	a.remote = newRemoteSession(a, "fixture")
 	a.backend = a.remote.backend
 	a.ensureWindowTasks()
-	t.Cleanup(func() { a.tasks.stop(); a.tasks.wg.Wait() })
+	t.Cleanup(func() { a.tasks.stop(); a.tasks.wait() })
 	if got := len(a.GetScheduledTasks()); got != 3 {
 		t.Fatalf("remote window has %d tasks; only the three fleet checks belong there", got)
 	}
