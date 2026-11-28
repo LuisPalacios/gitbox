@@ -7,7 +7,7 @@
   import type { CredentialFinding } from '../types';
   import { dismiss } from '../dismiss';
   import { t } from '../i18n';
-  import { remoteWindow } from '../stores';
+  import { capabilities } from '../stores';
 
   let showDiagnostics = false;
   let diagnosticsLoading = false;
@@ -206,7 +206,7 @@
           <button class="btn-cancel" on:click={() => { doctorGeneration++; showDiagnostics = false; }} disabled={diagnosticsSaving}>{$t('doctor.diagnostics.back')}</button>
           <button class="btn-add" on:click={exportDiagnostics} disabled={!diagnosticsDocument || diagnosticsSaving}>{$t('doctor.diagnostics.save')}</button>
         {:else}
-          {#if !$remoteWindow}
+          {#if $capabilities.diagnostics}
             <button class="btn-cancel" on:click={openDiagnostics} disabled={doctorLoading}>{$t('doctor.diagnostics.export')}</button>
           {/if}
           <button class="btn-cancel" on:click={closeDoctorModal}>{$t('common.close')}</button>

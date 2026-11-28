@@ -7,10 +7,31 @@ type Call = keyof Calls
 type RuntimeCalls = Pick<typeof Runtime, 'WindowGetSize' | 'WindowGetPosition' | 'WindowSetMinSize' | 'WindowSetSize' | 'WindowSetPosition'>
 type Listener = (envelope: unknown) => void
 
+const LOCAL = { fileManager: true, localEditor: true, folderPicker: true, gcm: true, autostart: true, recipes: true, diagnostics: true, allCalls: true, updateCheck: true, sharedPrefs: true, savesLayout: true, sshLaunch: false }
+const REMOTE = { fileManager: false, localEditor: false, folderPicker: false, gcm: false, autostart: false, recipes: false, diagnostics: false, allCalls: false, updateCheck: false, sharedPrefs: false, savesLayout: false, sshLaunch: true }
+
+// The default answers of the session dispatcher (#378, #382), unless a test
+// gives its own. ListSessions reports the window's one session: remote when
+// GetWindowMode says the window is a remote one, as a window launched with
+// --remote is. SessionCall runs the named binding's response, so a test
+// answers a call the same way whichever session it runs on; the call is
+// recorded under that binding's name, with its session.
+function sessionDefaults(responses: Partial<Calls>, run: (name: Call, args: unknown[], session: string) => Promise<unknown>): Partial<Calls> {
+  return {
+    ListSessions: (async () => {
+      const mode = await responses.GetWindowMode?.()
+      return mode === 'remote'
+        ? [{ id: 'remote:fixture', kind: 'remote', alias: 'fixture', state: 'connecting', capabilities: { ...REMOTE } }]
+        : [{ id: 'local', kind: 'local', state: 'connected', capabilities: { ...LOCAL } }]
+    }) as unknown as Calls['ListSessions'],
+    SessionCall: ((session: string, method: string, args: unknown[]) => run(method as Call, args, session)) as Calls['SessionCall'],
+  }
+}
+
 /** Keep the real bridge and event router in the module graph. Replace their native transport. */
 export function fakeBridge(window: Window, responses: Partial<Calls>, runtime: Partial<RuntimeCalls> = {}) {
   const listeners = new Map<string, Set<Listener>>()
-  const calls: { name: Call; args: unknown[] }[] = []
+  const calls: { name: Call; args: unknown[]; session?: string }[] = []
   const unexpected: string[] = []
   function subscribe(name: string, handler: Listener) {
     const group = listeners.get(name) ?? new Set<Listener>()
@@ -21,15 +42,17 @@ export function fakeBridge(window: Window, responses: Partial<Calls>, runtime: P
       if (!group.size) listeners.delete(name)
     }
   }
+  async function run(name: Call, args: unknown[], session?: string) {
+    if (name !== 'SessionCall' || responses.SessionCall) calls.push(session === undefined ? { name, args } : { name, args, session })
+    const respond = (responses[name] ?? defaults[name]) as ((...args: unknown[]) => unknown) | undefined
+    if (respond) return respond(...args)
+    unexpected.push(name)
+    throw new Error(`Unexpected Wails call ${name}`)
+  }
+  const defaults = sessionDefaults(responses, run)
   const app = new Proxy({}, {
     get(_target, name: Call) {
-      return async (...args: unknown[]) => {
-        calls.push({ name, args })
-        const respond = responses[name] as ((...args: unknown[]) => unknown) | undefined
-        if (respond) return respond(...args)
-        unexpected.push(name)
-        throw new Error(`Unexpected Wails call ${name}`)
-      }
+      return (...args: unknown[]) => run(name, args)
     },
   })
   Object.assign(window, { go: { main: { App: app } }, runtime: { ...runtime, EventsOnMultiple: subscribe } })

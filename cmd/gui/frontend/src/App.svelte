@@ -1,7 +1,7 @@
 <script lang="ts">
   import { createSessionController } from './lib/session/controller';
   import { onDestroy, onMount, tick } from 'svelte';
-  import { settingsSaveFailed, bridge, events, sessionEvents, setRemoteWindow } from './lib/bridge';
+  import { settingsSaveFailed, bridgeFor, events, sessionEvents } from './lib/bridge';
   import type { main } from '../wailsjs/go/models';
   import PullPlanModal from './lib/modals/PullPlanModal.svelte';
   import type { DoctorPrecheckDTO } from './lib/bridge';
@@ -124,7 +124,10 @@
   // keeps layout, modals and navigation. The window's session is the
   // process's default one: what the window changes in its stores goes to its
   // bundle (sessionStores), and the shared stores follow it while it is active.
+  // Its calls go through its own bridge (#382), whichever session is active
+  // when they end.
   const sessionStores = defaultBundle;
+  const bridge = bridgeFor(sessionStores);
   const session = createSessionController({
     bridge,
     subscribe: sessionEvents.forSession(''),
@@ -1064,10 +1067,21 @@
   // follow each reconnect (#295).
   $: remoteOffline = remoteShowMain && ($remoteState?.state !== 'connected' || $remoteLoading);
 
-  // markRemote marks the bridge of a remote window, before the session
-  // loads the host's data; the session has marked its own stores already.
+  // loadCapabilities reads what the window's session offers (#382): the
+  // guard of its bridge and the controls that end in a refused call follow
+  // them. The default session is the first one ListSessions reports.
+  async function loadCapabilities() {
+    try {
+      const [own] = await bridge.listSessions();
+      if (own) sessionStores.capabilities.set(own.capabilities);
+    } catch (e) { console.error(e); }
+  }
+
+  // markRemote: a remote session connected, before it loads the host's
+  // data; the session has marked its own stores already. What it offers is
+  // read again from the connected session.
   function markRemote() {
-    setRemoteWindow(true, $t('remote.readOnlyTip'));
+    void loadCapabilities();
   }
   let autostartOn = false;
   let autostartSupported = true;
@@ -1403,6 +1417,8 @@
 
     // ── Event listeners (always registered) ──
     session.listen();
+    await loadCapabilities();
+    if (lifetime.signal.aborted) return;
 
     // A remote window loads the host's data on each connection.
     if (windowMode === 'remote') {

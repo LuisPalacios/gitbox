@@ -8,7 +8,7 @@ const { outputText } = ts.transpileModule(sourceCode, { compilerOptions: { targe
 const ro = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 
 const bridgeSource = await readFile(new URL('./bridge.ts', import.meta.url), 'utf8');
-const bridgeCalls = new Set([...bridgeSource.slice(0, bridgeSource.indexOf('\n};\n')).matchAll(/^ {2}(\w+): \(/gm)].map((m) => m[1]));
+const bridgeCalls = new Set([...bridgeSource.slice(0, bridgeSource.indexOf('\n});\n')).matchAll(/^ {2}(\w+): \(/gm)].map((m) => m[1]));
 const classification = await readFile(new URL('../../../classification.go', import.meta.url), 'utf8');
 const lower = (name) => name[0].toLowerCase() + name.slice(1);
 const mutating = [...classification.matchAll(/^\t"(\w+)":\s+\{class\w+, "\w+", true\},/gm)].map((m) => lower(m[1]));
@@ -18,17 +18,17 @@ const served = new Set([...servedBlock.slice(0, servedBlock.indexOf('\n}\n')).ma
 const UNAVAILABLE = ['openInExplorer', 'openAccountFolder', 'openFileInEditor', 'openRepoConfigInEditor'];
 const REMOTE_OFF = ['setAutostart'];
 
-test('I block a blocked call in a remote window and let it through otherwise', async () => {
+test('I block a blocked call in a remote session and let it through otherwise', async () => {
   const seen = [];
-  let remote = true;
+  let capabilities = ro.REMOTE_CAPABILITIES;
   const calls = ro.guardCalls({
     setAutostart: (a) => { seen.push(['setAutostart', a]); return Promise.resolve(); },
     getAllStatus: () => { seen.push(['getAllStatus']); return Promise.resolve([]); },
-  }, () => remote, () => 'read-only');
+  }, () => capabilities, () => 'read-only');
   await assert.rejects(calls.setAutostart(true), (e) => e instanceof ro.ReadOnlyError && e.message === 'read-only');
   await calls.getAllStatus();
   assert.deepEqual(seen, [['getAllStatus']]);
-  remote = false;
+  capabilities = ro.LOCAL_CAPABILITIES;
   await calls.setAutostart(true);
   assert.deepEqual(seen, [['getAllStatus'], ['setAutostart', true]]);
 });
@@ -53,21 +53,21 @@ test('I block exactly the mutations the server does not serve', () => {
   for (const name of ro.READ_ONLY_BLOCKED) assert.ok(bridgeCalls.has(name), `${name} is blocked but is not a bridge call`);
 });
 
-test('I block a call only in a remote window', () => {
+test('I block a call only in a remote session', () => {
   for (const name of ['setAutostart', 'openInExplorer']) {
-    assert.equal(ro.isBlocked(name, true), true, name);
-    assert.equal(ro.isBlocked(name, false), false, name);
+    assert.equal(ro.isBlocked(name, ro.REMOTE_CAPABILITIES), true, name);
+    assert.equal(ro.isBlocked(name, ro.LOCAL_CAPABILITIES), false, name);
   }
   for (const name of ['addRoot', 'setNestedScanDepth', 'updateAccount', 'getConfig', 'setTheme', 'cloneRepo', 'pullAll', 'pullRepo', 'reconcile', 'setupMirrorRepo', 'credentialStoreToken', 'changeCredentialType', 'credentialDelete', 'credentialSetupGCM', 'credentialSetupSSH', 'credentialRegenerateSSH']) {
-    assert.equal(ro.isBlocked(name, true), false, name);
+    assert.equal(ro.isBlocked(name, ro.REMOTE_CAPABILITIES), false, name);
   }
-  assert.equal(ro.anyBlocked(['addAccount', 'openInExplorer'], true), true);
-  assert.equal(ro.anyBlocked(['addAccount', 'openInExplorer'], false), false);
-  assert.equal(ro.anyBlocked(['changeCredentialType', 'credentialSetupSSH'], true), false);
-  assert.equal(ro.anyBlocked(['changeCredentialType', 'credentialSetupGCM'], true), false);
-  assert.equal(ro.anyBlocked(['updateAccount', 'renameAccount'], true), false);
-  assert.equal(ro.anyBlocked('pullRepo', true), false);
-  assert.equal(ro.anyBlocked([], true), false);
+  assert.equal(ro.anyBlocked(['addAccount', 'openInExplorer'], ro.REMOTE_CAPABILITIES), true);
+  assert.equal(ro.anyBlocked(['addAccount', 'openInExplorer'], ro.LOCAL_CAPABILITIES), false);
+  assert.equal(ro.anyBlocked(['changeCredentialType', 'credentialSetupSSH'], ro.REMOTE_CAPABILITIES), false);
+  assert.equal(ro.anyBlocked(['changeCredentialType', 'credentialSetupGCM'], ro.REMOTE_CAPABILITIES), false);
+  assert.equal(ro.anyBlocked(['updateAccount', 'renameAccount'], ro.REMOTE_CAPABILITIES), false);
+  assert.equal(ro.anyBlocked('pullRepo', ro.REMOTE_CAPABILITIES), false);
+  assert.equal(ro.anyBlocked([], ro.REMOTE_CAPABILITIES), false);
 });
 
 test('I let the remote launches through and keep the ones with no remote equivalent blocked', () => {
@@ -119,4 +119,23 @@ test('I raise no config error for a disconnection, and a reconnect clears it', (
   assert.equal(ro.clearsOnReconnect('connecting', 'connected'), true);
   assert.equal(ro.clearsOnReconnect('connected', 'connected'), false);
   assert.equal(ro.clearsOnReconnect('connected', 'failed'), false);
+});
+
+// The capability sets mirror cmd/gui/session_capabilities.go: the same
+// fields, every one offered locally but the ssh launches, and only those
+// remotely.
+test('I mirror the Go capabilities of each session kind', async () => {
+  const go = await readFile(new URL('../../../session_capabilities.go', import.meta.url), 'utf8');
+  const tags = new Map([...go.matchAll(/^\t(\w+) bool `json:"(\w+)"`$/gm)].map((m) => [m[1], m[2]]));
+  assert.ok(tags.size >= 12, `only ${tags.size} capability fields parsed`);
+  const set = (name) => {
+    const block = go.slice(go.indexOf(`${name} = SessionCapabilities{`));
+    const fields = block.slice(block.indexOf('{') + 1, block.indexOf('}'));
+    return new Set([...fields.matchAll(/(\w+): true/g)].map((m) => tags.get(m[1])));
+  };
+  const expected = (on) => Object.fromEntries([...tags.values()].map((tag) => [tag, on.has(tag)]));
+  assert.deepEqual({ ...ro.LOCAL_CAPABILITIES }, expected(set('localCapabilities')));
+  assert.deepEqual({ ...ro.REMOTE_CAPABILITIES }, expected(set('remoteCapabilities')));
+  assert.equal(ro.REMOTE_CAPABILITIES.sshLaunch, true, 'positive control: the remote set was parsed');
+  for (const needs of Object.values(ro.BLOCKED_WITHOUT)) assert.ok([...tags.values()].includes(needs), `${needs} is not a capability`);
 });

@@ -3,11 +3,11 @@
   // one (asking to forget the repos still under it), and the nested scan
   // depth. No clone moves on disk from here.
   import { fade, slide } from 'svelte/transition';
-  import { bridge, settingsSaveFailed } from '../bridge';
+  import { bridge, settingsSaveFailed, bridgeFor } from '../bridge';
   import { pushNotice, errorText } from '../notices';
   import { t } from '../i18n';
   import Rich from '../Rich.svelte';
-  import { remoteHost, blocked, activeSession } from '../stores';
+  import { capabilities, blocked, activeSession } from '../stores';
   import { get } from 'svelte/store';
   import { ro } from '../ro';
   import RemotePathInput from '../RemotePathInput.svelte';
@@ -43,14 +43,15 @@
   async function addRoot() {
     // The session the action started in (#381), captured before any await.
     const session = get(activeSession);
-    const dir = $remoteHost ? typedRoot.trim() : await bridge.pickFolder($t('roots.pickAdd'));
+    const api = bridgeFor(session);
+    const dir = !$capabilities.folderPicker ? typedRoot.trim() : await api.pickFolder($t('roots.pickAdd'));
     if (!dir) return;
     try {
-      await bridge.addRoot(dir);
+      await api.addRoot(dir);
       // The typed folder is a root now; a failed add keeps it for a fix.
       typedRoot = '';
       await loadRoots();
-      session.configStore.set(await bridge.reloadConfig());
+      session.configStore.set(await api.reloadConfig());
       await runReconcile();
       await loadRoots();
     } catch (err: any) { pushNotice('error', $t('notice.rootAddFailed'), [errorText(err)]); }
@@ -59,10 +60,11 @@
   async function makeDefault(path: string) {
     // The session the action started in (#381), captured before any await.
     const session = get(activeSession);
+    const api = bridgeFor(session);
     try {
-      await bridge.setDefaultRoot(path);
+      await api.setDefaultRoot(path);
       await loadRoots();
-      session.configStore.set(await bridge.reloadConfig());
+      session.configStore.set(await api.reloadConfig());
     } catch (err: any) { pushNotice('error', $t('notice.rootDefaultFailed'), [errorText(err)]); }
   }
 
@@ -124,7 +126,7 @@
             </div>
           {/if}
         {/each}
-        {#if $remoteHost}
+        {#if !$capabilities.folderPicker}
           <div class="remote-add">
             <RemotePathInput bind:value={typedRoot} bind:usable={typedUsable} />
             <button use:ro={'addRoot'} class="settings-btn add" on:click={addRoot} disabled={!typedUsable}>{$t('roots.addTyped')}</button>

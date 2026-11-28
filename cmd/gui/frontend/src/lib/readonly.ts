@@ -1,36 +1,73 @@
-// The limited remote (#240, #294, #295, #242, #244): a remote window changes
+// The limited remote (#240, #294, #295, #242, #244): a remote session changes
 // the host only through the methods its server serves. The Go side refuses every
 // other mutation before it leaves this machine; this module is the
 // frontend's backstop, so a control that was missed fails at once with the
 // refusal message instead of half-starting an action. Dimmed controls
-// (lib/ro.ts) are only the visible part. It has no runtime imports, so
-// readonly.test.mjs can load it alone.
+// (lib/ro.ts) are only the visible part. What a session refuses follows its
+// capabilities (#382). It has no runtime imports, so readonly.test.mjs can
+// load it alone.
 
-// The calls a remote window refuses. Every mutation is served since #244
-// (the config mutations since #294, the repository mutations since #295,
-// the token credentials since #242, whose host refuses GCM itself, and the
-// SSH keys since #244), so what is left are the
-// launches with no remote equivalent (the file manager, the account folder
-// and the host's config files: the Go side refuses them with
-// not_available_remote), and autostart, which a remote window keeps
-// off. The editor, terminal and AI harness launches
-// open the host's folders over ssh (#243), and the harness refresh is a
-// read. Every other call is a read, a served mutation or a client
-// preference.
-export const READ_ONLY_BLOCKED: ReadonlySet<string> = new Set([
-  'openAccountFolder', 'openFileInEditor', 'openInExplorer', 'openRepoConfigInEditor',
-  'setAutostart',
-]);
+// Capabilities is what a session offers the window (cmd/gui
+// session_capabilities.go, SessionCapabilities): ListSessions reports them
+// per session (#376, #378). A local session offers everything but the ssh
+// launches; a remote one only those.
+export interface Capabilities {
+  fileManager: boolean;
+  localEditor: boolean;
+  folderPicker: boolean;
+  gcm: boolean;
+  autostart: boolean;
+  recipes: boolean;
+  diagnostics: boolean;
+  allCalls: boolean;
+  updateCheck: boolean;
+  sharedPrefs: boolean;
+  savesLayout: boolean;
+  sshLaunch: boolean;
+}
 
-// isBlocked: a remote window refuses the call. A local window refuses
-// nothing.
-export function isBlocked(name: string, remoteWindow: boolean): boolean {
-  return remoteWindow && READ_ONLY_BLOCKED.has(name);
+export const LOCAL_CAPABILITIES: Readonly<Capabilities> = Object.freeze({
+  fileManager: true, localEditor: true, folderPicker: true, gcm: true, autostart: true, recipes: true,
+  diagnostics: true, allCalls: true, updateCheck: true, sharedPrefs: true, savesLayout: true, sshLaunch: false,
+});
+
+export const REMOTE_CAPABILITIES: Readonly<Capabilities> = Object.freeze({
+  fileManager: false, localEditor: false, folderPicker: false, gcm: false, autostart: false, recipes: false,
+  diagnostics: false, allCalls: false, updateCheck: false, sharedPrefs: false, savesLayout: false, sshLaunch: true,
+});
+
+// BLOCKED_WITHOUT names the capability each refusable call needs. Every
+// mutation is served since #244 (the config mutations since #294, the
+// repository mutations since #295, the token credentials since #242, whose
+// host refuses GCM itself, and the SSH keys since #244), so what is left
+// are the launches with no remote equivalent (the file manager, the account
+// folder and the host's config files: the Go side refuses them with
+// not_available_remote), and autostart, which a remote session keeps off.
+// A mutation a remote server does not serve would need allCalls. The
+// editor, terminal and AI harness launches open the host's folders over
+// ssh (#243), and the harness refresh is a read. Every other call is a
+// read, a served mutation or a client preference.
+export const BLOCKED_WITHOUT: Readonly<Record<string, keyof Capabilities>> = Object.freeze({
+  openAccountFolder: 'fileManager',
+  openInExplorer: 'fileManager',
+  openFileInEditor: 'localEditor',
+  openRepoConfigInEditor: 'localEditor',
+  setAutostart: 'autostart',
+});
+
+// READ_ONLY_BLOCKED are the calls a session can refuse.
+export const READ_ONLY_BLOCKED: ReadonlySet<string> = new Set(Object.keys(BLOCKED_WITHOUT));
+
+// isBlocked: a session without the capability the call needs refuses it.
+// A local session refuses nothing.
+export function isBlocked(name: string, capabilities: Readonly<Capabilities>): boolean {
+  const needs = BLOCKED_WITHOUT[name];
+  return needs !== undefined && !capabilities[needs];
 }
 
 // anyBlocked: a control that ends in any of these calls is dimmed.
-export function anyBlocked(names: string | readonly string[], remoteWindow: boolean): boolean {
-  return (typeof names === 'string' ? [names] : names).some((name) => isBlocked(name, remoteWindow));
+export function anyBlocked(names: string | readonly string[], capabilities: Readonly<Capabilities>): boolean {
+  return (typeof names === 'string' ? [names] : names).some((name) => isBlocked(name, capabilities));
 }
 
 // ReadOnlyError is what a blocked call rejects with.
@@ -43,10 +80,11 @@ export class ReadOnlyError extends Error {
 
 type Calls = Record<string, (...args: never[]) => unknown>;
 
-// guardCalls returns calls with every blocked one refusing while
-// isRemote() holds, and every failure passed through normalize (see
-// decodeWindowError). message() gives the translated refusal.
-export function guardCalls<T extends Calls>(calls: T, isRemote: () => boolean, message: () => string, normalize: (e: unknown, name: string) => unknown = (e) => e): T {
+// guardCalls returns calls with every blocked one refusing while the
+// session's capabilities() lack what it needs, and every failure passed
+// through normalize (see decodeWindowError). message() gives the
+// translated refusal.
+export function guardCalls<T extends Calls>(calls: T, capabilities: () => Readonly<Capabilities>, message: () => string, normalize: (e: unknown, name: string) => unknown = (e) => e): T {
   const out: Record<string, unknown> = {};
   for (const [name, fn] of Object.entries(calls)) {
     const call = (...args: never[]) => {
@@ -54,7 +92,7 @@ export function guardCalls<T extends Calls>(calls: T, isRemote: () => boolean, m
       return result instanceof Promise ? result.catch((e: unknown) => { throw normalize(e, name); }) : result;
     };
     out[name] = READ_ONLY_BLOCKED.has(name)
-      ? (...args: never[]) => (isRemote() ? Promise.reject(new ReadOnlyError(message())) : call(...args))
+      ? (...args: never[]) => (isBlocked(name, capabilities()) ? Promise.reject(new ReadOnlyError(message())) : call(...args))
       : call;
   }
   return out as T;

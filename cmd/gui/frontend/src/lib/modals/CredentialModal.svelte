@@ -4,9 +4,10 @@
   // account and lives in App.
   import { tick } from 'svelte';
   import { fade, slide } from 'svelte/transition';
-  import { bridge } from '../bridge';
+  import { bridge, bridgeFor } from '../bridge';
+  import { get } from 'svelte/store';
   import type { DoctorPrecheckDTO } from '../bridge';
-  import { accounts, remoteWindow } from '../stores';
+  import { accounts, capabilities, activeSession } from '../stores';
   import { gcmOffered, gcmRemoteReasonKey } from '../gcmRemote';
   import { dismiss } from '../dismiss';
   import { openExternal } from '../external';
@@ -190,6 +191,8 @@
   }
 
   async function applyCredChange() {
+    // The session the action started in, captured before any await (#382).
+    const api = bridgeFor(get(activeSession));
     const key = credChangeModal;
     if (!key) return;
     const current = $accounts[key];
@@ -209,17 +212,17 @@
     report = null;
     try {
       if (pending?.previous_key) {
-        report = await bridge.renameAccount(pending.previous_key, key);
+        report = await api.renameAccount(pending.previous_key, key);
       } else if (pending?.rename_to) {
-        report = await bridge.renameAccount(key, pending.rename_to);
+        report = await api.renameAccount(key, pending.rename_to);
       } else if (switching) {
-        if (credChangeType === 'gcm' && !gcmOffered($remoteWindow)) throw new Error($t(gcmRemoteReasonKey(serverOS)));
-        report = await bridge.changeCredentialType(key, credChangeType, credTokenInput.trim());
+        if (credChangeType === 'gcm' && !gcmOffered($capabilities)) throw new Error($t(gcmRemoteReasonKey(serverOS)));
+        report = await api.changeCredentialType(key, credChangeType, credTokenInput.trim());
         if (report.ok || report.steps.some(step => step.name === 'save' && step.ok)) credTokenInput = '';
       } else if (credChangeType === 'gcm') {
-        credResult = await bridge.credentialSetupGCM(key);
+        credResult = await api.credentialSetupGCM(key);
       } else if (credChangeType === 'ssh') {
-        credResult = await bridge.credentialSetupSSH(key);
+        credResult = await api.credentialSetupSSH(key);
       } else if (credChangeType === 'token') {
         await storeCredToken(key);
       }
@@ -298,7 +301,7 @@
             {#if primaryType === 'ssh' && primary !== 'checking'}
               <SSHAgentNote accountKey={credChangeModal || ''} {simple} tag={`${primary}:${cs.primaryMsg || ''}`} />
             {/if}
-            {#if primaryType === 'gcm' && !gcmOffered($remoteWindow)}
+            {#if primaryType === 'gcm' && !gcmOffered($capabilities)}
               <div class="cred-status-lanhint cred-gcm-remote">
                 <p class="cred-status-lanhint-title">{$t('cred.gcmRemoteUnavailable')}</p>
                 <p>{$t(gcmRemoteReasonKey(serverOS))}</p>
@@ -321,7 +324,7 @@
         <div class="form-row">
           <label class="form-label" for="cc-type">{$t('cred.type')}</label>
           <select class="form-input" id="cc-type" bind:value={credChangeType} disabled={credBusy || !!currentAcct?.credential_transition}>
-            <option value="gcm" translate="no" disabled={!gcmOffered($remoteWindow)}>{gcmOffered($remoteWindow) ? 'Git Credential Manager (GCM)' : $t('cred.gcmOptionRemote')}</option>
+            <option value="gcm" translate="no" disabled={!gcmOffered($capabilities)}>{gcmOffered($capabilities) ? 'Git Credential Manager (GCM)' : $t('cred.gcmOptionRemote')}</option>
             <option value="ssh">SSH</option>
             <option value="token">{$t('onboard.token')}</option>
           </select>
@@ -385,7 +388,7 @@
           {/if}
         {:else}
           <button class="btn-cancel" on:click={closeCredChange}>{$t('common.cancel')}</button>
-          {@const setupOff = credBusy || (credChangeType === 'gcm' && !gcmOffered($remoteWindow)) || (credChangeType === (currentAcct?.default_credential_type || '') && credStatuses[credChangeModal || '']?.status === 'ok')}
+          {@const setupOff = credBusy || (credChangeType === 'gcm' && !gcmOffered($capabilities)) || (credChangeType === (currentAcct?.default_credential_type || '') && credStatuses[credChangeModal || '']?.status === 'ok')}
           {#if credChangeType === 'ssh'}
             <button use:ro={['changeCredentialType', 'credentialSetupSSH']} class="btn-add" on:click={applyCredChange} disabled={setupOff}>
               {credBusy ? $t('cred.settingUp') : $t('cred.setup')}

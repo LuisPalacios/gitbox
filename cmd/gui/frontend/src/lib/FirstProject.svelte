@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte';
-  import { bridge, events } from './bridge';
+  import { bridge, events, bridgeFor } from './bridge';
+  import { get } from 'svelte/store';
+  import { activeSession } from './stores';
   import { t } from './i18n';
   import { caughtIssue, errorInfo } from './explain';
   import type { ErrorInfo } from './explain';
@@ -44,17 +46,19 @@
   onDestroy(() => { ++revision; stopListing?.(); stopClone?.(); });
 
   async function list(next: Route) {
+    // The session the action started in, captured before any await (#382).
+    const api = bridgeFor(get(activeSession));
     const rev = ++revision;
     stopListing?.(); stopListing = undefined;
     route = next;
     choices = []; selected = null; destination = ''; filter = ''; error = ''; listProblem = undefined;
     loading = true;
     try {
-      const config = await bridge.getConfig();
+      const config = await api.getConfig();
       if (rev !== revision) return;
       const tracked = config.sources[accountKey]?.repos || {};
       if (next === 'adopt') {
-        const found = await bridge.scanFolderForClones(folder);
+        const found = await api.scanFolderForClones(folder);
         if (rev !== revision) return;
         choices = (found || []).filter((r: OrphanRepoDTO) => r.repoKey && !tracked[r.repoKey] && r.candidates?.includes(accountKey) && r.reason !== 'worktree')
           .map(r => ({ name: r.repoKey, path: r.path }));
@@ -68,7 +72,7 @@
           choices = (data.repos || []).filter(r => !tracked[r.fullName] || requested.has(r.fullName))
             .map(r => ({ name: r.fullName, path: '' })).sort((a,b) => a.name.localeCompare(b.name));
         });
-        await bridge.discover(accountKey);
+        await api.discover(accountKey);
       }
     } catch (failure) {
       if (rev !== revision) return;
@@ -91,6 +95,8 @@
   }
 
   async function prepare() {
+    // The session the action started in, captured before any await (#382).
+    const api = bridgeFor(get(activeSession));
     if (!selected || !destination || saving) return;
     const project = selected;
     const target = destination;
@@ -98,28 +104,28 @@
     saving = true; error = '';
     try {
       if (route === 'adopt') {
-        const ready = await bridge.adoptFirstProject(accountKey, project.name, project.path);
+        const ready = await api.adoptFirstProject(accountKey, project.name, project.path);
         if (rev === revision) { outcome = ready ? 'ready' : 'attention'; saving = false; }
       } else {
         // Register only this project, after the person has seen its destination.
-        const cfg = await bridge.getConfig();
+        const cfg = await api.getConfig();
         if (cfg.sources[accountKey]?.repos?.[project.name] && !requested.has(project.name)) throw new Error();
-        if (await bridge.previewClonePath(accountKey, project.name) !== target) throw new Error();
-        await bridge.addDiscoveredRepos(accountKey, [project.name]);
+        if (await api.previewClonePath(accountKey, project.name) !== target) throw new Error();
+        await api.addDiscoveredRepos(accountKey, [project.name]);
         requested.add(project.name);
         if (rev !== revision) return;
         stopClone = events.on('clone:done', async (event: FirstCloneResult) => {
           if (event?.source !== accountKey || event.repo !== project.name || rev !== revision) return;
           stopClone?.(); stopClone = undefined;
           try {
-            const result = await firstCloneOutcome(event, target, bridge.getAllStatus);
+            const result = await firstCloneOutcome(event, target, api.getAllStatus);
             if (rev !== revision) return;
             if (result === 'failed') error = $t('onboard.prepareFailed');
             else outcome = result;
           } catch { if (rev === revision) error = $t('onboard.prepareFailed'); }
           finally { if (rev === revision) saving = false; }
         });
-        await bridge.cloneRepo(accountKey, project.name);
+        await api.cloneRepo(accountKey, project.name);
       }
     } catch {
       if (rev !== revision) return;

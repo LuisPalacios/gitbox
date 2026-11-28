@@ -2,14 +2,15 @@
   // First launch previews the root, connects an account, and prepares one
   // project. The account sidebar also uses the connect form.
   import { onDestroy, onMount } from 'svelte';
-  import { bridge, events } from './bridge';
+  import { bridge, events, bridgeFor } from './bridge';
+  import { get } from 'svelte/store';
   import type { DoctorPrecheckDTO } from './bridge';
   import type { CredentialStepReport, DiscoverResult } from './types';
   import { providerLabel, providerURLs } from './theme';
   import Logo from './Logo.svelte';
   import { t } from './i18n';
   import { openExternal } from './external';
-  import { remoteTextHost, remoteWindow } from './stores';
+  import { remoteTextHost, capabilities, activeSession } from './stores';
   import { gcmOffered } from './gcmRemote';
   import ErrorExplanation from './components/ErrorExplanation.svelte';
   import { accountIssue, caughtIssue, errorInfo } from './explain';
@@ -115,7 +116,7 @@
     gcm = null;
     // A remote host refuses GCM (#242): the person connects with a token,
     // and nothing asks the host whether GCM is installed.
-    if (!gcmOffered($remoteWindow)) {
+    if (!gcmOffered($capabilities)) {
       gcm = { ok: false };
       useToken = true;
       return;
@@ -159,8 +160,10 @@
   $: if (mode === 'first-run' && phase === 'form') suggestKey(provider, username);
 
   async function createAccount(credentialType: 'gcm' | 'token') {
-    accountKey = (editingKey && customKey.trim()) || await bridge.suggestAccountKey(provider, username.trim());
-    await bridge.addAccount({
+    // The session the action started in, captured before any await (#382).
+    const api = bridgeFor(get(activeSession));
+    accountKey = (editingKey && customKey.trim()) || await api.suggestAccountKey(provider, username.trim());
+    await api.addAccount({
       key: accountKey, provider, url, username: username.trim(),
       name: name.trim(), email: email.trim(), defaultBranch: 'main', credentialType,
     });
@@ -428,7 +431,7 @@
       {#if folderProblem}<ErrorExplanation info={folderProblem} {simple} />{/if}
       <div class="ob-row">
         <input class="ob-input" id="ob-root" bind:value={folder} aria-label={$t('onboard.folderPick')} translate="no" />
-        {#if !$remoteWindow}<button class="ob-btn" on:click={browse}>{$t('onboard.browse')}</button>{/if}
+        {#if $capabilities.folderPicker}<button class="ob-btn" on:click={browse}>{$t('onboard.browse')}</button>{/if}
       </div>
       {#if rootPreview}
         <p class="ob-small"><code>{rootPreview.abs}</code> / {$t('onboard.tree')}</p>
@@ -491,7 +494,7 @@
           {/if}
         {/if}
 
-        {#if !gcmOffered($remoteWindow)}
+        {#if !gcmOffered($capabilities)}
           <div class="ob-note">
             <p>{$t('onboard.gcmRemote', { host: $remoteTextHost || '' })}</p>
           </div>

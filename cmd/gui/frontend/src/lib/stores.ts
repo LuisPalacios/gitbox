@@ -37,7 +37,8 @@ export const workspaceMembers = follow('workspaceMembers');
 export const workspaceUnknown = follow('workspaceUnknown');
 export const workspaceDiagnostics = follow('workspaceDiagnostics');
 
-// ── Remote state (#240, #243, #294) ──
+// ── Capabilities and remote state (#240, #243, #294, #382) ──
+export const capabilities = follow('capabilities');
 export const remoteWindow = follow('remoteWindow');
 export const blocked = follow('blocked');
 export const remoteHost = follow('remoteHost');

@@ -5,12 +5,13 @@
   // can't adopt says what to do instead (#351), and every row opens its
   // folder in the file manager or a terminal, like a clone row.
   import { fade, slide } from 'svelte/transition';
-  import { bridge, settingsSaveFailed } from '../bridge';
+  import { bridge, settingsSaveFailed, bridgeFor } from '../bridge';
+  import { get } from 'svelte/store';
   import { pushNotice, errorText } from '../notices';
   import { t } from '../i18n';
   import { ro, remoteOff } from '../ro';
   import { dismiss } from '../dismiss';
-  import { remoteHost } from '../stores';
+  import { remoteHost, activeSession } from '../stores';
   import { unavailableOff } from '../remotehost';
   import BrandIcon, { terminalLogo } from '../BrandIcon.svelte';
   import UIIcon from '../UIIcon.svelte';
@@ -91,9 +92,11 @@
   }
 
   async function rescan() {
+    // The session the action started in, captured before any await (#382).
+    const api = bridgeFor(get(activeSession));
     busy = 'rescan';
     try {
-      await applyReconcile(await bridge.reconcile());
+      await applyReconcile(await api.reconcile());
     } catch (e) {
       pushNotice('error', $t('notice.reconcileFailed'), [errorText(e)]);
     } finally {
@@ -158,10 +161,12 @@
   }
 
   async function setIgnored(o: OrphanRepoDTO, ignore: boolean) {
+    // The session the action started in, captured before any await (#382).
+    const api = bridgeFor(get(activeSession));
     busy = o.path;
     try {
-      await bridge.ignoreClone(o.path, ignore);
-      await applyReconcile(await bridge.reconcile());
+      await api.ignoreClone(o.path, ignore);
+      await applyReconcile(await api.reconcile());
     } catch (e) {
       pushNotice('error', $t('notice.ignoreFailed'), [errorText(e)]);
     }

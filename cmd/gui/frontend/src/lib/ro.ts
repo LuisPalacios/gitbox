@@ -1,23 +1,24 @@
 // The limited remote action (#240, #294). Put use:ro={calls} on a control
 // that would change the host, or launch a local program on one of its
-// paths, naming the bridge call it ends in, or several. In a remote window,
-// while any of them is refused there (readonly.ts), it shows disabled, its
+// paths, naming the bridge call it ends in, or several. While the active
+// session's capabilities refuse any of them (readonly.ts), it shows disabled, its
 // title explains why, and a click does nothing. Elsewhere it changes
 // nothing. The bridge refuses the same calls, so a control without it still
 // fails safely; ro-names.test.mjs keeps every name a bridge call.
 
 import { get } from 'svelte/store';
-import { remoteWindow } from './stores';
+import { capabilities as sessionCapabilities } from './stores';
 import { t } from './i18n';
 import { offTip, type RemoteOff } from './remotehost';
-import { anyBlocked } from './readonly';
+import { anyBlocked, LOCAL_CAPABILITIES } from './readonly';
+import type { Capabilities } from './readonly';
 import type { CallName } from './bridge';
 
 export type RoCalls = CallName | readonly CallName[];
 
 export function ro(node: HTMLElement, calls: RoCalls) {
   let names = calls;
-  let remote = false;
+  let capabilities: Readonly<Capabilities> = LOCAL_CAPABILITIES;
   let active = false;
   let savedTitle: string | null = null;
   const block = (e: Event) => {
@@ -45,8 +46,8 @@ export function ro(node: HTMLElement, calls: RoCalls) {
       node.removeAttribute('aria-disabled');
     }
   };
-  const refresh = () => apply(anyBlocked(names, remote));
-  const offStore = remoteWindow.subscribe((on) => { remote = on; refresh(); });
+  const refresh = () => apply(anyBlocked(names, capabilities));
+  const offStore = sessionCapabilities.subscribe((next) => { capabilities = next; refresh(); });
   const offLang = t.subscribe(() => apply(active));
   return {
     update(next: RoCalls) { names = next; refresh(); },

@@ -2,7 +2,7 @@
   // Results of Mirrors → Discover: mirror relationships found across the
   // accounts, added one by one or applied all at once.
   import { fade, slide } from 'svelte/transition';
-  import { bridge } from '../bridge';
+  import { bridgeFor } from '../bridge';
   import { pushNotice, errorText } from '../notices';
   import { t } from '../i18n';
   import { ro } from '../ro';
@@ -30,6 +30,7 @@
   async function addDiscoveredRepo(dr: any, dm: any) {
     // The session the action started in (#381), captured before any await.
     const session = get(activeSession);
+    const api = bridgeFor(session);
     const addKey = `${dr.AccountSrc}:${dr.AccountDst}:${dm.RepoKey}`;
     try {
       // Find or create mirror group for this account pair.
@@ -44,10 +45,10 @@
       }
       if (!groupKey) {
         groupKey = dr.MirrorKey;
-        await bridge.addMirrorGroup(groupKey, dr.AccountSrc, dr.AccountDst);
+        await api.addMirrorGroup(groupKey, dr.AccountSrc, dr.AccountDst);
       }
-      await bridge.addMirrorRepo(groupKey, dm.RepoKey, dm.Direction, dm.Origin);
-      session.configStore.set(await bridge.reloadConfig());
+      await api.addMirrorRepo(groupKey, dm.RepoKey, dm.Direction, dm.Origin);
+      session.configStore.set(await api.reloadConfig());
       discoverAdded = { ...discoverAdded, [addKey]: true };
     } catch (e: any) {
       pushNotice('error', $t('notice.mirrorRepoAddFailed'), [errorText(e)]);
@@ -57,9 +58,10 @@
   async function applyMirrorDiscovery() {
     // The session the action started in (#381), captured before any await.
     const session = get(activeSession);
+    const api = bridgeFor(session);
     try {
-      await bridge.applyDiscoveredMirrors();
-      session.configStore.set(await bridge.reloadConfig());
+      await api.applyDiscoveredMirrors();
+      session.configStore.set(await api.reloadConfig());
       mirrorDiscoverResults = null;
       discoverAdded = {};
       checkAllMirrorStatus();

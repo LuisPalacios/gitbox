@@ -1,7 +1,7 @@
 <script lang="ts">
   // Create a new repository on the provider, optionally cloning it.
   import { fade, slide } from 'svelte/transition';
-  import { bridge } from '../bridge';
+  import { bridge, bridgeFor } from '../bridge';
   import { accounts, activeSession, configStore } from '../stores';
   import { get } from 'svelte/store';
   import { dismiss } from '../dismiss';
@@ -68,6 +68,7 @@
   async function submitCreateRepo() {
     // The session the action started in (#381), captured before any await.
     const session = get(activeSession);
+    const api = bridgeFor(session);
     if (!createRepoModal || !createRepoOwner || !createRepoName) return;
     createRepoBusy = true;
     createRepoError = '';
@@ -75,8 +76,8 @@
       const acctKey = createRepoModal;
       const repoKey = createRepoOwner + '/' + createRepoName;
       const willClone = createRepoClone;
-      await bridge.createNewRepo(acctKey, createRepoOwner, createRepoName, createRepoDesc, createRepoPrivate, willClone, rootChoices.length > 1 ? createRepoRoot : '');
-      session.configStore.set(await bridge.reloadConfig());
+      await api.createNewRepo(acctKey, createRepoOwner, createRepoName, createRepoDesc, createRepoPrivate, willClone, rootChoices.length > 1 ? createRepoRoot : '');
+      session.configStore.set(await api.reloadConfig());
       // Pre-set status to 'cloning' so the repo doesn't flash as 'error'
       // before the async clone finishes.
       if (willClone) {

@@ -15,3 +15,8 @@ export { default as OrphansModal } from '../modals/OrphansModal.svelte'
 // stores follow while it is active (#381).
 import { defaultBundle } from '../session/active'
 export const { repoStates, remoteWindow, remoteHost } = defaultBundle
+// Sessions and their capabilities (#382): a test can make another session
+// active and watch the controls follow it.
+export { activeSession } from '../session/active'
+export { createStoreBundle } from '../session/bundle'
+export { LOCAL_CAPABILITIES, REMOTE_CAPABILITIES } from '../readonly'

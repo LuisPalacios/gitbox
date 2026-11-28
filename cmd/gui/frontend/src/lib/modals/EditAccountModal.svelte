@@ -1,8 +1,9 @@
 <script lang="ts">
   // Edit an account's key, provider, URL, username and commit identity.
   import { fade, slide } from 'svelte/transition';
-  import { bridge } from '../bridge';
-  import { accounts } from '../stores';
+  import { bridgeFor } from '../bridge';
+  import { get } from 'svelte/store';
+  import { accounts, activeSession } from '../stores';
   import { dismiss } from '../dismiss';
   import CredentialSteps from '../CredentialSteps.svelte';
   import type { CredentialStepReport } from '../types';
@@ -35,6 +36,8 @@
   }
 
   async function submitEditAccount() {
+    // The session the action started in, captured before any await (#382).
+    const api = bridgeFor(get(activeSession));
     if (!editAccountModal || busy) return;
     editAccountError = '';
     const newKey = editAcct.key.trim();
@@ -47,13 +50,13 @@
       const pending = $accounts[editAccountModal]?.credential_transition;
       const oldKey = pending?.previous_key || editAccountModal;
       if (newKey !== oldKey) {
-        report = await bridge.renameAccount(oldKey, newKey);
+        report = await api.renameAccount(oldKey, newKey);
         if (report.steps.some(step => step.name === 'save' && step.ok)) editAccountModal = newKey;
         await reloadFromDisk();
         if (!report.ok) return;
         editAccountModal = newKey;
       }
-      await bridge.updateAccount({ ...editAcct, key: newKey });
+      await api.updateAccount({ ...editAcct, key: newKey });
       await reloadFromDisk();
       editAccountModal = null;
     } catch (e: any) {
