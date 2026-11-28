@@ -151,9 +151,16 @@ func (f *filePrefs) Update(change func(*config.ClientPrefs)) error {
 
 // overlayPrefs lays the client preferences over a config that came from the
 // backend: the frontend sees the host's domain data with this machine's
-// preferences.
+// preferences, and the periodic sync, pull plan and sidebar values the
+// session it shows resolves to (#385).
 func (a *App) overlayPrefs(dto *ConfigDTO) {
 	tmp := config.Config{Global: dto.Global}
-	config.ApplyPrefs(&tmp, a.clientPrefs().Get())
+	p := a.clientPrefs().Get()
+	config.ApplyPrefs(&tmp, p.ForSession(a.activeAlias()))
 	dto.Global = tmp.Global
 }
+
+// windowPerSession reports whether each session has a window of its own,
+// so its geometry is stored per session (#385). Separate windows is the
+// only view mode until tab and pill modes land; they share global.window.
+func (a *App) windowPerSession() bool { return true }

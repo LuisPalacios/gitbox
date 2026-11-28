@@ -29,6 +29,50 @@ type RemoteEntry struct {
 	// Window holds the geometry of this remote's own window, so it never
 	// fights the local window over global.window.
 	Window *WindowState `json:"window,omitempty"`
+	// PeriodicSync, ShowPullPlan and SidebarCollapsed are this remote
+	// session's own preferences (#385), as in SessionPrefs; unset falls
+	// back to the general value. Builds from before #385 drop them on save.
+	PeriodicSync     string `json:"periodic_sync,omitempty"`
+	ShowPullPlan     string `json:"show_pull_plan,omitempty"`
+	SidebarCollapsed *bool  `json:"sidebar_collapsed,omitempty"`
+}
+
+// SessionPrefs are the preferences one session keeps for itself (#385):
+// global.local for this machine's session, the same keys on a RemoteEntry
+// for a remote one. An unset value falls back to the general key of
+// ClientPrefs. The values are the Settings choices, so "off" and "auto"
+// are stored as such and only the empty value means unset.
+type SessionPrefs struct {
+	// PeriodicSync is "off", "5m", "15m" or "30m".
+	PeriodicSync string `json:"periodic_sync,omitempty"`
+	// ShowPullPlan is "auto" (follow the UI mode), "on" or "off".
+	ShowPullPlan     string `json:"show_pull_plan,omitempty"`
+	SidebarCollapsed *bool  `json:"sidebar_collapsed,omitempty"`
+	// Window is the geometry of the session's own window. It applies only
+	// while each session has a window of its own; tab and pill modes use
+	// the general global.window (see WindowFor).
+	Window *WindowState `json:"window,omitempty"`
+}
+
+func (s SessionPrefs) clone() SessionPrefs {
+	if s.SidebarCollapsed != nil {
+		v := *s.SidebarCollapsed
+		s.SidebarCollapsed = &v
+	}
+	s.Window = cloneWindow(s.Window)
+	return s
+}
+
+func (s SessionPrefs) empty() bool {
+	return s.PeriodicSync == "" && s.ShowPullPlan == "" && s.SidebarCollapsed == nil && s.Window == nil
+}
+
+func (r *RemoteEntry) sessionPrefs() SessionPrefs {
+	return SessionPrefs{PeriodicSync: r.PeriodicSync, ShowPullPlan: r.ShowPullPlan, SidebarCollapsed: r.SidebarCollapsed, Window: r.Window}
+}
+
+func (r *RemoteEntry) setSessionPrefs(s SessionPrefs) {
+	r.PeriodicSync, r.ShowPullPlan, r.SidebarCollapsed, r.Window = s.PeriodicSync, s.ShowPullPlan, s.SidebarCollapsed, s.Window
 }
 
 // ClientPrefs are the global keys that belong to the machine showing the
@@ -54,6 +98,8 @@ type ClientPrefs struct {
 
 	Remotes    []RemoteEntry
 	RemoteTint string
+	// Local is global.local, the local session's own preferences (#385).
+	Local *SessionPrefs
 }
 
 // ExtractPrefs returns a detached copy of the client keys of c.
@@ -74,6 +120,7 @@ func ExtractPrefs(c *Config) ClientPrefs {
 		PeriodicSync:     g.PeriodicSync,
 		Remotes:          g.Remotes,
 		RemoteTint:       g.RemoteTint,
+		Local:            g.Local,
 	}
 	return p.clone()
 }
@@ -96,6 +143,7 @@ func ApplyPrefs(c *Config, p ClientPrefs) {
 	g.PeriodicSync = p.PeriodicSync
 	g.Remotes = p.Remotes
 	g.RemoteTint = p.RemoteTint
+	g.Local = p.Local
 
 	switch {
 	case p.SidebarCollapsed && g.Collapsed == nil:
@@ -124,31 +172,131 @@ func PreserveClientPrefs(dst, onDisk *Config) {
 	ApplyPrefs(dst, ExtractPrefs(onDisk))
 }
 
-// WindowFor returns the saved geometry of the window for a destination: the
-// local window when alias is empty, otherwise that remote's own window.
-func (p *ClientPrefs) WindowFor(alias string) *WindowState {
+// Session returns the own preferences of a session: the local session's
+// when alias is empty, otherwise that remote's. It reports false when alias
+// names no remote.
+func (p *ClientPrefs) Session(alias string) (SessionPrefs, bool) {
 	if alias == "" {
-		return p.Window
+		if p.Local == nil {
+			return SessionPrefs{}, true
+		}
+		return p.Local.clone(), true
 	}
 	if r := p.remote(alias); r != nil {
-		return r.Window
+		return r.sessionPrefs().clone(), true
 	}
-	return nil
+	return SessionPrefs{}, false
 }
 
-// SetWindow stores the geometry of the window for a destination. It reports
-// false when alias names no remote.
-func (p *ClientPrefs) SetWindow(alias string, ws *WindowState) bool {
-	if alias == "" {
+// UpdateSession changes the own preferences of a session and leaves every
+// other session and the general values alone. A local session left with no
+// value of its own drops global.local. It reports false when alias names no
+// remote.
+func (p *ClientPrefs) UpdateSession(alias string, change func(*SessionPrefs)) bool {
+	s, ok := p.Session(alias)
+	if !ok {
+		return false
+	}
+	change(&s)
+	if alias != "" {
+		p.remote(alias).setSessionPrefs(s)
+		return true
+	}
+	p.Local = nil
+	if !s.empty() {
+		p.Local = &s
+	}
+	return true
+}
+
+// PeriodicSyncFor is the periodic sync interval of a session: its own when
+// set to a valid choice, otherwise the general one. "off" when neither is.
+func (p *ClientPrefs) PeriodicSyncFor(alias string) string {
+	s, _ := p.Session(alias)
+	if ValidPeriodicSync(s.PeriodicSync) {
+		return s.PeriodicSync
+	}
+	if ValidPeriodicSync(p.PeriodicSync) {
+		return p.PeriodicSync
+	}
+	return "off"
+}
+
+// ShowPullPlanFor is whether a session shows the plan before Pull all: its
+// own choice when set, otherwise the general one. nil follows the UI mode.
+func (p *ClientPrefs) ShowPullPlanFor(alias string) *bool {
+	s, _ := p.Session(alias)
+	switch s.ShowPullPlan {
+	case "auto":
+		return nil
+	case "on", "off":
+		show := s.ShowPullPlan == "on"
+		return &show
+	}
+	if p.ShowPullPlan == nil {
+		return nil
+	}
+	show := *p.ShowPullPlan
+	return &show
+}
+
+// SidebarCollapsedFor is whether a session folds its sidebar to the rail:
+// its own value when set, otherwise the general one.
+func (p *ClientPrefs) SidebarCollapsedFor(alias string) bool {
+	if s, _ := p.Session(alias); s.SidebarCollapsed != nil {
+		return *s.SidebarCollapsed
+	}
+	return p.SidebarCollapsed
+}
+
+// ForSession returns a detached copy of p with the general periodic sync,
+// pull plan and sidebar values replaced by what the session resolves to,
+// for showing that session. Never save the result: it would turn session
+// values into general ones.
+func (p *ClientPrefs) ForSession(alias string) ClientPrefs {
+	out := p.clone()
+	out.PeriodicSync = p.PeriodicSyncFor(alias)
+	if out.PeriodicSync == "off" {
+		out.PeriodicSync = "" // the general key stores off as empty
+	}
+	out.ShowPullPlan = p.ShowPullPlanFor(alias)
+	out.SidebarCollapsed = p.SidebarCollapsedFor(alias)
+	return out
+}
+
+// ValidPeriodicSync reports whether v is a periodic sync choice.
+func ValidPeriodicSync(v string) bool {
+	switch v {
+	case "off", "5m", "15m", "30m":
+		return true
+	}
+	return false
+}
+
+// WindowFor returns the saved geometry of the window for a destination.
+// With a window per session (perSession), that is the session's own: the
+// local session's global.local.window, falling back to global.window, or
+// that remote's window. Otherwise every session shares the one window of
+// global.window.
+func (p *ClientPrefs) WindowFor(alias string, perSession bool) *WindowState {
+	if !perSession {
+		return p.Window
+	}
+	s, _ := p.Session(alias)
+	if alias == "" && s.Window == nil {
+		return cloneWindow(p.Window)
+	}
+	return s.Window
+}
+
+// SetWindow stores the geometry of the window for a destination, where
+// WindowFor reads it. It reports false when alias names no remote.
+func (p *ClientPrefs) SetWindow(alias string, perSession bool, ws *WindowState) bool {
+	if !perSession {
 		p.Window = ws
 		return true
 	}
-	r := p.remote(alias)
-	if r == nil {
-		return false
-	}
-	r.Window = ws
-	return true
+	return p.UpdateSession(alias, func(s *SessionPrefs) { s.Window = ws })
 }
 
 // RemoteFacts are the last-known facts of a remote (#330).
@@ -216,7 +364,11 @@ func (p ClientPrefs) clone() ClientPrefs {
 	}
 	p.Remotes = slices.Clone(p.Remotes)
 	for i := range p.Remotes {
-		p.Remotes[i].Window = cloneWindow(p.Remotes[i].Window)
+		p.Remotes[i].setSessionPrefs(p.Remotes[i].sessionPrefs().clone())
+	}
+	if p.Local != nil {
+		local := p.Local.clone()
+		p.Local = &local
 	}
 	return p
 }

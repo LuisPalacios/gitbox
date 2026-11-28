@@ -161,7 +161,7 @@ La barra lateral de la izquierda elige qué muestra el área principal:
 
 El logo de GitBox de arriba a la izquierda, o ⌘B en macOS y Ctrl+B en el resto, pliega la barra lateral a un riel de iconos. El riel mantiene los logos de los proveedores con su marca de salud y su conteo de atención; al pasar el ratón sobre uno se ven el nombre de la cuenta y su salud, y un clic cambia a ella. En una ventana de menos de 780 px la barra lateral siempre se muestra como el riel, y el logo abre la barra lateral completa sobre el contenido hasta que eliges una vista.
 
-Gitbox recuerda la última vista y la barra lateral plegada entre reinicios. Si esa cuenta ya no existe, o Simple no puede mostrar Mirrors, se abre Requiere atención en su lugar. Renombrar una cuenta conserva su vista.
+Gitbox recuerda la última vista y la barra lateral plegada entre reinicios, y cada sesión conserva su propia barra lateral plegada. Si esa cuenta ya no existe, o Simple no puede mostrar Mirrors, se abre Requiere atención en su lugar. Renombrar una cuenta conserva su vista.
 
 ### Entender la tarjeta de cuenta
 
@@ -208,7 +208,7 @@ Un repo con checkout en una rama no predeterminada muestra una pequeña insignia
 
 Haz clic en **Pull de todo** (icono de flecha hacia abajo) en la barra superior para comprobar si hay actualizaciones para los clones configurados. Gitbox actualiza los clones limpios que están por detrás de su upstream conocido con `git pull --ff-only --no-autostash` y luego clona los repositorios cuyo destino no existe. El botón **Pull · solo FF** de una fila por detrás comprueba las mismas condiciones locales y puede descubrir commits más recientes en el upstream al pulsarlo. En Simple, el botón es **Actualizar todo**.
 
-En Simple, **Actualizar todo** abre un plan por defecto. Muestra cuántos proyectos revisó Gitbox, qué puede descargar o actualizar y qué proyectos dejará como están. Avanzado solo abre el plan si lo activo e indica cada repositorio, la acción prevista y el motivo para omitirlo, si lo hay. En Ajustes, **Mostrar plan antes de Pull de todo** (Simple: **Mostrar plan antes de Actualizar todo**) puede seguir el modo o mantenerse activado o desactivado en ambos modos. Gitbox guarda una elección explícita como `global.show_pull_plan`.
+En Simple, **Actualizar todo** abre un plan por defecto. Muestra cuántos proyectos revisó Gitbox, qué puede descargar o actualizar y qué proyectos dejará como están. Avanzado solo abre el plan si lo activo e indica cada repositorio, la acción prevista y el motivo para omitirlo, si lo hay. En Ajustes, **Mostrar plan antes de Pull de todo** (Simple: **Mostrar plan antes de Actualizar todo**) puede seguir el modo o mantenerse activado o desactivado en ambos modos. Gitbox guarda la elección de la sesión que muestra la ventana, en `global.local.show_pull_plan` para este ordenador o en la entrada del remoto para un equipo remoto; una sesión sin elección propia usa `global.show_pull_plan`.
 
 El plan usa la última comprobación completa del estado local. Gitbox avisa de que el plan puede estar desactualizado si falta la comprobación, si corresponde a una configuración anterior o si se hizo antes de un fetch. **Cancelar** lo cierra. **Continuar** vuelve a comprobar las descargas y actualizaciones previstas antes de iniciarlas. Los nuevos candidatos esperan a la siguiente ejecución. La tarjeta de resultado cuenta los proyectos que Gitbox pensaba cambiar pero tuvo que omitir, por ejemplo si edité archivos después de abrir el plan.
 
@@ -508,7 +508,7 @@ Haz clic en el **icono de engranaje** para abrir el panel de ajustes. Agrupa sus
 - **Versión** — la versión actual de la app.
 - **Autor** — el autor del proyecto y un enlace al repositorio de GitHub.
 
-**Sesión** reúne las preferencias de la config que gestiona la ventana:
+**Sesión** reúne las preferencias de la config que gestiona la ventana. **Comprobación periódica** y **Mostrar plan antes de Pull de todo** pertenecen a la sesión que muestra la ventana: cambiarlas no afecta a las demás sesiones, y una sesión que nunca las cambió usa el valor general.
 
 - **Configuración** — la ruta a tu archivo de config, con un botón **Abrir en editor**.
 - **Receta de flota** — **Exportar receta** e **Importar receta** llevan cuentas y proyectos de un ordenador a otro (consulta [Recetas de flota portátiles](#recetas-de-flota-portátiles)).

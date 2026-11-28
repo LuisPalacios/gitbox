@@ -20,15 +20,17 @@ func TestWindowGeometryTarget(t *testing.T) {
 		path := seedConfig(t, "gitbox.json", nil)
 		a := newTestApp(withCfg(loadConfig(t, path)), withCfgPath(path), withCfgLoaded())
 
+		// The local session has a window of its own, so its geometry goes
+		// to global.local and global.window stays the general value (#385).
 		a.windowGeom = geom(10)
 		a.beforeClose(context.Background())
-		if got := loadConfig(t, path).Global; !reflect.DeepEqual(got.Window, ws(10)) {
-			t.Fatalf("BeforeClose: window %+v, want x=10", got.Window)
+		if got := loadConfig(t, path).Global; got.Local == nil || !reflect.DeepEqual(got.Local.Window, ws(10)) || got.Window != nil {
+			t.Fatalf("BeforeClose: local %+v, general %+v, want x=10 in local", got.Local, got.Window)
 		}
 		a.windowGeom = geom(20)
 		a.beforeClose(context.Background())
-		if got := loadConfig(t, path).Global; !reflect.DeepEqual(got.Window, ws(20)) {
-			t.Errorf("a second BeforeClose: window %+v, want x=20", got.Window)
+		if got := loadConfig(t, path).Global; got.Local == nil || !reflect.DeepEqual(got.Local.Window, ws(20)) || got.Window != nil {
+			t.Errorf("a second BeforeClose: local %+v, general %+v, want x=20 in local", got.Local, got.Window)
 		}
 	})
 

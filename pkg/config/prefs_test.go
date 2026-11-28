@@ -37,6 +37,7 @@ var globalKeyClass = map[string]string{
 	"check_global_gitignore": "domain",
 	"remotes":                "client",
 	"remote_tint":            "client",
+	"local":                  "client",
 }
 
 func fullPrefs() ClientPrefs {
@@ -55,9 +56,12 @@ func fullPrefs() ClientPrefs {
 		PeriodicSync:     "15m",
 		Remotes: []RemoteEntry{{
 			Alias: "my-server", ServerDir: "~/srv", Editor: "code",
-			Window: &WindowState{X: 5, Y: 6, Width: 800, Height: 600},
+			Window:       &WindowState{X: 5, Y: 6, Width: 800, Height: 600},
+			PeriodicSync: "5m", ShowPullPlan: "on", SidebarCollapsed: new(false),
 		}},
 		RemoteTint: "#8b5cf6",
+		Local: &SessionPrefs{PeriodicSync: "30m", ShowPullPlan: "auto", SidebarCollapsed: new(true),
+			Window: &WindowState{X: 3, Y: 4, Width: 1000, Height: 650}},
 	}
 }
 
@@ -128,6 +132,9 @@ func TestPrefsRoundTrip(t *testing.T) {
 	// The copy is detached in both directions.
 	got.Editors[0].Name = "changed"
 	got.Remotes[0].Window.X = 99
+	*got.Remotes[0].SidebarCollapsed = true
+	got.Local.Window.X = 99
+	*got.Local.SidebarCollapsed = false
 	got.TerminalProfiles[0].Args[0] = "changed"
 	if again := ExtractPrefs(c); !reflect.DeepEqual(again, full) {
 		t.Errorf("mutating an extracted copy changed the config: %+v", again)
@@ -300,26 +307,165 @@ func TestAdditiveKeysKeepVersion5(t *testing.T) {
 
 func TestWindowFor(t *testing.T) {
 	p := fullPrefs()
+	p.Local = nil
 	ws := &WindowState{X: 42}
-
-	if !p.SetWindow("", ws) || p.Window != ws || p.Remotes[0].Window == ws {
-		t.Errorf("local window not stored in global.window")
-	}
 	remote := &WindowState{X: 7}
-	if !p.SetWindow("my-server", remote) || p.Remotes[0].Window != remote || p.Window != ws {
+
+	// A window per session: the local one falls back to global.window
+	// until it has its own; a remote keeps its entry's.
+	general := cloneWindow(p.Window)
+	if got := p.WindowFor("", true); !reflect.DeepEqual(got, general) {
+		t.Errorf("WindowFor(\"\", per session) without global.local = %v, want the general %v", got, general)
+	}
+	if !p.SetWindow("", true, ws) || !reflect.DeepEqual(p.Local.Window, ws) || !reflect.DeepEqual(p.Window, general) {
+		t.Errorf("local window per session: local = %+v, general = %v", p.Local, p.Window)
+	}
+	if !p.SetWindow("my-server", true, remote) || !reflect.DeepEqual(p.Remotes[0].Window, remote) || !reflect.DeepEqual(p.Local.Window, ws) {
 		t.Errorf("remote window not stored in its own entry")
 	}
-	if got := p.WindowFor(""); got != ws {
-		t.Errorf("WindowFor(\"\") = %v", got)
+	if got := p.WindowFor("", true); !reflect.DeepEqual(got, ws) {
+		t.Errorf("WindowFor(\"\", per session) = %v", got)
 	}
-	if got := p.WindowFor("my-server"); got != remote {
-		t.Errorf("WindowFor(my-server) = %v", got)
+	if got := p.WindowFor("my-server", true); !reflect.DeepEqual(got, remote) {
+		t.Errorf("WindowFor(my-server, per session) = %v", got)
 	}
-	if p.SetWindow("unknown", ws) {
+
+	// One shared window (tab and pill modes): every session uses global.window.
+	shared := &WindowState{X: 1}
+	if !p.SetWindow("my-server", false, shared) || p.Window != shared || !reflect.DeepEqual(p.Remotes[0].Window, remote) {
+		t.Errorf("shared window not stored in global.window")
+	}
+	for _, alias := range []string{"", "my-server"} {
+		if got := p.WindowFor(alias, false); got != shared {
+			t.Errorf("WindowFor(%q, shared) = %v", alias, got)
+		}
+	}
+
+	if p.SetWindow("unknown", true, ws) {
 		t.Errorf("SetWindow accepted an alias that names no remote")
 	}
-	if got := p.WindowFor("unknown"); got != nil {
+	if got := p.WindowFor("unknown", true); got != nil {
 		t.Errorf("WindowFor(unknown) = %v", got)
+	}
+}
+
+// A config without per-session keys resolves every session to the general
+// values, exactly as before #385.
+func TestSessionPrefsFallBackToTheGeneralValues(t *testing.T) {
+	for name, general := range map[string]ClientPrefs{
+		"no values": {Remotes: []RemoteEntry{{Alias: "my-server"}}},
+		"general values": {PeriodicSync: "15m", ShowPullPlan: new(true), SidebarCollapsed: true,
+			Remotes: []RemoteEntry{{Alias: "my-server"}}},
+		"invalid session values": {PeriodicSync: "5m", Local: &SessionPrefs{PeriodicSync: "2h", ShowPullPlan: "maybe"},
+			Remotes: []RemoteEntry{{Alias: "my-server", PeriodicSync: "never", ShowPullPlan: "yes"}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			wantSync := general.PeriodicSync
+			if wantSync == "" {
+				wantSync = "off"
+			}
+			for _, alias := range []string{"", "my-server"} {
+				if got := general.PeriodicSyncFor(alias); got != wantSync {
+					t.Errorf("PeriodicSyncFor(%q) = %q, want %q", alias, got, wantSync)
+				}
+				if got := general.ShowPullPlanFor(alias); !reflect.DeepEqual(got, general.ShowPullPlan) {
+					t.Errorf("ShowPullPlanFor(%q) = %v, want %v", alias, got, general.ShowPullPlan)
+				}
+				if got := general.SidebarCollapsedFor(alias); got != general.SidebarCollapsed {
+					t.Errorf("SidebarCollapsedFor(%q) = %v", alias, got)
+				}
+				eff := general.ForSession(alias)
+				if eff.PeriodicSync != general.PeriodicSync || !reflect.DeepEqual(eff.ShowPullPlan, general.ShowPullPlan) ||
+					eff.SidebarCollapsed != general.SidebarCollapsed {
+					t.Errorf("ForSession(%q) = %+v, want the general values", alias, eff)
+				}
+			}
+		})
+	}
+}
+
+// Setting a value for one session leaves the other sessions and the
+// general value alone, and survives a save and a load (#385).
+func TestUpdateSessionChangesOnlyThatSession(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "gitbox.json")
+	cfg := &Config{Version: CurrentVersion, Global: GlobalConfig{Roots: []string{"~/git"}}, Accounts: map[string]Account{}, Sources: map[string]Source{}}
+	ApplyPrefs(cfg, ClientPrefs{PeriodicSync: "15m", SidebarCollapsed: true,
+		Remotes: []RemoteEntry{{Alias: "host-a"}, {Alias: "host-b"}}})
+	p := ExtractPrefs(cfg)
+
+	if !p.UpdateSession("host-a", func(s *SessionPrefs) { s.PeriodicSync = "off"; s.ShowPullPlan = "on"; s.SidebarCollapsed = new(false) }) {
+		t.Fatal("UpdateSession(host-a) refused a configured remote")
+	}
+	if !p.UpdateSession("", func(s *SessionPrefs) { s.PeriodicSync = "5m"; s.ShowPullPlan = "auto" }) {
+		t.Fatal("UpdateSession(local) refused")
+	}
+	if p.UpdateSession("unknown", func(s *SessionPrefs) { s.PeriodicSync = "5m" }) {
+		t.Error("UpdateSession accepted an alias that names no remote")
+	}
+	ApplyPrefs(cfg, p)
+	if err := Save(cfg, path); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := ExtractPrefs(loaded)
+
+	check := func(alias, sync string, plan *bool, sidebar bool) {
+		t.Helper()
+		if v := got.PeriodicSyncFor(alias); v != sync {
+			t.Errorf("PeriodicSyncFor(%q) = %q, want %q", alias, v, sync)
+		}
+		if v := got.ShowPullPlanFor(alias); !reflect.DeepEqual(v, plan) {
+			t.Errorf("ShowPullPlanFor(%q) = %v, want %v", alias, v, plan)
+		}
+		if v := got.SidebarCollapsedFor(alias); v != sidebar {
+			t.Errorf("SidebarCollapsedFor(%q) = %v, want %v", alias, v, sidebar)
+		}
+	}
+	check("host-a", "off", new(true), false)
+	check("", "5m", nil, true)
+	check("host-b", "15m", nil, true) // untouched: the general values
+	if got.PeriodicSync != "15m" || got.ShowPullPlan != nil || !got.SidebarCollapsed {
+		t.Errorf("general values changed: sync %q, plan %v, sidebar %v", got.PeriodicSync, got.ShowPullPlan, got.SidebarCollapsed)
+	}
+	if b := got.Remotes[1]; b.PeriodicSync != "" || b.ShowPullPlan != "" || b.SidebarCollapsed != nil {
+		t.Errorf("host-b gained session values: %+v", b)
+	}
+
+	// A local session left without values of its own drops global.local.
+	got.UpdateSession("", func(s *SessionPrefs) { *s = SessionPrefs{} })
+	if got.Local != nil {
+		t.Errorf("empty global.local kept: %+v", got.Local)
+	}
+}
+
+// An older build decodes RemoteEntry without the session keys and drops
+// them on save; the remote then reads the general values (#356).
+func TestDroppedRemoteSessionKeysFallBack(t *testing.T) {
+	type olderRemoteEntry struct {
+		Alias  string       `json:"alias"`
+		Window *WindowState `json:"window,omitempty"`
+	}
+	var older []olderRemoteEntry
+	if err := json.Unmarshal([]byte(`[{"alias":"host-a","periodic_sync":"5m","show_pull_plan":"off","sidebar_collapsed":true}]`), &older); err != nil {
+		t.Fatal(err)
+	}
+	saved, err := json.Marshal(older)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Parse(configJSON(`,"periodic_sync":"30m","remotes":` + string(saved)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := ExtractPrefs(cfg)
+	if got := p.PeriodicSyncFor("host-a"); got != "30m" {
+		t.Errorf("PeriodicSyncFor after an older save = %q, want the general 30m", got)
+	}
+	if p.ShowPullPlanFor("host-a") != nil || p.SidebarCollapsedFor("host-a") {
+		t.Errorf("dropped pull plan or sidebar did not fall back: %+v", p.Remotes[0])
 	}
 }
 
@@ -366,8 +512,11 @@ func TestSchemaKeepsRemoteKeysOptional(t *testing.T) {
 		}
 	}
 	check([]string{"remotes"}, "properties", "global")
-	check([]string{"server_dir", "editor", "window"},
+	check([]string{"server_dir", "editor", "window", "periodic_sync", "show_pull_plan", "sidebar_collapsed"},
 		"properties", "global", "properties", "remotes", "items")
+	check([]string{"local"}, "properties", "global")
+	check([]string{"periodic_sync", "show_pull_plan", "sidebar_collapsed", "window"},
+		"properties", "global", "properties", "local")
 
 	_, required := schemaProps(t, "properties", "global", "properties", "remotes", "items")
 	if len(required) != 1 || required[0] != "alias" {

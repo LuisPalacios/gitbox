@@ -447,8 +447,10 @@ func TestRemoteWindowReadOnly(t *testing.T) {
 		t.Errorf("a client preference reached the wire: %+v", got)
 	}
 	saved := loadConfig(t, local).Global
-	if saved.Theme != "light" || saved.Language != "es" || saved.UIMode != "simple" || saved.Collapsed == nil || !saved.Collapsed.Sidebar {
-		t.Errorf("the client preferences were not saved locally: theme %q, language %q, ui %q, collapsed %+v", saved.Theme, saved.Language, saved.UIMode, saved.Collapsed)
+	// The rail is this remote session's own (#385).
+	savedPrefs := config.ExtractPrefs(&config.Config{Global: saved})
+	if saved.Theme != "light" || saved.Language != "es" || saved.UIMode != "simple" || !savedPrefs.SidebarCollapsedFor(a.activeAlias()) {
+		t.Errorf("the client preferences were not saved locally: theme %q, language %q, ui %q, remotes %+v", saved.Theme, saved.Language, saved.UIMode, saved.Remotes)
 	}
 
 	// A read still goes to the host, the harness refresh too, with no

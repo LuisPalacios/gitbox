@@ -164,7 +164,7 @@ func main() {
 		// The geometry is a client preference, stored per destination: the
 		// local window's own, or that of the remote this window shows.
 		prefs := config.ExtractPrefs(cfg)
-		if fw := prefs.WindowFor(app.activeAlias()); fw != nil {
+		if fw := prefs.WindowFor(app.activeAlias(), app.windowPerSession()); fw != nil {
 			app.savedWindowPos = fw
 			if fw.Width >= 640 {
 				width = min(fw.Width, maxWindowWidth)
@@ -328,7 +328,7 @@ func runRemoteWindow(app *App, f remoteFlags) {
 	// at the main window's size.
 	width, height := 1040, 700
 	p := prefs.Get()
-	if fw := p.WindowFor(f.alias); fw != nil {
+	if fw := p.WindowFor(f.alias, app.windowPerSession()); fw != nil {
 		app.savedWindowPos = fw
 		if fw.Width >= 640 {
 			width = min(fw.Width, maxWindowWidth)

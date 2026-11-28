@@ -73,8 +73,8 @@ func TestSchedulerReloadAndDisable(t *testing.T) {
 		if err := a.SetPeriodicSync("5m"); err != nil {
 			t.Fatal(err)
 		}
-		if loadConfig(t, path).Global.PeriodicSync != "5m" {
-			t.Fatal("interval not saved")
+		if g := loadConfig(t, path).Global; g.Local == nil || g.Local.PeriodicSync != "5m" || g.PeriodicSync != "" {
+			t.Fatal("interval not saved as the local session's own")
 		}
 		synctest.Wait()
 		first := a.GetScheduledTasks()[0].NextAt
@@ -86,7 +86,7 @@ func TestSchedulerReloadAndDisable(t *testing.T) {
 			t.Fatal("reload of same interval postponed the check")
 		}
 		external := loadConfig(t, path)
-		external.Global.PeriodicSync = "15m"
+		external.Global.Local.PeriodicSync = "15m"
 		if err := config.Save(external, path); err != nil {
 			t.Fatal(err)
 		}

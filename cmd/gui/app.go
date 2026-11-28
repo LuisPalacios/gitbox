@@ -1536,14 +1536,13 @@ func (s *localSession) saveReplacement(cfg *config.Config, base config.FileRevis
 	return nil
 }
 
-// GetPeriodicSync returns the current periodic sync interval from config.
+// GetPeriodicSync returns the periodic sync interval of the session the
+// window shows: its own, or the general one when it has none (#385).
 //
 // The window owns the interval even when its fleet lives on another host.
 func (a *App) GetPeriodicSync() string {
-	if v := a.clientPrefs().Get().PeriodicSync; v != "" {
-		return v
-	}
-	return "off"
+	p := a.clientPrefs().Get()
+	return p.PeriodicSyncFor(a.activeAlias())
 }
 
 // getPeriodicSyncLocal is the local backend's GetPeriodicSync.
@@ -1578,18 +1577,29 @@ func (a *App) SetUIMode(mode string) error {
 	return a.clientPrefs().Update(func(p *config.ClientPrefs) { p.UIMode = mode })
 }
 
-// SetShowPullPlan saves an explicit preference, or clears it to follow the mode.
+// SetShowPullPlan saves the session's choice: "on", "off", or "auto" to
+// follow the mode. Other sessions and the general value keep theirs (#385).
 func (a *App) SetShowPullPlan(choice string) error {
-	var show *bool
 	switch choice {
-	case "auto":
-	case "on", "off":
-		enabled := choice == "on"
-		show = &enabled
+	case "auto", "on", "off":
 	default:
 		return fmt.Errorf("invalid pull plan preference")
 	}
-	return a.clientPrefs().Update(func(p *config.ClientPrefs) { p.ShowPullPlan = show })
+	return a.updateSessionPrefs(func(s *config.SessionPrefs) { s.ShowPullPlan = choice })
+}
+
+// updateSessionPrefs changes the own preferences of the session the window
+// shows (#385) and saves them.
+func (a *App) updateSessionPrefs(change func(*config.SessionPrefs)) error {
+	alias := a.activeAlias()
+	found := true
+	err := a.clientPrefs().Update(func(p *config.ClientPrefs) {
+		found = p.UpdateSession(alias, change)
+	})
+	if err == nil && !found {
+		return fmt.Errorf("no remote named %s is configured", alias)
+	}
+	return err
 }
 
 // SetTheme saves the GUI colour theme: "system", "light" or "dark".
@@ -1631,10 +1641,12 @@ func (s *localSession) getCollapsedLocal() config.CollapsedState {
 // The sidebar rail goes to the client preferences, and only when it changed;
 // the backend stores the rest and ignores it.
 func (a *App) SetCollapsed(state config.CollapsedState) error {
-	store := a.clientPrefs()
-	if store.Get().SidebarCollapsed != state.Sidebar {
-		err := store.Update(func(p *config.ClientPrefs) { p.SidebarCollapsed = state.Sidebar })
-		if err != nil {
+	// The rail is the session's own once it changes; until then the
+	// session follows the general value (#385).
+	p := a.clientPrefs().Get()
+	if p.SidebarCollapsedFor(a.activeAlias()) != state.Sidebar {
+		folded := state.Sidebar
+		if err := a.updateSessionPrefs(func(s *config.SessionPrefs) { s.SidebarCollapsed = &folded }); err != nil {
 			return err
 		}
 	}
@@ -1667,26 +1679,18 @@ func (s *localSession) setCollapsedLocal(state config.CollapsedState) error {
 	return err
 }
 
-// SetPeriodicSync saves the periodic sync interval to config.
+// SetPeriodicSync saves the periodic sync interval of the session the
+// window shows. Other sessions and the general value keep theirs (#385).
 func (a *App) SetPeriodicSync(interval string) error {
 	if !validPeriodicSync(interval) {
 		return fmt.Errorf("invalid periodic sync interval: %s", interval)
 	}
-	if interval == "off" {
-		interval = ""
-	}
-	err := a.clientPrefs().Update(func(p *config.ClientPrefs) { p.PeriodicSync = interval })
+	err := a.updateSessionPrefs(func(s *config.SessionPrefs) { s.PeriodicSync = interval })
 	a.syncTaskInterval()
 	return err
 }
 
-func validPeriodicSync(interval string) bool {
-	switch interval {
-	case "off", "5m", "15m", "30m":
-		return true
-	}
-	return false
-}
+func validPeriodicSync(interval string) bool { return config.ValidPeriodicSync(interval) }
 
 // setPeriodicSyncLocal is the local backend's SetPeriodicSync.
 func (s *localSession) setPeriodicSyncLocal(interval string) error {
