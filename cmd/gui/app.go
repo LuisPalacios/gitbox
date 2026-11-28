@@ -391,12 +391,6 @@ func (a *App) checkForUpdate(ctx context.Context) error {
 // is StartupSnapshot.ServerOS; Backend.GetOS is what a server answers.
 func (a *App) GetOS() string { return a.getOSLocal() }
 
-// remoteWindow reports whether this window shows another host.
-func (a *App) remoteWindow() bool {
-	_, ok := a.be().(*RemoteBackend)
-	return ok
-}
-
 // getOSLocal is the local backend's GetOS.
 func (s *localSession) getOSLocal() string {
 	return runtime.GOOS
@@ -675,9 +669,10 @@ func (s *localSession) getConfigPathLocal() string {
 // host without affecting the grandchild GUI (start → ShellExecute spawns
 // the target with its own STARTUPINFO, so SW_HIDE does not cascade).
 //
-// A remote window refuses it: the file is the host's (#243).
+// A session without a local editor refuses it: the file of a remote
+// session is the host's (#243).
 func (a *App) OpenFileInEditor(path string) error {
-	if err := a.refuseInRemote(); err != nil {
+	if err := refuseWithout(a.capabilities().LocalEditor); err != nil {
 		return err
 	}
 	var cmd *exec.Cmd
@@ -708,10 +703,11 @@ func (a *App) openRepoGitConfig(configPath string) error {
 	return cmd.Start()
 }
 
-// OpenInExplorer reveals a folder in the OS file manager. A remote window
-// refuses it: there is no local file manager for the host (#243).
+// OpenInExplorer reveals a folder in the OS file manager. A session without
+// a file manager refuses it: there is no local file manager for a remote
+// host (#243).
 func (a *App) OpenInExplorer(path string) error {
-	if err := a.refuseInRemote(); err != nil {
+	if err := refuseWithout(a.capabilities().FileManager); err != nil {
 		return err
 	}
 	var cmd *exec.Cmd
@@ -761,9 +757,9 @@ func (s *localSession) resolveAccountFolder(accountKey string) (string, error) {
 
 // OpenAccountFolder reveals the account's parent folder in the OS file
 // manager. Errors if the folder does not exist yet (no repos cloned). A
-// remote window refuses it, like OpenInExplorer.
+// session without a file manager refuses it, like OpenInExplorer.
 func (a *App) OpenAccountFolder(accountKey string) error {
-	if err := a.refuseInRemote(); err != nil {
+	if err := refuseWithout(a.capabilities().FileManager); err != nil {
 		return err
 	}
 	return a.be().OpenAccountFolder(accountKey)
@@ -794,10 +790,10 @@ func (s *localSession) openAccountFolderLocal(accountKey string) error {
 }
 
 // OpenAccountInApp opens the account's parent folder in a specific editor.
-// In a remote window the host resolves the folder and this computer opens
-// it in an editor that supports remote folders (#243).
+// In a session that launches over ssh the host resolves the folder and this
+// computer opens it in an editor that supports remote folders (#243).
 func (a *App) OpenAccountInApp(accountKey string, command string) error {
-	if a.remoteWindow() {
+	if a.capabilities().SSHLaunch {
 		dir, err := a.remoteAccountFolder(accountKey)
 		if err != nil {
 			return err
@@ -908,7 +904,7 @@ func (a *App) OpenInApp(path string, command string) error {
 	if command == "" {
 		return fmt.Errorf("command is required")
 	}
-	if a.remoteWindow() {
+	if a.capabilities().SSHLaunch {
 		return a.openRemoteEditor(path, command)
 	}
 	return startEditor([]string{command, path})
@@ -1267,7 +1263,7 @@ func (a *App) OpenInAIHarness(path string, command string, args []string) error 
 	if command == "" {
 		return fmt.Errorf("AI harness command is required")
 	}
-	if a.remoteWindow() {
+	if a.capabilities().SSHLaunch {
 		return a.openRemoteHarness(path, command, args)
 	}
 	profileID, err := a.localSession.harnessProfileID()
@@ -1282,7 +1278,7 @@ func (a *App) OpenInAIHarness(path string, command string, args []string) error 
 // Profile's shell. Errors out when the account is unknown or the folder is
 // missing, matching OpenAccountProfile.
 func (a *App) OpenAccountInAIHarness(accountKey string, command string, args []string) error {
-	if a.remoteWindow() {
+	if a.capabilities().SSHLaunch {
 		if command == "" {
 			return fmt.Errorf("AI harness command is required")
 		}
@@ -1639,9 +1635,9 @@ func (a *App) SetCollapsed(state config.CollapsedState) error {
 			return err
 		}
 	}
-	if a.remoteWindow() {
-		// The host half (sources, repos) is saved on the host from P5; until
-		// then it lives in this window only.
+	if !a.capabilities().SavesLayout {
+		// A remote session saves the host half (sources, repos) on the host
+		// from P5; until then it lives in this window only.
 		return nil
 	}
 	return a.be().SetCollapsed(state)

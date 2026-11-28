@@ -169,20 +169,20 @@ func (s *localSession) missingModernTerminal() bool {
 // openTerminal* path so the Windows console-flash workaround stays in one
 // place). ─────────────────────────────────────────────────────────────────
 
-// OpenProfile launches the given profile in the given folder. In a remote
-// window the folder is the host's: the profile's terminal runs ssh -t into
-// it (#243, remote_launch.go).
+// OpenProfile launches the given profile in the given folder. In a session
+// that launches over ssh the folder is the host's: the profile's terminal
+// runs ssh -t into it (#243, remote_launch.go).
 func (a *App) OpenProfile(path, profileID string) error {
-	if a.remoteWindow() {
+	if a.capabilities().SSHLaunch {
 		return a.openRemoteTerminal(path, profileID, nil)
 	}
 	return a.localSession.launchProfile(path, profileID, nil)
 }
 
 // OpenAccountProfile launches the given profile in the account's parent
-// folder. In a remote window the host resolves the folder.
+// folder. In a session that launches over ssh the host resolves the folder.
 func (a *App) OpenAccountProfile(accountKey, profileID string) error {
-	if a.remoteWindow() {
+	if a.capabilities().SSHLaunch {
 		dir, err := a.remoteAccountFolder(accountKey)
 		if err != nil {
 			return err

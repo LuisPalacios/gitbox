@@ -38,14 +38,6 @@ var (
 	errNoTerminalProfile = errors.New("configure a terminal profile first (Settings → Terminals → Manager)")
 )
 
-// refuseInRemote stops an action that has no remote equivalent.
-func (a *App) refuseInRemote() error {
-	if a.remoteWindow() {
-		return &remoteError{remoteNotAvailable, "not available for remote hosts"}
-	}
-	return nil
-}
-
 // remoteTarget is where a remote window's launches go: the alias of this
 // window, which is the local remotes list's and never the server's, the
 // host's system and the quoting family of its login shell.
