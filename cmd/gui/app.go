@@ -48,8 +48,8 @@ type App struct {
 	// events.go). startup installs the Wails sink.
 	events      EventSink
 	eventStream eventStream
-	// backend does the work; nil means the session's local backend (see
-	// backend.go).
+	// backend replaces the backend of the window's session in tests; nil
+	// means the session's own (session_manager.go).
 	backend Backend
 	// prefs holds the client preferences; nil means sharedPrefs on the
 	// session, the client keys of cfg (see prefs.go).
@@ -64,12 +64,15 @@ type App struct {
 	// contract tests set it on the side that answers only reads, to prove a
 	// read never saves; a server has its own (headlessShell.readOnly).
 	readOnly bool
-	// remoteAlias names the remote this window shows; empty is the local
-	// window. It selects where the window geometry is stored.
-	remoteAlias string
-	// remote is the connection of a remote window (remote.go); nil in the
-	// local window.
+	// remote is the remote session this process was launched for
+	// (--remote <alias>); nil in the local window. Only the session
+	// manager reads it, and the backend above, when it builds the
+	// process's sessions: everything else looks the session up
+	// (activeRemote, activeAlias, be).
 	remote *remoteSession
+	// sessionManager owns the window's sessions; sessions() builds it.
+	sessionsOnce   sync.Once
+	sessionManager *SessionManager
 	// checkAlias replaces ssh -G in tests; nil runs it.
 	checkAlias func(ctx context.Context, alias string) error
 	// windowGeom reads the window position and size; nil asks Wails. Tests
@@ -588,7 +591,7 @@ func (a *App) GetStartupSnapshot() (StartupSnapshot, error) {
 		snap.OS = a.getOSLocal()
 	}
 	a.timing.mark("snapshot")
-	snap.RemoteAlias = a.remoteAlias
+	snap.RemoteAlias = a.activeAlias()
 	return snap, nil
 }
 

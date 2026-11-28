@@ -171,7 +171,7 @@ func TestLocalOnlyWithoutRemoteSession(t *testing.T) {
 	if _, ok := a.be().(localBackend); !ok {
 		t.Fatalf("bare App backend = %T, want localBackend", a.be())
 	}
-	if got, ok := selectBackend(a).(localBackend); !ok || got.s != a.localSession {
-		t.Fatalf("selectBackend without a remote session = %T, want localBackend bound to the app's session", selectBackend(a))
+	if got, ok := a.be().(localBackend); !ok || got.s != a.localSession {
+		t.Fatalf("backend without a remote session = %T, want localBackend bound to the app's session", a.be())
 	}
 }

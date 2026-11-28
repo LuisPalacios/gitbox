@@ -35,38 +35,24 @@ func (s *localSession) scheduler() *taskRegistry { return &s.sessionTasks }
 
 // ensureWindowTasks starts the window's checks unless they already run. A
 // local window starts its shell's update check and its session's checks. A
-// remote window has no updater and no session of its own here: its
-// registry drives the fleet checks of the host it shows, unless the host's
-// daemon runs them (syncTaskInterval). The registry's start does nothing
-// while a run is active (#373), and nothing once the window shut down or
-// its session closed.
+// remote window has no updater and no session of this machine: the
+// registry of its session drives the fleet checks of the host it shows,
+// unless the host's daemon runs them (managedSession.setFleetInterval).
+// The registry's start does nothing while a run is active (#373), and
+// nothing once the window shut down or its session closed.
 func (a *App) ensureWindowTasks() {
 	if a.remoteWindow() {
-		a.tasks.start(a.ctx, a.fleetTasks())
+		s := a.activeSession()
+		s.scheduler().start(a.ctx, s.fleetTasks())
 		return
 	}
 	a.tasks.start(a.ctx, []*scheduledTask{{name: taskUpdate, every: updateCheckInterval, next: time.Now(), run: a.checkForUpdate}})
 	a.localSession.startTasks(true)
 }
 
-// fleetRegistry runs the window's fleet checks: its session's registry, or
-// in a remote window the window's own.
-func (a *App) fleetRegistry() *taskRegistry {
-	if a.remoteWindow() {
-		return &a.tasks
-	}
-	return a.localSession.scheduler()
-}
-
-// fleetTasks are a remote window's fleet checks, run on its backend.
-func (a *App) fleetTasks() []*scheduledTask {
-	return fleetTasks(func(ctx context.Context, name string) error {
-		if a.remote != nil && !a.remote.connected() {
-			return errTaskOffline
-		}
-		return a.be().RunFleetCheck(ctx, name)
-	})
-}
+// fleetRegistry runs the window's fleet checks: the registry of the
+// session it shows.
+func (a *App) fleetRegistry() *taskRegistry { return a.activeSession().scheduler() }
 
 // fleetTasks are fetch-all, mirror status and PR refresh, with no interval
 // until one is set. A window runs them on its backend; the daemon of a host
@@ -88,37 +74,30 @@ func (s *remoteSession) connected() bool {
 	return s.state.State == remoteConnected
 }
 
-// Read the latest stored interval while holding the reschedule lock: a focus
-// reload racing a preference save always installs the newest value.
+// syncTaskInterval applies the periodic_sync preference to the fleet checks
+// of every session. It reads the latest stored interval while holding the
+// reschedule lock: a focus reload racing a preference save always installs
+// the newest value.
 func (a *App) syncTaskInterval() {
 	a.taskPrefsMu.Lock()
 	defer a.taskPrefsMu.Unlock()
-	var every time.Duration
 	v := a.GetPeriodicSync()
-	if validPeriodicSync(v) {
-		every, _ = time.ParseDuration(v)
+	for _, s := range a.sessions().list() {
+		s.setFleetInterval(v)
 	}
-	// The daemon of a host runs the fleet checks itself, connected window or
-	// not (#247): the window sends it the interval and keeps no timer.
-	if a.remote != nil && a.remote.hostSchedules() {
-		a.tasks.setFleetInterval(0)
-		go a.remote.pushSchedule(v)
-		return
-	}
-	a.fleetRegistry().setFleetInterval(every)
 }
 
 // GetScheduledTasks returns the tasks of this window: its session's, then
 // its shell's.
 func (a *App) GetScheduledTasks() []ScheduledTaskDTO {
-	return append(a.localSession.scheduler().snapshot(), a.tasks.snapshot()...)
+	return append(a.fleetRegistry().snapshot(), a.tasks.snapshot()...)
 }
 
 // RunTask requests a check now. Concurrent requests share the reservation
 // with periodic runs. The caller that started it waits for actual completion.
 func (a *App) RunTask(name string) (string, error) {
 	if strings.HasPrefix(name, retryConnectionTask) {
-		if a.remote != nil && !a.remote.connected() {
+		if s := a.activeRemote(); s != nil && !s.connected() {
 			return "", errTaskOffline
 		}
 		if err := a.be().RunFleetCheck(a.localSession.refreshContext(), name); err != nil {
@@ -130,6 +109,10 @@ func (a *App) RunTask(name string) (string, error) {
 		a.ensureWindowTasks()
 	}
 	if name == taskUpdate {
+		// The shell of a remote window runs no check: it has no updater.
+		if a.remoteWindow() {
+			return "", errTaskUnknown
+		}
 		return a.tasks.runNow(name)
 	}
 	return a.fleetRegistry().runNow(name)

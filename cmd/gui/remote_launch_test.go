@@ -48,7 +48,12 @@ func attachSession(t *testing.T, a *App) {
 		c.Global.TerminalApps = []config.TerminalApp{{ID: "xt", Name: "XT", Command: "x-term", ArgsTemplate: []string{"-e", launch.TokenCommand}}}
 		c.Global.TerminalProfiles = []config.TerminalProfile{{ID: testProfile, Name: "XT", TerminalID: "xt", Default: true}}
 	}))
-	a.remote = &remoteSession{a: a, alias: "my-server", probe: remote.Probe{OS: "linux", Shell: "/bin/bash"}}
+	a.remote = newRemoteSession(a, "my-server")
+	a.remote.probe = remote.Probe{OS: "linux", Shell: "/bin/bash"}
+	// The window may have run already: it now shows that remote, as if it
+	// had been launched for it.
+	a.sessionsOnce.Do(func() {})
+	a.sessionManager = newSessionManager(a)
 }
 
 // fakeSSH puts a recording ssh first on PATH, so the argv is the same on
@@ -291,7 +296,7 @@ func TestRemoteTerminalAppleScript(t *testing.T) {
 // The window learns which editors open remote folders from the state it
 // shows.
 func TestRemoteStateListsRemoteEditors(t *testing.T) {
-	s := &remoteSession{a: newTestApp(), alias: "my-server"}
+	s := newRemoteSession(newTestApp(), "my-server")
 	if got := s.info().RemoteEditors; !reflect.DeepEqual(got, remote.RemoteEditorCommands()) {
 		t.Errorf("RemoteEditors = %q", got)
 	}
