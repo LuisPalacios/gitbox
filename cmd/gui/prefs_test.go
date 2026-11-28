@@ -335,7 +335,7 @@ func newCrossWindow(t *testing.T) crossWindow {
 	})
 	local := newTestApp(withCfgPath(path))
 	local.be().Init(context.Background())
-	t.Cleanup(local.closeLocal)
+	t.Cleanup(local.closeSession)
 	return crossWindow{path: path, local: local, remote: newFilePrefs(path)}
 }
 

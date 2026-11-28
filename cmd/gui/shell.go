@@ -47,7 +47,7 @@ func (a *App) startup(ctx context.Context) {
 
 // shutdown is called by Wails when the app is closing.
 func (a *App) shutdown(_ context.Context) {
-	a.tasks.stop()
+	a.tasks.shutdown()
 	if a.recoveryExpiry != nil {
 		a.recoveryExpiry.Stop()
 	}
@@ -74,7 +74,7 @@ func (a *App) shutdown(_ context.Context) {
 	// config dir, so a late pass can't recreate it via config.Save.
 	a.be().Close()
 	if a.remote != nil {
-		a.tasks.wg.Wait()
+		a.tasks.wait()
 	}
 	a.toolsWG.Wait()
 	if a.testCleanup != nil {

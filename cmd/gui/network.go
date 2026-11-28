@@ -288,6 +288,10 @@ func (s *localSession) monitorNetwork() {
 		for {
 			select {
 			case <-ctx.Done():
+				// The next refresh run starts its own monitor (#373).
+				g.mu.Lock()
+				g.monitoring = false
+				g.mu.Unlock()
 				return
 			case <-time.After(networkMonitorInterval):
 			}
@@ -370,6 +374,9 @@ func (s *localSession) watchNetwork() {
 		for {
 			select {
 			case <-ctx.Done():
+				g.mu.Lock()
+				g.watching = false
+				g.mu.Unlock()
 				return
 			case <-time.After(networkWatchInterval):
 			}
@@ -400,8 +407,9 @@ func (s *localSession) watchNetwork() {
 			g.mu.Unlock()
 			if recovered {
 				s.publishNetworkState()
-				// Pick the work up where the outage stopped it.
-				go func() { _ = s.shell.fetchAllRepos() }()
+				// Pick the work up where the outage stopped it, as part of
+				// this run.
+				s.goTracked(func() { _ = s.shell.fetchAllRepos() })
 			}
 			if remaining == 0 {
 				return

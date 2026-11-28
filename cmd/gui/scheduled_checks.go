@@ -14,13 +14,12 @@ func (s *localSession) hostHarnessTask() *scheduledTask {
 	return &scheduledTask{name: taskHarness, every: harnessSyncInterval, next: time.Now().Add(harnessInitialDelay), run: s.detectHarnesses}
 }
 
-func (a *App) ensureWindowTasks() {
-	a.windowTasksOnce.Do(a.startWindowTasks)
-}
-
+// ensureWindowTasks starts the window's checks unless they already run.
 // The window owns the fleet cadence, including for a remote fleet. A
-// headless server registers only host tool detection.
-func (a *App) startWindowTasks() {
+// headless server registers only host tool detection. The registry's start
+// does nothing while a run is active (#373), and nothing once the window
+// shut down.
+func (a *App) ensureWindowTasks() {
 	tasks := a.fleetTasks()
 	if !a.remoteWindow() {
 		tasks = append(tasks, a.localSession.hostHarnessTask(), &scheduledTask{name: taskUpdate, every: updateCheckInterval, next: time.Now(), run: a.checkForUpdate})

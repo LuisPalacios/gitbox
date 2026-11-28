@@ -74,11 +74,15 @@ type localSession struct {
 	// refreshMu guards the refresh lifecycle and every flight below it: the
 	// shared status sweep and its cache, the fetch cycle, the per-clone
 	// fetches, the credential checks and their proofs, and the pull plans.
-	// Take it before mu.
+	// Take it before mu. The lifecycle is a run: refreshClosed is set from
+	// stopRefresh until startRefresh opens the next run (#373), and
+	// refreshDrained, once the run closed, is closed when its last worker
+	// in refreshWG returned.
 	refreshMu          sync.Mutex
 	refreshCtx         context.Context
 	refreshCancel      context.CancelFunc
 	refreshClosed      bool
+	refreshDrained     chan struct{}
 	refreshWG          sync.WaitGroup
 	statusRun          *statusFlight
 	cachedStatus       []StatusResult

@@ -40,41 +40,71 @@ type scheduledTask struct {
 	run    func(context.Context) error
 }
 
+// taskRegistry schedules a host's periodic checks. It runs them in runs: start
+// opens one, stop ends it, and a later start opens the next with fresh tasks
+// once every goroutine of the previous run has returned (#373), so a session
+// that closes and starts again gets its checks back. shutdown ends the host:
+// a window's checks never start again after it closes.
 type taskRegistry struct {
 	mu         sync.Mutex
-	ctx        context.Context
-	cancel     context.CancelFunc
-	wake       chan struct{}
+	run        *taskRun // the current run, or the last one; nil before the first start
 	tasks      []*scheduledTask
-	wg         sync.WaitGroup
 	fleetEvery time.Duration
-	closed     bool
+	ended      bool
 }
 
+// taskRun is one run of the registry: its context, its wake-up channel and
+// the goroutines it started, the loop and each task in flight.
+type taskRun struct {
+	ctx    context.Context
+	cancel context.CancelFunc
+	wake   chan struct{}
+	wg     sync.WaitGroup
+}
+
+// start opens a run with tasks. It does nothing while a run is active or
+// after shutdown. After stop it first waits for the previous run to return.
 func (r *taskRegistry) start(ctx context.Context, tasks []*scheduledTask) {
 	r.mu.Lock()
-	defer r.mu.Unlock()
-	if r.ctx != nil || r.closed {
+	prev := r.run
+	if r.ended || (prev != nil && prev.ctx.Err() == nil) {
+		r.mu.Unlock()
 		return
 	}
-	r.ctx, r.cancel = context.WithCancel(ctx)
+	r.mu.Unlock()
+	if prev != nil {
+		// A cancelled run launches nothing more, so nothing adds to its
+		// group while this waits.
+		prev.wg.Wait()
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.ended || r.run != prev {
+		return // shut down meanwhile, or another start won
+	}
+	run := &taskRun{wake: make(chan struct{}, 1)}
+	run.ctx, run.cancel = context.WithCancel(ctx)
+	r.run = run
 	r.tasks = tasks
 	r.setFleetIntervalLocked(r.fleetEvery)
-	r.wake = make(chan struct{}, 1)
-	r.wg.Go(r.loop)
+	run.wg.Go(func() { r.loop(run) })
 }
 
+// signal wakes the loop of the current run. The caller holds mu.
 func (r *taskRegistry) signal() {
+	if r.run == nil {
+		return
+	}
 	select {
-	case r.wake <- struct{}{}:
+	case r.run.wake <- struct{}{}:
 	default:
 	}
 }
 
-func (r *taskRegistry) loop() {
+func (r *taskRegistry) loop(run *taskRun) {
 	for {
 		r.mu.Lock()
-		if r.ctx.Err() != nil {
+		if run.ctx.Err() != nil {
 			r.mu.Unlock()
 			return
 		}
@@ -85,7 +115,7 @@ func (r *taskRegistry) loop() {
 				continue
 			}
 			if !t.next.After(now) {
-				r.launch(t, nil)
+				r.launch(run, t, nil)
 			} else if earliest.IsZero() || t.next.Before(earliest) {
 				earliest = t.next
 			}
@@ -98,8 +128,8 @@ func (r *taskRegistry) loop() {
 			tick = timer.C
 		}
 		select {
-		case <-r.ctx.Done():
-		case <-r.wake:
+		case <-run.ctx.Done():
+		case <-run.wake:
 		case <-tick:
 		}
 		if timer != nil {
@@ -110,14 +140,14 @@ func (r *taskRegistry) loop() {
 
 // launch reserves the task under mu. Its next period starts when the work
 // finishes, including any time spent waiting on the host's response.
-func (r *taskRegistry) launch(t *scheduledTask, done chan<- error) {
+func (r *taskRegistry) launch(run *taskRun, t *scheduledTask, done chan<- error) {
 	t.busy, t.next = true, time.Time{}
-	r.wg.Go(func() {
-		err := t.run(r.ctx)
+	run.wg.Go(func() {
+		err := t.run(run.ctx)
 		r.mu.Lock()
 		t.busy = false
 		switch {
-		case r.ctx.Err() != nil:
+		case run.ctx.Err() != nil:
 			t.result = "cancelled"
 		case errors.Is(err, errTaskOffline):
 			t.result = "offline"
@@ -126,7 +156,7 @@ func (r *taskRegistry) launch(t *scheduledTask, done chan<- error) {
 		default:
 			t.result = "ok"
 		}
-		if r.ctx.Err() == nil && t.every > 0 {
+		if run.ctx.Err() == nil && t.every > 0 {
 			t.next = time.Now().Add(t.every)
 		}
 		r.signal()
@@ -141,7 +171,8 @@ func (r *taskRegistry) launch(t *scheduledTask, done chan<- error) {
 // learns that a run is active without adding another pass to a queue.
 func (r *taskRegistry) runNow(name string) (string, error) {
 	r.mu.Lock()
-	if r.ctx == nil || r.ctx.Err() != nil {
+	run := r.run
+	if run == nil || run.ctx.Err() != nil {
 		r.mu.Unlock()
 		return "", errTaskStopped
 	}
@@ -154,13 +185,13 @@ func (r *taskRegistry) runNow(name string) (string, error) {
 			return "already-running", nil
 		}
 		done := make(chan error, 1)
-		r.launch(t, done)
+		r.launch(run, t, done)
 		r.mu.Unlock()
 		select {
 		case err := <-done:
 			return "finished", err
-		case <-r.ctx.Done():
-			return "", r.ctx.Err()
+		case <-run.ctx.Done():
+			return "", run.ctx.Err()
 		}
 	}
 	r.mu.Unlock()
@@ -190,12 +221,35 @@ func (r *taskRegistry) setFleetIntervalLocked(every time.Duration) {
 	}
 }
 
+// stop ends the current run: it cancels the run's context, so its tasks
+// stop and nothing more launches. A later start opens the next run.
 func (r *taskRegistry) stop() {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.closed = true
-	if r.cancel != nil {
-		r.cancel()
+	if r.run != nil {
+		r.run.cancel()
+	}
+}
+
+// shutdown stops the registry for good: the host is closing, and no later
+// start opens a run.
+func (r *taskRegistry) shutdown() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.ended = true
+	if r.run != nil {
+		r.run.cancel()
+	}
+}
+
+// wait returns once every goroutine of the current or last run returned.
+// Call it after stop or shutdown.
+func (r *taskRegistry) wait() {
+	r.mu.Lock()
+	run := r.run
+	r.mu.Unlock()
+	if run != nil {
+		run.wg.Wait()
 	}
 }
 
