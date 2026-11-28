@@ -605,13 +605,17 @@ func resultOf(err error) RemoteResultDTO {
 
 var errNotRemoteWindow = errors.New("this window does not show a remote")
 
-// RemoteInfo is the state of this remote window.
-func (a *App) RemoteInfo() RemoteStateDTO {
-	s := a.activeRemote()
-	if s == nil {
+// RemoteInfo is the state of this remote window: the connection of its
+// default session. SessionCall answers it for another session (#386).
+func (a *App) RemoteInfo() RemoteStateDTO { return a.sessions().defaultSession().remoteInfo() }
+
+// remoteInfo is the state of the session's connection; a local session is
+// never connected to a host.
+func (m *managedSession) remoteInfo() RemoteStateDTO {
+	if m.remote == nil {
 		return RemoteStateDTO{State: remoteDisconnected}
 	}
-	return s.info()
+	return m.remote.info()
 }
 
 // RemoteLog is the connection log of this remote window, oldest line first.

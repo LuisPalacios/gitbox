@@ -36,6 +36,9 @@ const (
 	sessionOwnedElsewhere sessionCode = "owned_elsewhere"
 	// sessionUnknownViewMode: the view mode is not tabs, pill or windows.
 	sessionUnknownViewMode sessionCode = "unknown_view_mode"
+	// sessionLimit: the window holds maxSessions sessions and no closed tab
+	// can make room (#386).
+	sessionLimit sessionCode = "limit"
 )
 
 // sessionRefusal is a refusal of the dispatcher. Its text names neither a
@@ -71,12 +74,30 @@ var sessionMethods = func() map[string]bool {
 	return out
 }()
 
+// sessionWindowMethods are the LOCAL bindings whose answer is a session's
+// (#386): the window drives that session's checks (RunTask) and follows its
+// connection (RemoteInfo). Their App bindings answer for the default
+// session; SessionCall answers for any open one.
+var sessionWindowMethods = map[string]bool{"RunTask": true, "RemoteInfo": true}
+
+// windowCall is the sessionWindowMethods binding method run on session s.
+func (a *App) windowCall(s *managedSession, method string) any {
+	switch method {
+	case "RunTask":
+		return func(name string) (string, error) { return a.runTaskOn(s, name) }
+	case "RemoteInfo":
+		return s.remoteInfo
+	}
+	return nil
+}
+
 // SessionCall runs the REMOTE or MIXED binding method on the open session
 // with the positional args, decoded into the method's parameters as a
 // gitbox-server decodes a request (rpc.Func). The call gets the session's
-// lifetime context, and its error is formatted for that session's kind.
+// lifetime context, and its error is formatted for that session's kind. The
+// LOCAL bindings of sessionWindowMethods run on the session the same way.
 func (a *App) SessionCall(session, method string, args []any) (any, error) {
-	if !sessionMethods[method] {
+	if !sessionMethods[method] && !sessionWindowMethods[method] {
 		return nil, &sessionRefusal{sessionNotDispatched, "not a session method: " + method}
 	}
 	s, ok := a.sessions().session(session)
@@ -91,8 +112,11 @@ func (a *App) SessionCall(session, method string, args []any) (any, error) {
 	if err != nil {
 		return nil, &sessionError{s, err}
 	}
-	fn := reflect.ValueOf(a.api(s)).MethodByName(method)
-	out, err := rpc.Func(fn.Interface())(ctx, params)
+	fn := a.windowCall(s, method)
+	if sessionMethods[method] {
+		fn = reflect.ValueOf(a.api(s)).MethodByName(method).Interface()
+	}
+	out, err := rpc.Func(fn)(ctx, params)
 	if err != nil {
 		return nil, &sessionError{s, err}
 	}
@@ -112,10 +136,13 @@ type SessionDTO struct {
 	State string `json:"state"`
 	// Capabilities is what the session offers the window.
 	Capabilities SessionCapabilities `json:"capabilities"`
+	// Closed is true while the session's tab is closed and the session
+	// still alive (#386): OpenSession reopens it as it is.
+	Closed bool `json:"closed,omitempty"`
 }
 
 func (m *managedSession) dto() SessionDTO {
-	d := SessionDTO{ID: m.id, Kind: "local", Alias: m.alias, State: remoteConnected, Capabilities: m.capabilities()}
+	d := SessionDTO{ID: m.id, Kind: "local", Alias: m.alias, State: remoteConnected, Capabilities: m.capabilities(), Closed: m.closed.Load()}
 	if m.kind() == sessionRemote {
 		d.Kind = "remote"
 	}
@@ -125,7 +152,8 @@ func (m *managedSession) dto() SessionDTO {
 	return d
 }
 
-// ListSessions returns the open sessions in the order they opened.
+// ListSessions returns the open sessions in the order they opened, closed
+// tabs still alive included.
 func (a *App) ListSessions() []SessionDTO {
 	list := a.sessions().list()
 	out := make([]SessionDTO, 0, len(list))
@@ -139,13 +167,26 @@ func (a *App) ListSessions() []SessionDTO {
 // first when it is not open: "remote:<alias>" opens the remote host of the
 // window's remotes list and connects it in the background, as its owner
 // (#377). The local session opens only as the default session of a window
-// launched without --remote.
-func (a *App) OpenSession(id string) (SessionDTO, error) { return a.openSession(id, dialSSH) }
+// launched without --remote. A session the window does not hold yet opens
+// only with the hidden --multi-session flag (#386); a closed tab still
+// alive reopens as it is. Beyond maxSessions the oldest closed tab closes
+// for good to make room; with none, the open fails with session.limit.
+func (a *App) OpenSession(id string) (SessionDTO, error) {
+	if _, open := a.sessions().session(id); !open && !a.multiSession {
+		return SessionDTO{}, &sessionRefusal{sessionUnknown, "this window cannot open that session"}
+	}
+	return a.openSession(id, dialSSH)
+}
+
+// MultiSessionEnabled is true when the window may open sessions beside its
+// default one: the hidden --multi-session flag (#386).
+func (a *App) MultiSessionEnabled() bool { return a.multiSession }
 
 // openSession is OpenSession with the dialer of a new remote session.
 func (a *App) openSession(id string, dial remoteDialer) (SessionDTO, error) {
 	m := a.sessions()
 	if s, ok := m.session(id); ok {
+		m.revive(id)
 		m.setActive(id)
 		return s.dto(), nil
 	}
@@ -180,11 +221,17 @@ func (a *App) openSession(id string, dial remoteDialer) (SessionDTO, error) {
 // CloseSession closes the open session id for good: calls still running on
 // it see its lifetime end, its checks stop and its connection ends. Closing
 // a session that is not open does nothing; the default session closes only
-// with the window.
+// with the window. With --multi-session (#386) it closes the session's tab
+// instead: the session stays alive for closedTabLifetime, then closes for
+// good, unless OpenSession reopens it first.
 func (a *App) CloseSession(id string) error {
 	m := a.sessions()
 	if m.defaultSession().id == id {
 		return &sessionRefusal{sessionPinned, "this session closes with the window"}
+	}
+	if a.multiSession {
+		m.retire(id)
+		return nil
 	}
 	s, ok := m.remove(id)
 	if !ok {

@@ -162,6 +162,7 @@ ValidateRemotePath - Check whether a typed path is valid on the connected host.
 # Sessions of the window
 CloseSession - Close a session the window opened beside its default one.
 ListSessions - List the window's open sessions with their state and capabilities.
+MultiSessionEnabled - Tell whether the window may open sessions beside its default one.
 OpenSession - Open a session, or show it when it is already open.
 SessionCall - Run a host or mixed binding on one open session.
 SetViewMode - Record whether the window shows its sessions as tabs, a pill or windows.

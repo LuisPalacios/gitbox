@@ -322,6 +322,10 @@ export function MissingModernTerminal() {
   return window['go']['main']['App']['MissingModernTerminal']();
 }
 
+export function MultiSessionEnabled() {
+  return window['go']['main']['App']['MultiSessionEnabled']();
+}
+
 export function OpenAccountFolder(arg1) {
   return window['go']['main']['App']['OpenAccountFolder'](arg1);
 }

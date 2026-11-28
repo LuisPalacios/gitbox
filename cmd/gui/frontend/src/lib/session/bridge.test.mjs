@@ -178,3 +178,21 @@ test('the session methods are the dispatched bindings', async () => {
   assert.ok(!SESSION_METHODS.includes('SessionCall') && !SESSION_METHODS.includes('GetLanguage'), 'a LOCAL binding is not dispatched')
   assert.deepEqual([...SESSION_METHODS].sort(), dispatched.filter((name) => exported.has(name)).sort())
 })
+
+// SESSION_WINDOW_METHODS are the LOCAL bindings Go's SessionCall also runs
+// on a session (sessionWindowMethods, #386), and no session method.
+test('the session window methods are the LOCAL bindings Go dispatches per session', async () => {
+  const source = await readFile(new URL('./methods.ts', import.meta.url), 'utf8')
+  const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } })
+  const { SESSION_METHODS, SESSION_WINDOW_METHODS } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`)
+  const dispatch = await readFile(new URL('../../../../session_dispatch.go', import.meta.url), 'utf8')
+  const classification = await readFile(new URL('../../../../classification.go', import.meta.url), 'utf8')
+  const row = dispatch.match(/^var sessionWindowMethods = map\[string\]bool\{(.*)\}$/m)
+  assert.ok(row, 'sessionWindowMethods not found in session_dispatch.go')
+  const goNames = [...row[1].matchAll(/"(\w+)": true/g)].map((match) => match[1])
+  assert.deepEqual([...SESSION_WINDOW_METHODS].sort(), goNames.sort())
+  for (const name of SESSION_WINDOW_METHODS) {
+    assert.match(classification, new RegExp(`^\\t"${name}":\\s+\\{classLocal,`, 'm'), `${name} is a LOCAL binding`)
+    assert.ok(!SESSION_METHODS.includes(name), `${name} is not a session method`)
+  }
+})

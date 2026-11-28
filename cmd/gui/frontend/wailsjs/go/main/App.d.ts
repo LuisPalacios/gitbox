@@ -168,6 +168,8 @@ export function MarkStartup(arg1:string):Promise<void>;
 
 export function MissingModernTerminal():Promise<boolean>;
 
+export function MultiSessionEnabled():Promise<boolean>;
+
 export function OpenAccountFolder(arg1:string):Promise<void>;
 
 export function OpenAccountInAIHarness(arg1:string,arg2:string,arg3:Array<string>):Promise<void>;

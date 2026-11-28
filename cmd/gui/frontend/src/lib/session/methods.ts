@@ -109,3 +109,14 @@ export const SESSION_METHODS = [
 ] as const satisfies readonly (keyof typeof Bindings)[];
 
 export type SessionMethod = typeof SESSION_METHODS[number];
+
+// SESSION_WINDOW_METHODS are the LOCAL bindings whose answer is a session's
+// (#386, sessionWindowMethods in cmd/gui/session_dispatch.go): its checks
+// and its connection. SessionCall runs them on a session other than the
+// default one too.
+export const SESSION_WINDOW_METHODS = [
+  'RemoteInfo',
+  'RunTask',
+] as const satisfies readonly (keyof typeof Bindings)[];
+
+export type SessionWindowMethod = typeof SESSION_WINDOW_METHODS[number];
