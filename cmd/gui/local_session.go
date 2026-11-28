@@ -8,7 +8,6 @@ import (
 	"github.com/LuisPalacios/gitbox/pkg/config"
 	"github.com/LuisPalacios/gitbox/pkg/credential"
 	"github.com/LuisPalacios/gitbox/pkg/diag"
-	"github.com/LuisPalacios/gitbox/pkg/heal"
 	"github.com/LuisPalacios/gitbox/pkg/reconcile"
 	"github.com/LuisPalacios/gitbox/pkg/workspace"
 )
@@ -96,26 +95,44 @@ type localSession struct {
 	// network knows which servers this session reaches: see network.go.
 	network networkGuard
 
+	// maintenanceMu is the account maintenance lock: credential and account
+	// edits hold it exclusively, clone repair and PR workers read under it.
+	// Take it before mu. repairPaths is the per-clone gate of fetches,
+	// pulls, clones and repairs (pathgate.go); prepareClone takes the gate
+	// before the read side of maintenanceMu.
+	maintenanceMu sync.RWMutex
+	repairPaths   pathGate
+
+	// credentialAuditMu serializes credential audits, so concurrent System
+	// check requests never cache a stale result in credentialFindings.
+	credentialAuditMu sync.Mutex
+
+	// harnessMu serializes AI harness detection; lastHarnessSyncAt is when
+	// the last one finished, guarded by mu. Take harnessMu before mu.
+	harnessMu         sync.Mutex
+	lastHarnessSyncAt time.Time
+
 	// app is what session code still borrows from App: see appServices.
 	app appServices
 }
 
-// appServices are the App services session code still calls, until clone
-// maintenance (#370) and events and the shell (#371) move into the session
-// and the server builds a session without App (#372). *App implements it;
-// every App constructor binds it (TestAppConstructorsAllocateLocalSession).
-// Each method runs where the code on *App called it.
+// appServices are the App services session code still calls, until events
+// and the shell (#371) move into the session and the server builds a
+// session without App (#372). *App implements it; every App constructor
+// binds it (TestAppConstructorsAllocateLocalSession). Each method runs where
+// the code on *App called it.
 type appServices interface {
 	// newOperation starts an event operation on the App's event stream.
 	newOperation() eventOperation
+	// bumpEventRevision increments *revision and stamps it on the App's
+	// event stream, both under the stream's lock, so the events that follow
+	// carry the new config revision.
+	bumpEventRevision(revision *uint64)
 	// recordActivity adds one operation to the diagnostics activity.
 	recordActivity(code diag.OperationCode, started, finished time.Time, queueDepth *int, path string, err error)
-	// isReadOnly reports App.readOnly: the session must not repair clones.
+	// isReadOnly reports App.readOnly: the session must not save the config
+	// or repair clones.
 	isReadOnly() bool
-	// prepareClone heals a clone under its gate and the maintenance lock.
-	prepareClone(ctx context.Context, cfg *config.Config, ref repoRef, path string, started func(), precheck func() error) (heal.Report, func(), error)
-	// maintenanceLock is the account maintenance lock PR workers read under.
-	maintenanceLock() *sync.RWMutex
 	// fetchAllRepos is the backend's FetchAllRepos, which the network
 	// watcher starts when a server comes back.
 	fetchAllRepos() error
@@ -132,4 +149,9 @@ func (a *App) recordActivity(code diag.OperationCode, started, finished time.Tim
 
 func (a *App) isReadOnly() bool { return a.readOnly }
 
-func (a *App) maintenanceLock() *sync.RWMutex { return &a.maintenanceMu }
+func (a *App) bumpEventRevision(revision *uint64) {
+	a.eventStream.mu.Lock()
+	*revision++
+	a.eventStream.revision = *revision
+	a.eventStream.mu.Unlock()
+}

@@ -151,15 +151,17 @@ func (b localBackend) Init(ctx context.Context) { b.a.initLocal(ctx) }
 func (b localBackend) Close()                   { b.a.closeLocal() }
 
 func (b localBackend) AccountDeletionImpact(accountKey string) AccountDeletionImpactDTO {
-	return b.a.accountDeletionImpactLocal(accountKey)
+	return b.a.localSession.accountDeletionImpactLocal(accountKey)
 }
-func (b localBackend) AcknowledgeConfigError()                { b.a.acknowledgeConfigErrorLocal() }
-func (b localBackend) AddAccount(req AddAccountRequest) error { return b.a.addAccountLocal(req) }
+func (b localBackend) AcknowledgeConfigError() { b.a.acknowledgeConfigErrorLocal() }
+func (b localBackend) AddAccount(req AddAccountRequest) error {
+	return b.a.localSession.addAccountLocal(req)
+}
 func (b localBackend) AddDiscoveredRepos(key string, repoNames []string) error {
 	return b.a.addDiscoveredReposLocal(key, repoNames)
 }
 func (b localBackend) AddDiscoveredReposToFolder(key string, repoNames []string, cloneFolder string) error {
-	return b.a.localSession.addDiscoveredReposToFolderLocal(key, repoNames, cloneFolder, b.a.saveConfig)
+	return b.a.localSession.addDiscoveredReposToFolderLocal(key, repoNames, cloneFolder)
 }
 func (b localBackend) AddMirrorGroup(key, accountSrc, accountDst string) error {
 	return b.a.addMirrorGroupLocal(key, accountSrc, accountDst)
@@ -168,23 +170,23 @@ func (b localBackend) AddMirrorRepo(mirrorKey, repoKey, direction, origin string
 	return b.a.addMirrorRepoLocal(mirrorKey, repoKey, direction, origin)
 }
 func (b localBackend) AddRoot(path string) error {
-	return b.a.localSession.addRootLocal(path, b.a.saveConfig)
+	return b.a.localSession.addRootLocal(path)
 }
 func (b localBackend) AdoptClones(reqs []AdoptRequestDTO) ReconcileDTO {
 	return b.a.localSession.adoptClonesLocal(reqs, b.a.reconcileServices())
 }
 func (b localBackend) ApplyDiscoveredMirrors() error { return b.a.applyDiscoveredMirrorsLocal() }
 func (b localBackend) ChangeCredentialType(accountKey, newType, token string) (ops.StepReport, error) {
-	return b.a.changeCredentialTypeLocal(accountKey, newType, token)
+	return b.a.localSession.changeCredentialTypeLocal(accountKey, newType, token)
 }
 func (b localBackend) CheckGlobalGCMConfig() credential.GlobalGCMConfigStatus {
-	return b.a.checkGlobalGCMConfigLocal()
+	return b.a.localSession.checkGlobalGCMConfigLocal()
 }
 func (b localBackend) CheckGlobalGitignore() (gitignore.Status, error) {
-	return b.a.checkGlobalGitignoreLocal()
+	return b.a.localSession.checkGlobalGitignoreLocal()
 }
 func (b localBackend) CheckGlobalIdentity() identity.GlobalIdentityStatus {
-	return b.a.checkGlobalIdentityLocal()
+	return b.a.localSession.checkGlobalIdentityLocal()
 }
 func (b localBackend) CheckMirrorCredentials(accountKey string) MirrorCredentialCheck {
 	return b.a.checkMirrorCredentialsLocal(accountKey)
@@ -193,47 +195,47 @@ func (b localBackend) CloneRepo(sourceKey, repoKey, root string) {
 	b.a.cloneRepoLocal(sourceKey, repoKey, root)
 }
 func (b localBackend) ConfirmSweep(sourceKey, repoKey string, selection SweepPreviewDTO) SweepDeleteDTO {
-	return b.a.confirmSweepLocal(sourceKey, repoKey, selection)
+	return b.a.localSession.confirmSweepLocal(sourceKey, repoKey, selection)
 }
 func (b localBackend) CreateNewRepo(accountKey, owner, repoName, description string, private, cloneAfter bool, root string) error {
 	return b.a.createNewRepoLocal(accountKey, owner, repoName, description, private, cloneAfter, root)
 }
 func (b localBackend) CredentialDelete(accountKey string) CredentialSetupResult {
-	return b.a.credentialDeleteLocal(accountKey)
+	return b.a.localSession.credentialDeleteLocal(accountKey)
 }
 func (b localBackend) CredentialRegenerateSSH(accountKey string) CredentialSetupResult {
-	return b.a.credentialRegenerateSSHLocal(accountKey)
+	return b.a.localSession.credentialRegenerateSSHLocal(accountKey)
 }
 func (b localBackend) CredentialSSHAgentReport(accountKey string) SSHAgentReportDTO {
-	return b.a.credentialSSHAgentReportLocal(accountKey)
+	return b.a.localSession.credentialSSHAgentReportLocal(accountKey)
 }
 func (b localBackend) CredentialSetupGCM(accountKey string) CredentialSetupResult {
-	return b.a.credentialSetupGCMLocal(accountKey)
+	return b.a.localSession.credentialSetupGCMLocal(accountKey)
 }
 func (b localBackend) CredentialSetupSSH(accountKey string) CredentialSetupResult {
-	return b.a.credentialSetupSSHLocal(accountKey)
+	return b.a.localSession.credentialSetupSSHLocal(accountKey)
 }
 func (b localBackend) CredentialStoreToken(accountKey, token string) CredentialSetupResult {
-	return b.a.credentialStoreTokenLocal(accountKey, token)
+	return b.a.localSession.credentialStoreTokenLocal(accountKey, token)
 }
 func (b localBackend) CredentialVerify(key string) CredentialStatus {
 	return b.a.localSession.credentialVerifyLocal(key)
 }
 func (b localBackend) DeleteAccount(accountKey string, removeFolders bool) ([]string, error) {
-	return b.a.deleteAccountLocal(accountKey, removeFolders)
+	return b.a.localSession.deleteAccountLocal(accountKey, removeFolders)
 }
 func (b localBackend) DeleteMirrorGroup(key string) error { return b.a.deleteMirrorGroupLocal(key) }
 func (b localBackend) DeleteMirrorRepo(mirrorKey, repoKey string) error {
 	return b.a.deleteMirrorRepoLocal(mirrorKey, repoKey)
 }
 func (b localBackend) DeleteRepoFolder(sourceKey, repoKey string) error {
-	return b.a.deleteRepoFolderLocal(sourceKey, repoKey)
+	return b.a.localSession.deleteRepoFolderLocal(sourceKey, repoKey)
 }
 func (b localBackend) StopTrackingRepo(sourceKey, repoKey string) error {
-	return b.a.stopTrackingRepoLocal(sourceKey, repoKey)
+	return b.a.localSession.stopTrackingRepoLocal(sourceKey, repoKey)
 }
 func (b localBackend) DiscardAccount(accountKey string) error {
-	return b.a.discardAccountLocal(accountKey)
+	return b.a.localSession.discardAccountLocal(accountKey)
 }
 func (b localBackend) Discover(accountKey string) { b.a.discoverLocal(accountKey) }
 func (b localBackend) DiscoverMirrors()           { b.a.discoverMirrorsLocal() }
@@ -243,17 +245,19 @@ func (b localBackend) DoctorPrecheck(credentialType string) DoctorPrecheckDTO {
 func (b localBackend) DoctorRun() DoctorReport             { return b.a.doctorRunLocal() }
 func (b localBackend) FetchAllRepos() error                { return b.a.localSession.fetchAllReposLocal() }
 func (b localBackend) FetchRepo(sourceKey, repoKey string) { b.a.fetchRepoLocal(sourceKey, repoKey) }
-func (b localBackend) FixGlobalGCMConfig() error           { return b.a.fixGlobalGCMConfigLocal() }
+func (b localBackend) FixGlobalGCMConfig() error           { return b.a.localSession.fixGlobalGCMConfigLocal() }
 func (b localBackend) BeginStatus(passID uint64) error {
 	b.a.localSession.requestStatusStream(false, false, passID)
 	return nil
 }
-func (b localBackend) GetAllStatus() []StatusResult        { return b.a.localSession.getAllStatusLocal() }
-func (b localBackend) GetCheckGlobalGitignore() bool       { return b.a.getCheckGlobalGitignoreLocal() }
+func (b localBackend) GetAllStatus() []StatusResult { return b.a.localSession.getAllStatusLocal() }
+func (b localBackend) GetCheckGlobalGitignore() bool {
+	return b.a.localSession.getCheckGlobalGitignoreLocal()
+}
 func (b localBackend) GetCollapsed() config.CollapsedState { return b.a.getCollapsedLocal() }
 func (b localBackend) GetConfig() (ConfigDTO, error)       { return b.a.getConfigLocal() }
 func (b localBackend) GetConfigLoadError() string          { return b.a.getConfigLoadErrorLocal() }
-func (b localBackend) GetConfigPath() string               { return b.a.getConfigPathLocal() }
+func (b localBackend) GetConfigPath() string               { return b.a.localSession.getConfigPathLocal() }
 func (b localBackend) GetMirrorStatus(mirrorKey string)    { b.a.getMirrorStatusLocal(mirrorKey) }
 func (b localBackend) GetNestedScanDepth() int             { return b.a.localSession.getNestedScanDepthLocal() }
 func (b localBackend) GetOS() string                       { return b.a.getOSLocal() }
@@ -269,19 +273,21 @@ func (b localBackend) GetStartupSnapshot() (StartupSnapshot, error) {
 	return b.a.getStartupSnapshotLocal()
 }
 func (b localBackend) GetTokenGuide(accountKey string) TokenGuideInfo {
-	return b.a.getTokenGuideLocal(accountKey)
+	return b.a.localSession.getTokenGuideLocal(accountKey)
 }
 func (b localBackend) IgnoreClone(path string, ignore bool) error {
-	return b.a.localSession.ignoreCloneLocal(path, ignore, b.a.saveConfig)
+	return b.a.localSession.ignoreCloneLocal(path, ignore)
 }
 func (b localBackend) InitRoot(folder string) error {
-	return b.a.localSession.initRootLocal(folder, b.a.saveConfig, b.a.mergeDiskPrefs)
+	return b.a.localSession.initRootLocal(folder)
 }
 func (b localBackend) InstallGlobalGitignore() (gitignore.InstallResult, error) {
-	return b.a.installGlobalGitignoreLocal()
+	return b.a.localSession.installGlobalGitignoreLocal()
 }
-func (b localBackend) IsFirstRun() bool              { return b.a.isFirstRunLocal() }
-func (b localBackend) IsGlobalGCMConfigNeeded() bool { return b.a.isGlobalGCMConfigNeededLocal() }
+func (b localBackend) IsFirstRun() bool { return b.a.localSession.isFirstRunLocal() }
+func (b localBackend) IsGlobalGCMConfigNeeded() bool {
+	return b.a.localSession.isGlobalGCMConfigNeededLocal()
+}
 func (b localBackend) ListAccountOrgs(accountKey string) ([]string, error) {
 	return b.a.listAccountOrgsLocal(accountKey)
 }
@@ -313,7 +319,7 @@ func (b localBackend) OpenRepoInBrowser(sourceKey, repoKey string) (string, erro
 	return b.a.openRepoInBrowserLocal(sourceKey, repoKey)
 }
 func (b localBackend) PreviewSweep(sourceKey, repoKey string) SweepPreviewDTO {
-	return b.a.previewSweepLocal(sourceKey, repoKey)
+	return b.a.localSession.previewSweepLocal(sourceKey, repoKey)
 }
 func (b localBackend) PreviewPullAll() (PullPlanDTO, error) {
 	return b.a.localSession.previewPullAllLocal(), nil
@@ -321,7 +327,7 @@ func (b localBackend) PreviewPullAll() (PullPlanDTO, error) {
 func (b localBackend) PullAll(run, planID string)         { b.a.pullAllLocal(run, planID) }
 func (b localBackend) PullRepo(sourceKey, repoKey string) { b.a.pullRepoLocal(sourceKey, repoKey) }
 func (b localBackend) RecommendedGlobalGitignoreBody() string {
-	return b.a.recommendedGlobalGitignoreBodyLocal()
+	return b.a.localSession.recommendedGlobalGitignoreBodyLocal()
 }
 func (b localBackend) Reconcile() ReconcileDTO {
 	return b.a.localSession.reconcileLocal(b.a.reconcileServices())
@@ -331,12 +337,14 @@ func (b localBackend) RefreshAIHarnesses()                  { b.a.refreshAIHarne
 func (b localBackend) RefreshAllPRs()                       { b.a.localSession.refreshAllPRsLocal() }
 func (b localBackend) RefreshStatus()                       { b.a.localSession.refreshStatusLocal() }
 func (b localBackend) ReloadConfig() (ConfigDTO, error)     { return b.a.reloadConfigLocal() }
-func (b localBackend) RemoveGlobalIdentity() error          { return b.a.removeGlobalIdentityLocal() }
+func (b localBackend) RemoveGlobalIdentity() error {
+	return b.a.localSession.removeGlobalIdentityLocal()
+}
 func (b localBackend) RemoveRoot(path string, forget bool) (RemoveRootDTO, error) {
-	return b.a.localSession.removeRootLocal(path, forget, b.a.saveConfig)
+	return b.a.localSession.removeRootLocal(path, forget)
 }
 func (b localBackend) RenameAccount(oldKey, newKey string) (ops.StepReport, error) {
-	return b.a.renameAccountLocal(oldKey, newKey)
+	return b.a.localSession.renameAccountLocal(oldKey, newKey)
 }
 func (b localBackend) RepairConfig() ConfigRepairResult { return b.a.repairConfigLocal() }
 func (b localBackend) RepoNesting() map[string]string   { return b.a.localSession.repoNestingLocal() }
@@ -350,41 +358,41 @@ func (b localBackend) ScanFolderForClones(path string) []OrphanRepoDTO {
 	return b.a.localSession.scanFolderForClonesLocal(path)
 }
 func (b localBackend) SetCheckGlobalGitignore(enabled bool) error {
-	return b.a.setCheckGlobalGitignoreLocal(enabled)
+	return b.a.localSession.setCheckGlobalGitignoreLocal(enabled)
 }
 func (b localBackend) SetCollapsed(state config.CollapsedState) error {
 	return b.a.setCollapsedLocal(state)
 }
 func (b localBackend) SetDefaultRoot(path string) error {
-	return b.a.localSession.setDefaultRootLocal(path, b.a.saveConfig)
+	return b.a.localSession.setDefaultRootLocal(path)
 }
 func (b localBackend) SetNestedScanDepth(depth int) error {
-	return b.a.localSession.setNestedScanDepthLocal(depth, b.a.saveConfig)
+	return b.a.localSession.setNestedScanDepthLocal(depth)
 }
 func (b localBackend) SetPRBadgesEnabled(enabled bool) error {
-	return b.a.localSession.setPRBadgesEnabledLocal(enabled, b.a.saveConfig)
+	return b.a.localSession.setPRBadgesEnabledLocal(enabled)
 }
 func (b localBackend) SetPRIncludeDrafts(enabled bool) error {
-	return b.a.localSession.setPRIncludeDraftsLocal(enabled, b.a.saveConfig)
+	return b.a.localSession.setPRIncludeDraftsLocal(enabled)
 }
 func (b localBackend) SetPeriodicSync(interval string) error {
 	return b.a.setPeriodicSyncLocal(interval)
 }
 func (b localBackend) SetRepoContainer(sourceKey, repoKey string, container bool) error {
-	return b.a.localSession.setRepoContainerLocal(sourceKey, repoKey, container, b.a.saveConfig)
+	return b.a.localSession.setRepoContainerLocal(sourceKey, repoKey, container)
 }
 func (b localBackend) SetRepoWorkspace(sourceKey, repoKey, file string) error {
-	return b.a.localSession.setRepoWorkspaceLocal(sourceKey, repoKey, file, b.a.saveConfig)
+	return b.a.localSession.setRepoWorkspaceLocal(sourceKey, repoKey, file)
 }
 func (b localBackend) SetupMirrorRepo(mirrorKey, repoKey string) {
 	b.a.setupMirrorRepoLocal(mirrorKey, repoKey)
 }
 func (b localBackend) SuggestAccountKey(provider, username string) string {
-	return b.a.suggestAccountKeyLocal(provider, username)
+	return b.a.localSession.suggestAccountKeyLocal(provider, username)
 }
-func (b localBackend) SyncAIHarnesses() bool { return b.a.syncAIHarnessesLocal() }
+func (b localBackend) SyncAIHarnesses() bool { return b.a.localSession.syncAIHarnessesLocal() }
 func (b localBackend) UpdateAccount(req UpdateAccountRequest) error {
-	return b.a.updateAccountLocal(req)
+	return b.a.localSession.updateAccountLocal(req)
 }
 
 // be returns the installed Backend, or the local one when none is set, so
@@ -407,9 +415,9 @@ func selectBackend(a *App) Backend {
 }
 
 func (b localBackend) GetIdentityProof(source, repo string) (IdentityProofDTO, error) {
-	return b.a.getIdentityProofLocal(source, repo), nil
+	return b.a.localSession.getIdentityProofLocal(source, repo), nil
 }
 
 func (b localBackend) RepairRepoIdentity(source, repo string) error {
-	return b.a.repairRepoIdentityLocal(source, repo)
+	return b.a.localSession.repairRepoIdentityLocal(source, repo)
 }

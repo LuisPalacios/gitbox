@@ -153,9 +153,14 @@ func (a *App) redetectProfilesLocal() (ConfigDTO, error) {
 // Terminal for the best experience") should fire. True only on Windows when
 // no shell-token-aware Terminal is installed.
 func (a *App) MissingModernTerminal() bool {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	return terminals.MissingModernTerminal(a.cfg, runtime.GOOS)
+	return a.localSession.missingModernTerminal()
+}
+
+// missingModernTerminal is MissingModernTerminal on this session's config.
+func (s *localSession) missingModernTerminal() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return terminals.MissingModernTerminal(s.cfg, runtime.GOOS)
 }
 
 // ─── Profile launch (resolves a profile id and routes through the existing
@@ -202,9 +207,7 @@ func (a *App) launchProfile(path, profileID string, harnessArgv []string) error 
 	if profileID == "" {
 		return fmt.Errorf("profile id is required")
 	}
-	a.mu.Lock()
-	global := a.cfg.Global
-	a.mu.Unlock()
+	global := a.localSession.globalConfig()
 	l, err := terminals.ResolveLaunch(terminals.LaunchRequest{
 		Global:       global,
 		ProfileID:    profileID,
@@ -216,6 +219,14 @@ func (a *App) launchProfile(path, profileID string, harnessArgv []string) error 
 		return err
 	}
 	return runLaunch(path, l)
+}
+
+// globalConfig is a shallow copy of the config's global section, read
+// under s.mu.
+func (s *localSession) globalConfig() config.GlobalConfig {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.cfg.Global
 }
 
 // runLaunch executes a resolved Launch. AppleScript launches go through

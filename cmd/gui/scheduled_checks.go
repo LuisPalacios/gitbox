@@ -11,7 +11,7 @@ import (
 )
 
 func (a *App) hostHarnessTask() *scheduledTask {
-	return &scheduledTask{name: taskHarness, every: harnessSyncInterval, next: time.Now().Add(harnessInitialDelay), run: a.detectHarnesses}
+	return &scheduledTask{name: taskHarness, every: harnessSyncInterval, next: time.Now().Add(harnessInitialDelay), run: a.localSession.detectHarnesses}
 }
 
 func (a *App) ensureWindowTasks() {
@@ -119,7 +119,7 @@ func (b localBackend) RunFleetCheck(ctx context.Context, name string) error {
 		return a.localSession.fetchAllReposContext(ctx)
 	case taskMirrors:
 		a.mu.Lock()
-		cfg := a.snapshotLocked()
+		cfg := a.localSession.snapshotLocked()
 		a.mu.Unlock()
 		// Groups used to start independently from the dashboard. Keep a slow
 		// server in one group from delaying status in every other group.

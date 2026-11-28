@@ -454,7 +454,7 @@ func (s *localSession) performFetch(op eventOperation, cfg *config.Config, sourc
 	var queueDepth *int
 	defer func() { s.app.recordActivity(diag.Fetch, started, time.Now(), queueDepth, path, err) }()
 	ctx := s.refreshContext()
-	report, unlock, err := s.app.prepareClone(ctx, cfg, repoRef{source, repo}, path, func() {
+	report, unlock, err := s.prepareClone(ctx, cfg, repoRef{source, repo}, path, func() {
 		emit(op, "fetch:start", fetchEventDTO{Source: source, Repo: repo})
 	}, nil)
 	if err != nil {

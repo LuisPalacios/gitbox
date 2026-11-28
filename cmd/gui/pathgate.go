@@ -69,13 +69,18 @@ func (g *pathGate) acquire(ctx context.Context, path string) (func(), error) {
 	return unlock, nil
 }
 
+// lockClonePath takes the clone gate of path, waiting until ctx ends.
+func (s *localSession) lockClonePath(ctx context.Context, path string) (func(), error) {
+	return s.repairPaths.acquire(ctx, path)
+}
+
 var errCloneTransferActive = errors.New("a Git operation is still using the clone or a folder within it")
 
-// The deletion caller holds a.mu and maintenanceMu. A new transfer cannot
+// The deletion caller holds s.mu and maintenanceMu. A new transfer cannot
 // pass its config check until deletion finishes. Refuse existing transfers
 // without waiting on their gate while holding either lock.
-func (a *App) refuseBusyDeletion(path string) error {
-	g := &a.repairPaths
+func (s *localSession) refuseBusyDeletion(path string) error {
+	g := &s.repairPaths
 	target := pathkey.Compare(path)
 	g.mu.Lock()
 	defer g.mu.Unlock()
@@ -94,19 +99,19 @@ var errCloneSettingsChanged = errors.New("repository settings changed during ref
 // account maintenance lock protects heal, then lets a new account revision
 // persist while the old transfer finishes. Its follow-up heal must still
 // wait for the clone gate.
-func (a *App) prepareClone(ctx context.Context, cfg *config.Config, ref repoRef, path string, started func(), precheck func() error) (heal.Report, func(), error) {
+func (s *localSession) prepareClone(ctx context.Context, cfg *config.Config, ref repoRef, path string, started func(), precheck func() error) (heal.Report, func(), error) {
 	for {
-		unlock, err := a.repairPaths.acquire(ctx, path)
+		unlock, err := s.repairPaths.acquire(ctx, path)
 		if err != nil {
 			return heal.Report{}, nil, err
 		}
-		if !a.maintenanceMu.TryRLock() {
+		if !s.maintenanceMu.TryRLock() {
 			// Account edits hold the write lock before taking a clone
 			// gate. Yield this gate before waiting for an edit to finish.
 			unlock()
-			a.maintenanceMu.RLock()
-			current := a.localSession.sameRefreshRepo(cfg, ref.Source, ref.Repo)
-			a.maintenanceMu.RUnlock()
+			s.maintenanceMu.RLock()
+			current := s.sameRefreshRepo(cfg, ref.Source, ref.Repo)
+			s.maintenanceMu.RUnlock()
 			if err := ctx.Err(); err != nil {
 				return heal.Report{}, nil, err
 			}
@@ -115,8 +120,8 @@ func (a *App) prepareClone(ctx context.Context, cfg *config.Config, ref repoRef,
 			}
 			continue
 		}
-		defer a.maintenanceMu.RUnlock()
-		if !a.localSession.sameRefreshRepo(cfg, ref.Source, ref.Repo) {
+		defer s.maintenanceMu.RUnlock()
+		if !s.sameRefreshRepo(cfg, ref.Source, ref.Repo) {
 			unlock()
 			return heal.Report{}, nil, errCloneSettingsChanged
 		}
@@ -129,14 +134,14 @@ func (a *App) prepareClone(ctx context.Context, cfg *config.Config, ref repoRef,
 		if started != nil {
 			started()
 		}
-		return a.healLocked(ctx, cfg, ref.Source, ref.Repo), unlock, nil
+		return s.healLocked(ctx, cfg, ref.Source, ref.Repo), unlock, nil
 	}
 }
 
 // The caller supplies a detached config for the entire repair.
-func (a *App) repairClone(cfg *config.Config, source, repo string) (heal.Report, bool) {
+func (s *localSession) repairClone(cfg *config.Config, source, repo string) (heal.Report, bool) {
 	path := status.RepoPath(cfg, source, repo, cfg.Sources[source].Repos[repo])
-	report, unlock, err := a.prepareClone(a.localSession.refreshContext(), cfg, repoRef{source, repo}, path, nil, nil)
+	report, unlock, err := s.prepareClone(s.refreshContext(), cfg, repoRef{source, repo}, path, nil, nil)
 	if err != nil {
 		return report, false
 	}
@@ -146,31 +151,31 @@ func (a *App) repairClone(cfg *config.Config, source, repo string) (heal.Report,
 
 // Account edits already hold the write side of maintenanceMu. Taking its
 // read side recursively would deadlock.
-func (a *App) repairUnderMaintenance(cfg *config.Config, source, repo string) (heal.Report, bool) {
+func (s *localSession) repairUnderMaintenance(cfg *config.Config, source, repo string) (heal.Report, bool) {
 	path := status.RepoPath(cfg, source, repo, cfg.Sources[source].Repos[repo])
-	unlock := a.repairPaths.lock(path)
+	unlock := s.repairPaths.lock(path)
 	defer unlock()
-	if !a.localSession.sameRefreshRepo(cfg, source, repo) {
+	if !s.sameRefreshRepo(cfg, source, repo) {
 		return heal.Report{}, false
 	}
-	return a.healLocked(a.localSession.refreshContext(), cfg, source, repo), true
+	return s.healLocked(s.refreshContext(), cfg, source, repo), true
 }
 
-func (a *App) healLocked(ctx context.Context, cfg *config.Config, source, repo string) heal.Report {
-	report := a.localSession.healRepoContext(ctx, cfg, source, repo)
+func (s *localSession) healLocked(ctx context.Context, cfg *config.Config, source, repo string) heal.Report {
+	report := s.healRepoContext(ctx, cfg, source, repo)
 	key := statusRepoKey{source, repo}
-	a.mu.Lock()
-	if a.localSession.sameRefreshRepoLocked(cfg, source, repo) {
+	s.mu.Lock()
+	if s.sameRefreshRepoLocked(cfg, source, repo) {
 		if identity, ok := statusRepoIdentity(cfg, key); ok && len(report.Warnings) > 0 {
-			if a.pullRepairs == nil {
-				a.pullRepairs = make(map[statusRepoKey]statusIdentity)
+			if s.pullRepairs == nil {
+				s.pullRepairs = make(map[statusRepoKey]statusIdentity)
 			}
-			a.pullRepairs[key] = identity
+			s.pullRepairs[key] = identity
 		} else {
-			delete(a.pullRepairs, key)
+			delete(s.pullRepairs, key)
 		}
 	}
-	a.mu.Unlock()
+	s.mu.Unlock()
 	for i, warning := range report.Warnings {
 		report.Warnings[i] = userText(warning)
 	}
@@ -182,10 +187,10 @@ func (a *App) healLocked(ctx context.Context, cfg *config.Config, source, repo s
 
 // Reconfigure from a snapshot after saving the account, with maintenanceMu
 // held exclusively. Other state readers may continue while git runs.
-func (a *App) reconfigureClones(account string) int {
-	cfg := a.localSession.snapshotRefreshConfig()
+func (s *localSession) reconfigureClones(account string) int {
+	cfg := s.snapshotRefreshConfig()
 	reports := ops.ReconfigureClonesWith(cfg, account, func(cfg *config.Config, source, repo string) heal.Report {
-		report, _ := a.repairUnderMaintenance(cfg, source, repo)
+		report, _ := s.repairUnderMaintenance(cfg, source, repo)
 		return report
 	})
 	return len(reports)

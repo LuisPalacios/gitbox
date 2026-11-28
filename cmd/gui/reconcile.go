@@ -182,13 +182,9 @@ type RepairDTO struct {
 }
 
 // reconcileServices are the App services a reconcile pass still calls,
-// passed in until the save core and clone repair (#370) and events (#371)
-// move to the session. Each one runs where the code on *App called it.
+// passed in until events (#371) move to the session. Each one runs where the
+// code on *App called it.
 type reconcileServices struct {
-	// save is App.saveConfig, called under s.mu.
-	save func() error
-	// repair is App.repairAdoptions, called without s.mu.
-	repair func(*config.Config, []reconcile.Placed) []RepairDTO
 	// publish emits "reconcile:done".
 	publish func(ReconcileDTO)
 }
@@ -196,16 +192,14 @@ type reconcileServices struct {
 // reconcileServices binds the services a reconcile pass needs to a.
 func (a *App) reconcileServices() reconcileServices {
 	return reconcileServices{
-		save:    a.saveConfig,
-		repair:  a.repairAdoptions,
 		publish: func(out ReconcileDTO) { emit(a.newOperation(), "reconcile:done", out) },
 	}
 }
 
 // The caller holds s.mu. Capture the inputs for heal only after a successful
 // save and only when there are new clones to repair.
-func (s *localSession) savePlacementsLocked(before *config.Config, placed []reconcile.Placed, svc reconcileServices) (*config.Config, error) {
-	if err := svc.save(); err != nil {
+func (s *localSession) savePlacementsLocked(before *config.Config, placed []reconcile.Placed) (*config.Config, error) {
+	if err := s.saveConfig(); err != nil {
 		if !isConfigChanged(err) {
 			*s.cfg = *before
 		}
@@ -217,10 +211,10 @@ func (s *localSession) savePlacementsLocked(before *config.Config, placed []reco
 	return s.refreshConfigLocked(), nil
 }
 
-func (a *App) repairAdoptions(snap *config.Config, placed []reconcile.Placed) []RepairDTO {
+func (s *localSession) repairAdoptions(snap *config.Config, placed []reconcile.Placed) []RepairDTO {
 	var repairs []RepairDTO
 	for _, p := range placed {
-		report, current := a.repairClone(snap, p.Source, p.Repo)
+		report, current := s.repairClone(snap, p.Source, p.Repo)
 		row := RepairDTO{Source: p.Source, Repo: p.Repo, Fixed: report.Fixed, Warnings: report.Warnings}
 		if !current {
 			row.Warnings = []string{"repository settings changed before repair"}
@@ -305,7 +299,7 @@ func (s *localSession) runReconcilePass(retryStale bool, svc reconcileServices) 
 		return emptyReconcile("")
 	}
 
-	choices, unknown, wsChanged, wsSkipped, wsErr := s.syncWorkspaces(svc.save)
+	choices, unknown, wsChanged, wsSkipped, wsErr := s.syncWorkspaces()
 	unknownChanged := unknown != nil && !slices.Equal(s.workspaceUnknown, unknown)
 	if unknownChanged {
 		s.workspaceUnknown = unknown
@@ -332,7 +326,7 @@ func (s *localSession) runReconcilePass(retryStale bool, svc reconcileServices) 
 	var snap *config.Config
 	saveErr := wsErr
 	if changed {
-		snap, err = s.savePlacementsLocked(before, placed, svc)
+		snap, err = s.savePlacementsLocked(before, placed)
 		if err != nil {
 			saveErr = err
 			placed, applied.Relinked, changed = nil, 0, false
@@ -341,7 +335,7 @@ func (s *localSession) runReconcilePass(retryStale bool, svc reconcileServices) 
 	s.mu.Unlock()
 
 	out := emptyReconcile("")
-	out.Repairs = svc.repair(snap, placed)
+	out.Repairs = s.repairAdoptions(snap, placed)
 	out.Adopted, out.Relinked, out.WorkspacesChanged = len(placed), applied.Relinked, wsChanged
 	out.SkippedFolders = len(res.SkippedFolders)
 	out.SkippedScans = groupSkipped(res.SkippedFolders)
@@ -375,7 +369,7 @@ func (s *localSession) runReconcilePass(retryStale bool, svc reconcileServices) 
 // syncWorkspaces runs workspace.Sync on a snapshot without the lock, then
 // applies its changes to the live config and saves with save, under s.mu.
 // The caller holds s.reconcileMu.
-func (s *localSession) syncWorkspaces(save func() error) (choices []workspace.Choice, unknown []string, changed, skipped bool, err error) {
+func (s *localSession) syncWorkspaces() (choices []workspace.Choice, unknown []string, changed, skipped bool, err error) {
 	s.mu.Lock()
 	snap, err := s.cfg.Clone()
 	s.mu.Unlock()
@@ -400,7 +394,7 @@ func (s *localSession) syncWorkspaces(save func() error) (choices []workspace.Ch
 		}
 	}
 	if changed {
-		err = save()
+		err = s.saveConfig()
 	}
 	return choices, unknown, changed, len(stale) > 0, err
 }
@@ -494,7 +488,7 @@ func (s *localSession) adoptClonesLocal(reqs []AdoptRequestDTO, svc reconcileSer
 	}
 	var snap *config.Config
 	if len(placed) > 0 {
-		snap, err = s.savePlacementsLocked(before, placed, svc)
+		snap, err = s.savePlacementsLocked(before, placed)
 	}
 	s.mu.Unlock()
 	s.reconcileMu.Unlock()
@@ -502,7 +496,7 @@ func (s *localSession) adoptClonesLocal(reqs []AdoptRequestDTO, svc reconcileSer
 		return emptyReconcile(userMsg(err))
 	}
 
-	repairs := svc.repair(snap, placed)
+	repairs := s.repairAdoptions(snap, placed)
 	out := s.reconcileLocal(svc)
 	out.Adopted += len(placed)
 	out.Repairs = append(repairs, out.Repairs...)
@@ -552,7 +546,7 @@ func (s *localSession) scanAdoptionRequests(reqs []AdoptRequestDTO) (reconcile.R
 func (a *App) IgnoreClone(path string, ignore bool) error { return a.be().IgnoreClone(path, ignore) }
 
 // ignoreCloneLocal is the local backend's IgnoreClone.
-func (s *localSession) ignoreCloneLocal(path string, ignore bool, save func() error) error {
+func (s *localSession) ignoreCloneLocal(path string, ignore bool) error {
 	path, err := hostPath(path)
 	if err != nil {
 		return err
@@ -560,7 +554,7 @@ func (s *localSession) ignoreCloneLocal(path string, ignore bool, save func() er
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.cfg.IgnoreClone(path, ignore) {
-		return save()
+		return s.saveConfig()
 	}
 	return nil
 }

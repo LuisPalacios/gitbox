@@ -33,10 +33,16 @@ func (a *App) PreviewRoot(path string) (OnboardingRootPreviewDTO, error) {
 }
 
 func (b localBackend) PreviewRoot(path string) (OnboardingRootPreviewDTO, error) {
+	return b.a.localSession.previewRootLocal(path, b.a.testMode)
+}
+
+// previewRootLocal is the local backend's PreviewRoot. In test mode the
+// default folder sits next to the test config.
+func (s *localSession) previewRootLocal(path string, testMode bool) (OnboardingRootPreviewDTO, error) {
 	if path == "" {
 		path = "~/00.git"
-		if b.a.testMode {
-			path = filepath.Join(filepath.Dir(filepath.Dir(b.a.cfgPath)), "git")
+		if testMode {
+			path = filepath.Join(filepath.Dir(filepath.Dir(s.cfgPath)), "git")
 		}
 	}
 	abs, err := hostPath(path)
@@ -102,16 +108,21 @@ func (a *App) PreviewClonePath(source, repo string) (string, error) {
 }
 
 func (b localBackend) PreviewClonePath(source, repo string) (string, error) {
+	return b.a.localSession.previewClonePathLocal(source, repo)
+}
+
+// previewClonePathLocal is the local backend's PreviewClonePath.
+func (s *localSession) previewClonePathLocal(source, repo string) (string, error) {
 	if !validOnboardingRepo(repo) {
 		return "", errors.New("invalid project name")
 	}
-	b.a.mu.Lock()
-	defer b.a.mu.Unlock()
-	key, err := ops.ResolveSourceKey(b.a.cfg, source)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key, err := ops.ResolveSourceKey(s.cfg, source)
 	if err != nil {
 		return "", err
 	}
-	return status.RepoPath(b.a.cfg, key, repo, b.a.cfg.Sources[key].Repos[repo]), nil
+	return status.RepoPath(s.cfg, key, repo, s.cfg.Sources[key].Repos[repo]), nil
 }
 
 func validOnboardingRepo(repo string) bool {
@@ -125,6 +136,12 @@ func (a *App) AdoptFirstProject(account, repo, path string) (bool, error) {
 }
 
 func (b localBackend) AdoptFirstProject(account, repo, path string) (bool, error) {
+	return b.a.localSession.adoptFirstProjectLocal(account, repo, path)
+}
+
+// adoptFirstProjectLocal is the local backend's AdoptFirstProject. It holds
+// reconcileMu, so no reconcile pass runs between the check and the save.
+func (s *localSession) adoptFirstProjectLocal(account, repo, path string) (bool, error) {
 	abs, err := hostPath(path)
 	if err != nil {
 		return false, err
@@ -132,16 +149,9 @@ func (b localBackend) AdoptFirstProject(account, repo, path string) (bool, error
 	if !validOnboardingRepo(repo) {
 		return false, errors.New("invalid project name")
 	}
-	a := b.a
-	a.reconcileMu.Lock()
-	defer a.reconcileMu.Unlock()
-	a.mu.Lock()
-	if err := a.saveRefused(); err != nil {
-		a.mu.Unlock()
-		return false, err
-	}
-	cfg, err := a.cfg.Clone()
-	a.mu.Unlock()
+	s.reconcileMu.Lock()
+	defer s.reconcileMu.Unlock()
+	cfg, err := s.editableConfig()
 	if err != nil {
 		return false, err
 	}
@@ -177,7 +187,7 @@ func (b localBackend) AdoptFirstProject(account, repo, path string) (bool, error
 			if err != nil || parseErr != nil || org+"/"+name != repo || !adopt.HostMatches(cfg.Accounts[account], host) {
 				return false, errors.New("the project identity changed")
 			}
-			return a.firstProjectIdentityReady(cfg, key, repo), nil
+			return s.firstProjectIdentityReady(cfg, key, repo), nil
 		}
 		return false, errors.New("the project is already tracked in another folder")
 	}
@@ -189,7 +199,7 @@ func (b localBackend) AdoptFirstProject(account, repo, path string) (bool, error
 		return false, errors.New("the selected project no longer matches this account")
 	}
 	var source string
-	saved, err := a.commitConfig(func(live *config.Config) error {
+	saved, err := s.commitConfig(func(live *config.Config) error {
 		if !config.EqualIgnoringUIState(cfg, live) {
 			return ErrStalePlan
 		}
@@ -200,12 +210,12 @@ func (b localBackend) AdoptFirstProject(account, repo, path string) (bool, error
 	if err != nil {
 		return false, err
 	}
-	return a.firstProjectIdentityReady(saved, source, repo), nil
+	return s.firstProjectIdentityReady(saved, source, repo), nil
 }
 
 // A saved clone can still need identity setup. A retry checks that setup
 // again, including when the first save succeeded but repair was interrupted.
-func (a *App) firstProjectIdentityReady(cfg *config.Config, source, repo string) bool {
-	report := a.localSession.healRepo(cfg, source, repo)
+func (s *localSession) firstProjectIdentityReady(cfg *config.Config, source, repo string) bool {
+	report := s.healRepo(cfg, source, repo)
 	return report.Path != "" && report.Skipped == "" && len(report.Warnings) == 0
 }

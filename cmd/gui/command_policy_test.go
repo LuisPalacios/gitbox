@@ -39,6 +39,8 @@ import (
 	"github.com/LuisPalacios/gitbox/pkg/git"
 )
 func (a *App) FixturePush(path string) { fixtureHelper(path) }
+func (a *App) FixtureSessionPush(path string) { a.localSession.fixtureSessionPush(path) }
+func (s *localSession) fixtureSessionPush(path string) { fixtureHelper(path) }
 func fixtureHelper(path string) {
 	args := []string{"push", "origin"}
 	git.Run(context.Background(), git.Request{Dir: path, Args: args})
@@ -49,7 +51,7 @@ func fixtureHelper(path string) {
 	}
 	graph.addFile(file)
 	got := graph.violations()
-	want := []string{"FixturePush reaches main.fixtureHelper: git push"}
+	want := []string{"FixturePush reaches main.fixtureHelper: git push", "FixtureSessionPush reaches main.fixtureHelper: git push"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("negative fixture: got %v, want %v", got, want)
 	}
@@ -177,8 +179,16 @@ func (g commandGraph) addFile(file *ast.File) {
 						node.calls = append(node.calls, key+e.Sel.Name)
 					}
 				case *ast.SelectorExpr:
-					// Local backend delegates to its App.
-					if key == "main.localBackend." && x.Sel.Name == "a" {
+					switch {
+					case x.Sel.Name == "localSession":
+						// App and the local backend delegate to the session
+						// (a.localSession.x, b.a.localSession.x).
+						node.calls = append(node.calls, "main.localSession."+e.Sel.Name)
+					case key == "main.localBackend." && x.Sel.Name == "a":
+						// Local backend delegates to its App.
+						node.calls = append(node.calls, "main.App."+e.Sel.Name)
+					case key == "main.localSession." && x.Sel.Name == "app":
+						// The session calls back into App through appServices.
 						node.calls = append(node.calls, "main.App."+e.Sel.Name)
 					}
 				case *ast.CallExpr:
