@@ -165,7 +165,7 @@ func main() {
 		// The geometry is a client preference, stored per destination: the
 		// local window's own, or that of the remote this window shows.
 		prefs := config.ExtractPrefs(cfg)
-		if fw := prefs.WindowFor(app.remoteAlias); fw != nil {
+		if fw := prefs.WindowFor(app.activeAlias()); fw != nil {
 			app.savedWindowPos = fw
 			if fw.Width >= 640 {
 				width = min(fw.Width, maxWindowWidth)
@@ -175,10 +175,6 @@ func main() {
 			}
 		}
 	}
-
-	// Decide the backend after the preload. The terminals subprocess
-	// returned above and always runs the local backend.
-	app.backend = selectBackend(app)
 
 	windowTitle := "gitbox"
 	if app.testMode {
@@ -333,10 +329,9 @@ func runRemoteWindow(app *App, f remoteFlags) {
 	app.prefs = prefs
 	app.cfgPath = path
 	app.testMode = f.testMode
-	app.remoteAlias = f.alias
 	app.windowMode = "remote"
+	// The process's only session is that remote's (sessions()).
 	app.remote = newRemoteSession(app, f.alias)
-	app.backend = selectBackend(app)
 
 	// The window shows the host's data in the dashboard (#240), so it opens
 	// at the main window's size.

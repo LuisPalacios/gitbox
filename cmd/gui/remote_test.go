@@ -80,10 +80,9 @@ func remoteApp(t *testing.T, dial remoteDialer) (*App, *recordingSink) {
 	})
 	a := NewApp()
 	a.prefs = newFilePrefs(local)
-	a.remoteAlias, a.windowMode = "my-server", "remote"
+	a.windowMode = "remote"
 	a.remote = newRemoteSession(a, "my-server")
 	a.remote.dial = dial
-	a.backend = selectBackend(a)
 	return a, &recordingSink{}
 }
 

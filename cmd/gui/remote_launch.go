@@ -56,7 +56,7 @@ type remoteTarget struct {
 }
 
 func (a *App) remoteTarget() (remoteTarget, error) {
-	s := a.remote
+	s := a.activeRemote()
 	backend, ok := a.be().(*RemoteBackend)
 	if s == nil || !ok || backend.current() == nil {
 		return remoteTarget{}, &remoteError{remoteNotConnected, "not connected to the remote"}

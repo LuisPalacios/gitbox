@@ -39,7 +39,7 @@ func TestWindowGeometryTarget(t *testing.T) {
 			c.Global.Remotes = []config.RemoteEntry{{Alias: "other"}, {Alias: "my-server"}}
 		})
 		a := newPrefsApp(fileBackend(t, backendPath), localPath)
-		a.remoteAlias = "my-server"
+		a.remote = newRemoteSession(a, "my-server")
 		before := stamp(t, backendPath)
 
 		a.windowGeom = geom(10)

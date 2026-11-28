@@ -28,8 +28,10 @@ import (
 // again on this side, and events with a name this build does not know are
 // dropped.
 type RemoteBackend struct {
-	clientApp *App
-	log       io.Writer
+	// events is the event host of the backend's session: the stream that
+	// numbers what the relay makes on this side, and the window's sink.
+	events eventHost
+	log    io.Writer
 	// onTruncate runs when a list from the server was cut (capList).
 	onTruncate func()
 	// refuseUnserved refuses, before it reaches the wire, every method that
@@ -91,18 +93,27 @@ type longCall struct {
 var _ Backend = (*RemoteBackend)(nil)
 
 // newRemoteBackend returns a backend with no connection: every call fails
-// with not_connected until connect succeeds. Events go to the client App.
-func newRemoteBackend(app *App, log io.Writer) *RemoteBackend {
-	return &RemoteBackend{clientApp: app, log: log}
+// with not_connected until connect succeeds. Events go out through events,
+// the backend's session.
+func newRemoteBackend(events eventHost, log io.Writer) *RemoteBackend {
+	return &RemoteBackend{events: events, log: log}
 }
+
+// sinkEvents is the event host of a backend no window shows: a stream of
+// its own, on a fixed sink.
+type sinkEvents struct {
+	stream eventStream
+	sink   EventSink
+}
+
+func (h *sinkEvents) operationStream() *eventStream { return &h.stream }
+func (h *sinkEvents) transport() EventSink          { return h.sink }
 
 // dialRemoteBackend runs the handshake with the server whose output is in
 // and whose input is out, and returns its backend. The handshake fails
 // unless the server is this same build.
 func dialRemoteBackend(in io.Reader, out io.WriteCloser, sink func() EventSink, log io.Writer) (*RemoteBackend, error) {
-	a := &App{events: sink()}
-	a.localSession = newLocalSession(a)
-	r := newRemoteBackend(a, log)
+	r := newRemoteBackend(&sinkEvents{sink: sink()}, log)
 	if err := r.connect(in, out); err != nil {
 		return nil, err
 	}
@@ -494,14 +505,14 @@ func (r *RemoteBackend) relayPayload(name string, event Envelope[json.RawMessage
 	// Every relayed event belongs to this backend's session (see session):
 	// the host's own tag is never passed on.
 	if event.Client {
-		op := r.clientApp.newOperation()
+		op := startOperation(r.events)
 		op.client, op.session = true, r.session
 		emit(op, name, item)
 		return
 	}
 	meta := event.EventMetadata
 	meta.Session = r.session
-	r.clientApp.transport().Emit(name, Envelope[any]{EventMetadata: meta, Payload: item})
+	r.events.transport().Emit(name, Envelope[any]{EventMetadata: meta, Payload: item})
 }
 
 // longDoneEvents end a long call (goLong).

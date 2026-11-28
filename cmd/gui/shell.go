@@ -65,16 +65,20 @@ func (a *App) shutdown(_ context.Context) {
 		// just killed.
 		_, _ = cmd.Process.Wait()
 	}
-	// A remote window stops its server: closing its input is the signal.
-	if a.remote != nil {
-		a.remote.disconnect()
-		a.remote.presence.Release()
+	// Close every session. A remote session stops its server: closing its
+	// input is the signal. The local backend's Close stops its workers
+	// before test cleanup removes the temp config dir, so a late pass
+	// can't recreate it via config.Save.
+	sessions := a.sessions().list()
+	for _, s := range sessions {
+		s.close()
 	}
-	// Stop the backend's workers before test cleanup removes the temp
-	// config dir, so a late pass can't recreate it via config.Save.
-	a.be().Close()
-	// The local backend's Close waits for the session's checks; the
-	// window's own are its update check, or a remote window's fleet checks.
+	// The local session's Close waits for its checks; a remote session's
+	// are the fleet checks the window drove on its host, and the window's
+	// own is its update check.
+	for _, s := range sessions {
+		s.wait()
+	}
 	a.tasks.wait()
 	a.toolsWG.Wait()
 	if a.testCleanup != nil {
@@ -90,7 +94,7 @@ func (a *App) beforeClose(_ context.Context) bool {
 	if x, y, w, h, ok := a.geometry(); ok {
 		ws := &config.WindowState{X: x, Y: y, Width: w, Height: h}
 		_ = a.clientPrefs().Update(func(p *config.ClientPrefs) {
-			p.SetWindow(a.remoteAlias, ws)
+			p.SetWindow(a.activeAlias(), ws)
 		})
 	}
 	return false // don't prevent closing
@@ -127,9 +131,10 @@ func (a *App) domReady(_ context.Context) {
 		}
 		wailsrt.WindowShow(a.ctx)
 		a.ensureWindowTasks()
-		a.remote.holdPresence(config.WindowsDir(a.prefsPath()))
+		s := a.activeRemote()
+		s.holdPresence(config.WindowsDir(a.prefsPath()))
 		go a.watchRemoteTint(a.ctx)
-		a.remote.start()
+		s.start()
 		return
 	}
 	// The Remote hosts window (#330) shows itself like the terminals

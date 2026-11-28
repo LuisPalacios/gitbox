@@ -65,9 +65,8 @@ func TestRemoteSmoke(t *testing.T) {
 	// The remote window, built the way runRemoteWindow builds it.
 	win := NewApp()
 	win.prefs = newFilePrefs(path)
-	win.cfgPath, win.remoteAlias, win.windowMode = path, alias, "remote"
+	win.cfgPath, win.windowMode = path, "remote"
 	win.remote = newRemoteSession(win, alias)
-	win.backend = selectBackend(win)
 	sink := &recordingSink{}
 	win.events = sink
 

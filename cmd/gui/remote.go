@@ -181,9 +181,11 @@ func serverTarget(goos, goarch string) (remote.Target, error) {
 // newClientID returns a random id for this client process.
 func newClientID() string { return "c" + strings.ReplaceAll(newRequestID(), "-", "")[:16] }
 
-// remoteSession is the connection of a remote window.
+// remoteSession is the connection of a remote session.
 type remoteSession struct {
-	a        *App
+	// session is the session this connection serves: its events go out on
+	// the session's stream, and its window is the session's shell.
+	session  *managedSession
 	alias    string
 	clientID string
 	log      *remote.Log
@@ -202,15 +204,32 @@ type remoteSession struct {
 	// window is open and how its connection is (#330). Nil when it could
 	// not be taken.
 	presence *config.WindowPresence
+
+	// tasks are the fleet checks the window drives on this host, unless
+	// the host's daemon runs them (managedSession.setFleetInterval).
+	tasks taskRegistry
 }
 
+// newRemoteSession is the remote session a window process a was launched
+// for (--remote alias): the default session, on the window's stream.
 func newRemoteSession(a *App, alias string) *remoteSession {
-	s := &remoteSession{a: a, alias: alias, clientID: newClientID(), dial: dialSSH, policy: remote.DefaultReconnect}
-	s.log = remote.NewLog(func(line string) { emit(a.newOperation(), "remote:log", userText(line)) })
-	s.backend = newRemoteBackend(a, s.log)
+	return openRemoteSession(newRemoteEntry(a, alias, true))
+}
+
+// openRemoteSession builds the connection of the remote session m, not yet
+// connected: its events, relayed or its own, go out on m's stream, stamped
+// with m's session.
+func openRemoteSession(m *managedSession) *remoteSession {
+	s := &remoteSession{session: m, alias: m.alias, clientID: newClientID(), dial: dialSSH, policy: remote.DefaultReconnect}
+	m.remote = s
+	s.log = remote.NewLog(func(line string) { emit(m.newOperation(), "remote:log", userText(line)) })
+	s.backend = newRemoteBackend(m, s.log)
+	if m.stream != nil {
+		s.backend.session = m.id
+	}
 	s.backend.onTruncate = s.noteTruncated
 	s.backend.refuseUnserved = true // the unserved mutations (#294)
-	s.state = RemoteStateDTO{State: remoteDisconnected, Alias: alias}
+	s.state = RemoteStateDTO{State: remoteDisconnected, Alias: m.alias}
 	return s
 }
 
@@ -254,7 +273,7 @@ func (s *remoteSession) set(gen int, change func(*RemoteStateDTO)) {
 	st := s.state
 	s.mu.Unlock()
 	_ = s.presence.SetState(config.PresenceState{State: st.State, Waiting: st.Waiting})
-	emit(s.a.newOperation(), "remote:state", st)
+	emit(s.session.newOperation(), "remote:state", st)
 }
 
 // holdPresence marks this window open for the other processes of this
@@ -274,7 +293,7 @@ func (s *remoteSession) holdPresence(dir string) {
 // the Remote hosts window (#330). A failed save is only logged.
 func (s *remoteSession) rememberFacts(st RemoteStateDTO) {
 	f := config.RemoteFacts{ServerOS: st.ServerOS, ServerArch: st.ServerArch, ServerVersion: st.ServerVersion, LastConnected: time.Now()}
-	if err := s.a.clientPrefs().Update(func(p *config.ClientPrefs) { p.SetRemoteFacts(s.alias, f) }); err != nil {
+	if err := s.session.shell.clientPrefs().Update(func(p *config.ClientPrefs) { p.SetRemoteFacts(s.alias, f) }); err != nil {
 		s.log.Printf("connect: the host's facts were not saved: %s", userMsg(err))
 	}
 }
@@ -289,7 +308,7 @@ func (s *remoteSession) noteTruncated() {
 	s.state.Truncated = true
 	st := s.state
 	s.mu.Unlock()
-	emit(s.a.newOperation(), "remote:state", st)
+	emit(s.session.newOperation(), "remote:state", st)
 }
 
 func (s *remoteSession) info() RemoteStateDTO {
@@ -306,7 +325,7 @@ func (s *remoteSession) info() RemoteStateDTO {
 // or when the entry is gone. The preferences re-read the shared file, so a
 // choice made in the main window reaches an open remote window.
 func (s *remoteSession) chosenEditor() string {
-	if e, ok := findRemote(s.a.clientPrefs().Get().Remotes, s.alias); ok {
+	if e, ok := findRemote(s.session.shell.clientPrefs().Get().Remotes, s.alias); ok {
 		return e.Editor
 	}
 	return ""
@@ -373,7 +392,7 @@ func (s *remoteSession) fail(gen int, what string, err error) {
 // connection is closed, and that is no failure.
 func (s *remoteSession) connectOnce(ctx context.Context, gen int) error {
 	s.log.Printf("connect: %s, client %s, build %s", s.alias, s.clientID, formatAppVersion(version, commit))
-	o, err := s.a.remoteOptions(s.alias, s.clientID, s.log)
+	o, err := s.session.shell.remoteOptions(s.alias, s.clientID, s.log)
 	if err != nil {
 		return err
 	}
@@ -424,7 +443,7 @@ func (s *remoteSession) connectOnce(ctx context.Context, gen int) error {
 		Resumed: had && outcome.Resumed && !outcome.Gap}
 	s.set(gen, func(st *RemoteStateDTO) { *st = connected })
 	s.rememberFacts(connected)
-	s.a.syncTaskInterval()
+	s.session.shell.syncTaskInterval()
 	go s.watch(gen, conn)
 	return nil
 }
@@ -606,18 +625,20 @@ var errNotRemoteWindow = errors.New("this window does not show a remote")
 
 // RemoteInfo is the state of this remote window.
 func (a *App) RemoteInfo() RemoteStateDTO {
-	if a.remote == nil {
+	s := a.activeRemote()
+	if s == nil {
 		return RemoteStateDTO{State: remoteDisconnected}
 	}
-	return a.remote.info()
+	return s.info()
 }
 
 // RemoteLog is the connection log of this remote window, oldest line first.
 func (a *App) RemoteLog() []string {
-	if a.remote == nil {
+	s := a.activeRemote()
+	if s == nil {
 		return []string{}
 	}
-	lines := a.remote.log.Lines()
+	lines := s.log.Lines()
 	out := make([]string, len(lines))
 	for i, l := range lines {
 		out[i] = userText(l)
@@ -627,22 +648,22 @@ func (a *App) RemoteLog() []string {
 
 // RemoteDisconnect ends this window's connection.
 func (a *App) RemoteDisconnect() {
-	if a.remote != nil {
-		a.remote.disconnect()
+	if s := a.activeRemote(); s != nil {
+		s.disconnect()
 	}
 }
 
 // RemoteReconnect connects again after a disconnect or a failure.
 func (a *App) RemoteReconnect() {
-	if a.remote != nil {
-		a.remote.start()
+	if s := a.activeRemote(); s != nil {
+		s.start()
 	}
 }
 
 // RemoteReinstall deletes this build's folder on the host and connects
 // again, which installs it anew. The window asks before it calls this.
 func (a *App) RemoteReinstall() RemoteResultDTO {
-	s := a.remote
+	s := a.activeRemote()
 	if s == nil {
 		return resultOf(errNotRemoteWindow)
 	}
@@ -664,12 +685,13 @@ func (a *App) RemoteReinstall() RemoteResultDTO {
 	return RemoteResultDTO{}
 }
 
-// RemoteUninstall removes the server from a remote. In the remote window of
-// that alias it disconnects first. When another client has a live server
+// RemoteUninstall removes the server from a remote. When this process holds
+// the session of that alias it disconnects it first. When another client has a live server
 // there, it stops and asks, unless force is set.
 func (a *App) RemoteUninstall(alias string, force bool) RemoteUninstallDTO {
 	log, clientID := remote.NewLog(nil), newClientID()
-	if s := a.remote; s != nil && s.alias == alias {
+	if m, ok := a.sessions().session(remoteSessionID(alias)); ok && m.remote != nil {
+		s := m.remote
 		s.disconnect()
 		log, clientID = s.log, s.clientID
 	}
@@ -705,7 +727,7 @@ func (a *App) RemoteUninstall(alias string, force bool) RemoteUninstallDTO {
 // RemoteRunDoctor runs gitbox-server --doctor on this window's remote, over
 // an exec of its own, and adds the report to the connection log.
 func (a *App) RemoteRunDoctor() RemoteDoctorDTO {
-	s := a.remote
+	s := a.activeRemote()
 	if s == nil {
 		return RemoteDoctorDTO{RemoteResultDTO: resultOf(errNotRemoteWindow)}
 	}
@@ -802,12 +824,13 @@ func (a *App) freshPrefs() config.ClientPrefs {
 // its connection is, and what the host reported last.
 func (a *App) ListRemotes() RemotesDTO {
 	a.touchRemotesWindow()
-	out := RemotesDTO{Current: a.remoteAlias, Remotes: []RemoteEntryDTO{}, RemoteEditors: remote.RemoteEditorCommands()}
+	out := RemotesDTO{Current: a.activeAlias(), Remotes: []RemoteEntryDTO{}, RemoteEditors: remote.RemoteEditorCommands()}
 	dir := config.WindowsDir(a.prefsPath())
 	for _, r := range a.freshPrefs().Remotes {
 		open, state := config.WindowOpen(dir, r.Alias)
-		if r.Alias == a.remoteAlias && a.remote != nil {
-			st := a.remote.info()
+		// A session this process holds reports its live state.
+		if m, ok := a.sessions().session(remoteSessionID(r.Alias)); ok && m.remote != nil {
+			st := m.remote.info()
 			open, state = true, config.PresenceState{State: st.State, Waiting: st.Waiting}
 		}
 		out.Remotes = append(out.Remotes, RemoteEntryDTO{Alias: r.Alias, ServerDir: r.ServerDir, Editor: r.Editor,

@@ -395,25 +395,6 @@ func (b localBackend) UpdateAccount(req UpdateAccountRequest) error {
 	return b.s.updateAccountLocal(req)
 }
 
-// be returns the installed Backend, or the local one when none is set, so
-// an App built as a bare struct (tests) keeps working.
-func (a *App) be() Backend {
-	if a.backend == nil {
-		return localBackend{a.localSession}
-	}
-	return a.backend
-}
-
-// selectBackend picks the Backend of a window. A remote window (#239) gets
-// the RemoteBackend of its session, which answers not_connected until the
-// connection is up; every other window stays local.
-func selectBackend(a *App) Backend {
-	if a.remote != nil {
-		return a.remote.backend
-	}
-	return localBackend{a.localSession}
-}
-
 func (b localBackend) GetIdentityProof(source, repo string) (IdentityProofDTO, error) {
 	return b.s.getIdentityProofLocal(source, repo), nil
 }
