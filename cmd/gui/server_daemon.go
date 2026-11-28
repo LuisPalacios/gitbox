@@ -103,7 +103,7 @@ func runDaemon(ctx context.Context, d daemonConfig) error {
 	}
 	backend := h.be()
 	backend.Init(ctx)
-	h.startTasks(ctx, true)
+	h.startTasks(true)
 	hash := d.selfHash
 	if hash == "" {
 		hash = "unknown"
@@ -133,19 +133,20 @@ func runDaemon(ctx context.Context, d daemonConfig) error {
 			if since.IsZero() {
 				since = started
 			}
-			if act.Attached == 0 && act.InFlight == 0 && !h.tasks.busy() && time.Since(since) >= idle {
+			if act.Attached == 0 && act.InFlight == 0 && !h.sessionTasks.busy() && time.Since(since) >= idle {
 				logf("daemon: no client for %s and nothing running; stopping", idle.Round(time.Second))
 				running = false
 			}
 		}
 	}
 	cancel()
+	// The fleet checks stop with the daemon, before its requests drain.
+	h.sessionTasks.stop()
 	_ = listener.Close()
 	conns.Wait()
 	if !srv.Wait(rpc.ShutdownGrace) {
 		logf("daemon: stopping with requests still running")
 	}
-	h.tasks.stop()
 	backend.Close()
 	_ = os.Remove(d.socket)
 	return nil

@@ -68,8 +68,8 @@ func TestSchedulerReloadAndDisable(t *testing.T) {
 		path := seedConfig(t, "gitbox.json", nil)
 		a := windowOn(t, path)
 		runs := 0
-		a.tasks.start(t.Context(), []*scheduledTask{{name: taskFetch, run: func(context.Context) error { runs++; return nil }}})
-		t.Cleanup(func() { a.tasks.stop(); a.tasks.wait() })
+		a.sessionTasks.start(t.Context(), []*scheduledTask{{name: taskFetch, run: func(context.Context) error { runs++; return nil }}})
+		t.Cleanup(func() { a.sessionTasks.stop(); a.sessionTasks.wait() })
 		if err := a.SetPeriodicSync("5m"); err != nil {
 			t.Fatal(err)
 		}
@@ -178,6 +178,29 @@ func TestSchedulerRestartsAfterStop(t *testing.T) {
 	})
 }
 
+// TestSchedulerStartRefusesAnEndedContext: a session's checks start on its
+// run's context (#374), so a start that comes after the session closed
+// opens no run and installs no task.
+func TestSchedulerStartRefusesAnEndedContext(t *testing.T) {
+	var r taskRegistry
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	r.start(ctx, []*scheduledTask{{name: taskHarness, next: time.Now(), run: func(context.Context) error { return nil }}})
+	r.wait()
+	if got := r.snapshot(); len(got) != 0 {
+		t.Fatalf("a start on an ended context installed %+v", got)
+	}
+	if _, err := r.runNow(taskHarness); !errors.Is(err, errTaskStopped) {
+		t.Fatalf("after a refused start: %v", err)
+	}
+	// The positive control: the same start on a live context runs.
+	r.start(t.Context(), []*scheduledTask{{name: taskHarness, run: func(context.Context) error { return nil }}})
+	t.Cleanup(func() { r.stop(); r.wait() })
+	if result, err := r.runNow(taskHarness); err != nil || result != "finished" {
+		t.Fatalf("a start on a live context: %q, %v", result, err)
+	}
+}
+
 func TestSchedulerBootWithSavedInterval(t *testing.T) {
 	for name, earlySnapshot := range map[string]bool{"snapshot first": true, "registry first": false} {
 		t.Run(name, func(t *testing.T) {
@@ -185,7 +208,7 @@ func TestSchedulerBootWithSavedInterval(t *testing.T) {
 				a := newTestApp(withCfg(&config.Config{Global: config.GlobalConfig{PeriodicSync: "5m"}}))
 				runs := 0
 				start := func() {
-					a.tasks.start(t.Context(), []*scheduledTask{{name: taskFetch, run: func(context.Context) error { runs++; return nil }}})
+					a.sessionTasks.start(t.Context(), []*scheduledTask{{name: taskFetch, run: func(context.Context) error { runs++; return nil }}})
 				}
 				if !earlySnapshot {
 					start()
@@ -196,7 +219,7 @@ func TestSchedulerBootWithSavedInterval(t *testing.T) {
 				if earlySnapshot {
 					start()
 				}
-				t.Cleanup(func() { a.tasks.stop(); a.tasks.wait() })
+				t.Cleanup(func() { a.sessionTasks.stop(); a.sessionTasks.wait() })
 				time.Sleep(4 * time.Minute)
 				a.syncTaskInterval()
 				time.Sleep(time.Minute)
@@ -225,7 +248,7 @@ func TestScheduledPRCheckWaitsForProviderResult(t *testing.T) {
 			}
 		})
 		t.Cleanup(a.closeSession)
-		a.tasks.start(t.Context(), []*scheduledTask{{name: taskPRs, run: func(ctx context.Context) error { return a.be().RunFleetCheck(ctx, taskPRs) }}})
+		a.sessionTasks.start(t.Context(), []*scheduledTask{{name: taskPRs, run: func(ctx context.Context) error { return a.be().RunFleetCheck(ctx, taskPRs) }}})
 		done := make(chan error, 1)
 		go func() { _, err := a.RunTask(taskPRs); done <- err }()
 		synctest.Wait()

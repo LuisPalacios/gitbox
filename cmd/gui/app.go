@@ -103,7 +103,9 @@ type App struct {
 	toolsWG        sync.WaitGroup
 	savedWindowPos *config.WindowState // window state pre-loaded from config
 
-	// tasks owns the periodic checks for this window.
+	// tasks is the shell's registry (#374): a local window's update check,
+	// or the fleet checks a remote window drives on its host. The session's
+	// checks are in its own registry (localSession.sessionTasks).
 	tasks       taskRegistry
 	taskPrefsMu sync.Mutex
 }
@@ -163,13 +165,15 @@ func (s *localSession) initLocal(context.Context) {
 	s.refreshCredentialAudit()
 }
 
-// closeSession ends the run of the session: it stops the scheduled checks
-// and the refresh workers and waits for the checks to return. It is the
-// local backend's Close; startSession starts the session again.
+// closeSession ends the run of the session: it stops the session's
+// scheduled checks and the refresh workers and waits for the checks to
+// return. The shell's checks keep running (#374). It is the local
+// backend's Close; startSession starts the session again, and the host
+// starts its checks again with startTasks.
 func (s *localSession) closeSession() {
-	s.shell.scheduler().stop()
+	s.sessionTasks.stop()
 	s.stopRefresh()
-	s.shell.scheduler().wait()
+	s.sessionTasks.wait()
 }
 
 // saveConfig persists the in-memory config to disk, with the client
@@ -1201,7 +1205,7 @@ func (a *App) RefreshAIHarnesses() { a.be().RefreshAIHarnesses() }
 func (s *localSession) refreshAIHarnessesLocal() {
 	if s.harnessSyncDue() {
 		s.goTracked(func() {
-			if _, err := s.shell.scheduler().runNow(taskHarness); errors.Is(err, errTaskStopped) && s.refreshContext().Err() == nil {
+			if _, err := s.sessionTasks.runNow(taskHarness); errors.Is(err, errTaskStopped) && s.refreshContext().Err() == nil {
 				// A host without a periodic worker (e.g. a backend embedded on its own)
 				// can still honor an explicit refresh.
 				_ = s.detectHarnesses(s.refreshContext())

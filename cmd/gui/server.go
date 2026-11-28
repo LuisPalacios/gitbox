@@ -468,7 +468,7 @@ func serveSession(h *headlessShell, clientID, fallback string, stdin io.Reader, 
 	backend.Init(ctx)
 	// Detect tools on this host and save through its config guard. The
 	// connected window owns the timer for fleet checks.
-	h.startTasks(ctx, false)
+	h.startTasks(false)
 	defer backend.Close()
 
 	if clientID != "" {
