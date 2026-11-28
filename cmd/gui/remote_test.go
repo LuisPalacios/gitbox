@@ -294,6 +294,14 @@ func TestParseRemoteFlags(t *testing.T) {
 		{[]string{"--remote", "my-server", "--show-log"}, remoteFlags{alias: "my-server", showLog: true}, ""},
 		{[]string{"--remotes-window", "--remote", "my-server"}, remoteFlags{}, "open different windows"},
 		{[]string{"--show-log"}, remoteFlags{}, "only for a remote window"},
+		// A session request that reached the owner's lock (#388).
+		{[]string{"--multi-session", "--open-session", "remote:my-server", "--show-log"},
+			remoteFlags{openSession: "remote:my-server", showLog: true}, ""},
+		{[]string{"--open-session=local"}, remoteFlags{openSession: "local"}, ""},
+		{[]string{"--remote", "my-server", "--open-session", "remote:my-server"},
+			remoteFlags{alias: "my-server", openSession: "remote:my-server"}, ""},
+		{[]string{"--open-session"}, remoteFlags{}, "needs the id of a session"},
+		{[]string{"--open-session", "--show-log"}, remoteFlags{}, "needs the id of a session"},
 		{[]string{"--remotes-window", "--prefs-file=/tmp/x.json"}, remoteFlags{}, "--prefs-file is only for"},
 	}
 	for _, c := range cases {

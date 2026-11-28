@@ -124,7 +124,7 @@ func main() {
 		}
 		// --multi-session (hidden, #386) lets the main window open remote
 		// sessions beside its local one until the tab bar ships (#387).
-		if arg == "--multi-session" {
+		if arg == multiSessionFlag {
 			multiSession = true
 		}
 		// --experimental-remote is retired (#336): remote mode is always
@@ -159,6 +159,10 @@ func main() {
 		return
 	}
 	app.multiSession = multiSession
+	// --open-session <id> asks the main window to show that session (#388):
+	// domReady shows it at a first launch, OnSecondInstanceLaunch at a
+	// second one.
+	app.launchArgs = os.Args[1:]
 
 	// Pre-load config to restore saved window dimensions.
 	width, height := 1040, 700
@@ -191,10 +195,7 @@ func main() {
 	// the app is already running) exits immediately and focuses the first
 	// window instead of spawning a duplicate process. Test mode uses a
 	// distinct lock id so it can coexist with a production instance.
-	lockID := "com.luispalacios.gitbox"
-	if app.testMode {
-		lockID = "com.luispalacios.gitbox.test"
-	}
+	lockID := mainLockID(app.testMode)
 
 	app.instanceLock = lockID
 	err := wails.Run(&options.App{
@@ -211,12 +212,15 @@ func main() {
 		BackgroundColour: &options.RGBA{R: 9, G: 9, B: 11, A: 255},
 		SingleInstanceLock: &options.SingleInstanceLock{
 			UniqueId: lockID,
-			OnSecondInstanceLaunch: func(_ options.SecondInstanceData) {
+			OnSecondInstanceLaunch: func(data options.SecondInstanceData) {
 				if app.ctx == nil {
 					return
 				}
 				wailsrt.WindowUnminimise(app.ctx)
 				wailsrt.WindowShow(app.ctx)
+				// Another process hands this window a session with
+				// --open-session (#388).
+				go app.openRequested(data.Args, dialSSH)
 			},
 		},
 		OnStartup:      app.startup,
@@ -344,12 +348,21 @@ func runRemoteWindow(app *App, f remoteFlags) {
 			height = fw.Height
 		}
 	}
-	title, lockID := "gitbox · "+f.alias, "com.luispalacios.gitbox.remote."+f.alias
+	title, lockID := "gitbox · "+f.alias, remoteLockID(f.alias, f.testMode)
 	if f.testMode {
 		title += " [test]"
-		lockID += ".test"
 	}
 	app.instanceLock = lockID
+	// The window takes its session's owner lock before it starts. When
+	// another process owns the session, this launch goes to that owner and
+	// this process ends without a window or a connection (#388).
+	if handed, err := app.handOffLaunch(f.showLog); handed {
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "error: %s\n", userMsg(err))
+			os.Exit(1)
+		}
+		return
+	}
 	err := wails.Run(&options.App{
 		Title:       title,
 		Width:       width,
@@ -412,10 +425,7 @@ func runRemotesWindow(app *App, f remoteFlags) {
 			wailsrt.Quit(a.ctx)
 		}
 	}
-	lockID := "com.luispalacios.gitbox.remotes"
-	if f.testMode {
-		lockID += ".test"
-	}
+	lockID := remotesLockID(f.testMode)
 	err := wails.Run(&options.App{
 		Title:     "gitbox · Remote hosts",
 		Width:     940,

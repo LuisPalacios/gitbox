@@ -29,9 +29,27 @@ func (e *ownedElsewhereError) Error() string { return "another window has this s
 
 func (e *ownedElsewhereError) Unwrap() error { return config.ErrPresenceHeld }
 
-// presenceOwner is this process as the owner of its sessions.
+// ownedRefusal is the session.owned_elsewhere refusal of OpenSession that
+// keeps the owner (#388): the window formats it as the refusal, and a
+// caller that hands the session over finds the owner with errors.As.
+type ownedRefusal struct {
+	refusal *sessionRefusal
+	owned   *ownedElsewhereError
+}
+
+func refuseOwnedElsewhere(owned *ownedElsewhereError) error {
+	return &ownedRefusal{&sessionRefusal{sessionOwnedElsewhere, "another window has this session open"}, owned}
+}
+
+func (e *ownedRefusal) Error() string { return e.refusal.Error() }
+
+func (e *ownedRefusal) Unwrap() []error { return []error{e.refusal, e.owned} }
+
+// presenceOwner is this process as the owner of its sessions. A main
+// window launched with --multi-session says it opens other sessions when
+// asked (#388).
 func (a *App) presenceOwner() config.PresenceOwner {
-	return config.PresenceOwner{PID: os.Getpid(), LockID: a.instanceLock}
+	return config.PresenceOwner{PID: os.Getpid(), LockID: a.instanceLock, MultiSession: a.multiSession}
 }
 
 // claim takes the owner lock of the session in the presence folder dir, for

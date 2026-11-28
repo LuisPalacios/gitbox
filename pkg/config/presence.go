@@ -31,9 +31,13 @@ type WindowPresence struct {
 
 // PresenceOwner is the process that holds a presence: its PID and the id of
 // its single-instance lock, which a second launch reaches to focus it.
+// MultiSession says the owner opens other sessions beside its own when a
+// launch asks it to (#388), so another process hands it a session nobody
+// owns yet.
 type PresenceOwner struct {
-	PID    int    `json:"pid"`
-	LockID string `json:"lockId,omitempty"`
+	PID          int    `json:"pid"`
+	LockID       string `json:"lockId,omitempty"`
+	MultiSession bool   `json:"multiSession,omitempty"`
 }
 
 // PresenceState is what a session last recorded: its connection state and,

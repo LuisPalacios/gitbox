@@ -275,6 +275,7 @@ var eventClass = map[string]eventInfo{
 	"remote:tint":              {classLocal, "P3b"},
 	"remote:state":             {classLocal, "P3b"},
 	"remote:waiting":           {classLocal, "P3b"},
+	"session:focus":            {classLocal, "sessions"},
 	"status:one":               {classRemote, "P5"},
 	"status:batch":             {classRemote, "P4"},
 	"status:updated":           {classRemote, "P4"},

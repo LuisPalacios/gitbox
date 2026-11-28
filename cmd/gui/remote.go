@@ -1017,32 +1017,47 @@ func (a *App) RemoveRemote(alias string) RemoteResultDTO {
 	}))
 }
 
-// ConnectRemote opens the window of a remote: a new GitboxApp process,
-// spawned like the terminals manager but independent of this one. It gets
-// no --parent-pid and this window's shutdown leaves it running. A second
-// Connect reaches the single-instance lock of that alias, which focuses the
-// open window.
-func (a *App) ConnectRemote(alias string) RemoteResultDTO {
+// ConnectRemote shows the session of a remote where it belongs (#388): in
+// this process when it holds the session, or when it is the main window of
+// --multi-session, which opens it beside its own; otherwise in the process
+// that owns it, or in the main window of --multi-session, reached through
+// its single-instance lock with --open-session; otherwise in a window of its
+// own: a new GitboxApp process, spawned like the terminals manager but
+// independent of this one. It gets no --parent-pid and this window's
+// shutdown leaves it running. A second Connect reaches the single-instance
+// lock of that alias, which focuses the open window.
+func (a *App) ConnectRemote(alias string) RemoteResultDTO { return a.connectRemote(alias, dialSSH) }
+
+// connectRemote is ConnectRemote with the dialer of a session it opens in
+// this process.
+func (a *App) connectRemote(alias string, dial remoteDialer) RemoteResultDTO {
 	if _, ok := findRemote(a.clientPrefs().Get().Remotes, alias); !ok {
 		return resultOf(&remoteError{remoteUnknownAlias, fmt.Sprintf("no remote named %s is configured", alias)})
 	}
-	if err := startWindow(remoteWindowArgs(alias, a.testMode, a.cfgPath)); err != nil {
+	if id := remoteSessionID(alias); a.opensHere(id) {
+		return resultOf(a.focusSession(id, false, dial))
+	}
+	if err := startWindow(a.handOffArgs(alias, false)); err != nil {
 		return resultOf(fmt.Errorf("the remote window could not be started"))
 	}
 	return RemoteResultDTO{}
 }
 
-// ShowRemoteLog brings the open window of a remote to the front with its
-// connection log shown (#330). The log lives in that window's process, so
-// a remote without an open window has none to show.
+// ShowRemoteLog brings the session of a remote to the front with its
+// connection log shown (#330), in the process that owns it (#388). The log
+// lives in that process, so a remote nobody has open has none to show.
 func (a *App) ShowRemoteLog(alias string) RemoteResultDTO {
 	if _, ok := findRemote(a.freshPrefs().Remotes, alias); !ok {
 		return resultOf(&remoteError{remoteUnknownAlias, fmt.Sprintf("no remote named %s is configured", alias)})
 	}
+	id := remoteSessionID(alias)
+	if _, held := a.sessions().session(id); held {
+		return resultOf(a.focusSession(id, true, dialSSH))
+	}
 	if open, _ := config.WindowOpen(config.WindowsDir(a.prefsPath()), alias); !open {
 		return resultOf(&remoteError{remoteWindowClosed, "this remote has no open window"})
 	}
-	if err := startWindow(append(remoteWindowArgs(alias, a.testMode, a.cfgPath), showLogFlag)); err != nil {
+	if err := startWindow(a.handOffArgs(alias, true)); err != nil {
 		return resultOf(fmt.Errorf("the remote window could not be reached"))
 	}
 	return RemoteResultDTO{}
@@ -1118,19 +1133,25 @@ type remoteFlags struct {
 	testMode  bool
 	// remotesWindow runs the Remote hosts window (#330).
 	remotesWindow bool
-	// showLog asks a remote window to show its connection log (#330).
+	// showLog asks a remote window to show its connection log (#330), or
+	// the owner of openSession that session's (#388).
 	showLog bool
+	// openSession asks the process the launch reaches to show the session
+	// of that id (#388).
+	openSession string
 }
 
 // parseRemoteFlags reads --remote <alias> (or --remote=<alias>),
-// --remotes-window, --show-log, --test-mode and --prefs-file=<path>. It
-// fails on --remote and --remotes-window at once, on --show-log without
-// --remote, and on --prefs-file without --test-mode and one of the two.
+// --remotes-window, --show-log, --open-session <id> (or
+// --open-session=<id>), --test-mode and --prefs-file=<path>. It fails on
+// --remote and --remotes-window at once, on --show-log without --remote or
+// --open-session, on --open-session without an id, and on --prefs-file
+// without --test-mode and one of the two windows.
 // The retired --experimental-remote is ignored like any unknown argument,
 // so a shortcut or an older window that still passes it keeps working.
 func parseRemoteFlags(args []string) (remoteFlags, error) {
 	var f remoteFlags
-	remoteSeen := false
+	remoteSeen, openSeen := false, false
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch {
@@ -1147,6 +1168,15 @@ func parseRemoteFlags(args []string) (remoteFlags, error) {
 			f.remotesWindow = true
 		case arg == showLogFlag:
 			f.showLog = true
+		case arg == openSessionFlag:
+			openSeen = true
+			if i+1 < len(args) {
+				f.openSession = args[i+1]
+				i++
+			}
+		case strings.HasPrefix(arg, openSessionFlag+"="):
+			openSeen = true
+			f.openSession = strings.TrimPrefix(arg, openSessionFlag+"=")
 		case arg == "--test-mode":
 			f.testMode = true
 		case strings.HasPrefix(arg, "--prefs-file="):
@@ -1160,8 +1190,10 @@ func parseRemoteFlags(args []string) (remoteFlags, error) {
 		return f, fmt.Errorf("--remote %q is not a valid ssh_config alias", f.alias)
 	case remoteSeen && f.remotesWindow:
 		return f, errors.New("--remote and --remotes-window open different windows")
-	case f.showLog && !remoteSeen:
-		return f, errors.New("--show-log is only for a remote window (--remote)")
+	case openSeen && (f.openSession == "" || strings.HasPrefix(f.openSession, "-")):
+		return f, errors.New("--open-session needs the id of a session")
+	case f.showLog && !remoteSeen && !openSeen:
+		return f, errors.New("--show-log is only for a remote window (--remote) or a session request (--open-session)")
 	case f.prefsFile != "" && (!f.testMode || (!remoteSeen && !f.remotesWindow)):
 		return f, errors.New("--prefs-file is only for a remote or Remote hosts window in test mode (--remote or --remotes-window, --test-mode)")
 	}

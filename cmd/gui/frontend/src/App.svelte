@@ -42,6 +42,7 @@
   import Notices from './lib/components/Notices.svelte';
   import SessionsPanel from './lib/components/SessionsPanel.svelte';
   import { createSessionRegistry } from './lib/session/registry';
+  import { showHeldSessions } from './lib/session/focus';
   import type { SessionRegistry } from './lib/session/registry';
   import type { StoreBundle } from './lib/session/bundle';
   import type { SessionInfo } from './lib/bridge';
@@ -146,6 +147,9 @@
       markRemote,
       refreshDetail,
       discoverDone: (data) => discoverDialog?.onDone(data),
+      // A session Go shows, handed over by another process or opened by
+      // Connect, gets its controller (#388).
+      showSession: (id) => { multiSession?.registry.open(id).catch((e) => console.error(e)); },
       quit: () => Quit(),
     },
   });
@@ -177,6 +181,7 @@
         markRemote: () => { void multiSession?.registry.sync(); },
         refreshDetail: () => {},
         discoverDone: () => {},
+        showSession: () => {},
         quit: () => {},
       },
     });
@@ -187,7 +192,11 @@
       if (!(await bridge.multiSessionEnabled())) return;
       const [own] = await bridge.listSessions();
       if (!own || lifetime.signal.aborted) return;
-      multiSession = { registry: createSessionRegistry({ calls: bridge, controllerFor: backgroundController }), info: own };
+      const registry = createSessionRegistry({ calls: bridge, controllerFor: backgroundController });
+      multiSession = { registry, info: own };
+      // A session Go opened before the shell listened, from a launch with
+      // --open-session, gets its controller too (#388).
+      void showHeldSessions({ open: registry.open, listSessions: bridge.listSessions });
     } catch (e) {
       console.error(e);
     }

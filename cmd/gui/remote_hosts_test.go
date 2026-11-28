@@ -200,7 +200,9 @@ func TestRemoteHostsWindowBindings(t *testing.T) {
 	}
 	want := [][]string{
 		remotesWindowArgs(true, path),
-		append(remoteWindowArgs("my-server", true, path), "--show-log"),
+		// An owner that recorded no lock is reached as before, with the
+		// session request of #388.
+		append(remoteWindowArgs("my-server", true, path), "--open-session", "remote:my-server", "--show-log"),
 		{"--test-mode"},
 	}
 	if got := starts(); !slices.EqualFunc(got, want, slices.Equal[[]string]) {

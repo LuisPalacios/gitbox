@@ -206,6 +206,11 @@ func (a *App) openSession(id string, dial remoteDialer) (SessionDTO, error) {
 			// Another call opened it meanwhile: show that one.
 			return a.openSession(id, dial)
 		}
+		// The refusal keeps the owner, where a caller hands the session
+		// over (#388).
+		if owned, ok := errors.AsType[*ownedElsewhereError](err); ok {
+			return SessionDTO{}, refuseOwnedElsewhere(owned)
+		}
 		if errors.Is(err, config.ErrPresenceHeld) {
 			return SessionDTO{}, &sessionRefusal{sessionOwnedElsewhere, "another window has this session open"}
 		}

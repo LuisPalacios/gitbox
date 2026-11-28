@@ -124,6 +124,25 @@ func (a *App) domReady(_ context.Context) {
 	// background: startup did no network work, so the window is never
 	// held up by ssh. It runs none of the local window's workers.
 	if a.activeRemote() != nil {
+		s := a.activeRemote()
+		// The owner lock marks this window open for the other processes of
+		// this machine (#330, #377); runRemoteWindow took it before the
+		// window started. A window that could not take it then reached a
+		// window of its own alias that is gone by now, so it claims again.
+		// When another process owns the session, the session shows there and
+		// this window never connects (#388).
+		if err := a.claimActive(); err != nil {
+			if owned, ok := errors.AsType[*ownedElsewhereError](err); ok {
+				if a.handOff(owned.owner, owned.session, false) == nil {
+					wailsrt.Quit(a.ctx)
+					return
+				}
+				s.log.Printf("window: another window has this session open; this one does not connect")
+				wailsrt.WindowShow(a.ctx)
+				return
+			}
+			s.log.Printf("window: presence not recorded: %s", userMsg(err))
+		}
 		if w := a.savedWindowPos; w != nil && a.isPositionOnScreen(w.X, w.Y, w.Width, w.Height) {
 			wailsrt.WindowSetPosition(a.ctx, w.X, w.Y)
 		} else {
@@ -131,13 +150,6 @@ func (a *App) domReady(_ context.Context) {
 		}
 		wailsrt.WindowShow(a.ctx)
 		a.ensureWindowTasks()
-		s := a.activeRemote()
-		// The presence marks this window open for the other processes of
-		// this machine (#330). Another owner only costs them that
-		// knowledge until hand-off exists (#388).
-		if err := a.claimActive(); err != nil {
-			s.log.Printf("window: presence not recorded: %s", userMsg(err))
-		}
 		go a.watchRemoteTint(a.ctx)
 		s.start()
 		return
@@ -205,6 +217,9 @@ func (a *App) domReady(_ context.Context) {
 	a.ensureWindowTasks()
 
 	wailsrt.WindowShow(a.ctx)
+
+	// A launch with --open-session <id> shows that session (#388).
+	go a.openRequested(a.launchArgs, dialSSH)
 }
 
 // ShowWindow makes the window visible. The Remote hosts and Terminals

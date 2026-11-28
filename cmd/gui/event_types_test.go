@@ -44,6 +44,7 @@ var eventPayloadTypes = map[string]reflect.Type{
 	"remote:tint":              reflect.TypeFor[string](),
 	"remote:state":             reflect.TypeFor[RemoteStateDTO](),
 	"remote:waiting":           reflect.TypeFor[RemoteWaitingDTO](),
+	"session:focus":            reflect.TypeFor[SessionDTO](),
 	"status:batch":             reflect.TypeFor[StatusBatch](),
 	"status:one":               reflect.TypeFor[StatusResult](),
 	"status:updated":           reflect.TypeFor[[]StatusResult](),
