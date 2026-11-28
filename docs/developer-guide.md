@@ -120,6 +120,8 @@ go test ./...           # everything (needs test-gitbox.json for the pkg/ops sce
 
 The bootstrap of remote mode has its own integration tests against a containerized `sshd`: `scripts/remote-it.sh` runs them on a Linux host with Docker, from the image in `test/sshd`, and the gate runs it in its `remote-it` lane. `scripts/remote-host-it.sh` runs the tests that need no container against a real host, such as a Mac with a disposable account ([testing.md › Remote mode tests](testing.md#remote-mode-tests)).
 
+`scripts/demo-fleet/refresh-bench.sh` measures the status sweep, Fetch all and the periodic status check on a fixture fleet of 50, 200 or 500 clones. It builds `gitbox-server` and the `test/fleetbench` harness, serves every account from loopback, and reports wall time, git processes from Git's trace2 events, network fetches, provider requests and SSH connections ([testing.md › Refresh and Fetch all benchmark](testing.md#refresh-and-fetch-all-benchmark)).
+
 I activate the git hooks once per clone with `git config core.hooksPath .githooks`: `pre-push` enforces the local gate, and `commit-msg` and `pre-push` keep AI attribution out of every commit ([testing.md › Git hooks](testing.md#git-hooks)). [testing.md](testing.md) covers the test levels, the fixture, the frontend tests, and the pre-PR and release checklists. I use `/test-plan` in Claude Code or `$test-plan` in Codex to automate the pre-PR checks.
 
 ### Health check

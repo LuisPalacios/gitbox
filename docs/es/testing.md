@@ -46,6 +46,33 @@ Cierro la ventana cuando aparece la única línea JSON `startup-timing`. Para ca
 
 Los valores son milisegundos de un reloj monotónico desde que se crea el objeto de aplicación Go de la ventana. `decode` registra la carga de la configuración, `mount` el montaje de la interfaz, `snapshot` la instantánea independiente, `firstRow` la primera fila de repositorio insertada en la vista actual, `firstStatus` el primer estado aplicado, `fullStatus` la pasada local completa y `firstRemote` la primera tarea de red de la flota programada. Mantengo los campos ausentes como observaciones sin registrar. El informe solo contiene tiempos y permanece en la máquina.
 
+## Medición de la actualización y de Fetch all
+
+Mido lo que cuestan la pasada de estado, Fetch all y la comprobación periódica de estado con `scripts/demo-fleet/refresh-bench.sh`, en macOS o Linux. Compila `gitbox-server` desde el checkout y el arnés `test/fleetbench`, y después maneja la sesión real por el protocolo del servidor sobre una flota de prueba de 50, 200 o 500 clones:
+
+```bash
+fleet=$(mktemp -d)
+scripts/demo-fleet/refresh-bench.sh 50 "$fleet" -json "$fleet/report.json"
+```
+
+La flota tiene cuatro cuentas en tres nombres de host de bucle local, porque Fetch all reparte sus huecos por host según el nombre de host. `bench-main` es una cuenta de GitHub en `127.0.0.1` con la mayoría de los clones, `bench-team` una cuenta de Gitea en `localhost` con una cuarta parte, `bench-ssh` una décima parte por SSH con su API en el servidor de `localhost`, y `bench-far` una cuenta de Gitea en `[::1]` con dos clones. Cada servidor es una API de proveedor falsa y Git smart HTTP a través de `git http-backend` sobre sus propios repositorios bare, así cada fetch es un fetch de red real y cada cabeza de rama sale del upstream. Un host Git por SSH falso sirve los clones SSH. El directorio personal, la configuración de gitbox, los archivos de token, los ajustes de Git y la carpeta SSH viven en el fixture, y ningún tráfico sale del bucle local.
+
+Cada ejecución crea un fixture nuevo y mide estas fases:
+
+- `warmup`: el primer Fetch all, que escribe una vez el ayudante de credenciales de cada clon.
+- `status`: la pasada local de estado.
+- `fetch-unchanged`: Fetch all sin nada nuevo en el upstream.
+- `tick-unchanged`: la comprobación periódica de estado, la comprobación de flota `fetch-all`.
+- `fetch-changed`: Fetch all después de que llegue un commit al upstream de cinco clones, dos de `bench-main` y uno de cada otra cuenta.
+- `status-changed`: la pasada de estado, que debe mostrar exactamente esos cinco clones como Behind.
+- `fetch-blackhole`: Fetch all mientras el servidor de `bench-far` acepta conexiones y nunca responde. Sus dos fetch terminan en el límite de 120 segundos por fetch, y el informe da el primer y el último momento de finalización de cada cuenta, así veo si los servidores sanos lo esperan.
+
+Cada fase salvo `warmup` y `fetch-blackhole` se ejecuta tres veces seguidas (`-repeat`), y cada repetición de `fetch-changed` añade un commit más en el upstream de los mismos cinco clones. Todas las repeticiones deben contar lo mismo, y el informe conserva los recuentos y los momentos de finalización de la primera. La tabla da el coste de cada fase. `wall ms` va desde la llamada hasta su respuesta, la más rápida de las repeticiones, porque en una máquina ocupada el ruido solo añade tiempo; el JSON conserva todas las repeticiones. `git top` cuenta los procesos git que arrancó gitbox, `git all` suma los que arrancó el propio git, y `git fetch` cuenta los procesos fetch. `net fetches` cuenta las operaciones de red de Git que llegaron a un servidor: los anuncios de refs de smart HTTP más las sesiones `git-upload-pack` por SSH. `packs` cuenta las que pidieron objetos. `api` cuenta las peticiones al proveedor, y `branch-head` las consultas de rama, commit, ref y GraphQL entre ellas. `ssh conns` cuenta las conexiones TCP que aceptó el host SSH falso, y `ssh max` el máximo que tuvo abiertas a la vez. Los recuentos de procesos salen de los propios eventos trace2 de Git: `GIT_TRACE2_EVENT` apunta a una carpeta, Git escribe un archivo por proceso, y cada proceso pertenece a la fase en la que arrancó. Los recuentos de red y de proveedor salen de los servidores. Debajo de la tabla, el informe desglosa cada fase por comando git y por ruta del proveedor, y lista cualquier ruta que el servidor falso no sirve.
+
+El arnés se ejecuta dos veces por defecto y termina con un código distinto de cero cuando una ejecución falla sus comprobaciones o cuando las dos ejecuciones no coinciden. Todos los recuentos deben coincidir, y cada tiempo salvo el del `warmup` en frío debe quedar dentro del mayor de 300 ms y el 20 %. `ssh max` y los momentos de finalización dependen de la planificación, así que la comparación los deja fuera. La fase del blackhole tarda unos dos minutos por ejecución; `-skip fetch-blackhole` da una ejecución rápida y `-runs 1` una sola. `GITBOX_SERVER=<ruta>` mide otro build de `gitbox-server` con el mismo arnés, así comparo una línea base y un cambio sobre la misma flota. El informe no contiene rutas.
+
+El `PATH` del servidor empieza por el envoltorio `ssh` del fixture, que ejecuta el `ssh` real con `-F <fixture>/ssh/config`. Así `ssh` no lee ni `~/.ssh/config` ni la configuración del sistema, y las opciones SSH propias de gitbox siguen llegándole. El fixture no define ni `GIT_SSH_COMMAND` ni `core.sshCommand`: gitbox reutiliza las conexiones SSH solo cuando ninguno de los dos está definido (#433), así que definir cualquiera ocultaría esa reutilización a la medición. Antes de cada ejecución el arnés pregunta al `ssh -v -G` envuelto qué haría y se detiene salvo que lea solo la configuración del fixture y use solo la clave y los hosts conocidos del fixture.
+
 ## Pruebas fuzz
 
 Mantengo pequeños corpus de semillas de Go en `testdata/fuzz/<target>/` dentro de cada paquete. `go test` y `go test -short` normales ejecutan estas entradas sin generar mutaciones. Ejecuto las semillas directamente con:
