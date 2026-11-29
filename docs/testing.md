@@ -81,7 +81,7 @@ I keep small Go seed corpora under each package's `testdata/fuzz/<target>/`. Ord
 go test ./pkg/config/ ./pkg/workspace/ ./pkg/status/ ./pkg/rpc/
 ```
 
-I opt into mutation passes with `HEALTH_FUZZ=1`; the default health check keeps running only the seeds. Each target gets a fixed number of executions, about 10 seconds, and two workers, and the four targets run at the same time. The Linux PR health job enables this flag. I can run just these passes or include them in the full gate:
+I opt into mutation passes with `HEALTH_FUZZ=1`; the default health check keeps running only the seeds. Each target gets a fixed number of executions, about 10 seconds, and two workers, and the eight targets run at the same time. The Linux PR health job enables this flag. I can run just these passes or include them in the full gate:
 
 ```bash
 HEALTH_FUZZ=1 ./scripts/health.sh fuzz
@@ -94,7 +94,7 @@ For a longer investigation I select one target explicitly:
 go test ./pkg/config/ -run='^$' -fuzz='^FuzzDecodeRoundTrip$' -fuzztime=1m -parallel=2
 ```
 
-`FuzzDecodeRoundTrip` checks migrated config intent and stable serialization of preserved extension fields, `FuzzStripJSONC` checks stripping properties, `FuzzRepoPath` checks path resolution within its documented safe input domain, and `FuzzDecodeFrame` checks that the frame reader of the server protocol never panics or reserves more than its cap; [testing-reference.md](testing-reference.md#fuzz-properties) describes the assertions. Go saves a failing input under the target's `testdata/fuzz/` directory and prints a reproduction command. I keep the minimized input as a regression seed after fixing its cause; I do not copy the fuzz cache into the repository.
+`FuzzDecodeRoundTrip` checks migrated config intent and stable serialization of preserved extension fields, `FuzzStripJSONC` checks stripping properties, `FuzzRepoPath` checks path resolution within its documented safe input domain, `FuzzDecodeFrame` checks that the frame reader of the server protocol never panics or reserves more than its cap, `FuzzPackedRefLookup` checks the `packed-refs` reader against a plain reading of the format, `FuzzBranchHeadsResponse` checks that the GitHub and GitLab GraphQL readers answer every query or fail it and keep only valid commit names of requested or default branches, and `FuzzParseOriginHeads` and `FuzzParseTracking` check the readers of `ls-remote --symref` and `for-each-ref` output; [testing-reference.md](testing-reference.md#fuzz-properties) describes the assertions. Go saves a failing input under the target's `testdata/fuzz/` directory and prints a reproduction command. I keep the minimized input as a regression seed after fixing its cause; I do not copy the fuzz cache into the repository.
 
 ## Remote mode tests
 

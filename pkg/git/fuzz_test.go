@@ -92,3 +92,52 @@ func FuzzPackedRefLookup(f *testing.F) {
 		}
 	})
 }
+
+func FuzzParseOriginHeads(f *testing.F) {
+	sha := strings.Repeat("0123456789", 4)
+	f.Add("ref: refs/heads/main\tHEAD\n" + sha + "\tHEAD\n" + sha + "\trefs/heads/x\n")
+	f.Add(sha + "\trefs/other/refs/heads/x\n")
+	f.Add("ref: refs/heads/\tHEAD\n")
+	f.Add("\t\n\t")
+	want := map[string]bool{"HEAD": true, "refs/heads/x": true, "refs/heads/main": true}
+	f.Fuzz(func(t *testing.T, out string) {
+		heads, err := parseOriginHeads(out, want)
+		if err != nil {
+			return
+		}
+		if heads.Head != "" && !isObjectID(heads.Head) {
+			t.Fatalf("head %q is not an object ID", heads.Head)
+		}
+		for branch, commit := range heads.Heads {
+			if !isObjectID(commit) {
+				t.Fatalf("head of %q is %q", branch, commit)
+			}
+			if !want["refs/heads/"+branch] && branch != heads.DefaultBranch {
+				t.Fatalf("unrequested branch %q", branch)
+			}
+		}
+	})
+}
+
+func FuzzParseTracking(f *testing.F) {
+	sha := strings.Repeat("ab", 20)
+	f.Add("*\x00refs/heads/main\x00" + sha + "\x00\x00origin\x00refs/heads/main\n" +
+		" \x00refs/remotes/origin/main\x00" + sha + "\x00\x00\x00\n" +
+		" \x00refs/remotes/origin/HEAD\x00" + sha + "\x00refs/remotes/origin/main\x00\x00\n")
+	f.Add("*\x00refs/heads/a\x00" + sha + "\x00\x00\x00\n*\x00refs/heads/b\x00" + sha + "\x00\x00\x00\n")
+	f.Add("x\x00\x00\x00")
+	f.Fuzz(func(t *testing.T, out string) {
+		tracking, current, err := parseTracking(out)
+		if err != nil {
+			return
+		}
+		if current != (tracking.Branch != "") {
+			t.Fatalf("current = %v with branch %q", current, tracking.Branch)
+		}
+		for branch, commit := range tracking.Origin {
+			if branch == "" || branch == "HEAD" || !isObjectID(commit) {
+				t.Fatalf("origin entry %q = %q", branch, commit)
+			}
+		}
+	})
+}

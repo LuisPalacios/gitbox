@@ -81,7 +81,7 @@ Mantengo pequeños corpus de semillas de Go en `testdata/fuzz/<target>/` dentro 
 go test ./pkg/config/ ./pkg/workspace/ ./pkg/status/ ./pkg/rpc/
 ```
 
-Activo las pasadas de mutaciones con `HEALTH_FUZZ=1`; la comprobación de salud predeterminada sigue ejecutando solo las semillas. Cada target dispone de un número fijo de ejecuciones, unos 10 segundos, y dos workers, y los cuatro targets se ejecutan a la vez. El job de salud de PR en Linux activa esta variable. Puedo ejecutar solo estas pasadas o incluirlas en la comprobación completa:
+Activo las pasadas de mutaciones con `HEALTH_FUZZ=1`; la comprobación de salud predeterminada sigue ejecutando solo las semillas. Cada target dispone de un número fijo de ejecuciones, unos 10 segundos, y dos workers, y los ocho targets se ejecutan a la vez. El job de salud de PR en Linux activa esta variable. Puedo ejecutar solo estas pasadas o incluirlas en la comprobación completa:
 
 ```bash
 HEALTH_FUZZ=1 ./scripts/health.sh fuzz
@@ -94,7 +94,7 @@ Para investigar durante más tiempo selecciono un solo target explícitamente:
 go test ./pkg/config/ -run='^$' -fuzz='^FuzzDecodeRoundTrip$' -fuzztime=1m -parallel=2
 ```
 
-`FuzzDecodeRoundTrip` comprueba la intención de la config migrada y que la serialización de los campos de extensión conservados sea estable, `FuzzStripJSONC` comprueba las propiedades de la eliminación de comentarios, `FuzzRepoPath` comprueba la resolución de rutas dentro de su dominio de entrada seguro documentado y `FuzzDecodeFrame` comprueba que el lector de tramas del protocolo del servidor nunca entra en pánico ni reserva más que su tope; [testing-reference.md](testing-reference.md#propiedades-fuzz) describe las aserciones. Go guarda una entrada que falla en el directorio `testdata/fuzz/` del target e imprime un comando para reproducirla. Conservo la entrada minimizada como semilla de regresión después de corregir su causa; no copio la caché de fuzz al repositorio.
+`FuzzDecodeRoundTrip` comprueba la intención de la config migrada y que la serialización de los campos de extensión conservados sea estable, `FuzzStripJSONC` comprueba las propiedades de la eliminación de comentarios, `FuzzRepoPath` comprueba la resolución de rutas dentro de su dominio de entrada seguro documentado `FuzzDecodeFrame` comprueba que el lector de tramas del protocolo del servidor nunca entra en pánico ni reserva más que su tope, `FuzzPackedRefLookup` compara el lector de `packed-refs` con una lectura literal del formato, `FuzzBranchHeadsResponse` comprueba que los lectores GraphQL de GitHub y GitLab responden o hacen fallar cada consulta y solo conservan nombres de commit válidos de ramas pedidas o de la rama por defecto, y `FuzzParseOriginHeads` y `FuzzParseTracking` comprueban los lectores de la salida de `ls-remote --symref` y `for-each-ref`; [testing-reference.md](testing-reference.md#propiedades-fuzz) describe las aserciones. Go guarda una entrada que falla en el directorio `testdata/fuzz/` del target e imprime un comando para reproducirla. Conservo la entrada minimizada como semilla de regresión después de corregir su causa; no copio la caché de fuzz al repositorio.
 
 ## Pruebas del modo remoto
 
