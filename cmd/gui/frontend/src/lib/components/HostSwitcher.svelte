@@ -7,21 +7,24 @@
   // and the menu also opens the connection log. A tinted remote window
   // fills that badge with its color (#338).
   import { onDestroy, tick } from 'svelte';
+  import { get } from 'svelte/store';
   import { fade, fly } from 'svelte/transition';
   import { bridge, events } from '../bridge';
   import type { RemoteResult, RemoteState, RemotesList } from '../bridge';
   import { t } from '../i18n';
   import { errorText } from '../notices';
   import ConnectionLog from './ConnectionLog.svelte';
-  import { sessionTabs } from '../session/tabs';
+  import { onLogRequest, sessionTabs } from '../session/tabs';
+  import { activeSession } from '../session/active';
 
   // state is this remote window's connection; null in the local window.
   export let state: RemoteState | null = null;
   export let simple = false;
 
-  // In a window with tabs (#387) the menu shows a host in its tab, opening
-  // or reopening it first, and this computer in the window's own tab,
-  // instead of opening another window.
+  // In a window with tabs (#387) the menu shows a host in its tab and this
+  // computer in the window's own tab, instead of opening another window.
+  // A host goes through Connect (#388): Go opens or shows its tab, or hands
+  // the request to the process that owns the host.
   const tabsContext = sessionTabs();
   $: tabs = $tabsContext;
   $: tabActive = tabs?.active;
@@ -37,8 +40,13 @@
   let showLog = false;
   let lines: string[] = [];
   let offLog: (() => void) | null = null;
-  // The Remote hosts window asks an open remote window for its log.
-  const offShowLog = events.on('remote:show-log', () => { if (state) openLog(); });
+  // The Remote hosts window asks an open remote window for its log; in a
+  // window with tabs the window keeps the request until this tab shows
+  // (#388).
+  const ownTabs = get(tabsContext);
+  const offShowLog = ownTabs
+    ? onLogRequest(ownTabs, get(activeSession).id, () => { if (state) void openLog(); })
+    : events.on('remote:show-log', () => { if (state) void openLog(); });
 
   $: tip = state
     ? $t('remote.badgeTip', { alias: state.alias, os: state.serverOS || '?', state: $t(`remote.state.${state.state}`) })
@@ -96,8 +104,7 @@
   }
 
   const chooseThisComputer = () => (tabs ? showTab(tabs.defaultID) : state ? act(() => bridge.showLocalWindow()) : close(true));
-  const chooseHost = (alias: string, current: boolean) => (current ? close(true)
-    : tabs ? showTab(`remote:${alias}`) : act(() => bridge.connectRemote(alias)));
+  const chooseHost = (alias: string, current: boolean) => (current ? close(true) : act(() => bridge.connectRemote(alias)));
   const manage = () => act(() => bridge.openRemotesWindow());
 
   async function openLog() {

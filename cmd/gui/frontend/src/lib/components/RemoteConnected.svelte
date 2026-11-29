@@ -14,6 +14,7 @@
   import { t } from '../i18n';
   import { errorText } from '../notices';
   import ConnectionLog from './ConnectionLog.svelte';
+  import { onLogRequest, sessionTabs } from '../session/tabs';
 
   export let simple = false;
 
@@ -25,6 +26,7 @@
   // Two-step confirmations, inline: the webview has no reliable confirm().
   let confirmReinstall = false;
   const offs: (() => void)[] = [];
+  const tabs = get(sessionTabs());
 
   $: working = st.state === 'connecting' || st.state === 'installing';
   $: headline =
@@ -41,8 +43,11 @@
     const api = bridgeFor(get(activeSession));
     offs.push(events.on('remote:state', (s) => { st = s as RemoteState; if (s.state === 'failed') showLog = showLog || !simple; }));
     offs.push(events.on('remote:log', (line: string) => { lines = [...lines.slice(-1999), line]; }));
-    // The Remote hosts window asks for the log (#330).
-    offs.push(events.on('remote:show-log', () => { showLog = true; }));
+    // The Remote hosts window asks for the log (#330); in a window with
+    // tabs the window keeps the request until this tab shows (#388).
+    offs.push(tabs
+      ? onLogRequest(tabs, get(activeSession).id, () => { showLog = true; })
+      : events.on('remote:show-log', () => { showLog = true; }));
     try {
       st = await api.remoteInfo();
       lines = await api.remoteLog();

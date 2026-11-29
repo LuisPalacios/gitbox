@@ -42,7 +42,8 @@ function sessionOf(value: unknown): string | undefined {
 
 // createSessionSubscriptions keeps one runtime subscription per event name
 // and hands each event only to the listeners of its own session. forSession
-// gives a session's subscribe, for that session's createEventRouter.
+// gives a session's subscribe, for that session's createEventRouter;
+// everySession hears an event of every session.
 export function createSessionSubscriptions(subscribe: Subscribe) {
   const names = new Map<string, { off: () => void; sessions: Map<string, Set<(value: unknown) => void>> }>();
   function forSession(session: string): Subscribe {
@@ -78,7 +79,16 @@ export function createSessionSubscriptions(subscribe: Subscribe) {
       };
     };
   }
-  return { forSession };
+  // everySession hands handler each event of name with the session it
+  // belongs to, for a window that keeps a request for a tab its shell
+  // cannot hear yet (#387, #388).
+  function everySession(name: string, handler: (session: string, value: unknown) => void): () => void {
+    return subscribe(name, value => {
+      const target = sessionOf(value);
+      if (target !== undefined) handler(target, value);
+    });
+  }
+  return { forSession, everySession };
 }
 
 export function createEventRouter(subscribe: Subscribe) {

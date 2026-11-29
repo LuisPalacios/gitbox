@@ -10,9 +10,10 @@
   import { derived, get, writable } from 'svelte/store';
   import App from './App.svelte';
   import SessionTabs from './lib/components/SessionTabs.svelte';
-  import { bridgeFor } from './lib/bridge';
+  import { bridgeFor, sessionEvents } from './lib/bridge';
   import { activeSession, defaultBundle } from './lib/session/active';
   import { createSessionRegistry } from './lib/session/registry';
+  import { showHeldSessions } from './lib/session/focus';
   import type { OpenedSession, SessionRegistry } from './lib/session/registry';
   import type { SessionController } from './lib/session/controller';
   import { provideSessionTabs } from './lib/session/tabs';
@@ -23,6 +24,15 @@
   const calls = bridgeFor(defaultBundle);
   const tabsContext = writable<Tabs | null>(null);
   provideSessionTabs(tabsContext);
+  // The sessions whose connection log was asked for (#388) and whose tab
+  // has not shown it yet.
+  const logRequests = writable<ReadonlySet<string>>(new Set());
+  const takeLog = (id: string) => logRequests.update((ids) => {
+    if (!ids.has(id)) return ids;
+    const left = new Set(ids);
+    left.delete(id);
+    return left;
+  });
 
   let registry: SessionRegistry | null = null;
   let opened: OpenedSession[] = [];
@@ -42,15 +52,26 @@
     : [];
 
   onMount(async () => {
+    // Go asks for a tab's connection log right after it shows the tab
+    // (#388), before the tab's shell is on screen to hear it: the window
+    // keeps the request for the tab. It listens from the start, since a
+    // launch's own request can come before the window knows its tabs.
+    offs.push(sessionEvents.everySession('remote:show-log', (id) => {
+      if (id === '') return;
+      logRequests.update((asked) => (asked.has(id) ? asked : new Set([...asked, id])));
+    }));
     try {
-      if (!(await calls.multiSessionEnabled())) return;
+      if (!(await calls.multiSessionEnabled())) { for (const off of offs.splice(0)) off(); return; }
       const [own] = await calls.listSessions();
       if (!own || destroyed) return;
       const r = createSessionRegistry({ calls, defaultInfo: own });
       offs.push(r.sessions.subscribe((list) => {
-        opened = list;
         const ids = new Set(list.map((o) => o.info.id));
         controllers = Object.fromEntries(Object.entries(controllers).filter(([id]) => ids.has(id)));
+        // A session that left takes its log request with it.
+        const gone = opened.filter((o) => !ids.has(o.info.id)).map((o) => o.info.id);
+        opened = list;
+        for (const id of gone) takeLog(id);
       }));
       offs.push(r.active.subscribe((id) => { activeID = id; }));
       offs.push(r.defaultSession.subscribe((info) => { defaultInfo = info; }));
@@ -60,7 +81,12 @@
         active: r.active,
         sessions: derived([r.defaultSession, r.sessions], ([d, list]) => [d, ...list.map((o) => o.info)]),
         open: select,
+        logRequests: { subscribe: logRequests.subscribe },
+        takeLog,
       });
+      // A session Go opened before the window listened, from a launch with
+      // --open-session (#388), gets its tab.
+      void showHeldSessions({ open: r.open, listSessions: calls.listSessions });
       // A closed tab ends in Go after its lifetime: following Go's list now
       // and then unmounts its shell, which stops its controller.
       timer = setInterval(() => { void r.sync().catch(() => {}); }, 30_000);
