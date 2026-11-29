@@ -1,0 +1,52 @@
+// The tabs of a --multi-session window (#387), as the components inside it
+// see them: the host switcher opens a host as a tab, or shows the tab it
+// already has, instead of opening another window, and a tab shows its
+// connection log when asked, even if the request came while it was
+// hidden. Window.svelte provides them; outside a window with tabs the
+// store holds null.
+import { getContext, setContext } from 'svelte';
+import { readable } from 'svelte/store';
+import type { Readable } from 'svelte/store';
+import type { SessionInfo } from '../bridge';
+
+export interface SessionTabs {
+  /** The Go id of the window's default session, whose tab never closes. */
+  defaultID: string;
+  /** The Go id of the session on screen. */
+  active: Readable<string>;
+  /** Every session with a tab, the default one first, closed tabs still alive included. */
+  sessions: Readable<SessionInfo[]>;
+  /** Shows the session id in its tab, opening or reopening it first. */
+  open(id: string): Promise<void>;
+  /**
+   * The sessions whose connection log was asked for (remote:show-log,
+   * #388) and is not shown yet: the request reaches the window before
+   * the tab it opens or shows is on screen.
+   */
+  logRequests: Readable<ReadonlySet<string>>;
+  /** Forgets the log request of session id once its tab shows the log. */
+  takeLog(id: string): void;
+}
+
+const key = Symbol('session-tabs');
+
+export function provideSessionTabs(tabs: Readable<SessionTabs | null>) {
+  setContext(key, tabs);
+}
+
+/**
+ * onLogRequest calls show when the connection log of session id is asked
+ * for: at once for a request that came while its tab was hidden or not
+ * open yet, and later for each new one. It returns the unsubscribe.
+ */
+export function onLogRequest(tabs: SessionTabs, id: string, show: () => void): () => void {
+  return tabs.logRequests.subscribe((ids) => {
+    if (!ids.has(id)) return;
+    tabs.takeLog(id);
+    show();
+  });
+}
+
+export function sessionTabs(): Readable<SessionTabs | null> {
+  return getContext<Readable<SessionTabs | null> | undefined>(key) ?? readable(null);
+}

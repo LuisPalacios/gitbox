@@ -122,3 +122,15 @@ test('the active-session proxy binds each subscription to the router active when
   deliver('fetch:done', 9, { source: 'acct', repo: 'e' }, { session: 'local' });
   assert.equal(got.length, 2);
 });
+
+test('everySession hears an event of each session with its tag, and releases its subscription', () => {
+  const { sessions, deliver, active } = runtime();
+  const heard = [];
+  const off = sessions.everySession('remote:show-log', (session, value) => heard.push([session, value.sequence]));
+  deliver('remote:show-log', 3, null, { session: 'remote:r1' });
+  deliver('remote:show-log', 4, null);
+  deliver('remote:show-log', 5, null, { session: 7 });
+  assert.deepEqual(heard, [['remote:r1', 3], ['', 4]], 'an untagged event is the default session\'s; a bad tag is nobody\'s');
+  off();
+  assert.deepEqual(active(), []);
+});

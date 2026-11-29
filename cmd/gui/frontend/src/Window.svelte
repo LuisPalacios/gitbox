@@ -1,0 +1,136 @@
+<script lang="ts">
+  // The window (#387): the shell of its default session (App.svelte) and,
+  // with the hidden --multi-session flag (#386), a tab bar and one shell per
+  // session opened beside it. Every shell stays mounted while its session
+  // lives, closed tabs included, so a hidden tab keeps its timers, events
+  // and modals, and a reopened one shows its status at once. Only the
+  // active shell renders its dashboard. Without the flag the window is the
+  // default shell alone, as before.
+  import { onDestroy, onMount } from 'svelte';
+  import { derived, get, writable } from 'svelte/store';
+  import App from './App.svelte';
+  import SessionTabs from './lib/components/SessionTabs.svelte';
+  import { bridgeFor, sessionEvents } from './lib/bridge';
+  import { activeSession, defaultBundle } from './lib/session/active';
+  import { createSessionRegistry } from './lib/session/registry';
+  import { showHeldSessions } from './lib/session/focus';
+  import type { OpenedSession, SessionRegistry } from './lib/session/registry';
+  import type { SessionController } from './lib/session/controller';
+  import { provideSessionTabs } from './lib/session/tabs';
+  import type { SessionTabs as Tabs } from './lib/session/tabs';
+  import { t } from './lib/i18n';
+  import { errorText } from './lib/notices';
+
+  const calls = bridgeFor(defaultBundle);
+  const tabsContext = writable<Tabs | null>(null);
+  provideSessionTabs(tabsContext);
+  // The sessions whose connection log was asked for (#388) and whose tab
+  // has not shown it yet.
+  const logRequests = writable<ReadonlySet<string>>(new Set());
+  const takeLog = (id: string) => logRequests.update((ids) => {
+    if (!ids.has(id)) return ids;
+    const left = new Set(ids);
+    left.delete(id);
+    return left;
+  });
+
+  let registry: SessionRegistry | null = null;
+  let opened: OpenedSession[] = [];
+  let activeID = '';
+  let defaultInfo: OpenedSession['info'] | null = null;
+  // The controller each shell built, by session id; '' until the window
+  // knows its default session's id.
+  let controllers: Record<string, SessionController> = {};
+  let primaryController: SessionController | null = null;
+  const offs: (() => void)[] = [];
+  let timer: ReturnType<typeof setInterval> | undefined;
+  let destroyed = false;
+
+  $: tabs = registry && defaultInfo
+    ? [{ info: defaultInfo, stores: defaultBundle, controller: primaryController ?? undefined },
+       ...opened.filter((o) => !o.info.closed).map((o) => ({ ...o, controller: controllers[o.info.id] }))]
+    : [];
+
+  onMount(async () => {
+    // Go asks for a tab's connection log right after it shows the tab
+    // (#388), before the tab's shell is on screen to hear it: the window
+    // keeps the request for the tab. It listens from the start, since a
+    // launch's own request can come before the window knows its tabs.
+    offs.push(sessionEvents.everySession('remote:show-log', (id) => {
+      if (id === '') return;
+      logRequests.update((asked) => (asked.has(id) ? asked : new Set([...asked, id])));
+    }));
+    try {
+      if (!(await calls.multiSessionEnabled())) { for (const off of offs.splice(0)) off(); return; }
+      const [own] = await calls.listSessions();
+      if (!own || destroyed) return;
+      const r = createSessionRegistry({ calls, defaultInfo: own });
+      offs.push(r.sessions.subscribe((list) => {
+        const ids = new Set(list.map((o) => o.info.id));
+        controllers = Object.fromEntries(Object.entries(controllers).filter(([id]) => ids.has(id)));
+        // A session that left takes its log request with it.
+        const gone = opened.filter((o) => !ids.has(o.info.id)).map((o) => o.info.id);
+        opened = list;
+        for (const id of gone) takeLog(id);
+      }));
+      offs.push(r.active.subscribe((id) => { activeID = id; }));
+      offs.push(r.defaultSession.subscribe((info) => { defaultInfo = info; }));
+      registry = r;
+      tabsContext.set({
+        defaultID: own.id,
+        active: r.active,
+        sessions: derived([r.defaultSession, r.sessions], ([d, list]) => [d, ...list.map((o) => o.info)]),
+        open: select,
+        logRequests: { subscribe: logRequests.subscribe },
+        takeLog,
+      });
+      // A session Go opened before the window listened, from a launch with
+      // --open-session (#388), gets its tab.
+      void showHeldSessions({ open: r.open, listSessions: calls.listSessions });
+      // A closed tab ends in Go after its lifetime: following Go's list now
+      // and then unmounts its shell, which stops its controller.
+      timer = setInterval(() => { void r.sync().catch(() => {}); }, 30_000);
+    } catch (e) {
+      console.error(e);
+    }
+  });
+
+  onDestroy(() => {
+    destroyed = true;
+    clearInterval(timer);
+    for (const off of offs.splice(0)) off();
+    registry?.stopAll();
+  });
+
+  // failed tells the session on screen why a tab did not open or close.
+  function failed(key: string, e: unknown) {
+    get(activeSession).pushNotice('error', get(t)(key), [errorText(e)]);
+  }
+
+  async function select(id: string) {
+    if (!registry || id === activeID) return;
+    try { await registry.open(id); } catch (e) { failed('tabs.openFailed', e); }
+  }
+
+  async function closeTab(id: string) {
+    if (!registry) return;
+    try { await registry.close(id); } catch (e) { failed('tabs.closeFailed', e); }
+  }
+
+  const ownController = (c: SessionController) => { primaryController = c; };
+  const tabController = (id: string) => (c: SessionController) => { controllers = { ...controllers, [id]: c }; };
+</script>
+
+<div class="window" class:tabbed={!!registry}>
+  {#if registry && defaultInfo}
+    <SessionTabs {tabs} {activeID} defaultID={registry.defaultID} onSelect={select} onClose={closeTab} />
+  {/if}
+  <App active={!registry || activeID === registry.defaultID} onSession={ownController} />
+  {#each opened as s (s.info.id)}
+    <App stores={s.stores} info={s.info} active={activeID === s.info.id} onSession={tabController(s.info.id)} />
+  {/each}
+</div>
+
+<style>
+  .window.tabbed { --tabs-h: 34px; }
+</style>

@@ -20,9 +20,9 @@ export const { repoStates, remoteWindow, remoteHost } = defaultBundle
 export { activeSession } from '../session/active'
 export { createStoreBundle } from '../session/bundle'
 export { LOCAL_CAPABILITIES, REMOTE_CAPABILITIES } from '../readonly'
-// Sessions beside the default one (#386): the registry, the Sessions panel
-// and what a test needs to build a session's controller.
-export { default as SessionsPanel } from '../components/SessionsPanel.svelte'
+// Sessions beside the default one (#386, #387): the window with its tabs,
+// the registry and what a test needs to build a session's controller.
+export { default as Window } from '../../Window.svelte'
 export { createSessionRegistry } from '../session/registry'
 export { createSessionController } from '../session/controller'
 export { bridgeFor, sessionEvents } from '../bridge'

@@ -30,8 +30,11 @@ function sessionDefaults(responses: Partial<Calls>, run: (name: Call, args: unkn
   }
 }
 
-/** Keep the real bridge and event router in the module graph. Replace their native transport. */
-export function fakeBridge(window: Window, responses: Partial<Calls>, runtime: Partial<RuntimeCalls> = {}) {
+/**
+ * Keep the real bridge and event router in the module graph. Replace their native transport.
+ * bySession answers a SessionCall of one session (#387) before responses does.
+ */
+export function fakeBridge(window: Window, responses: Partial<Calls>, runtime: Partial<RuntimeCalls> = {}, bySession: Record<string, Partial<Calls>> = {}) {
   const listeners = new Map<string, Set<Listener>>()
   const calls: { name: Call; args: unknown[]; session?: string }[] = []
   const unexpected: string[] = []
@@ -46,7 +49,8 @@ export function fakeBridge(window: Window, responses: Partial<Calls>, runtime: P
   }
   async function run(name: Call, args: unknown[], session?: string) {
     if (name !== 'SessionCall' || responses.SessionCall) calls.push(session === undefined ? { name, args } : { name, args, session })
-    const respond = (responses[name] ?? defaults[name]) as ((...args: unknown[]) => unknown) | undefined
+    const own = session === undefined ? undefined : bySession[session]?.[name]
+    const respond = (own ?? responses[name] ?? defaults[name]) as ((...args: unknown[]) => unknown) | undefined
     if (respond) return respond(...args)
     unexpected.push(name)
     throw new Error(`Unexpected Wails call ${name}`)
