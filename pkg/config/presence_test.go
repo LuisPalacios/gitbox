@@ -55,6 +55,47 @@ func TestWindowPresence(t *testing.T) {
 	again.Release()
 }
 
+// A reader that meets the state file mid-rename, or before the holder's
+// first write, reads it again for a moment instead of reporting a held
+// presence with no owner: a hand-off would then miss the owner (#389).
+func TestWindowOpenWaitsForTheState(t *testing.T) {
+	shortRetry(t, 2*time.Second)
+	dir := t.TempDir()
+	p, err := HoldWindow(dir, "my-server", testOwner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Release()
+	_, statePath, err := presencePaths(dir, "my-server")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(statePath); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		time.Sleep(30 * time.Millisecond)
+		done <- p.SetState(PresenceState{State: "connected"})
+	}()
+	open, state := WindowOpen(dir, "my-server")
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if !open || state != (PresenceState{State: "connected", Owner: testOwner}) {
+		t.Fatalf("open=%v state=%+v, want the owner once it wrote its state", open, state)
+	}
+
+	// A holder that never writes one still counts as open, with no state.
+	shortRetry(t, 20*time.Millisecond)
+	if err := os.Remove(statePath); err != nil {
+		t.Fatal(err)
+	}
+	if open, state := WindowOpen(dir, "my-server"); !open || state != (PresenceState{}) {
+		t.Fatalf("no state file: open=%v state=%+v", open, state)
+	}
+}
+
 // The local session has an owner lock of its own, apart from every remote's
 // (#377).
 func TestLocalPresence(t *testing.T) {

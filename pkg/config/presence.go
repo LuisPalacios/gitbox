@@ -195,15 +195,33 @@ func probe(lock, state string) (bool, PresenceState) {
 	} else if !errors.Is(err, errLocked) {
 		return false, PresenceState{}
 	}
-	data, err := os.ReadFile(state)
+	// The holder replaces its state with a rename (SetState), and writes the
+	// first one just after it takes the lock. A read that meets the rename on
+	// Windows fails for an instant, and one that comes before the first write
+	// finds no file, so the read retries for a moment: a reader that hands a
+	// session to its owner sees that owner, not an empty state.
+	deadline := time.Now().Add(presenceRetry)
+	for {
+		st, ok := readState(state)
+		if ok || !time.Now().Before(deadline) {
+			return true, st
+		}
+		time.Sleep(presenceRetryStep)
+	}
+}
+
+// readState reads the state file at path; false when it cannot be read or
+// decoded.
+func readState(path string) (PresenceState, bool) {
+	data, err := os.ReadFile(path)
 	if err != nil {
-		return true, PresenceState{}
+		return PresenceState{}, false
 	}
 	var ws windowState
 	if json.Unmarshal(data, &ws) != nil {
-		return true, PresenceState{}
+		return PresenceState{}, false
 	}
-	return true, ws.PresenceState
+	return ws.PresenceState, true
 }
 
 // errLocked is what tryLock returns when another holder has the lock.

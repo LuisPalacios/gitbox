@@ -1,4 +1,4 @@
-// The tabs of a --multi-session window (#387), as the components inside it
+// The tabs of the main window (#387, #389), as the components inside it
 // see them: the host switcher opens a host as a tab, or shows the tab it
 // already has, instead of opening another window, and a tab shows its
 // connection log when asked, even if the request came while it was

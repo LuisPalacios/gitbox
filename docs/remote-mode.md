@@ -24,7 +24,7 @@ Remote mode runs `ssh` with `BatchMode=yes`, so it never answers a prompt. Befor
 
 ## The host switcher
 
-Remote mode is always on. The host switcher next to the title lists this computer and my remotes, and its **Manage remote hosts…** opens the Remote hosts window.
+Remote mode is always on. The host switcher next to the title lists this computer and my remotes, and its **Manage remote hosts…** opens the Remote hosts window. In the main window, each remote I open gets a tab of its own beside this computer's (see [Sessions and tabs](gui-guide.md#sessions-and-tabs)).
 
 Older versions needed the `--experimental-remote` flag or `"experimental_remote": true` in `global`. GitboxApp now ignores both, and the next save drops the key from `gitbox.json`. A `gitbox.json` without `remotes` simply has no remotes yet.
 
@@ -36,13 +36,13 @@ GitboxApp checks the alias with `ssh -G <alias>`, which reads the configuration 
 
 ## Connecting
 
-**Connect** opens the remote in a window of its own: a new GitboxApp process started as `GitboxApp --remote <alias>`. A second **Connect** brings the open window to the front. The remote window keeps running when I close the main window.
+**Connect** opens the remote as a tab of the main window. When the main window is not running, it opens the remote in a window of its own: a new GitboxApp process started as `GitboxApp --remote <alias>`, which keeps running when I close the main window. A second **Connect** shows the open tab or brings the open window to the front. A remote is open in one place at a time, so this computer never holds two connections to it: `GitboxApp --remote <alias>` started while the main window has the remote shows its tab, and the main window brings the remote's own window to the front instead of opening a tab.
 
-The window appears at once and connects in the background. It reads **Connecting to my-server…** and **Installing gitbox on my-server…** on the first connection, with **Disconnect** and **Show log**. Until the repositories arrive, it follows the light or dark theme of the system. When the server answers, the window shows the repositories of the host: see [What a remote window can do](#what-a-remote-window-can-do). Its title stays `gitbox · my-server`.
+The tab or the window appears at once and connects in the background. It reads **Connecting to my-server…** and **Installing gitbox on my-server…** on the first connection, with **Disconnect** and **Show log**. Until the repositories arrive, it follows the light or dark theme of the system. When the server answers, it shows the repositories of the host: see [What a remote window can do](#what-a-remote-window-can-do). A window of its own keeps the title `gitbox · my-server`.
 
 ## What a remote window can do
 
-The remote window is the full gitbox window, fed by the host. A host that has no `gitbox.json` yet opens the first-run onboarding, which sets up the clone root, an account and a first project on the host; the host saves the file itself, through the same safe save as every other change, and nothing is written before I choose the folder. Token and SSH credentials can be set up from the window.
+The remote window is the full gitbox window, fed by the host. A remote's tab in the main window is the same, and everything below applies to it too. A host that has no `gitbox.json` yet opens the first-run onboarding, which sets up the clone root, an account and a first project on the host; the host saves the file itself, through the same safe save as every other change, and nothing is written before I choose the folder. Token and SSH credentials can be set up from the window.
 
 A text that speaks of this computer names the host instead, because the action runs there over SSH: the row menu reads **Delete from my-server…**, and the delete dialog says which host's folder goes.
 
@@ -114,7 +114,7 @@ The window then marks the action as failed with the connection error, so nothing
 
 A remote window tints its top bar and its sidebar with the color chosen in the Remote hosts window, blue by default, draws a stripe of it along the top edge and shows the alias in a solid badge of it, so it never looks like the local window.
 
-In a remote window the host switcher next to the title shows the alias, the system of the host in Advanced mode, and the connection state. Its menu opens the connection log, another remote host already added, the local window, and the Remote hosts window. The **Connection log** button of the Remote hosts window brings an open window of the host to the front with its log, and each window records its connection state so the switcher of every other window can show it.
+In a remote window or a remote's tab, the host switcher next to the title shows the alias, the system of the host in Advanced mode, and the connection state. Its menu opens the connection log, another remote host already added, the local window, and the Remote hosts window. The **Connection log** button of the Remote hosts window brings the host's open tab or window to the front with its log, and each window records its connection state so the switcher of every other window can show it.
 
 When the link to the daemon drops, from a dead `ssh`, a closed laptop lid or three missed heartbeats 10 seconds apart, the window connects again by itself. From the moment the link drops it says **The link dropped; the host keeps running its work. Connecting again, attempt 1 of 3…**, and its actions stay off until the next connection. It makes three attempts, after 2, 5 and 10 seconds. A new connection must reach the same build of the server, as a first one does. When every attempt fails, or when the host serves the session without the daemon, the window shows the failure as follows.
 

@@ -168,19 +168,25 @@ func (a *App) ListSessions() []SessionDTO {
 // window's remotes list and connects it in the background, as its owner
 // (#377). The local session opens only as the default session of a window
 // launched without --remote. A session the window does not hold yet opens
-// only with the hidden --multi-session flag (#386); a closed tab still
-// alive reopens as it is. Beyond maxSessions the oldest closed tab closes
-// for good to make room; with none, the open fails with session.limit.
+// only in a window with tabs (multiSession); a closed tab still alive
+// reopens as it is. Beyond maxSessions the oldest closed tab closes for
+// good to make room; with none, the open fails with session.limit.
 func (a *App) OpenSession(id string) (SessionDTO, error) {
-	if _, open := a.sessions().session(id); !open && !a.multiSession {
+	if _, open := a.sessions().session(id); !open && !a.multiSession() {
 		return SessionDTO{}, &sessionRefusal{sessionUnknown, "this window cannot open that session"}
 	}
 	return a.openSession(id, dialSSH)
 }
 
 // MultiSessionEnabled is true when the window may open sessions beside its
-// default one: the hidden --multi-session flag (#386).
-func (a *App) MultiSessionEnabled() bool { return a.multiSession }
+// default one, each in its own tab (multiSession).
+func (a *App) MultiSessionEnabled() bool { return a.multiSession() }
+
+// multiSession reports whether the window opens sessions beside its default
+// one, each in its own tab. Tabs are the main window's default view (#389);
+// a remote window, the Remote hosts window and the terminals manager keep
+// their one session.
+func (a *App) multiSession() bool { return a.windowMode == "" }
 
 // openSession is OpenSession with the dialer of a new remote session.
 func (a *App) openSession(id string, dial remoteDialer) (SessionDTO, error) {
@@ -226,7 +232,7 @@ func (a *App) openSession(id string, dial remoteDialer) (SessionDTO, error) {
 // CloseSession closes the open session id for good: calls still running on
 // it see its lifetime end, its checks stop and its connection ends. Closing
 // a session that is not open does nothing; the default session closes only
-// with the window. With --multi-session (#386) it closes the session's tab
+// with the window. In a window with tabs it closes the session's tab
 // instead: the session stays alive for closedTabLifetime, then closes for
 // good, unless OpenSession reopens it first.
 func (a *App) CloseSession(id string) error {
@@ -234,7 +240,7 @@ func (a *App) CloseSession(id string) error {
 	if m.defaultSession().id == id {
 		return &sessionRefusal{sessionPinned, "this session closes with the window"}
 	}
-	if a.multiSession {
+	if a.multiSession() {
 		m.retire(id)
 		return nil
 	}
@@ -255,9 +261,9 @@ const (
 	viewWindows = "windows"
 )
 
-// viewMode is the view mode the window recorded. Separate windows is the
-// only one shown until tabs land; the preference that keeps it across
-// launches (global.session_view) comes with them (#391).
+// viewMode is the view mode the window recorded. Tabs are the main
+// window's view (#389); the preference that keeps a view across launches
+// (global.session_view) comes with the other views (#391).
 type viewMode struct {
 	mu   sync.Mutex
 	mode string

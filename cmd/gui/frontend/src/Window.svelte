@@ -1,11 +1,11 @@
 <script lang="ts">
   // The window (#387): the shell of its default session (App.svelte) and,
-  // with the hidden --multi-session flag (#386), a tab bar and one shell per
-  // session opened beside it. Every shell stays mounted while its session
-  // lives, closed tabs included, so a hidden tab keeps its timers, events
-  // and modals, and a reopened one shows its status at once. Only the
-  // active shell renders its dashboard. Without the flag the window is the
-  // default shell alone, as before.
+  // in the main window, where tabs are the default (#389), a tab bar and
+  // one shell per session opened beside it. Every shell stays mounted while
+  // its session lives, closed tabs included, so a hidden tab keeps its
+  // timers, events and modals, and a reopened one shows its status at once.
+  // Only the active shell renders its dashboard. A window without tabs (a
+  // remote window, the Remote hosts window) is the default shell alone.
   import { onDestroy, onMount } from 'svelte';
   import { derived, get, writable } from 'svelte/store';
   import App from './App.svelte';
@@ -127,7 +127,7 @@
   {/if}
   <App active={!registry || activeID === registry.defaultID} onSession={ownController} />
   {#each opened as s (s.info.id)}
-    <App stores={s.stores} info={s.info} active={activeID === s.info.id} onSession={tabController(s.info.id)} />
+    <App stores={s.stores} info={s.info} active={activeID === s.info.id} update={primaryController} onSession={tabController(s.info.id)} />
   {/each}
 </div>
 

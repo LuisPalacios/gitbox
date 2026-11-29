@@ -37,16 +37,15 @@ func machine(t *testing.T, aliases ...string) string {
 }
 
 // windowProcess is a window process on the machine of path: the main
-// window (mode ""), with --multi-session when multi is set; the window of
-// the remote alias (mode "remote"); or the Remote hosts window (mode
+// window (mode ""), which shows its sessions as tabs; the window of the
+// remote alias (mode "remote"); or the Remote hosts window (mode
 // "remotes"). Its sessions close with the test.
-func windowProcess(t *testing.T, path, mode, alias string, multi bool) (*App, *recordingSink) {
+func windowProcess(t *testing.T, path, mode, alias string) (*App, *recordingSink) {
 	t.Helper()
 	sink := &recordingSink{}
 	a := newTestApp(withEvents(sink), withCfgPath(path))
 	a.prefs = newFilePrefs(path)
 	a.windowMode = mode
-	a.multiSession = multi
 	switch mode {
 	case "":
 		a.instanceLock = mainLockID(false)
@@ -73,13 +72,13 @@ func sameLaunches(got, want [][]string) bool {
 	return slices.EqualFunc(got, want, slices.Equal[[]string])
 }
 
-// A host the main window of --multi-session owns as a tab: Connect in the
+// A host the main window owns as a tab: Connect in the
 // Remote hosts window and in another host's window, and a --remote launch,
 // all go to the main window with --open-session, and none of them dials.
 func TestConnectGoesToTheOwningProcess(t *testing.T) {
 	path := machine(t, "box", "nas")
 	var dials atomic.Int32
-	owner, _ := windowProcess(t, path, "", "", true)
+	owner, _ := windowProcess(t, path, "", "")
 	if err := owner.claimActive(); err != nil {
 		t.Fatal(err)
 	}
@@ -88,24 +87,24 @@ func TestConnectGoesToTheOwningProcess(t *testing.T) {
 	}
 	starts := recordStarts(t, nil)
 
-	hosts, _ := windowProcess(t, path, "remotes", "", false)
+	hosts, _ := windowProcess(t, path, "remotes", "")
 	if res := hosts.ConnectRemote("box"); res.Error != "" {
 		t.Fatalf("Connect in the Remote hosts window = %+v", res)
 	}
-	nas, _ := windowProcess(t, path, "remote", "nas", false)
+	nas, _ := windowProcess(t, path, "remote", "nas")
 	if res := nas.connectRemote("box", countingDial(&dials)); res.Error != "" {
 		t.Fatalf("Connect in the window of nas = %+v", res)
 	}
 	if res := hosts.ShowRemoteLog("box"); res.Error != "" {
 		t.Fatalf("Show log in the Remote hosts window = %+v", res)
 	}
-	launch, _ := windowProcess(t, path, "remote", "box", false)
+	launch, _ := windowProcess(t, path, "remote", "box")
 	handed, err := launch.handOffLaunch(true)
 	if !handed || err != nil {
 		t.Fatalf("--remote box beside its owner: handed=%v err=%v", handed, err)
 	}
 
-	toOwner := []string{"--multi-session", "--open-session", "remote:box"}
+	toOwner := []string{"--open-session", "remote:box"}
 	want := [][]string{toOwner, toOwner, append(slices.Clone(toOwner), "--show-log"), append(slices.Clone(toOwner), "--show-log")}
 	if got := starts(); !sameLaunches(got, want) {
 		t.Errorf("launches = %q, want %q", got, want)
@@ -128,30 +127,38 @@ func TestConnectGoesToTheOwningProcess(t *testing.T) {
 	}
 }
 
-// A host nobody owns: Connect goes to the main window when it runs with
-// --multi-session, and to a window of its own otherwise, as before.
+// A host nobody owns: Connect goes to the main window, which opens it as a
+// tab (#389), and to a window of its own when no main window runs, or when
+// the one that runs is of a build without tabs: its presence does not say
+// it opens other sessions.
 func TestConnectGoesToTheTabWindow(t *testing.T) {
 	alone := []string{"--remote", "box", "--open-session", "remote:box"}
 	for _, c := range []struct {
-		name  string
-		main  bool
-		multi bool
-		want  []string
+		name string
+		main string
+		want []string
 	}{
-		{"no main window", false, false, alone},
-		{"a main window without tabs", true, false, alone},
-		{"a main window with tabs", true, true, []string{"--multi-session", "--open-session", "remote:box"}},
+		{"no main window", "", alone},
+		{"a main window without tabs", "earlier", alone},
+		{"a main window", "tabs", []string{"--open-session", "remote:box"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			path := machine(t, "box")
-			if c.main {
-				main, _ := windowProcess(t, path, "", "", c.multi)
+			switch c.main {
+			case "tabs":
+				main, _ := windowProcess(t, path, "", "")
 				if err := main.claimActive(); err != nil {
 					t.Fatal(err)
 				}
+			case "earlier":
+				p, err := config.HoldLocal(config.WindowsDir(path), config.PresenceOwner{PID: 1, LockID: mainLockID(false)})
+				if err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(p.Release)
 			}
 			starts := recordStarts(t, nil)
-			hosts, _ := windowProcess(t, path, "remotes", "", false)
+			hosts, _ := windowProcess(t, path, "remotes", "")
 			if res := hosts.ConnectRemote("box"); res.Error != "" {
 				t.Fatalf("Connect = %+v", res)
 			}
@@ -162,37 +169,32 @@ func TestConnectGoesToTheTabWindow(t *testing.T) {
 	}
 }
 
-// A host whose own window owns it: the main window of --multi-session hands
-// Connect to that window instead of opening a second connection, and so do
-// the main window without tabs and the Remote hosts window beside a main
-// window with tabs. None dials.
+// A host whose own window owns it: the main window hands Connect to that
+// window instead of opening a second connection, and so does the Remote
+// hosts window beside the main window. Neither dials.
 func TestConnectGoesToTheRemoteWindow(t *testing.T) {
 	path := machine(t, "box")
-	owner, _ := windowProcess(t, path, "remote", "box", false)
+	owner, _ := windowProcess(t, path, "remote", "box")
 	if err := owner.claimActive(); err != nil {
 		t.Fatal(err)
 	}
 	starts := recordStarts(t, nil)
 	var dials atomic.Int32
-	tabs, sink := windowProcess(t, path, "", "", true)
+	tabs, sink := windowProcess(t, path, "", "")
 	if err := tabs.claimActive(); err != nil {
 		t.Fatal(err)
 	}
 	if res := tabs.connectRemote("box", countingDial(&dials)); res.Error != "" {
-		t.Fatalf("Connect in the main window with tabs = %+v", res)
-	}
-	plain, _ := windowProcess(t, path, "", "", false)
-	if res := plain.connectRemote("box", countingDial(&dials)); res.Error != "" {
 		t.Fatalf("Connect in the main window = %+v", res)
 	}
-	// The owner wins over a main window with tabs that owns nothing of box.
-	hosts, _ := windowProcess(t, path, "remotes", "", false)
+	// The owner wins over a main window that owns nothing of box.
+	hosts, _ := windowProcess(t, path, "remotes", "")
 	if res := hosts.ConnectRemote("box"); res.Error != "" {
 		t.Fatalf("Connect in the Remote hosts window = %+v", res)
 	}
 	toWindow := []string{"--remote", "box", "--open-session", "remote:box"}
-	if got := starts(); !sameLaunches(got, [][]string{toWindow, toWindow, toWindow}) {
-		t.Errorf("launches = %q, want the window of box three times", got)
+	if got := starts(); !sameLaunches(got, [][]string{toWindow, toWindow}) {
+		t.Errorf("launches = %q, want the window of box twice", got)
 	}
 	if _, held := tabs.sessions().session("remote:box"); held {
 		t.Error("the main window opened a session its own window owns")
@@ -208,14 +210,14 @@ func TestConnectGoesToTheRemoteWindow(t *testing.T) {
 // The owner's side: a request that reached the main window's lock opens
 // the session as a tab, makes it the active one, tells the window, and
 // shows its log on that session's stream. A closed tab reopens as it is,
-// over the same connection. Without --multi-session, or without a request,
-// nothing opens.
+// over the same connection. A remote window, which has no tabs, opens
+// nothing it is asked for, and neither does a launch without a request.
 func TestOwnerShowsTheHandedSession(t *testing.T) {
-	path := machine(t, "box")
+	path := machine(t, "box", "nas")
 	var dials atomic.Int32
 	starts := recordStarts(t, nil)
-	main, sink := windowProcess(t, path, "", "", true)
-	main.openRequested([]string{"--multi-session", "--open-session", "remote:box", "--show-log"}, countingDial(&dials))
+	main, sink := windowProcess(t, path, "", "")
+	main.openRequested([]string{"--open-session", "remote:box", "--show-log"}, countingDial(&dials))
 	s, held := main.sessions().session("remote:box")
 	if !held || main.activeSession() != s {
 		t.Fatalf("remote:box after the request: held=%v active=%s", held, main.activeSession().id)
@@ -244,12 +246,15 @@ func TestOwnerShowsTheHandedSession(t *testing.T) {
 		t.Errorf("session:focus = %d, want 2", n)
 	}
 
-	plain, quiet := windowProcess(t, path, "", "", false)
-	plain.openRequested([]string{"--open-session", "remote:box"}, countingDial(&dials))
-	plain.openRequested([]string{"--show-log"}, countingDial(&dials))
-	plain.openRequested(nil, countingDial(&dials))
-	if _, held := plain.sessions().session("remote:box"); held || len(quiet.named("session:focus")) != 0 {
-		t.Error("a main window without --multi-session opened a requested session")
+	nas, quiet := windowProcess(t, path, "remote", "nas")
+	nas.openRequested([]string{"--open-session", "remote:box"}, countingDial(&dials))
+	main.openRequested([]string{"--show-log"}, countingDial(&dials))
+	main.openRequested(nil, countingDial(&dials))
+	if _, held := nas.sessions().session("remote:box"); held || len(quiet.named("session:focus")) != 0 {
+		t.Error("a remote window opened a requested session")
+	}
+	if n := len(sink.named("session:focus")); n != 2 {
+		t.Errorf("a launch without a request showed a session (%d session:focus)", n)
 	}
 	if got := starts(); len(got) != 0 {
 		t.Errorf("the owner launched %q", got)
@@ -262,14 +267,14 @@ func TestOwnerShowsTheHandedSession(t *testing.T) {
 func TestRemoteLaunchHandOff(t *testing.T) {
 	path := machine(t, "box")
 	starts := recordStarts(t, nil)
-	first, _ := windowProcess(t, path, "remote", "box", false)
+	first, _ := windowProcess(t, path, "remote", "box")
 	if handed, err := first.handOffLaunch(false); handed || err != nil {
 		t.Fatalf("the first --remote box: handed=%v err=%v", handed, err)
 	}
 	if _, st := config.WindowOpen(config.WindowsDir(path), "box"); st.Owner != first.presenceOwner() {
 		t.Fatalf("remote:box owner = %+v, want the first window", st.Owner)
 	}
-	second, _ := windowProcess(t, path, "remote", "box", false)
+	second, _ := windowProcess(t, path, "remote", "box")
 	if handed, err := second.handOffLaunch(false); handed || err != nil {
 		t.Errorf("a second --remote box: handed=%v err=%v, want the single-instance lock to reach the first", handed, err)
 	}
@@ -280,7 +285,7 @@ func TestRemoteLaunchHandOff(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer p.Release()
-	third, _ := windowProcess(t, path, "remote", "box", false)
+	third, _ := windowProcess(t, path, "remote", "box")
 	handed, err := third.handOffLaunch(false)
 	if !handed || err == nil {
 		t.Errorf("--remote box beside an unknown owner: handed=%v err=%v, want a refusal", handed, err)
@@ -301,9 +306,9 @@ func TestOwnerArgs(t *testing.T) {
 		want  []string
 	}{
 		{prod, config.PresenceOwner{LockID: mainLockID(false)}, []string{}},
-		{prod, config.PresenceOwner{LockID: mainLockID(false), MultiSession: true}, []string{"--multi-session"}},
+		{prod, config.PresenceOwner{LockID: mainLockID(false), MultiSession: true}, []string{}},
 		{prod, config.PresenceOwner{LockID: remoteLockID("my.box", false)}, []string{"--remote", "my.box"}},
-		{test, config.PresenceOwner{LockID: mainLockID(true), MultiSession: true}, []string{"--test-mode", "--multi-session"}},
+		{test, config.PresenceOwner{LockID: mainLockID(true), MultiSession: true}, []string{"--test-mode"}},
 		{test, config.PresenceOwner{LockID: remoteLockID("my.box", true)}, remoteWindowArgs("my.box", true, "/tmp/test/gitbox.json")},
 		{test, config.PresenceOwner{LockID: remoteLockID("my", false)}, nil},
 		{test, config.PresenceOwner{LockID: mainLockID(false)}, nil},

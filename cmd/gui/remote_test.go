@@ -294,7 +294,8 @@ func TestParseRemoteFlags(t *testing.T) {
 		{[]string{"--remote", "my-server", "--show-log"}, remoteFlags{alias: "my-server", showLog: true}, ""},
 		{[]string{"--remotes-window", "--remote", "my-server"}, remoteFlags{}, "open different windows"},
 		{[]string{"--show-log"}, remoteFlags{}, "only for a remote window"},
-		// A session request that reached the owner's lock (#388).
+		// A session request that reached the owner's lock (#388), beside
+		// the retired --multi-session (#389), which old shortcuts may pass.
 		{[]string{"--multi-session", "--open-session", "remote:my-server", "--show-log"},
 			remoteFlags{openSession: "remote:my-server", showLog: true}, ""},
 		{[]string{"--open-session=local"}, remoteFlags{openSession: "local"}, ""},
