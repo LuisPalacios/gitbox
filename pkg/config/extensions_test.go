@@ -255,4 +255,11 @@ func TestSessionViewRoundTrip(t *testing.T) {
 	if got := again.Global.SessionView; got != SessionViewWindows {
 		t.Errorf("session_view after a save = %q, want windows", got)
 	}
+	// The view is this computer's, not the domain's: changing it keeps the
+	// domain hash, so the status snapshot of #360 stays fresh.
+	before := DomainHash(again)
+	again.Global.SessionView = SessionViewPill
+	if DomainHash(again) != before {
+		t.Error("session_view changed the domain hash")
+	}
 }
