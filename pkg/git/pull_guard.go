@@ -74,24 +74,9 @@ func PullWorkReason(st RepoStatus, inProgress bool) PullSkipReason {
 // StatusPullWorkReason augments a status read with operation markers, without
 // starting another Git process.
 func StatusPullWorkReason(ctx context.Context, repoPath string, st RepoStatus) (PullSkipReason, error) {
-	dir := filepath.Join(repoPath, ".git")
-	info, err := os.Stat(dir)
+	dir, err := gitDir(repoPath)
 	if err != nil {
 		return "", err
-	}
-	if !info.IsDir() {
-		pointer, err := os.ReadFile(dir)
-		if err != nil {
-			return "", err
-		}
-		target, ok := strings.CutPrefix(strings.TrimSpace(string(pointer)), "gitdir: ")
-		if !ok || target == "" {
-			return "", errors.New("invalid Git directory")
-		}
-		if !filepath.IsAbs(target) {
-			target = filepath.Join(repoPath, target)
-		}
-		dir = target
 	}
 	inProgress, err := pullInProgress(ctx, dir)
 	if err != nil {

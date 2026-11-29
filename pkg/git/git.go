@@ -5,7 +5,6 @@ import (
 	"bufio"
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -388,29 +387,17 @@ func IsLinkedWorktree(path string) bool {
 // directory itself for a bare repository. It returns "" when path is not a
 // linked worktree or its links cannot be read. It reads files only.
 func WorktreeMain(path string) string {
-	data, err := os.ReadFile(filepath.Join(path, ".git"))
+	if info, err := os.Stat(filepath.Join(path, ".git")); err != nil || info.IsDir() {
+		return ""
+	}
+	dir, err := gitDir(path)
 	if err != nil {
 		return ""
 	}
-	gitDir, ok := strings.CutPrefix(strings.TrimSpace(string(data)), "gitdir: ")
-	if !ok || gitDir == "" {
-		return ""
-	}
-	if !filepath.IsAbs(gitDir) {
-		gitDir = filepath.Join(path, gitDir)
-	}
-	data, err = os.ReadFile(filepath.Join(gitDir, "commondir"))
+	common, err := linkedCommonDir(dir)
 	if err != nil {
 		return ""
 	}
-	common := strings.TrimSpace(string(data))
-	if common == "" {
-		return ""
-	}
-	if !filepath.IsAbs(common) {
-		common = filepath.Join(gitDir, common)
-	}
-	common = filepath.Clean(common)
 	if filepath.Base(common) == ".git" {
 		return filepath.Dir(common)
 	}
@@ -502,7 +489,27 @@ func DefaultBranch(repoPath string) (string, error) {
 }
 
 // DefaultBranchContext is DefaultBranch that stops when ctx is cancelled.
+// It reads the answer from the clone's ref files when they settle it, and
+// starts git only for the layouts that reader leaves to git (refs.go).
 func DefaultBranchContext(ctx context.Context, repoPath string) (string, error) {
+	if ctx.Err() != nil {
+		return "", errNoDefaultBranch // every git lookup fails the same way
+	}
+	if name, found, ok := defaultBranchFromFiles(repoPath); ok {
+		if !found {
+			return "", errNoDefaultBranch
+		}
+		return name, nil
+	}
+	return defaultBranchGit(ctx, repoPath)
+}
+
+// errNoDefaultBranch is the error of a clone with no default branch to name.
+var errNoDefaultBranch = errors.New("cannot determine default branch")
+
+// defaultBranchGit asks git for the default branch: origin/HEAD, then main
+// or master.
+func defaultBranchGit(ctx context.Context, repoPath string) (string, error) {
 	// Try origin/HEAD — set by git clone or git remote set-head.
 	out, err := localObjectOutput(ctx, repoPath, "symbolic-ref", "refs/remotes/origin/HEAD")
 	if err == nil {
@@ -519,7 +526,7 @@ func DefaultBranchContext(ctx context.Context, repoPath string) (string, error) 
 			return candidate, nil
 		}
 	}
-	return "", fmt.Errorf("cannot determine default branch")
+	return "", errNoDefaultBranch
 }
 
 // --- Internal helpers ---

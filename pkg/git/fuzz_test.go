@@ -1,6 +1,7 @@
 package git
 
 import (
+	"bufio"
 	"slices"
 	"strings"
 	"testing"
@@ -34,6 +35,60 @@ func FuzzStatusRecords(f *testing.F) {
 		want := []FileChange{{Kind: "renamed", Path: oldPath + " → " + path}, {Kind: "modified", Path: path}, {Kind: "conflict", Path: path}}
 		if !slices.Equal(changed, want) || !slices.Equal(untracked, []string{path}) {
 			t.Errorf("details did not preserve the generated paths and change kinds")
+		}
+	})
+}
+
+// FuzzPackedRefLookup holds the packed-refs reader to a plain reading of
+// the format: a header only on the first line, peeled lines after a ref,
+// and "<id> <ref>" lines. It must accept exactly the files that reading
+// accepts and find exactly the refs it lists.
+func FuzzPackedRefLookup(f *testing.F) {
+	id := strings.Repeat("0123456789", 4)
+	f.Add("# pack-refs with: peeled fully-peeled sorted \n" + id + " refs/heads/main\n^" + id + "\n")
+	f.Add(id + " refs/heads/master\r\n" + id + " refs/heads/main")
+	f.Add(id + " refs/heads/mainline\n")
+	f.Add("^" + id + "\n# late\n")
+	f.Add(id + "  refs/heads/main\n\n")
+	f.Fuzz(func(t *testing.T, content string) {
+		want := map[string]bool{"refs/heads/main": true, "refs/heads/master": true}
+		listed := map[string]bool{}
+		ok := scanPackedRefs(bufio.NewScanner(strings.NewReader(content)), want, listed)
+
+		lines := strings.Split(content, "\n")
+		if lines[len(lines)-1] == "" {
+			lines = lines[:len(lines)-1]
+		}
+		plain, plainOK := map[string]bool{}, true
+		for i, line := range lines {
+			line = strings.TrimSuffix(line, "\r")
+			if len(line) >= 64<<10 {
+				plainOK = false
+				break
+			}
+			if i == 0 && strings.HasPrefix(line, "# ") {
+				continue
+			}
+			if rest, peeled := strings.CutPrefix(line, "^"); peeled {
+				if !isObjectID(rest) {
+					plainOK = false
+				}
+				continue
+			}
+			oid, ref, cut := strings.Cut(line, " ")
+			if !cut || !isObjectID(oid) || ref == "" {
+				plainOK = false
+				continue
+			}
+			if want[ref] {
+				plain[ref] = true
+			}
+		}
+		if ok != plainOK {
+			t.Fatalf("accepted = %v, plain reading = %v", ok, plainOK)
+		}
+		if ok && (listed["refs/heads/main"] != plain["refs/heads/main"] || listed["refs/heads/master"] != plain["refs/heads/master"]) {
+			t.Fatalf("listed %v, plain reading %v", listed, plain)
 		}
 	})
 }

@@ -328,7 +328,7 @@ run_test() {
 run_fuzz() {
     local spec package target execs rc=0 targets=() pids=() i
     for spec in config:FuzzDecodeRoundTrip:600000 workspace:FuzzStripJSONC:1000000 \
-        status:FuzzRepoPath:1000000 rpc:FuzzDecodeFrame:1000000; do
+        status:FuzzRepoPath:1000000 rpc:FuzzDecodeFrame:1000000 git:FuzzPackedRefLookup:600000; do
         IFS=: read -r package target execs <<<"$spec"
         go test "./pkg/$package/" -run='^$' -fuzz="^$target$" -fuzztime="${execs}x" -parallel=2 \
             >"$tmp/fuzz-$target.full" 2>&1 &
