@@ -170,7 +170,10 @@ func main() {
 		// The geometry is a client preference, stored per destination: the
 		// local window's own, or that of the remote this window shows.
 		prefs := config.ExtractPrefs(cfg)
-		if fw := prefs.WindowFor(app.activeAlias(), app.windowPerSession()); fw != nil {
+		// The view of the sessions (#391): separate windows is a process
+		// model, so the window keeps the view it starts in until it quits.
+		app.loadViewMode(prefs.SessionView)
+		if fw := prefs.WindowFor(app.windowAlias(), app.windowPerSession()); fw != nil {
 			app.savedWindowPos = fw
 			if fw.Width >= 640 {
 				width = min(fw.Width, maxWindowWidth)

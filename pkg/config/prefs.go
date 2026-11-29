@@ -48,9 +48,9 @@ type SessionPrefs struct {
 	// ShowPullPlan is "auto" (follow the UI mode), "on" or "off".
 	ShowPullPlan     string `json:"show_pull_plan,omitempty"`
 	SidebarCollapsed *bool  `json:"sidebar_collapsed,omitempty"`
-	// Window is the geometry of the session's own window. It applies only
-	// while each session has a window of its own; tab and pill modes use
-	// the general global.window (see WindowFor).
+	// Window is the geometry of the window whose default session this is:
+	// the main window, in every view of its sessions, for the local
+	// session; a remote window for its remote (see WindowFor).
 	Window *WindowState `json:"window,omitempty"`
 }
 
@@ -100,6 +100,9 @@ type ClientPrefs struct {
 	RemoteTint string
 	// Local is global.local, the local session's own preferences (#385).
 	Local *SessionPrefs
+	// SessionView is global.session_view, the view of the main window's
+	// sessions (#391); empty means tabs.
+	SessionView string
 }
 
 // ExtractPrefs returns a detached copy of the client keys of c.
@@ -121,6 +124,7 @@ func ExtractPrefs(c *Config) ClientPrefs {
 		Remotes:          g.Remotes,
 		RemoteTint:       g.RemoteTint,
 		Local:            g.Local,
+		SessionView:      g.SessionView,
 	}
 	return p.clone()
 }
@@ -144,6 +148,7 @@ func ApplyPrefs(c *Config, p ClientPrefs) {
 	g.Remotes = p.Remotes
 	g.RemoteTint = p.RemoteTint
 	g.Local = p.Local
+	g.SessionView = p.SessionView
 
 	switch {
 	case p.SidebarCollapsed && g.Collapsed == nil:
@@ -401,6 +406,29 @@ func RemoteTintOf(saved string) string {
 		return saved
 	}
 	return DefaultRemoteTint
+}
+
+// The views of the main window's sessions (#356, #391): one tab per
+// session, a pill that switches in place, or a window per session.
+const (
+	SessionViewTabs    = "tabs"
+	SessionViewPill    = "pill"
+	SessionViewWindows = "windows"
+)
+
+// SessionViews are the values of global.session_view; the first one is the
+// view of a configuration without the key.
+var SessionViews = []string{SessionViewTabs, SessionViewPill, SessionViewWindows}
+
+// SessionViewOf is the view a saved global.session_view stands for: the
+// value when it is one of SessionViews, otherwise tabs. A hand-edited
+// unknown value still loads.
+func SessionViewOf(saved string) string {
+	saved = strings.ToLower(strings.TrimSpace(saved))
+	if slices.Contains(SessionViews, saved) {
+		return saved
+	}
+	return SessionViewTabs
 }
 
 // ValidRemoteAlias reports whether alias may name a remote: 1 to 64 letters,

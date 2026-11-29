@@ -205,6 +205,11 @@
                     "enum": ["light", "dark"],
                     "description": "GUI colour theme. Absent means the app follows the operating system."
                 },
+                "session_view": {
+                    "type": "string",
+                    "enum": ["tabs", "pill", "windows"],
+                    "description": "How the main window shows its sessions: one tab per session, a pill that switches in place, or a window per session. Absent means tabs. A change to or from windows applies at the next launch. A client preference."
+                },
                 "collapsed": {
                     "type": "object",
                     "description": "GUI layout state: account groups and parent clones folded in the full view, the sidebar rail and the last selected view. Absent means every group and clone is expanded, the sidebar is expanded and the app opens on Needs attention. Keys that no longer exist are pruned on save.",
