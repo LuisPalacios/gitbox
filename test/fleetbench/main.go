@@ -165,15 +165,17 @@ type stableCounts struct {
 	API            map[string]map[string]int
 	Unknown        map[string]map[string]int
 	LsRefs         map[string]int
-	SSH            [4]int
-	States         map[string]int
-	Results        [][4]int
+	// SSH is upload-packs, packs and the credential checks' shells. The
+	// fetch connections are compared apart, as a bound (sshFetchAgree).
+	SSH     [3]int
+	States  map[string]int
+	Results [][4]int
 }
 
 func stable(p phaseResult) stableCounts {
 	s := stableCounts{Git: p.Git, NetworkFetches: p.NetworkFetches, PackTransfers: p.PackTransfers,
 		API: map[string]map[string]int{}, Unknown: map[string]map[string]int{}, LsRefs: map[string]int{}, States: p.States,
-		SSH: [4]int{p.SSH.Connections, p.SSH.UploadPacks, p.SSH.Packs, p.SSH.Shells}}
+		SSH: [3]int{p.SSH.UploadPacks, p.SSH.Packs, p.SSH.Shells}}
 	for name, c := range p.Servers {
 		s.API[name], s.Unknown[name], s.LsRefs[name] = c.API, c.Unknown, c.LsRefs
 	}
@@ -194,7 +196,7 @@ func compareRuns(a, b runResult) []string {
 		pa, pb := a.Phases[i], b.Phases[i]
 		ja, _ := json.Marshal(stable(pa))
 		jb, _ := json.Marshal(stable(pb))
-		if string(ja) != string(jb) {
+		if string(ja) != string(jb) || !sshFetchAgree(append(slices.Clone(sshFetchRuns(pa)), sshFetchRuns(pb)...), perHostFetchLimit) {
 			out = append(out, pa.Name+": counts differ")
 		}
 		// The warmup is one cold pass with one-time writes: it is

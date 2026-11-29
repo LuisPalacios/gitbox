@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -57,6 +58,58 @@ func TestStopMasters(t *testing.T) {
 	t.Cleanup(func() { mastersTimeout = previous })
 	if err := fx.stopMasters(); err == nil {
 		t.Error("a master that would not stop passed")
+	}
+}
+
+// SSH fetch connections compare as a bound: equal values always agree,
+// and different ones only when each lies in [1, limit].
+func TestSSHFetchAgree(t *testing.T) {
+	for _, tc := range []struct {
+		runs []int
+		want bool
+	}{
+		{[]int{2, 2, 2}, true},
+		{[]int{1, 2}, true},
+		{[]int{2, 1, 2}, true},
+		{[]int{1, 3}, false},
+		{[]int{0, 1}, false},
+		{[]int{5, 5}, true},
+		{[]int{5, 4}, false},
+		{nil, true},
+	} {
+		if got := sshFetchAgree(tc.runs, 2); got != tc.want {
+			t.Errorf("sshFetchAgree(%v, 2) = %v, want %v", tc.runs, got, tc.want)
+		}
+	}
+}
+
+// Repetitions whose fetch connections race within the limit merge without
+// a mismatch; one over the limit is reported, and so is a shell more.
+func TestMergeSamples_SSHFetchBound(t *testing.T) {
+	sample := func(conns, shells int) phaseResult {
+		return phaseResult{Name: phaseFetchUnchanged, Git: gitCounts{ByCommand: map[string]int{}},
+			SSH: sshCounts{Connections: conns + shells, Shells: shells, UploadPacks: 5}}
+	}
+	phases, bad := mergeSamples([]phaseResult{sample(2, 1), sample(1, 1), sample(2, 1)})
+	if len(bad) != 0 || !slices.Equal(phases[0].SSHFetchRuns, []int{2, 1, 2}) {
+		t.Errorf("a race within the limit: %v, runs %v", bad, phases[0].SSHFetchRuns)
+	}
+	if line := sshFetchLine(phases[0]); !strings.Contains(line, "1–2 for 5 upload-packs, within") {
+		t.Errorf("line %q", line)
+	}
+	if _, bad := mergeSamples([]phaseResult{sample(1, 1), sample(3, 1)}); len(bad) != 1 {
+		t.Errorf("1 then 3 connections: %v", bad)
+	}
+	if _, bad := mergeSamples([]phaseResult{sample(2, 1), sample(2, 2)}); len(bad) != 1 {
+		t.Errorf("a shell more: %v", bad)
+	}
+	a := runResult{Phases: []phaseResult{phases[0]}}
+	b := runResult{Phases: []phaseResult{sample(5, 1)}}
+	if diff := compareRuns(a, b); len(diff) != 1 {
+		t.Errorf("runs with 1–2 and 5 fetch connections compared as %v", diff)
+	}
+	if diff := compareRuns(b, b); len(diff) != 0 {
+		t.Errorf("a build without reuse against itself: %v", diff)
 	}
 }
 

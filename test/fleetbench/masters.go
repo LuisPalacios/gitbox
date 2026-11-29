@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"time"
 )
 
@@ -83,6 +84,28 @@ func (f *fixture) masterAlive() bool {
 // fetches: every connection but the credential checks' shells.
 func sshFetchConnections(c sshCounts) int { return max(c.Connections-c.Shells, 0) }
 
+// sshFetchRuns is the SSH fetch connections of each repetition of p: the
+// merged list, or the one value of a phase that was not merged.
+func sshFetchRuns(p phaseResult) []int {
+	if len(p.SSHFetchRuns) > 0 {
+		return p.SSHFetchRuns
+	}
+	return []int{sshFetchConnections(p.SSH)}
+}
+
+// sshFetchAgree is the one count the benchmark compares as a bound. With
+// connection reuse (#433), the first fetches of a cold repetition race to
+// open the control master: one or two log in, both within the per-host
+// limit, and which happens is timing, not behaviour. Values agree when they
+// are all equal, as a build without reuse keeps them (5 and 5), or when
+// every one lies in [1, limit].
+func sshFetchAgree(runs []int, limit int) bool {
+	if len(runs) == 0 || !slices.ContainsFunc(runs, func(n int) bool { return n != runs[0] }) {
+		return true
+	}
+	return !slices.ContainsFunc(runs, func(n int) bool { return n < 1 || n > limit })
+}
+
 // sshFetchLine reports the SSH fetch connections of a fetch phase against
 // the per-host limit, the ruler of connection reuse (#433). Without reuse a
 // phase opens one per SSH clone, so the line reports instead of failing:
@@ -91,9 +114,14 @@ func sshFetchLine(p phaseResult) string {
 	if p.SSH.UploadPacks == 0 {
 		return ""
 	}
-	n, verdict := sshFetchConnections(p.SSH), "within"
-	if n > perHostFetchLimit {
+	runs := sshFetchRuns(p)
+	lo, hi := slices.Min(runs), slices.Max(runs)
+	count, verdict := fmt.Sprint(lo), "within"
+	if hi != lo {
+		count = fmt.Sprintf("%d–%d", lo, hi)
+	}
+	if hi > perHostFetchLimit {
 		verdict = "over"
 	}
-	return fmt.Sprintf("ssh fetch connections %d for %d upload-packs, %s the per-host limit of %d", n, p.SSH.UploadPacks, verdict, perHostFetchLimit)
+	return fmt.Sprintf("ssh fetch connections %s for %d upload-packs, %s the per-host limit of %d", count, p.SSH.UploadPacks, verdict, perHostFetchLimit)
 }
