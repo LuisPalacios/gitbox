@@ -29,8 +29,8 @@ func TestSSHReuseDecision(t *testing.T) {
 		}
 	}
 	ok := sshFacts{maxHost: len("gitbox-account")}
-	dir := "/tmp/gitbox-ssh-501"
-	want := []string{"GIT_SSH_COMMAND=ssh -o ControlMaster=auto -o ControlPersist=60 -o ControlPath=/tmp/gitbox-ssh-501/%C-%n -o ServerAliveInterval=15 -o ServerAliveCountMax=2"}
+	dir := "/tmp/gbx-501"
+	want := []string{"GIT_SSH_COMMAND=ssh -o ControlMaster=auto -o ControlPersist=60 -o ControlPath=/tmp/gbx-501/%C-%n -o ServerAliveInterval=15 -o ServerAliveCountMax=2"}
 	for name, tc := range map[string]struct {
 		goos   string
 		getenv func(string) string
@@ -73,7 +73,7 @@ func TestSSHReuseDecision(t *testing.T) {
 // hash of the resolved host, port and user. %n, the alias git passes,
 // must keep their masters, and so their accounts, apart.
 func TestSSHReuseCommand_AliasesStayApart(t *testing.T) {
-	cmd := sshReuseCommand("/tmp/gitbox-ssh-501")
+	cmd := sshReuseCommand("/tmp/gbx-501")
 	_, rest, found := strings.Cut(cmd, "ControlPath=")
 	if !found {
 		t.Fatalf("no ControlPath in %q", cmd)
@@ -161,7 +161,7 @@ func TestSSHReuse_MissAndExpiryKeepTodaysEnv(t *testing.T) {
 	unsetForTest(t, "GIT_SSH")
 	unsetForTest(t, "GIT_SSH_VARIANT")
 	previous := sshControlDir
-	sshControlDir = func() (string, bool) { return "/tmp/gitbox-ssh-test", true }
+	sshControlDir = func() (string, bool) { return "/tmp/gbx-test", true }
 	t.Cleanup(func() { sshControlDir = previous })
 	clone, _ := initTestRepo(t)
 	values := map[string][]string{"remote.origin.url": {"git@gitbox-acct:o/r.git"}}

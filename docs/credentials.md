@@ -138,9 +138,10 @@ Deleting an account removes its key pair and its `Host` entry too, so a new acco
 
 ### Connection reuse
 
-On macOS and Linux, consecutive fetches and pulls to one SSH server reuse one authenticated connection. Gitbox starts the same `ssh` that git would start, with an OpenSSH control master (`ControlMaster=auto`) that stays for 60 seconds after its last command. The control sockets live in a private Gitbox folder, `$XDG_RUNTIME_DIR/gitbox-ssh` or `/tmp/gitbox-ssh-<uid>`, so a `git fetch` or `ssh` that I run from my terminal behaves as before. Gitbox never edits `~/.ssh/config` or the global git config for this.
+On macOS and Linux, consecutive fetches and pulls to one SSH server reuse one authenticated connection. Gitbox starts the same `ssh` that git would start, with an OpenSSH control master (`ControlMaster=auto`) that stays for 60 seconds after its last command. The control sockets live in a private Gitbox folder, `$XDG_RUNTIME_DIR/gbx` or `/tmp/gbx-<uid>`, so a `git fetch` or `ssh` that I run from my terminal behaves as before. Gitbox never edits `~/.ssh/config` or the global git config for this.
 
 - Each host alias gets its own connection, so two accounts on the same server never share one.
+- The socket path must fit the system's limit of 103 bytes, so reuse applies to host aliases of up to about 30 characters; a clone with a longer alias fetches as before.
 - A clone that sets `core.sshCommand` or `ssh.variant`, a clone with submodules, and an environment that sets `GIT_SSH_COMMAND`, `GIT_SSH` or `GIT_SSH_VARIANT` keep their SSH command unchanged.
 - A socket left behind by a master that died is bypassed: `ssh` removes it and opens a new connection.
 - Hooks that git runs during a fetch or pull inherit the reuse options in `GIT_SSH_COMMAND`, which is harmless.

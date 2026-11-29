@@ -206,7 +206,7 @@ func newReuseFixture(t *testing.T) *reuseFixture {
 			t.Fatal(err)
 		}
 	}
-	sockets, err := os.MkdirTemp("/tmp", "gbx-")
+	sockets, err := os.MkdirTemp("/tmp", "gbxt-")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -280,15 +280,16 @@ func safeSocketDir(dir string) bool {
 	return true
 }
 
-// defaultSSHControlDir is $XDG_RUNTIME_DIR/gitbox-ssh when the session has
-// one, else /tmp/gitbox-ssh-<uid>: short enough for a socket path, which
-// macOS's per-user temporary folder is not.
+// defaultSSHControlDir is $XDG_RUNTIME_DIR/gbx when the session has one,
+// else /tmp/gbx-<uid>. Every byte counts: the socket path holds the folder,
+// %C (40), the alias and the master's 17-byte suffix within sun_path, and
+// macOS's per-user temporary folder alone is too long.
 func defaultSSHControlDir() (string, bool) {
 	var candidates []string
 	if x := os.Getenv("XDG_RUNTIME_DIR"); filepath.IsAbs(x) {
-		candidates = append(candidates, filepath.Join(x, "gitbox-ssh"))
+		candidates = append(candidates, filepath.Join(x, "gbx"))
 	}
-	candidates = append(candidates, fmt.Sprintf("/tmp/gitbox-ssh-%d", os.Getuid()))
+	candidates = append(candidates, fmt.Sprintf("/tmp/gbx-%d", os.Getuid()))
 	for _, dir := range candidates {
 		if privateDir(dir) {
 			return dir, true
