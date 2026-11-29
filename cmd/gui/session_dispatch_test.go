@@ -310,12 +310,12 @@ func TestSetViewMode(t *testing.T) {
 	a := newTestApp()
 	sink := &recordingSink{}
 	a.events = sink
-	if got := a.GetViewMode(); got != viewTabs {
-		t.Errorf("GetViewMode() of a fresh window = %q, want tabs", got)
+	if got := a.GetViewMode(); got != (ViewModeDTO{Mode: viewTabs, Saved: viewTabs}) {
+		t.Errorf("GetViewMode() of a fresh window = %+v, want tabs", got)
 	}
 	for i, mode := range []string{viewPill, viewTabs, viewWindows} {
-		if err := a.SetViewMode(mode); err != nil || a.GetViewMode() != mode {
-			t.Errorf("SetViewMode(%s) = %v, GetViewMode() = %q", mode, err, a.GetViewMode())
+		if err := a.SetViewMode(mode); err != nil || a.GetViewMode().Mode != mode {
+			t.Errorf("SetViewMode(%s) = %v, GetViewMode() = %+v", mode, err, a.GetViewMode())
 		}
 		// The window hears each change at once, untagged: the mode belongs
 		// to the window, not to one of its sessions (#390).
@@ -324,8 +324,8 @@ func TestSetViewMode(t *testing.T) {
 			t.Fatalf("session:view after SetViewMode(%s) = %+v", mode, views)
 		}
 	}
-	if err := a.SetViewMode("compact"); codeOf(err) != "session.unknown_view_mode" || a.GetViewMode() != viewWindows {
-		t.Errorf("SetViewMode(compact) = %v, GetViewMode() = %q; want a refusal that keeps windows", err, a.GetViewMode())
+	if err := a.SetViewMode("compact"); codeOf(err) != "session.unknown_view_mode" || a.GetViewMode().Mode != viewWindows {
+		t.Errorf("SetViewMode(compact) = %v, GetViewMode() = %+v; want a refusal that keeps windows", err, a.GetViewMode())
 	}
 	if n := len(sink.named("session:view")); n != 3 {
 		t.Errorf("a refused mode emitted session:view (%d events)", n)

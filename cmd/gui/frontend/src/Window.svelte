@@ -55,7 +55,7 @@
   async function readView() {
     const read = ++viewReads;
     try {
-      const mode = await calls.getViewMode();
+      const { mode } = await calls.getViewMode();
       if (read === viewReads && !destroyed) pill.set(mode === 'pill');
     } catch (e) {
       console.error(e);

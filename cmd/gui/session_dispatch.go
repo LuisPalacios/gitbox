@@ -286,13 +286,23 @@ func (a *App) SetViewMode(mode string) error {
 	return nil
 }
 
+// ViewModeDTO is the view mode of the window's sessions.
+type ViewModeDTO struct {
+	// Mode is the view the window shows now: tabs, pill or windows.
+	Mode string `json:"mode"`
+	// Saved is the view the preference keeps. It differs from Mode while a
+	// change to or from separate windows waits for the next launch (#391).
+	Saved string `json:"saved"`
+}
+
 // GetViewMode is the view mode of the window's sessions: tabs until
 // SetViewMode records another one.
-func (a *App) GetViewMode() string {
+func (a *App) GetViewMode() ViewModeDTO {
 	a.view.mu.Lock()
 	defer a.view.mu.Unlock()
-	if a.view.mode == "" {
-		return viewTabs
+	mode := a.view.mode
+	if mode == "" {
+		mode = viewTabs
 	}
-	return a.view.mode
+	return ViewModeDTO{Mode: mode, Saved: mode}
 }

@@ -83,7 +83,7 @@ async function openWindow(t, { held = [], ownedElsewhere = [], view = 'tabs' } =
     MarkStartup: async () => {},
     // The main window: tabs are its default, as Go reports it (#389).
     GetWindowMode: async () => 'main',
-    GetViewMode: async () => mode,
+    GetViewMode: async () => ({ mode, saved: mode }),
     ListSessions: async () => go.map((s) => ({ ...s })),
     OpenSession: async (id) => goOpen(id),
     // Go's Connect in a window with tabs (#388): it opens the host as a tab

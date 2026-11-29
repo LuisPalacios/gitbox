@@ -25,7 +25,7 @@ function sessionDefaults(responses: Partial<Calls>, run: (name: Call, args: unkn
       return mode === undefined || mode === 'main'
     }) as Calls['MultiSessionEnabled'],
     // Tabs until something records another view (#390), as in Go.
-    GetViewMode: (async () => 'tabs') as Calls['GetViewMode'],
+    GetViewMode: (async () => ({ mode: 'tabs', saved: 'tabs' })) as unknown as Calls['GetViewMode'],
     ListSessions: (async () => {
       const mode = await responses.GetWindowMode?.()
       return mode === 'remote'
