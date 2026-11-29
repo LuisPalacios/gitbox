@@ -183,6 +183,10 @@ func (s *reuseServer) uploadPack(ch ssh.Channel, command string, env []string) u
 	return 0
 }
 
+// longAlias is a 60-character alias: the control path has a fixed length,
+// so it fits sun_path all the same.
+var longAlias = "gbx-" + strings.Repeat("l", 56)
+
 // reuseFixture is the server, the ssh wrapper and the socket folder.
 type reuseFixture struct {
 	srv     *reuseServer
@@ -248,7 +252,7 @@ func newReuseFixture(t *testing.T) *reuseFixture {
 	known := filepath.Join(dir, "known_hosts")
 	writeFile(t, known, fmt.Sprintf("[127.0.0.1]:%d %s", port, ssh.MarshalAuthorizedKey(hostKey.PublicKey())))
 	var cfg strings.Builder
-	for _, alias := range []string{"gbx-a", "gbx-b"} {
+	for _, alias := range []string{"gbx-a", "gbx-b", longAlias} {
 		fmt.Fprintf(&cfg, "Host %s\n  HostName 127.0.0.1\n  Port %d\n  User git\n  IdentityFile %s\n  IdentitiesOnly yes\n\n", alias, port, key)
 	}
 	fmt.Fprintf(&cfg, "Host *\n  UserKnownHostsFile %s\n  GlobalKnownHostsFile %s\n  StrictHostKeyChecking yes\n  BatchMode yes\n", known, known)
@@ -284,14 +288,19 @@ func newReuseFixture(t *testing.T) *reuseFixture {
 
 // stopMasters ends every control master the test left.
 func (fx *reuseFixture) stopMasters() {
-	for _, alias := range []string{"gbx-a", "gbx-b"} {
-		_ = exec.Command(fx.wrapper, "-o", "ControlPath="+fx.sockets+"/%C-%n", "-O", "exit", alias).Run()
+	for _, alias := range []string{"gbx-a", "gbx-b", longAlias} {
+		_ = exec.Command(fx.wrapper, "-o", "ControlPath="+fx.controlPath(alias), "-O", "exit", alias).Run()
 	}
+}
+
+// controlPath is the ControlPath gitbox gives alias's master.
+func (fx *reuseFixture) controlPath(alias string) string {
+	return fx.sockets + "/" + sshAliasPrefix(alias) + "-%C"
 }
 
 // masterPID returns the pid of the control master for alias, or 0.
 func (fx *reuseFixture) masterPID(alias string) int {
-	out, _ := exec.Command(fx.wrapper, "-o", "ControlPath="+fx.sockets+"/%C-%n", "-O", "check", alias).CombinedOutput()
+	out, _ := exec.Command(fx.wrapper, "-o", "ControlPath="+fx.controlPath(alias), "-O", "check", alias).CombinedOutput()
 	m := regexp.MustCompile(`pid=(\d+)`).FindSubmatch(out)
 	if m == nil {
 		return 0
@@ -512,5 +521,20 @@ func waitFor(t *testing.T, limit time.Duration, cond func() bool) {
 			t.Fatalf("condition not met after %v", limit)
 		}
 		time.Sleep(100 * time.Millisecond)
+	}
+}
+
+func TestSSHReuse_LongAlias(t *testing.T) {
+	fx := newReuseFixture(t)
+	if len(longAlias) != 60 {
+		t.Fatalf("alias of %d characters", len(longAlias))
+	}
+	clones := []string{fx.clone(t, "long1", longAlias), fx.clone(t, "long2", longAlias)}
+	fetchAll(t, clones, 1, true)
+	if conns, _ := fx.srv.counts(); conns != 1 {
+		t.Errorf("two fetches through a 60-character alias opened %d connections, want 1", conns)
+	}
+	if fx.masterPID(longAlias) == 0 {
+		t.Error("no control master for the long alias")
 	}
 }

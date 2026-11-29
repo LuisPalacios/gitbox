@@ -1,6 +1,8 @@
 package git
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -46,6 +48,9 @@ const (
 	sshMasterSuffix = 17
 	// sshHashLen is the length of %C, a SHA-1 in hex.
 	sshHashLen = 40
+	// sshAliasPrefixLen is the length of the alias's prefix in a socket
+	// name (sshAliasPrefix).
+	sshAliasPrefixLen = 16
 )
 
 // sshControlPersist is how long, in seconds, an idle master stays, and
@@ -68,9 +73,10 @@ type sshFacts struct {
 	// submodules (they inherit the environment and could have their own),
 	// or names an SSH host this reader cannot vouch for.
 	blocked bool
-	// maxHost is the length of the longest SSH host the clone's remotes
-	// and URL rewrites name; 0 when none is SSH.
-	maxHost int
+	// alias is the one SSH host the clone's remotes reach once git has
+	// applied its URL rewrites: the alias git hands ssh. It is empty when
+	// they reach none, or more than one.
+	alias string
 }
 
 // sshMemo holds the latest facts by clone. readConfigSnapshot is its only
@@ -133,25 +139,37 @@ func (m *sshMemo) lookup(repoPath string, now time.Time) (sshFacts, bool) {
 // configKey normalized their keys.
 func sshFactsFrom(repoPath string, values map[string][]string) sshFacts {
 	var f sshFacts
+	rewrites := map[string][]string{} // insteadOf value -> its bases
+	var urls []string
 	for key, vals := range values {
-		var candidates []string
 		switch {
 		case key == "core.sshcommand" || key == "ssh.variant" || strings.HasPrefix(key, "submodule."):
 			f.blocked = true
 		case strings.HasPrefix(key, "remote.") && strings.HasSuffix(key, ".url"):
-			candidates = vals
+			urls = append(urls, vals...)
 		case strings.HasPrefix(key, "url.") && strings.HasSuffix(key, ".insteadof"):
-			// The rewrite's target is the subsection: url.<base>.insteadOf.
-			candidates = []string{key[len("url.") : len(key)-len(".insteadof")]}
+			// url.<base>.insteadOf = <prefix>: git fetches <base><rest>.
+			base := key[len("url.") : len(key)-len(".insteadof")]
+			for _, v := range vals {
+				rewrites[v] = append(rewrites[v], base)
+			}
 		}
-		for _, c := range candidates {
-			host, isSSH, ok := sshHost(c)
+	}
+	aliases := map[string]bool{}
+	for _, u := range urls {
+		for _, effective := range rewriteURL(u, rewrites) {
+			host, isSSH, ok := sshHost(effective)
 			switch {
 			case !ok:
 				f.blocked = true
 			case isSSH:
-				f.maxHost = max(f.maxHost, len(host))
+				aliases[host] = true
 			}
+		}
+	}
+	if len(aliases) == 1 {
+		for host := range aliases {
+			f.alias = host
 		}
 	}
 	if _, err := os.Lstat(filepath.Join(repoPath, ".gitmodules")); !errors.Is(err, fs.ErrNotExist) {
@@ -163,6 +181,36 @@ func sshFactsFrom(repoPath string, values map[string][]string) sshFacts {
 		f.blocked = true
 	}
 	return f
+}
+
+// rewriteURL applies url.<base>.insteadOf to a remote URL as git does: the
+// longest matching prefix wins. It returns every URL a tie could give, so a
+// tie between bases never hides a second host.
+func rewriteURL(raw string, rewrites map[string][]string) []string {
+	best := -1
+	var out []string
+	for prefix, bases := range rewrites {
+		if prefix == "" || !strings.HasPrefix(raw, prefix) || len(prefix) < best {
+			continue
+		}
+		if len(prefix) > best {
+			best, out = len(prefix), nil
+		}
+		for _, base := range bases {
+			out = append(out, base+raw[len(prefix):])
+		}
+	}
+	if best < 0 {
+		return []string{raw}
+	}
+	return out
+}
+
+// sshAliasPrefix names an alias in a socket file name with a fixed length:
+// the first 16 hex characters of its SHA-256.
+func sshAliasPrefix(alias string) string {
+	sum := sha256.Sum256([]byte(alias))
+	return hex.EncodeToString(sum[:])[:sshAliasPrefixLen]
 }
 
 // sshHost returns the host git hands ssh for a remote URL, the way git
@@ -249,21 +297,23 @@ func sshReuseDecision(goos string, getenv func(string) string, facts sshFacts, d
 	switch {
 	case goos == "windows",
 		getenv("GIT_SSH_COMMAND") != "", getenv("GIT_SSH") != "", getenv("GIT_SSH_VARIANT") != "",
-		facts.blocked, facts.maxHost == 0, !dirOK, !safeSocketDir(dir),
-		len(dir)+1+sshHashLen+1+facts.maxHost+sshMasterSuffix > sunPathMax:
+		facts.blocked, facts.alias == "", !dirOK, !safeSocketDir(dir),
+		len(dir)+1+sshAliasPrefixLen+1+sshHashLen+sshMasterSuffix > sunPathMax:
 		return nil
 	}
-	return []string{"GIT_SSH_COMMAND=" + sshReuseCommand(dir)}
+	return []string{"GIT_SSH_COMMAND=" + sshReuseCommand(dir, facts.alias)}
 }
 
-// sshReuseCommand is plain ssh with gitbox's own control master. %C hashes
-// the resolved host, port, user and jump host; %n, the alias git passed,
-// keeps two accounts whose aliases reach the same server on separate
-// connections. ServerAlive lets a master whose connection died (a laptop
-// that slept) exit within 30 seconds instead of holding later fetches.
-func sshReuseCommand(dir string) string {
+// sshReuseCommand is plain ssh with gitbox's own control master for the
+// clone's one alias. %C hashes the resolved host, port, user and jump host;
+// the alias prefix keeps two accounts whose aliases reach the same server
+// on separate connections. Both have a fixed length, so the socket path
+// fits sun_path whatever the alias. ServerAlive lets a master whose
+// connection died (a laptop that slept) exit within 30 seconds instead of
+// holding later fetches.
+func sshReuseCommand(dir, alias string) string {
 	return "ssh -o ControlMaster=auto -o ControlPersist=" + sshControlPersist +
-		" -o ControlPath=" + dir + "/%C-%n -o ServerAliveInterval=" + sshServerAlive + " -o ServerAliveCountMax=2"
+		" -o ControlPath=" + dir + "/" + sshAliasPrefix(alias) + "-%C -o ServerAliveInterval=" + sshServerAlive + " -o ServerAliveCountMax=2"
 }
 
 // safeSocketDir accepts an absolute folder git can pass through its shell
@@ -281,9 +331,9 @@ func safeSocketDir(dir string) bool {
 }
 
 // defaultSSHControlDir is $XDG_RUNTIME_DIR/gbx when the session has one,
-// else /tmp/gbx-<uid>. Every byte counts: the socket path holds the folder,
-// %C (40), the alias and the master's 17-byte suffix within sun_path, and
-// macOS's per-user temporary folder alone is too long.
+// else /tmp/gbx-<uid>. The socket path holds the folder, the alias prefix,
+// %C and the master's 17-byte suffix within sun_path, which leaves 28 bytes
+// for the folder: macOS's per-user temporary folder alone is too long.
 func defaultSSHControlDir() (string, bool) {
 	var candidates []string
 	if x := os.Getenv("XDG_RUNTIME_DIR"); filepath.IsAbs(x) {

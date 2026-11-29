@@ -28,9 +28,12 @@ func TestSSHReuseDecision(t *testing.T) {
 			return ""
 		}
 	}
-	ok := sshFacts{maxHost: len("gitbox-account")}
+	ok := sshFacts{alias: "gitbox-account"}
 	dir := "/tmp/gbx-501"
-	want := []string{"GIT_SSH_COMMAND=ssh -o ControlMaster=auto -o ControlPersist=60 -o ControlPath=/tmp/gbx-501/%C-%n -o ServerAliveInterval=15 -o ServerAliveCountMax=2"}
+	want := []string{"GIT_SSH_COMMAND=ssh -o ControlMaster=auto -o ControlPersist=60 -o ControlPath=/tmp/gbx-501/" +
+		sshAliasPrefix("gitbox-account") + "-%C -o ServerAliveInterval=15 -o ServerAliveCountMax=2"}
+	longest := "/" + strings.Repeat("d", 103-1-16-1-40-17-1) // the longest folder that fits
+	long := strings.Repeat("a", 60)
 	for name, tc := range map[string]struct {
 		goos   string
 		getenv func(string) string
@@ -45,13 +48,14 @@ func TestSSHReuseDecision(t *testing.T) {
 		"GIT_SSH_COMMAND":        {"darwin", with("GIT_SSH_COMMAND"), ok, dir, true, false},
 		"GIT_SSH":                {"darwin", with("GIT_SSH"), ok, dir, true, false},
 		"GIT_SSH_VARIANT":        {"darwin", with("GIT_SSH_VARIANT"), ok, dir, true, false},
-		"clone's own ssh":        {"darwin", none, sshFacts{blocked: true, maxHost: 5}, dir, true, false},
-		"no SSH remote":          {"darwin", none, sshFacts{}, dir, true, false},
+		"clone's own ssh":        {"darwin", none, sshFacts{blocked: true, alias: "h"}, dir, true, false},
+		"no single SSH alias":    {"darwin", none, sshFacts{}, dir, true, false},
 		"no socket folder":       {"darwin", none, ok, "", false, false},
 		"relative folder":        {"darwin", none, ok, "tmp/x", true, false},
 		"folder needs quoting":   {"darwin", none, ok, "/tmp/a b", true, false},
-		"host too long":          {"darwin", none, sshFacts{maxHost: 103 - len(dir) - 1 - 40 - 1 - 17 + 1}, dir, true, false},
-		"longest host that fits": {"darwin", none, sshFacts{maxHost: 103 - len(dir) - 1 - 40 - 1 - 17}, dir, true, true},
+		"60-character alias":     {"darwin", none, sshFacts{alias: long}, longest, true, true},
+		"folder that fits":       {"darwin", none, ok, longest, true, true},
+		"folder one byte longer": {"darwin", none, ok, longest + "d", true, false},
 	} {
 		got := sshReuseDecision(tc.goos, tc.getenv, tc.facts, tc.dir, tc.dirOK)
 		if !tc.reuse {
@@ -65,28 +69,42 @@ func TestSSHReuseDecision(t *testing.T) {
 		}
 		if len(got) != 1 {
 			t.Errorf("%s: env %q, want reuse", name, got)
+			continue
+		}
+		// The socket path, with %C expanded and the master's suffix, fits.
+		if p := controlPath(t, got[0]); len(strings.Replace(p, "%C", strings.Repeat("c", sshHashLen), 1))+sshMasterSuffix > sunPathMax {
+			t.Errorf("%s: control path %q is over the budget", name, p)
 		}
 	}
 }
 
-// Two aliases that reach the same server as the same user share %C, the
-// hash of the resolved host, port and user. %n, the alias git passes,
-// must keep their masters, and so their accounts, apart.
-func TestSSHReuseCommand_AliasesStayApart(t *testing.T) {
-	cmd := sshReuseCommand("/tmp/gbx-501")
+// controlPath returns the ControlPath of a reuse command or environment.
+func controlPath(t *testing.T, cmd string) string {
+	t.Helper()
 	_, rest, found := strings.Cut(cmd, "ControlPath=")
 	if !found {
 		t.Fatalf("no ControlPath in %q", cmd)
 	}
 	path, _, _ := strings.Cut(rest, " ")
-	sameHash := strings.Repeat("c", sshHashLen)
-	expand := func(alias string) string {
-		return strings.NewReplacer("%C", sameHash, "%n", alias).Replace(path)
-	}
-	if a, b := expand("gitbox-personal"), expand("gitbox-work"); a == b {
+	return path
+}
+
+// Two aliases that reach the same server as the same user share %C, the
+// hash of the resolved host, port and user. The alias prefix must keep
+// their masters, and so their accounts, apart.
+func TestSSHReuseCommand_AliasesStayApart(t *testing.T) {
+	a := controlPath(t, sshReuseCommand("/tmp/gbx-501", "gitbox-personal"))
+	b := controlPath(t, sshReuseCommand("/tmp/gbx-501", "gitbox-work"))
+	if a == b {
 		t.Fatalf("both aliases use %s", a)
 	}
-	if !strings.HasPrefix(cmd, "ssh ") || !strings.Contains(cmd, "ControlMaster=auto") {
+	for _, p := range []string{a, b} {
+		name := filepath.Base(p)
+		if len(name) != sshAliasPrefixLen+1+2 || !strings.HasSuffix(name, "-%C") {
+			t.Errorf("socket name %q is not <16 hex>-%%C", name)
+		}
+	}
+	if cmd := sshReuseCommand("/tmp/gbx-501", "x"); !strings.HasPrefix(cmd, "ssh ") || !strings.Contains(cmd, "ControlMaster=auto") {
 		t.Errorf("command %q is not plain ssh with an automatic master", cmd)
 	}
 }
@@ -120,22 +138,42 @@ func TestSSHHost(t *testing.T) {
 func TestSSHFactsFrom(t *testing.T) {
 	clone, _ := initTestRepo(t)
 	ssh := map[string][]string{"remote.origin.url": {"git@gitbox-acct:o/r.git"}}
+	long := strings.Repeat("a", 60)
 	for name, tc := range map[string]struct {
 		values  map[string][]string
 		blocked bool
-		maxHost int
+		alias   string
 	}{
-		"ssh origin":     {ssh, false, len("gitbox-acct")},
-		"https origin":   {map[string][]string{"remote.origin.url": {"https://example.com/o/r"}}, false, 0},
-		"rewrite to ssh": {map[string][]string{"remote.origin.url": {"https://example.com/o/r"}, "url.git@a-much-longer-alias:.insteadof": {"https://example.com/"}}, false, len("a-much-longer-alias")},
-		"own command":    {map[string][]string{"remote.origin.url": {"git@h:o/r"}, "core.sshcommand": {"ssh -i k"}}, true, 1},
-		"variant":        {map[string][]string{"remote.origin.url": {"git@h:o/r"}, "ssh.variant": {"plink"}}, true, 1},
-		"submodule":      {map[string][]string{"remote.origin.url": {"git@h:o/r"}, "submodule.lib.url": {"../lib"}}, true, 1},
-		"odd ssh host":   {map[string][]string{"remote.origin.url": {"git@h$x:o/r"}}, true, 0},
+		"ssh origin":   {ssh, false, "gitbox-acct"},
+		"https origin": {map[string][]string{"remote.origin.url": {"https://example.com/o/r"}}, false, ""},
+		"ssh and https remotes": {map[string][]string{"remote.origin.url": {"git@gitbox-acct:o/r.git"},
+			"remote.mirror.url": {"https://example.com/o/r"}}, false, "gitbox-acct"},
+		"two ssh aliases": {map[string][]string{"remote.origin.url": {"git@gitbox-a:o/r.git"},
+			"remote.other.url": {"git@gitbox-b:o/r.git"}}, false, ""},
+		"same alias, two users": {map[string][]string{"remote.origin.url": {"git@gitbox-acct:o/r.git"},
+			"remote.other.url": {"ssh://other@gitbox-acct/o/r"}}, false, "gitbox-acct"},
+		"rewrite to ssh": {map[string][]string{"remote.origin.url": {"https://example.com/o/r"},
+			"url.git@a-much-longer-alias:.insteadof": {"https://example.com/"}}, false, "a-much-longer-alias"},
+		// A user's global rewrite of every GitHub URL: one host, not two.
+		"global github rewrite": {map[string][]string{"remote.origin.url": {"https://github.com/o/r.git"},
+			"url.git@github.com:.insteadof": {"https://github.com/"}}, false, "github.com"},
+		"rewrite that does not apply": {map[string][]string{"remote.origin.url": {"git@gitbox-acct:o/r.git"},
+			"url.git@github.com:.insteadof": {"https://github.com/"}}, false, "gitbox-acct"},
+		"longest rewrite wins": {map[string][]string{"remote.origin.url": {"https://example.com/team/r"},
+			"url.git@short:.insteadof": {"https://example.com/"}, "url.git@team-alias:.insteadof": {"https://example.com/team/"}}, false, "team-alias"},
+		"rewrite to https": {map[string][]string{"remote.origin.url": {"git@gitbox-acct:o/r.git"},
+			"url.https://example.com/.insteadof": {"git@gitbox-acct:"}}, false, ""},
+		"push rewrites ignored": {map[string][]string{"remote.origin.url": {"git@gitbox-acct:o/r.git"},
+			"remote.origin.pushurl": {"git@other:o/r.git"}, "url.git@third:.pushinsteadof": {"git@gitbox-acct:"}}, false, "gitbox-acct"},
+		"60-character alias": {map[string][]string{"remote.origin.url": {"git@" + long + ":o/r.git"}}, false, long},
+		"own command":        {map[string][]string{"remote.origin.url": {"git@h:o/r"}, "core.sshcommand": {"ssh -i k"}}, true, "h"},
+		"variant":            {map[string][]string{"remote.origin.url": {"git@h:o/r"}, "ssh.variant": {"plink"}}, true, "h"},
+		"submodule":          {map[string][]string{"remote.origin.url": {"git@h:o/r"}, "submodule.lib.url": {"../lib"}}, true, "h"},
+		"odd ssh host":       {map[string][]string{"remote.origin.url": {"git@h$x:o/r"}}, true, ""},
 	} {
 		f := sshFactsFrom(clone, tc.values)
-		if f.blocked != tc.blocked || f.maxHost != tc.maxHost {
-			t.Errorf("%s: facts %+v, want blocked %v, maxHost %d", name, f, tc.blocked, tc.maxHost)
+		if f.blocked != tc.blocked || f.alias != tc.alias {
+			t.Errorf("%s: facts %+v, want blocked %v, alias %q", name, f, tc.blocked, tc.alias)
 		}
 	}
 	writeFile(t, filepath.Join(clone, ".gitmodules"), "")
@@ -231,7 +269,7 @@ func TestSSHMemo_ConfigWritesForget(t *testing.T) {
 		t.Fatal(err)
 	}
 	f, ok := sshSettings.lookup(filepath.Join(clone, "."), time.Now())
-	if !ok || f.blocked || f.maxHost != len("gitbox-acct") {
+	if !ok || f.blocked || f.alias != "gitbox-acct" {
 		t.Errorf("tracked snapshot recorded %+v, %v", f, ok)
 	}
 }

@@ -141,7 +141,7 @@ Eliminar una cuenta también elimina su par de claves y su entrada `Host`, así 
 En macOS y Linux, los fetch y pull consecutivos a un mismo servidor SSH reutilizan una única conexión autenticada. Gitbox arranca el mismo `ssh` que arrancaría git, con un control master de OpenSSH (`ControlMaster=auto`) que se mantiene 60 segundos después de su último comando. Los sockets de control viven en una carpeta privada de Gitbox, `$XDG_RUNTIME_DIR/gbx` o `/tmp/gbx-<uid>`, así que un `git fetch` o un `ssh` que lanzo desde mi terminal se comporta como antes. Gitbox nunca edita `~/.ssh/config` ni la configuración global de git para esto.
 
 - Cada alias de host recibe su propia conexión, así que dos cuentas en el mismo servidor nunca comparten una.
-- La ruta del socket debe caber en el límite del sistema de 103 bytes, así que la reutilización se aplica a alias de host de hasta unos 30 caracteres; un clon con un alias más largo hace fetch como antes.
+- Un clon cuyos remotos llegan a más de un alias SSH, tras las reescrituras `insteadOf` de git, hace fetch como antes.
 - Un clon que define `core.sshCommand` o `ssh.variant`, un clon con submódulos y un entorno que define `GIT_SSH_COMMAND`, `GIT_SSH` o `GIT_SSH_VARIANT` mantienen su comando SSH sin cambios.
 - Un socket que deja atrás un master que murió se salta: `ssh` lo elimina y abre una conexión nueva.
 - Los hooks que git ejecuta durante un fetch o un pull heredan las opciones de reutilización de `GIT_SSH_COMMAND`, lo cual es inofensivo.
