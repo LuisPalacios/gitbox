@@ -507,6 +507,7 @@ Haz clic en el **icono de engranaje** para abrir el panel de ajustes. Agrupa sus
 
 - **Idioma** — English o Español. El cambio se aplica al momento.
 - **Tema** — Sistema, Claro u Oscuro.
+- **Sesiones** — Pestañas, Píldora o Ventanas: cómo muestra la ventana principal los ordenadores que gestiona (consulta [Sesiones y pestañas](#sesiones-y-pestañas)). Pestañas y Píldora se aplican al momento; un cambio a Ventanas o desde Ventanas se aplica la próxima vez que arranque Gitbox, y la fila lo indica hasta entonces. Solo la ventana principal tiene esta fila.
 - **Ejecutar al inicio** — abre Gitbox al iniciar sesión, donde la plataforma lo permite.
 - **Terminales** — **Gestor** abre el editor de perfiles de terminal (consulta [Editores y perfiles de terminal](#editores-y-perfiles-de-terminal)).
 - **Versión** — la versión actual de la app.
@@ -588,6 +589,8 @@ Antes, `ssh <alias>` tiene que entrar sin pedir nada. Un host sin `gitbox.json` 
 
 La ventana principal muestra cada ordenador que gestiona en una pestaña propia, una sesión. Se abre con una pestaña, **Este ordenador**, y cada equipo que abro añade una pestaña a su lado. La barra de pestañas recorre la parte superior de la ventana. Cada pestaña muestra el nombre de su sesión y cuántos de sus clones necesitan atención, y la pestaña en pantalla es la seleccionada. Las flechas, **Inicio** y **Fin** mueven entre pestañas.
 
+**Ajustes → General → Sesiones** elige cómo muestra la ventana principal sus sesiones: **Pestañas**, la opción por defecto, **Píldora** o **Ventanas**. Pestañas y Píldora mantienen todas las sesiones en la ventana principal. **Ventanas** abre cada equipo en una ventana propia, como hace `GitboxApp --remote <alias>`, y la ventana principal se queda solo con **Este ordenador**. Cada ventana es un proceso propio, así que un cambio a Ventanas o desde Ventanas se aplica la próxima vez que arranque Gitbox. Gitbox guarda la elección en `global.session_view`. En todas las vistas un equipo está abierto en una sola ventana a la vez: pedir un equipo que otra ventana tiene abierto trae esa ventana al frente.
+
 - **Abrir un equipo** — elegir un equipo en el selector de equipo, o **Conectar** en la ventana Equipos remotos, abre el equipo como pestaña, o muestra su pestaña si ya está abierta. Elegir **Este ordenador** muestra la primera pestaña. La pestaña de un equipo funciona como la ventana remota de arriba: su tinte, lo que funciona y lo que está desactivado.
 - **Cada pestaña por su cuenta** — cada pestaña guarda sus propias cuentas, repositorios, avisos, diálogos y estado. Un diálogo que dejo abierto en una pestaña espera allí mientras trabajo en otra. Una pestaña oculta sigue con sus comprobaciones, así que está al día cuando vuelvo.
 - **Ajustes por pestaña** — las filas de **Sesión** de los Ajustes pertenecen a la pestaña en pantalla; las filas de **General** pertenecen a la app y valen para todas las pestañas (consulta [Panel de ajustes](#panel-de-ajustes)).
@@ -598,7 +601,7 @@ La ventana principal muestra cada ordenador que gestiona en una pestaña propia,
 
 #### Píldora de sesión
 
-La ventana también puede mostrar las mismas sesiones sin la barra de pestañas. El selector de equipo junto al título, la píldora de sesión, nombra entonces la sesión en pantalla y cuenta las otras sesiones que la ventana mantiene abiertas a su lado, por ejemplo **+2**.
+Con **Píldora** elegida en **Ajustes → General → Sesiones**, la ventana muestra las mismas sesiones sin la barra de pestañas. El selector de equipo junto al título, la píldora de sesión, nombra la sesión en pantalla y cuenta las otras sesiones que la ventana mantiene abiertas a su lado, por ejemplo **+2**.
 
 - **Cambiar de sesión** — elegir un equipo o **Este ordenador** en el menú de la píldora cambia la ventana en el sitio. Cada sesión sigue por su cuenta, como con pestañas: sus cuentas, repositorios, avisos, diálogos y estado. Una sesión oculta sigue con sus comprobaciones.
 - **Lo que dice el menú** — la sesión en pantalla dice **En pantalla**, un equipo sin sesión dice **Sin abrir**, y una cerrada aún conectada dice **Cerrada, aún conectada**.

@@ -507,6 +507,7 @@ Click the **gear icon** to open the settings panel. It groups its rows under two
 
 - **Language** — English or Español. The change applies at once.
 - **Theme** — System, Light or Dark.
+- **Sessions** — Tabs, Pill or Windows: how the main window shows the computers it manages (see [Sessions and tabs](#sessions-and-tabs)). Tabs and Pill apply at once; a change to or from Windows applies the next time Gitbox starts, and the row says so until then. Only the main window has this row.
 - **Run at startup** — launch Gitbox when you log in, where the platform supports it.
 - **Terminals** — **Manager** opens the terminal profile editor (see [Editors and terminal profiles](#editors-and-terminal-profiles)).
 - **Version** — the current app version.
@@ -588,6 +589,8 @@ Once connected, the remote window, or the host's tab, is the full Gitbox window,
 
 The main window shows each computer it manages in a tab of its own, a session. It opens with one tab, **This computer**, and each host I open adds a tab beside it. The tab bar runs along the top of the window. Each tab shows its session's name and how many of its clones need attention, and the tab on screen is the selected one. The arrow keys, **Home** and **End** move between tabs.
 
+**Settings → General → Sessions** picks how the main window shows its sessions: **Tabs**, the default, **Pill** or **Windows**. Tabs and Pill keep every session in the main window. **Windows** opens each host in a window of its own, as `GitboxApp --remote <alias>` does, and the main window keeps **This computer** alone. Each window is a process of its own, so a change to or from Windows applies the next time Gitbox starts. Gitbox keeps the choice in `global.session_view`. In every view a host is open in one window at a time: asking for a host that another window has open brings that window to the front.
+
 - **Opening a host** — choosing a host in the host switcher, or **Connect** in the Remote hosts window, opens the host as a tab, or shows its tab when it is already open. Choosing **This computer** shows the first tab. A host's tab works as the remote window above: its tint, what works and what is disabled.
 - **Each tab on its own** — each tab keeps its own accounts, repositories, banners, dialogs and status. A dialog I leave open in one tab waits there while I work in another. A hidden tab keeps running its checks, so it is current when I come back.
 - **Settings per tab** — the **Session** rows of Settings belong to the tab on screen; the **General** rows belong to the app and apply to every tab (see [Settings panel](#settings-panel)).
@@ -598,7 +601,7 @@ The main window shows each computer it manages in a tab of its own, a session. I
 
 #### Session pill
 
-The window can also show the same sessions without the tab bar. The host switcher next to the title, the session pill, then names the session on screen and counts the other sessions the window keeps open beside it, for example **+2**.
+With **Pill** chosen in **Settings → General → Sessions**, the window shows the same sessions without the tab bar. The host switcher next to the title, the session pill, names the session on screen and counts the other sessions the window keeps open beside it, for example **+2**.
 
 - **Switching** — choosing a host or **This computer** in the pill's menu switches the window in place. Each session stays on its own, as with tabs: its accounts, repositories, banners, dialogs and status. A hidden session keeps running its checks.
 - **What the menu says** — the session on screen says **On screen**, a host with no session says **Not open**, and a closed one still connected says **Closed, still connected**.
