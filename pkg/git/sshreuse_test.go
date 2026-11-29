@@ -193,6 +193,7 @@ func (c *captureRunner) Run(_ context.Context, req Request) (Result, error) {
 // A clone with no fresh snapshot runs fetch and pull with exactly the
 // environment they had before SSH reuse.
 func TestSSHReuse_MissAndExpiryKeepTodaysEnv(t *testing.T) {
+	isolateGit(t)
 	sshSettings.reset()
 	t.Cleanup(sshSettings.reset)
 	unsetForTest(t, "GIT_SSH_COMMAND")
@@ -236,6 +237,10 @@ func TestSSHReuse_MissAndExpiryKeepTodaysEnv(t *testing.T) {
 }
 
 func TestSSHMemo_ConfigWritesForget(t *testing.T) {
+	// The snapshot is the effective config: a global core.sshCommand on
+	// the machine that runs the test (a Windows host often has one) would
+	// block reuse, so the user's and the system's files stay out.
+	isolateGit(t)
 	sshSettings.reset()
 	t.Cleanup(sshSettings.reset)
 	clone, _ := initTestRepo(t)
@@ -271,6 +276,15 @@ func TestSSHMemo_ConfigWritesForget(t *testing.T) {
 	f, ok := sshSettings.lookup(filepath.Join(clone, "."), time.Now())
 	if !ok || f.blocked || f.alias != "gitbox-acct" {
 		t.Errorf("tracked snapshot recorded %+v, %v", f, ok)
+	}
+
+	// The control: a global core.sshCommand reaches the snapshot and blocks.
+	writeFile(t, os.Getenv("GIT_CONFIG_GLOBAL"), "[core]\n\tsshCommand = ssh -i key\n")
+	if _, err := ReadConfigSnapshotContext(context.Background(), clone); err != nil {
+		t.Fatal(err)
+	}
+	if f, ok := sshSettings.lookup(clone, time.Now()); !ok || !f.blocked {
+		t.Errorf("a global core.sshCommand recorded %+v, %v; want blocked", f, ok)
 	}
 }
 
