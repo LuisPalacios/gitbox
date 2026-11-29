@@ -159,7 +159,7 @@ The sidebar on the left picks what the main area shows:
   - **Found on disk** — appears when Gitbox finds clones on disk it couldn't place on its own, with how many, or when you ignored some. It opens **Unmatched clones** (see [Clones found on disk](#clones-found-on-disk)).
   - **Mirrors**, in Advanced only.
 
-The GitBox logo at the top left, or ⌘B on macOS and Ctrl+B elsewhere, folds the sidebar to an icon rail. The rail keeps the provider logos with their health mark and attention count; hovering one shows the account name and its health, and one click switches to it. In a window narrower than 780 px the sidebar always shows as the rail, and the logo opens the full sidebar over the content until you pick a view.
+The GitBox logo at the top left, or ⌘B on macOS and Ctrl+B elsewhere, folds the sidebar to an icon rail. The rail keeps the provider logos with their health mark and attention count; hovering one shows the account name and its health, and one click switches to it. In a window narrower than 780 px the sidebar always shows as the rail, and the logo opens the full sidebar over the content until you pick a view. ⌘B and Ctrl+B work on this computer's tab only; in a remote window or a host's tab, the logo folds the sidebar.
 
 Gitbox remembers the last view and the folded sidebar across restarts, and each session keeps its own folded sidebar. If that account no longer exists, or Simple can't show Mirrors, Needs attention opens instead. Renaming an account keeps its view.
 
@@ -567,7 +567,7 @@ The Remote hosts window is a window of its own, which **Manage remote hosts…**
 - **Connection log** — brings the host to the front, in its tab or its window, with its connection log. The log lives with the open host, so the button is off while the host is open nowhere.
 - **Editor** — the editor this remote opens folders in: **Auto**, or one of the configured editors that open remote folders, such as VS Code.
 - **Context menu** — a right-click on a host in the list, or the menu key or **Shift+F10**, opens its menu: **Connect** or **Go to its window**, **Connection log**, and two actions that explain what they do. **Uninstall the gitbox server…** deletes the server installed on the host, after a confirmation, and asks again when another window still uses it; the repositories and the host's `gitbox.json` stay, and the host stays in the list with its server shown as **Not installed**. **Remove from this list** forgets the remote on this computer, with its editor and server folder, after a confirmation; nothing changes on the host. **⌘-click** (**Ctrl-click** on Windows and Linux) adds or drops a host from the selection and **Shift-click** selects a range; the menu of a selection of several hosts uninstalls the server from all of them or removes them all. While it uninstalls, a login that waits for the SSH agent shows with the host's name, with the 1Password hint when that is the agent, and a login still waiting after 75 seconds fails that host.
-- **Remote window color** — the color that tints the top bar and the sidebar of every remote window, expanded or as a rail, in light and dark, draws a stripe along the top edge and fills the alias badge, so I tell a remote window from this computer's at a glance. I choose one of six colors (blue, the default, teal, violet, amber, rose and green), or **Reset to blue**, and the preview shows the result. Open remote windows change within a second, without reconnecting. The color is a preference of this computer: it never reaches a host's `gitbox.json`.
+- **Remote window color** — the color that tints the top bar and the sidebar of every remote window, expanded or as a rail, in light and dark, draws a stripe along the top edge and fills the alias badge, so I tell a remote window from this computer's at a glance. I choose one of six colors (blue, the default, teal, violet, amber, rose and green), or **Reset to blue**, and the preview shows the result. Open remote windows change within a second, without reconnecting; a host's tab in the main window keeps the color it opened with. The color is a preference of this computer: it never reaches a host's `gitbox.json`.
 
 In a remote window, Onboarding and **Roots** take a folder typed for the host instead of the folder dialog: the line under the field says what the host resolves it to.
 
@@ -607,6 +607,13 @@ With **Pill** chosen in **Settings → General → Sessions**, the window shows 
 - **What the menu says** — the session on screen says **On screen**, a host with no session says **Not open**, and a closed one still connected says **Closed, still connected**.
 - **Closing** — **Close this session** in the menu closes the session on screen as the ✕ of its tab would: the host stays connected for 10 minutes, and **This computer** shows. **This computer** never closes.
 - **Changing the view** — switching between tabs and the session pill applies at once, keeps the session on screen and reloads nothing.
+
+#### Separate windows
+
+With **Windows** chosen in **Settings → General → Sessions**, each host gets a window of its own, and the main window shows **This computer** alone, with no tab bar.
+
+- **Opening a host** — choosing a host in the host switcher, or **Connect** in the Remote hosts window, opens the host in a window of its own, titled `gitbox · <alias>`, or brings its window to the front when it is already open. The host's window works as the remote window above.
+- **Changing the view** — each window is a process of its own, so a change to or from **Windows** applies the next time Gitbox starts. Until then the **Sessions** row of Settings says so, and the open windows keep their view.
 
 ### Update notification
 
