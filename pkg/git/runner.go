@@ -49,6 +49,9 @@ type Request struct {
 	// MaxOutput bounds Result.Stdout and Result.Stderr, each. Zero means
 	// DefaultMaxOutput.
 	MaxOutput int
+	// extraEnv is added to the environment Env picks (not to EnvExact):
+	// the SSH connection reuse of a fetch or pull (sshreuse.go).
+	extraEnv []string
 }
 
 // Result is what a git command produced. It is filled in also when the
@@ -109,13 +112,13 @@ func (r Request) environ() []string {
 	case r.EnvExact != nil:
 		return r.EnvExact
 	case r.Env == Inherit:
-		return Environ()
+		return append(Environ(), r.extraEnv...)
 	case r.Env == localObjectsOnly:
 		// Older Git understands the empty transport allowlist even when
 		// it does not yet implement GIT_NO_LAZY_FETCH.
-		return append(nonInteractiveEnv(), "GIT_NO_LAZY_FETCH=1", "GIT_ALLOW_PROTOCOL=")
+		return append(append(nonInteractiveEnv(), "GIT_NO_LAZY_FETCH=1", "GIT_ALLOW_PROTOCOL="), r.extraEnv...)
 	default:
-		return nonInteractiveEnv()
+		return append(nonInteractiveEnv(), r.extraEnv...)
 	}
 }
 

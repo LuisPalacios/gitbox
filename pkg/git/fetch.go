@@ -27,13 +27,15 @@ func IsRefusedFast(err error) bool {
 	return convErr == nil && ms < 1000
 }
 
-// FetchCapturedContext lets refresh shutdown cancel an in-flight network transfer.
+// FetchCapturedContext lets refresh shutdown cancel an in-flight network
+// transfer. Over SSH it reuses a connection to the server when it can
+// (sshreuse.go).
 func FetchCapturedContext(ctx context.Context, repoPath, remote string) (string, error) {
 	args := []string{"fetch", "--prune"}
 	if remote != "--all" {
 		args = append(args, "--")
 	}
-	res, err := Default.Run(ctx, Request{Dir: repoPath, Args: append(args, remote)})
+	res, err := Default.Run(ctx, Request{Dir: repoPath, Args: append(args, remote), extraEnv: sshReuseEnv(repoPath)})
 	out := res.combined()
 	if err != nil {
 		return string(out), failure(ctx, "fetch", err, res, out)

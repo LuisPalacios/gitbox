@@ -89,6 +89,9 @@ type fixture struct {
 	sshd     *sshServer
 	realSSH  string
 	gitBin   string
+	// runtime is the server's XDG_RUNTIME_DIR, home of its SSH control
+	// sockets (masters.go).
+	runtime string
 }
 
 func (f *fixture) path(elem ...string) string {

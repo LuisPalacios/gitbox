@@ -5,7 +5,6 @@ import (
 	"bufio"
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -230,9 +229,10 @@ func IsUpstreamGoneError(err error) bool {
 
 // PullQuietContext runs git pull --ff-only --no-autostash, capturing output instead of
 // forwarding it, and stops when ctx is cancelled: the runner asks git to stop
-// with an interrupt, so git removes its lock files.
+// with an interrupt, so git removes its lock files. Over SSH it reuses a
+// connection to the server when it can (sshreuse.go).
 func PullQuietContext(ctx context.Context, repoPath string) error {
-	res, err := Default.Run(ctx, Request{Dir: repoPath, Args: []string{"pull", "--ff-only", "--no-autostash"}})
+	res, err := Default.Run(ctx, Request{Dir: repoPath, Args: []string{"pull", "--ff-only", "--no-autostash"}, extraEnv: sshReuseEnv(repoPath)})
 	if err != nil {
 		return failure(ctx, "pull", err, res, res.Stderr)
 	}
@@ -303,12 +303,14 @@ func CredentialUsernames(repoPath string) []string {
 
 // ConfigSet sets a git config value in the given repo.
 func ConfigSet(repoPath, key, value string) error {
+	defer sshSettings.forget(repoPath)
 	return run(repoPath, "config", key, value)
 }
 
 // ConfigUnsetAll removes ALL values of a multi-value key from repo-level git config.
 // Returns nil if the key does not exist.
 func ConfigUnsetAll(repoPath, key string) error {
+	defer sshSettings.forget(repoPath)
 	err := run(repoPath, "config", "--unset-all", key)
 	if err != nil {
 		if exitCode(err) == 5 {
@@ -320,11 +322,13 @@ func ConfigUnsetAll(repoPath, key string) error {
 
 // ConfigAdd appends a value to a multi-value key in repo-level git config.
 func ConfigAdd(repoPath, key, value string) error {
+	defer sshSettings.forget(repoPath)
 	return run(repoPath, "config", "--add", key, value)
 }
 
 // GlobalConfigSet sets a global git config value (git config --global).
 func GlobalConfigSet(key, value string) error {
+	defer sshSettings.reset()
 	return run(".", "config", "--global", key, value)
 }
 
@@ -332,6 +336,7 @@ func GlobalConfigSet(key, value string) error {
 // replacing every existing value. Plain GlobalConfigSet fails on a key that
 // already holds several values (exit 5), as credential.helper often does.
 func GlobalConfigReplaceAll(key, value string) error {
+	defer sshSettings.reset()
 	return run(".", "config", "--global", "--replace-all", key, value)
 }
 
@@ -366,6 +371,7 @@ func GlobalConfigGetAll(key string) ([]string, error) {
 // GlobalConfigUnset removes a key from global git config.
 // Returns nil if the key does not exist.
 func GlobalConfigUnset(key string) error {
+	defer sshSettings.reset()
 	err := run(".", "config", "--global", "--unset", key)
 	if err != nil {
 		// git config --unset exits with code 5 if the key is not found.
@@ -388,29 +394,17 @@ func IsLinkedWorktree(path string) bool {
 // directory itself for a bare repository. It returns "" when path is not a
 // linked worktree or its links cannot be read. It reads files only.
 func WorktreeMain(path string) string {
-	data, err := os.ReadFile(filepath.Join(path, ".git"))
+	if info, err := os.Stat(filepath.Join(path, ".git")); err != nil || info.IsDir() {
+		return ""
+	}
+	dir, err := gitDir(path)
 	if err != nil {
 		return ""
 	}
-	gitDir, ok := strings.CutPrefix(strings.TrimSpace(string(data)), "gitdir: ")
-	if !ok || gitDir == "" {
-		return ""
-	}
-	if !filepath.IsAbs(gitDir) {
-		gitDir = filepath.Join(path, gitDir)
-	}
-	data, err = os.ReadFile(filepath.Join(gitDir, "commondir"))
+	common, err := linkedCommonDir(dir)
 	if err != nil {
 		return ""
 	}
-	common := strings.TrimSpace(string(data))
-	if common == "" {
-		return ""
-	}
-	if !filepath.IsAbs(common) {
-		common = filepath.Join(gitDir, common)
-	}
-	common = filepath.Clean(common)
 	if filepath.Base(common) == ".git" {
 		return filepath.Dir(common)
 	}
@@ -471,6 +465,7 @@ func SetRemoteURL(repoPath, remote, url string) error {
 
 // SetRemoteURLContext is SetRemoteURL that stops when ctx is cancelled.
 func SetRemoteURLContext(ctx context.Context, repoPath, remote, url string) error {
+	defer sshSettings.forget(repoPath)
 	return runContext(ctx, repoPath, "remote", "set-url", remote, url)
 }
 
@@ -502,7 +497,27 @@ func DefaultBranch(repoPath string) (string, error) {
 }
 
 // DefaultBranchContext is DefaultBranch that stops when ctx is cancelled.
+// It reads the answer from the clone's ref files when they settle it, and
+// starts git only for the layouts that reader leaves to git (refs.go).
 func DefaultBranchContext(ctx context.Context, repoPath string) (string, error) {
+	if ctx.Err() != nil {
+		return "", errNoDefaultBranch // every git lookup fails the same way
+	}
+	if name, found, ok := defaultBranchFromFiles(repoPath); ok {
+		if !found {
+			return "", errNoDefaultBranch
+		}
+		return name, nil
+	}
+	return defaultBranchGit(ctx, repoPath)
+}
+
+// errNoDefaultBranch is the error of a clone with no default branch to name.
+var errNoDefaultBranch = errors.New("cannot determine default branch")
+
+// defaultBranchGit asks git for the default branch: origin/HEAD, then main
+// or master.
+func defaultBranchGit(ctx context.Context, repoPath string) (string, error) {
 	// Try origin/HEAD — set by git clone or git remote set-head.
 	out, err := localObjectOutput(ctx, repoPath, "symbolic-ref", "refs/remotes/origin/HEAD")
 	if err == nil {
@@ -519,7 +534,7 @@ func DefaultBranchContext(ctx context.Context, repoPath string) (string, error) 
 			return candidate, nil
 		}
 	}
-	return "", fmt.Errorf("cannot determine default branch")
+	return "", errNoDefaultBranch
 }
 
 // --- Internal helpers ---

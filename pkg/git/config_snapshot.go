@@ -4,6 +4,7 @@ import (
 	"context"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // ConfigSnapshot keeps ordered, multi-value effective and direct local settings.
@@ -65,6 +66,10 @@ func readConfigSnapshot(ctx context.Context, repoPath string, profile []string) 
 	}
 	if profileCount := len(profile) / 2; profileCount <= len(entries) {
 		entries = entries[:len(entries)-profileCount]
+	}
+	if profile == nil {
+		// A tracked clone's own settings: what SSH reuse needs to know.
+		sshSettings.record(repoPath, values, time.Now())
 	}
 	return ConfigSnapshot{Values: values, Local: localValues, Entries: entries}, nil
 }
