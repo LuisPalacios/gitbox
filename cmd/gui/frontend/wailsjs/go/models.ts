@@ -2349,6 +2349,20 @@ export namespace main {
 	        this.email = source["email"];
 	    }
 	}
+	export class ViewModeDTO {
+	    mode: string;
+	    saved: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new ViewModeDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.mode = source["mode"];
+	        this.saved = source["saved"];
+	    }
+	}
 	
 	
 	

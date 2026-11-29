@@ -25,10 +25,17 @@
   // computer in the window's own tab, instead of opening another window.
   // A host goes through Connect (#388): Go opens or shows its tab, or hands
   // the request to the process that owns the host.
+  // In pill view (#390) there is no tab bar: this switcher is the pill.
+  // It shows the session on screen, counts the others the window keeps
+  // running, and closes the one on screen.
   const tabsContext = sessionTabs();
   $: tabs = $tabsContext;
   $: tabActive = tabs?.active;
   $: tabList = tabs?.sessions;
+  $: pillStore = tabs?.pill;
+  $: pill = !!$pillStore;
+  $: others = pill ? ($tabList ?? []).filter((s) => !s.closed && s.id !== $tabActive).length : 0;
+  $: closable = pill && !!tabs && !!$tabActive && $tabActive !== tabs.defaultID;
 
   let open = false;
   let list: RemotesList = { remotes: [] };
@@ -48,10 +55,11 @@
     ? onLogRequest(ownTabs, get(activeSession).id, () => { if (state) void openLog(); })
     : events.on('remote:show-log', () => { if (state) void openLog(); });
 
-  $: tip = state
+  $: tip = (state
     ? $t('remote.badgeTip', { alias: state.alias, os: state.serverOS || '?', state: $t(`remote.state.${state.state}`) })
       + (state.truncated ? '\n' + $t('remote.truncated') : '')
-    : $t('switcher.localTip');
+    : $t('switcher.localTip'))
+    + (others ? '\n' + $t('switcher.othersOpen', { n: others }) : '');
   $: hosts = list.remotes.map((r) => {
     if (!tabs) {
       return {
@@ -69,10 +77,12 @@
       current: $tabActive === id,
       open: !!tab && !tab.closed,
       state: tab?.state ?? r.state,
-      status: !tab ? $t('switcher.noTab') : tab.closed ? $t('switcher.tabClosed') : $t(`remote.state.${tab.state || 'connecting'}`),
+      status: !tab ? $t(pill ? 'switcher.notOpen' : 'switcher.noTab')
+        : tab.closed ? $t(pill ? 'switcher.closedAlive' : 'switcher.tabClosed')
+        : $t(`remote.state.${tab.state || 'connecting'}`),
     };
   });
-  $: currentText = $t(tabs ? 'switcher.currentTab' : 'switcher.current');
+  $: currentText = $t(pill ? 'switcher.currentPill' : tabs ? 'switcher.currentTab' : 'switcher.current');
 
   async function toggle() {
     if (open) { close(false); return; }
@@ -106,6 +116,13 @@
   const chooseThisComputer = () => (tabs ? showTab(tabs.defaultID) : state ? act(() => bridge.showLocalWindow()) : close(true));
   const chooseHost = (alias: string, current: boolean) => (current ? close(true) : act(() => bridge.connectRemote(alias)));
   const manage = () => act(() => bridge.openRemotesWindow());
+  // closeShown closes the session on screen in pill view; the window shows
+  // this computer and reports a session that did not close.
+  function closeShown() {
+    const id = tabs && get(tabs.active);
+    close(false);
+    if (tabs && id) void tabs.close(id);
+  }
 
   async function openLog() {
     close(false);
@@ -147,12 +164,14 @@
       <span class="alias" translate="no">{state.alias}</span>
       {#if !simple && state.serverOS}<span class="os" translate="no">{state.serverOS}</span>{/if}
       {#if state.truncated}<span class="trunc" aria-hidden="true" translate="no">!</span>{/if}
+      {#if others}<span class="others" aria-hidden="true">+{others}</span>{/if}
       <svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" /></svg>
     </button>
   {:else}
     <button bind:this={trigger} class="trigger" title={tip} aria-label={tip} aria-haspopup="menu" aria-expanded={open} on:click={toggle}>
       <svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="8" rx="1.5" /><path d="M6 14h4M8 11v3" /></svg>
       <span class="alias">{$t('switcher.thisComputer')}</span>
+      {#if others}<span class="others" aria-hidden="true">+{others}</span>{/if}
       <svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" /></svg>
     </button>
   {/if}
@@ -179,6 +198,12 @@
         <div class="none">{$t('switcher.none')}</div>
       {/each}
       <div class="sep" role="separator"></div>
+      {#if closable}
+        <button class="item quiet" role="menuitem" on:click={closeShown}>
+          <svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></svg>
+          <span class="two"><span class="name">{$t('switcher.closeSession')}</span></span>
+        </button>
+      {/if}
       {#if state}
         <button class="item quiet" role="menuitem" on:click={openLog}>
           <svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h7M3 12.5h5" /></svg>
@@ -229,6 +254,14 @@
   .glyph { width: 14px; height: 14px; flex: none; fill: none; stroke: var(--text-secondary); stroke-width: 1.5; stroke-linecap: round; }
   .glyph.host { stroke: var(--text-workspace); }
   .glyph circle { fill: var(--bg-card); }
+  /* The other sessions the pill keeps running (#390). */
+  .others {
+    min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; color: var(--text-secondary); background: var(--bg-hover);
+    font-variant-numeric: tabular-nums;
+  }
+  :global(html[data-remote-tint]) .trigger.remote .others { color: var(--tint-chip-fg); background: var(--tint-chip-hover); }
   .chev { width: 10px; height: 10px; flex: none; fill: none; stroke: var(--text-muted); stroke-width: 1.6; stroke-linecap: round; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); flex: none; }
   .state-connected .dot { background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18); }

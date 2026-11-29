@@ -16,13 +16,16 @@ const REMOTE = { fileManager: false, localEditor: false, folderPicker: false, gc
 // --remote is. SessionCall runs the named binding's response, so a test
 // answers a call the same way whichever session it runs on; the call is
 // recorded under that binding's name, with its session. As in Go, the main
-// window shows its sessions as tabs (#389) and the other windows do not.
+// window shows its sessions as tabs (#389) and the other windows do not;
+// GetViewMode says tabs unless a test gives another view (#390).
 function sessionDefaults(responses: Partial<Calls>, run: (name: Call, args: unknown[], session: string) => Promise<unknown>): Partial<Calls> {
   return {
     MultiSessionEnabled: (async () => {
       const mode = await responses.GetWindowMode?.()
       return mode === undefined || mode === 'main'
     }) as Calls['MultiSessionEnabled'],
+    // Tabs until something records another view (#390), as in Go.
+    GetViewMode: (async () => ({ mode: 'tabs', saved: 'tabs' })) as unknown as Calls['GetViewMode'],
     ListSessions: (async () => {
       const mode = await responses.GetWindowMode?.()
       return mode === 'remote'

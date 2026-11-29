@@ -35,6 +35,10 @@ const callsOf = (app: Bindings) => ({
   openSession: (id: string): Promise<SessionInfo> => app.OpenSession(id) as Promise<SessionInfo>,
   closeSession: (id: string): Promise<void> => app.CloseSession(id),
   multiSessionEnabled: (): Promise<boolean> => app.MultiSessionEnabled(),
+  // How a window with several sessions shows them (#390): mode is the view
+  // on screen, 'tabs' (the default), 'pill' or 'windows', and saved the
+  // preference (#391). session:view tells the window the mode changed.
+  getViewMode: (): Promise<{ mode: string; saved: string }> => app.GetViewMode(),
   beginStatus: app.BeginStatus,
   getStartupTiming: app.GetStartupTiming,
   markStartup: app.MarkStartup,

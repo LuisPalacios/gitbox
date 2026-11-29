@@ -4,8 +4,10 @@
   // one shell per session opened beside it. Every shell stays mounted while
   // its session lives, closed tabs included, so a hidden tab keeps its
   // timers, events and modals, and a reopened one shows its status at once.
-  // Only the active shell renders its dashboard. A window without tabs (a
-  // remote window, the Remote hosts window) is the default shell alone.
+  // Only the active shell renders its dashboard. In pill view (#390) the
+  // window holds the same shells with no tab bar: the host switcher in the
+  // top bar, the pill, chooses the session on screen. A window without tabs
+  // (a remote window, the Remote hosts window) is the default shell alone.
   import { onDestroy, onMount } from 'svelte';
   import { derived, get, writable } from 'svelte/store';
   import App from './App.svelte';
@@ -45,6 +47,20 @@
   const offs: (() => void)[] = [];
   let timer: ReturnType<typeof setInterval> | undefined;
   let destroyed = false;
+  // pill is true when Go's view mode is the pill (#390): no tab bar, and
+  // no --tabs-h. session:view tells the window to read the mode again; the
+  // last read wins, so a slow answer cannot undo a newer one.
+  const pill = writable(false);
+  let viewReads = 0;
+  async function readView() {
+    const read = ++viewReads;
+    try {
+      const { mode } = await calls.getViewMode();
+      if (read === viewReads && !destroyed) pill.set(mode === 'pill');
+    } catch (e) {
+      console.error(e);
+    }
+  }
 
   $: tabs = registry && defaultInfo
     ? [{ info: defaultInfo, stores: defaultBundle, controller: primaryController ?? undefined },
@@ -62,6 +78,9 @@
     }));
     try {
       if (!(await calls.multiSessionEnabled())) { for (const off of offs.splice(0)) off(); return; }
+      // The mode is the window's: Go sends session:view untagged.
+      offs.push(sessionEvents.everySession('session:view', (id) => { if (id === '') void readView(); }));
+      await readView();
       const [own] = await calls.listSessions();
       if (!own || destroyed) return;
       const r = createSessionRegistry({ calls, defaultInfo: own });
@@ -81,6 +100,8 @@
         active: r.active,
         sessions: derived([r.defaultSession, r.sessions], ([d, list]) => [d, ...list.map((o) => o.info)]),
         open: select,
+        pill: { subscribe: pill.subscribe },
+        close: closeTab,
         logRequests: { subscribe: logRequests.subscribe },
         takeLog,
       });
@@ -109,20 +130,20 @@
 
   async function select(id: string) {
     if (!registry || id === activeID) return;
-    try { await registry.open(id); } catch (e) { failed('tabs.openFailed', e); }
+    try { await registry.open(id); } catch (e) { failed(get(pill) ? 'pill.openFailed' : 'tabs.openFailed', e); }
   }
 
   async function closeTab(id: string) {
     if (!registry) return;
-    try { await registry.close(id); } catch (e) { failed('tabs.closeFailed', e); }
+    try { await registry.close(id); } catch (e) { failed(get(pill) ? 'pill.closeFailed' : 'tabs.closeFailed', e); }
   }
 
   const ownController = (c: SessionController) => { primaryController = c; };
   const tabController = (id: string) => (c: SessionController) => { controllers = { ...controllers, [id]: c }; };
 </script>
 
-<div class="window" class:tabbed={!!registry}>
-  {#if registry && defaultInfo}
+<div class="window" class:tabbed={!!registry && !$pill}>
+  {#if registry && defaultInfo && !$pill}
     <SessionTabs {tabs} {activeID} defaultID={registry.defaultID} onSelect={select} onClose={closeTab} />
   {/if}
   <App active={!registry || activeID === registry.defaultID} onSession={ownController} />

@@ -428,6 +428,7 @@ export interface EventPayloads {
   "remote:tint": string;
   "remote:waiting": RemoteWaitingDTO;
   "session:focus": SessionDTO;
+  "session:view": string;
   "status:batch": StatusBatch;
   "status:one": StatusResult;
   "status:updated": StatusResult[] | null;

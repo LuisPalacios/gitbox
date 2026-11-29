@@ -2,8 +2,9 @@
 // see them: the host switcher opens a host as a tab, or shows the tab it
 // already has, instead of opening another window, and a tab shows its
 // connection log when asked, even if the request came while it was
-// hidden. Window.svelte provides them; outside a window with tabs the
-// store holds null.
+// hidden. In pill view (#390) the same sessions have no tab bar: the host
+// switcher, the pill, shows one at a time and closes it. Window.svelte
+// provides them; outside a window with tabs the store holds null.
 import { getContext, setContext } from 'svelte';
 import { readable } from 'svelte/store';
 import type { Readable } from 'svelte/store';
@@ -18,6 +19,10 @@ export interface SessionTabs {
   sessions: Readable<SessionInfo[]>;
   /** Shows the session id in its tab, opening or reopening it first. */
   open(id: string): Promise<void>;
+  /** True when the window shows its sessions through the pill, with no tab bar (#390). */
+  pill: Readable<boolean>;
+  /** Closes the tab of session id; its session stays alive for the closed-tab lifetime. */
+  close(id: string): Promise<void>;
   /**
    * The sessions whose connection log was asked for (remote:show-log,
    * #388) and is not shown yet: the request reaches the window before

@@ -138,6 +138,8 @@ export function GetTokenGuide(arg1:string):Promise<main.TokenGuideInfo>;
 
 export function GetUIMode():Promise<string>;
 
+export function GetViewMode():Promise<main.ViewModeDTO>;
+
 export function GetWindowMode():Promise<string>;
 
 export function IgnoreClone(arg1:string,arg2:boolean):Promise<void>;
