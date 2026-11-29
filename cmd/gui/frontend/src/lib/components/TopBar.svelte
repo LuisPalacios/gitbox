@@ -15,6 +15,9 @@
   export let simple: boolean;
   export let syncing: boolean;
   export let fetchingAll: boolean;
+  // A cold start is checking the status again (#360): the rows may still
+  // show the last launch's.
+  export let refreshing = false;
   export let themeChoice: 'system' | 'light' | 'dark';
   export let deleteMode: boolean;
   export let showSettings: boolean;
@@ -102,6 +105,9 @@
     {/if}
   </div>
   <div class="topbar-actions">
+    {#if refreshing}
+      <span class="refreshing" role="status" title={$t('top.refreshingTip')}>{$t('top.refreshing')}</span>
+    {/if}
     <button class="icon-btn" use:ro={'pullAll'} on:click={syncAll}
       disabled={syncing || pullPlanBusy || ($summary.update === 0 && $summary.online === 0)}
       title={syncing ? $t(simple ? 'simple.updating' : 'top.pulling') : $t(simple ? 'simple.updateAll' : 'top.pullAll')}>
@@ -160,6 +166,13 @@
   .health-badge::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--cnt); opacity: 0.16; }
   .topbar-actions { display: flex; align-items: center; gap: 6px; }
   .icon-spin { display: inline-flex; align-items: center; }
+  /* The cold-start mark (#360): a quiet pulse in the spinner's colour. */
+  .refreshing {
+    margin-right: 4px; font-size: 11px; font-weight: 600; color: var(--spin-color);
+    animation: refresh-pulse 1.6s ease-in-out infinite; white-space: nowrap;
+  }
+  @keyframes refresh-pulse { 50% { opacity: 0.45; } }
+  @media (prefers-reduced-motion: reduce) { .refreshing { animation: none; } }
   .spinning { animation: spin 0.8s linear infinite; color: var(--spin-color) !important; stroke: var(--spin-color); stroke-width: 2.5; font-weight: 900; }
   /* Simple / Advanced switch in the top bar: grey pill = Simple, red (the
      theme's alert colour) = Advanced, the mode with destructive power. */

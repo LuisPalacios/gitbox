@@ -204,7 +204,7 @@
     }
   }
   const {
-    syncing, fetchRun, pullRun, fetchingAll, fetchingRepos, lastFetchTime, networkDown, credStatuses,
+    syncing, fetchRun, pullRun, fetchingAll, refreshing, fetchingRepos, lastFetchTime, networkDown, credStatuses,
     mirrorChecking, mirrorSettingUp, mirrorSetupResultModal, mirrorDiscoverLoading, mirrorDiscoverResults,
     mirrorDiscoverError, mirrorDiscoverProgress, rollbackVersion, remoteTint,
     firstRun, cfgLoadErrorModal, cfgLoadErrorMsg, cfgLoadErrorBusy, cfgRepairFailure, cfgBackups, configPath, serverOS,
@@ -1609,7 +1609,7 @@
   <!-- ══════ DASHBOARD ══════ -->
 
   <!-- ── TOP BAR ── -->
-  <TopBar {simple} syncing={$syncing} pullPlanBusy={loadingPullPlan || !!pullPlan} fetchingAll={$fetchingAll} {themeChoice} bind:deleteMode bind:showSettings remote={windowMode === 'remote' ? $remoteState : null}
+  <TopBar {simple} syncing={$syncing} pullPlanBusy={loadingPullPlan || !!pullPlan} fetchingAll={$fetchingAll} refreshing={$refreshing} {themeChoice} bind:deleteMode bind:showSettings remote={windowMode === 'remote' ? $remoteState : null}
     {syncAll} runFetchAll={() => runFetchAll(true)} {cycleTheme} {setUIMode} {rail} {sidebarShortcut} {toggleSidebar} {setView} />
 
   <!-- ── ACTIVITY STRIP (Fetch all / Pull all) ── -->

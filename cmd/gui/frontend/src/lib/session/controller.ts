@@ -104,6 +104,10 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
   const fetchRun = writable<Run | null>(null);
   const pullRun = writable<Run | null>(null);
   const fetchingAll = writable(false);
+  // The cold start of a local session (#360): true from the first load until
+  // its status pass and its first fetch run end. The rows may show the
+  // status of the last launch meanwhile.
+  const refreshing = writable(false);
   // The repos fetching right now (separate from status).
   const fetchingRepos = writable<Record<string, boolean>>({});
   const lastFetchTime = writable('');
@@ -173,6 +177,9 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
   // for the host's run, and when the host's fetch:alldone did not reach
   // the window, the answer ends the run instead.
   let fetchCrossedReconnect = false;
+  // The current fetch run fetches no clone: a run after a fresh status
+  // snapshot that trusted them all (#360). It leaves the last fetch time.
+  let fetchedNone = false;
   // The last fetch card with failures and the repos it lists. It goes away
   // when those repos fetch fine again or the next fetch run starts.
   let fetchFailNotice: { id: number; keys: Set<string> } | null = null;
@@ -189,6 +196,17 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
   // ── Lifecycle bookkeeping ──
   let remote = false;
   let stopped = false;
+  // The first dashboard load ran: later ones are no cold start.
+  let coldStarted = false;
+  // What the cold start still waits for before the view stops showing as
+  // refreshing (#360): a status pass that completed, and a fetch run that
+  // ended. Either may come from a later load or from a run another caller
+  // started (a server that came back, the scheduler).
+  let markAwaitsPass = false;
+  let markAwaitsFetch = false;
+  function settleRefreshing() {
+    if (!markAwaitsPass && !markAwaitsFetch) refreshing.set(false);
+  }
   let statusPass = 0;
   let currentStream: StartupStream | null = null;
   // The startup work after the first status is scheduled (startup timing).
@@ -350,6 +368,11 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     fetchCrossedReconnect = false;
     fetchingRepos.set({});
     const sum = finishFetch(error);
+    markAwaitsFetch = false;
+    settleRefreshing();
+    const none = fetchedNone;
+    fetchedNone = false;
+    if (none && !error) return;
     const now = new Date();
     lastFetchTime.set(error ? $t('app.fetchAllError', { error: fetchProblem(sum) || error })
       : now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
@@ -721,11 +744,16 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
       networkDown.set(data?.offline ? (data.hosts || []) : []);
     });
 
-    onEvent('fetch:allstart', (_, meta) => {
+    onEvent('fetch:allstart', (start, meta) => {
       fetchOperation = meta.operationID;
       fetchingAll.set(true);
       clearFetchFailNotice();
-      if (!get(fetchRun)) fetchRun.set(startFetch(Object.keys(get(repoStates)).filter((k) => !['not cloned', 'root offline'].includes(statusOfKey(k))), accountOfKey, statusOfKey));
+      // A partial run (#360) fetches only the clones it names.
+      const keys = start?.partial
+        ? (start.repos || []).filter((k) => k in get(repoStates))
+        : Object.keys(get(repoStates)).filter((k) => !['not cloned', 'root offline'].includes(statusOfKey(k)));
+      fetchedNone = !!start?.partial && keys.length === 0;
+      if (!get(fetchRun)) fetchRun.set(startFetch(keys, accountOfKey, statusOfKey));
     });
 
     onEvent('fetch:alldone', (data, meta) => {
@@ -979,6 +1007,17 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
   async function initDashboard() {
     const snapshot = await bridge.getStartupSnapshot();
     if (stopped) return;
+    // The first load of a local session is its cold start (#360). It shows
+    // the status of the last launch at once when Go found it fresh, and
+    // marks the view as refreshing until a status pass completes and a
+    // fetch run ends, whichever load or caller runs them. Go decides which
+    // clones the first run fetches.
+    const coldStart = !remote && !coldStarted;
+    coldStarted = true;
+    if (coldStart) {
+      markAwaitsPass = markAwaitsFetch = true;
+      refreshing.set(true);
+    }
     const cfg = snapshot.config;
     // A remote window keeps its view across reconnects: the host's config
     // does not hold it.
@@ -992,6 +1031,8 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     repoStates.set(Object.fromEntries(Object.entries(cfg.sources).flatMap(([sourceKey, source]) =>
       Object.keys(source.repos).map(repoName => [`${sourceKey}/${repoName}`, known[`${sourceKey}/${repoName}`] ?? { status: 'unknown' as const, progress: 0, behind: 0, modified: 0, untracked: 0, ahead: 0 }])
     )));
+    const resumed = coldStart ? snapshot.statusResume?.rows ?? [] : [];
+    if (resumed.length) applyStatusResults(resumed, true);
     events.snapshot(snapshot.eventWatermark, () => get(configStore)?.revision ?? 0);
     const id = ++statusPass;
     retireStream();
@@ -999,6 +1040,12 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     const firstReady = new Promise<void>(resolve => { first = resolve; });
     let finish!: () => void;
     const completed = new Promise<void>(resolve => { finish = resolve; });
+    // A retired pass resolves completed too: only the current one counts.
+    void completed.then(() => {
+      if (id !== statusPass) return;
+      markAwaitsPass = false;
+      settleRefreshing();
+    });
     const paint = statusPaintQueue(rows => {
       if (currentStream?.id !== id || get(configStore)?.revision !== cfg.revision) return;
       for (const row of rows) currentStream.pending.delete(`${row.source}/${row.repo}`);
@@ -1017,13 +1064,20 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
       finish();
       markStartup('finished');
     }
+    // A later load replaced this one and carries the mark on.
     if (id !== statusPass) return;
     if (Object.keys(cfg.accounts).length) markStartup('firstRemote');
     remoteScheduled = true;
     finishTiming();
 
     // Fetch all repos on startup to detect behind/ahead changes.
-    runFetchAll();
+    // The run may already be going, started by another caller: the mark
+    // then waits for its end (fetchAllEnded), not for this call.
+    void runFetchAll().finally(() => {
+      if (!markAwaitsFetch || get(fetchingAll)) return;
+      markAwaitsFetch = false;
+      settleRefreshing();
+    });
 
     // Check mirror sync status on startup.
     checkAllMirrorStatus();
@@ -1243,6 +1297,7 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     fetchRun: readonly(fetchRun),
     pullRun: readonly(pullRun),
     fetchingAll: readonly(fetchingAll),
+    refreshing: readonly(refreshing),
     fetchingRepos,
     lastFetchTime: readonly(lastFetchTime),
     networkDown: readonly(networkDown),

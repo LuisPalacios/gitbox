@@ -277,3 +277,24 @@ func TestCASSaveOverUnreadableFile(t *testing.T) {
 		})
 	}
 }
+
+// TestFileRevisionDomain checks that a read names the domain it found: the
+// one a later process reads from the same file, and none for a missing file.
+func TestFileRevisionDomain(t *testing.T) {
+	_, path, domain := casFixture(t)
+	_, _, first, err := LoadRevision(path, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, second, err := LoadRevision(path, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.Domain() != domain || second.Domain() != domain {
+		t.Fatalf("Domain() = %x, %x, want %x", first.Domain(), second.Domain(), domain)
+	}
+	_, _, missing, _ := LoadRevision(filepath.Join(t.TempDir(), "gitbox.json"), false)
+	if !missing.Domain().IsZero() {
+		t.Fatalf("a missing file has domain %x", missing.Domain())
+	}
+}

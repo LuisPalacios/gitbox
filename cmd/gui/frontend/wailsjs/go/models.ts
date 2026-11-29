@@ -2089,54 +2089,6 @@ export namespace main {
 	}
 	
 	
-	export class StartupSnapshot {
-	    eventWatermark: number;
-	    config: ConfigDTO;
-	    nesting: Record<string, string>;
-	    configPath: string;
-	    appVersion: string;
-	    os: string;
-	    credentialFindings: credential.Finding[];
-	    serverOS: string;
-	    serverVersion?: string;
-	    remoteAlias?: string;
-	
-	    static createFrom(source: any = {}) {
-	        return new StartupSnapshot(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.eventWatermark = source["eventWatermark"];
-	        this.config = this.convertValues(source["config"], ConfigDTO);
-	        this.nesting = source["nesting"];
-	        this.configPath = source["configPath"];
-	        this.appVersion = source["appVersion"];
-	        this.os = source["os"];
-	        this.credentialFindings = this.convertValues(source["credentialFindings"], credential.Finding);
-	        this.serverOS = source["serverOS"];
-	        this.serverVersion = source["serverVersion"];
-	        this.remoteAlias = source["remoteAlias"];
-	    }
-	
-		convertValues(a: any, classs: any, asMap: boolean = false): any {
-		    if (!a) {
-		        return a;
-		    }
-		    if (a.slice && a.map) {
-		        return (a as any[]).map(elem => this.convertValues(elem, classs));
-		    } else if ("object" === typeof a) {
-		        if (asMap) {
-		            for (const key of Object.keys(a)) {
-		                a[key] = new classs(a[key]);
-		            }
-		            return a;
-		        }
-		        return new classs(a);
-		    }
-		    return a;
-		}
-	}
 	export class StatusResult {
 	    source: string;
 	    repo: string;
@@ -2195,6 +2147,90 @@ export namespace main {
 		    return a;
 		}
 	}
+	export class StatusResumeDTO {
+	    savedAt: string;
+	    rows: StatusResult[];
+	
+	    static createFrom(source: any = {}) {
+	        return new StatusResumeDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.savedAt = source["savedAt"];
+	        this.rows = this.convertValues(source["rows"], StatusResult);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class StartupSnapshot {
+	    eventWatermark: number;
+	    config: ConfigDTO;
+	    nesting: Record<string, string>;
+	    configPath: string;
+	    appVersion: string;
+	    os: string;
+	    credentialFindings: credential.Finding[];
+	    serverOS: string;
+	    serverVersion?: string;
+	    remoteAlias?: string;
+	    statusResume?: StatusResumeDTO;
+	
+	    static createFrom(source: any = {}) {
+	        return new StartupSnapshot(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.eventWatermark = source["eventWatermark"];
+	        this.config = this.convertValues(source["config"], ConfigDTO);
+	        this.nesting = source["nesting"];
+	        this.configPath = source["configPath"];
+	        this.appVersion = source["appVersion"];
+	        this.os = source["os"];
+	        this.credentialFindings = this.convertValues(source["credentialFindings"], credential.Finding);
+	        this.serverOS = source["serverOS"];
+	        this.serverVersion = source["serverVersion"];
+	        this.remoteAlias = source["remoteAlias"];
+	        this.statusResume = this.convertValues(source["statusResume"], StatusResumeDTO);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
+	
 	export class SweepDeleteDTO {
 	    skipped: string[];
 	    deleted: string[];

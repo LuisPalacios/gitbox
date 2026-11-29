@@ -460,6 +460,8 @@ export interface StartupSnapshot {
   serverOS: string;
   serverVersion?: string;
   remoteAlias?: string;
+  // The local session's status from its last launch, when fresh (#360).
+  statusResume?: { savedAt: string; rows: StatusResult[] };
 }
 
 export interface CredentialStepReport {

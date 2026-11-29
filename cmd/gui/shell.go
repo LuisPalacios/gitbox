@@ -33,6 +33,14 @@ func (a *App) startup(ctx context.Context) {
 			a.updateRecovery, a.updateRecoveryErr = update.BeginRecovery(exe, filepath.Dir(config.DefaultV2Path()))
 		}
 	}
+	if a.windowMode == "" && !a.readOnly {
+		// The local window keeps its session's status between launches
+		// (#360), fresh for the session's periodic sync interval.
+		a.localSession.statusFreshnessWindow = func() time.Duration {
+			prefs := a.clientPrefs().Get()
+			return statusFreshness(prefs.PeriodicSyncFor(""))
+		}
+	}
 	a.be().Init(ctx)
 	if r := a.updateRecovery; r != nil && r.Remaining() > 0 {
 		a.recoveryExpiry = time.AfterFunc(r.Remaining(), func() {

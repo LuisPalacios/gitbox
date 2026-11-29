@@ -304,6 +304,7 @@ func (s *localSession) requestStatusStream(publishFinal, dirty bool, stream uint
 			}
 			s.cachedStatus = local
 			s.cachedStatusConfig = cfg
+			s.dropResumeRows()
 			call.results = local
 			if call.emit && !s.refreshClosed {
 				emit(op, "status:updated", s.overlayStatus(local))
@@ -660,6 +661,14 @@ func describeFetchFailure(payload *fetchEventDTO, err error) {
 	payload.RefusedFast = git.IsRefusedFast(err)
 }
 
+// fetchAllStartDTO is the payload of a fetch:allstart that fetches only
+// some clones: the first cycle after a fresh status snapshot (#360). A run
+// of every clone sends no payload.
+type fetchAllStartDTO struct {
+	Partial bool     `json:"partial,omitempty"`
+	Repos   []string `json:"repos,omitempty"`
+}
+
 // FetchAllRepos joins the active cycle, including its final status and provider work.
 func (a *App) fetchAllRepos() error { return a.be().FetchAllRepos() }
 
@@ -687,8 +696,13 @@ func (s *localSession) fetchAllReposContext(ctx context.Context) error {
 	s.fetchRun = call
 	s.refreshWG.Go(func() {
 		op := s.shell.newOperation()
-		emit(op, "fetch:allstart", any(nil))
-		err := s.fetchCycle()
+		err := s.fetchCycle(func(start fetchAllStartDTO) {
+			if start.Partial {
+				emit(op, "fetch:allstart", start)
+			} else {
+				emit(op, "fetch:allstart", any(nil)) // every clone, as a window of any build reads it
+			}
+		})
 		payload := fetchAllDoneDTO{}
 		if err != nil {
 			payload.Error = userMsg(err)
@@ -709,12 +723,32 @@ func (s *localSession) fetchAllReposContext(ctx context.Context) error {
 	}
 }
 
-func (s *localSession) fetchCycle() (err error) {
-	started := time.Now()
-	defer func() { s.shell.recordActivity(diag.FetchAll, started, time.Now(), nil, "", err) }()
+// fetchCycle fetches the clones and checks the servers, the credentials and
+// whether each upstream still exists. It calls started once, with the
+// clones it fetches when that is not every clone: the first cycle after a
+// fresh status snapshot (#360) skips the clones the snapshot trusts and
+// the existence probe, whose results the snapshot carries.
+func (s *localSession) fetchCycle(started func(fetchAllStartDTO)) (err error) {
+	begun := time.Now()
+	defer func() { s.shell.recordActivity(diag.FetchAll, begun, time.Now(), nil, "", err) }()
 	var errs []error
-	for range 2 {
+	for pass := range 2 {
 		cfg, revision := s.refreshSnapshot()
+		clones := configuredClones(cfg)
+		var trusted map[statusRepoKey]bool
+		resumed := false
+		if pass == 0 {
+			trusted, resumed = s.takeResumeTrust()
+			start := fetchAllStartDTO{}
+			if resumed {
+				clones = slices.DeleteFunc(clones, func(ref repoRef) bool { return trusted[statusRepoKey{ref.Source, ref.Repo}] })
+				start.Partial, start.Repos = true, make([]string, 0, len(clones))
+				for _, ref := range clones {
+					start.Repos = append(start.Repos, ref.Source+"/"+ref.Repo)
+				}
+			}
+			started(start)
+		}
 		// One short connect per server decides, before anything is queued,
 		// which servers are there. Nothing goes out to one that is not.
 		ctx := s.refreshContext()
@@ -725,11 +759,11 @@ func (s *localSession) fetchCycle() (err error) {
 		}
 		var network sync.WaitGroup
 		reachable := s.anyServerReachable(ctx, cfg)
-		if reachable {
+		if reachable && !resumed {
 			network.Go(func() { s.probeUpstreamExistence() })
 		}
 		network.Go(func() { s.verifyRefreshCredentials(cfg) })
-		errs = s.fetchClones(ctx, cfg, revision)
+		errs = s.fetchClones(ctx, cfg, revision, clones)
 		// I publish local changes before waiting for remote checks.
 		local := s.requestStatus(true, reachable)
 		<-local.done
@@ -753,7 +787,9 @@ func fetchEndpointLost(lost *sync.Map, addr string) bool {
 	return gone
 }
 
-func (s *localSession) fetchClones(ctx context.Context, cfg *config.Config, revision uint64) []error {
+// configuredClones lists, in configured order, the repos of cfg that have a
+// clone on disk.
+func configuredClones(cfg *config.Config) []repoRef {
 	var clones []repoRef
 	for _, source := range cfg.OrderedSourceKeys() {
 		src := cfg.Sources[source]
@@ -763,7 +799,11 @@ func (s *localSession) fetchClones(ctx context.Context, cfg *config.Config, revi
 			}
 		}
 	}
+	return clones
+}
 
+// fetchClones fetches clones, which belong to cfg.
+func (s *localSession) fetchClones(ctx context.Context, cfg *config.Config, revision uint64, clones []repoRef) []error {
 	var mu sync.Mutex
 	var errs []error
 	// A connection can fail after the reachability check. Skip the

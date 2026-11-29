@@ -251,6 +251,10 @@ Startup, periodic and manual checks share one refresh cycle. Local status shows 
 
 When there is no network, Gitbox stops instead of trying every clone. Before any network work goes out (a check, a pull, a clone, a mirror or PR check), one short connection per server tells whether the server is there. If it isn't, nothing queued for that server is attempted. While work is running, Gitbox tests each server it is using every 3 seconds; if one stops answering, the work in progress against it is stopped too. A **No connection** banner under the top bar names the servers it can't reach, and **Retry** tests the network again at once. Meanwhile Gitbox keeps trying quietly in the background, about every 30 seconds; when the server answers, the banner goes away and the check that was stopped runs by itself. Servers that still answer keep working while another is down.
 
+#### Opening Gitbox again
+
+When you quit Gitbox and open it again soon after, the window shows the status it had at once, with **Refreshing…** in the top bar. The last status counts as recent for the periodic status check interval, or 15 minutes when the periodic check is off, and only while the config is the same as when Gitbox quit. Gitbox still reads every working tree again, and fetches only the clones it last fetched longer ago than that interval; when every clone is recent, the startup fetches nothing. Credentials, mirrors and pull requests are checked as on any start. An older status, or one from before a config change, isn't shown: every clone is fetched, and **Refreshing…** stays on until that ends. Gitbox keeps the last status in `status-snapshot.json` next to `gitbox.json`, readable only by you and with no error text, URL or token. Remote hosts keep their own status on the host.
+
 #### Viewing details
 
 Click the name of a repo that shows available updates, local changes, conflicts or other issues. A panel opens directly below its row; click the name again to close it. In Simple and Advanced, I can inspect:
