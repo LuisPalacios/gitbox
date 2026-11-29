@@ -77,7 +77,7 @@ The current total is 1184 Go tests (832 in `pkg/`, 350 in `cmd/gui/`, 2 in `inte
 
 The inventory totals above don't include these tests.
 
-- **`test/fleetbench`** (7) — the [refresh and Fetch all benchmark](testing.md#refresh-and-fetch-all-benchmark) without a fleet: trace2 events grouped into processes started by gitbox and by git, ssh transports, processes placed in a phase by their start time, the wall-time tolerance, a run comparison that ignores timing-only values and reports a count difference, repetitions folded into the fastest, the checks that reject a run whose fixture did not do what a phase needs, provider routes reported without repository names, and the account split of every fleet size.
+- **`test/fleetbench`** (9) — the [refresh and Fetch all benchmark](testing.md#refresh-and-fetch-all-benchmark) without a fleet: trace2 events grouped into processes started by gitbox and by git, ssh transports, processes placed in a phase by their start time, the wall-time tolerance, a run comparison that ignores timing-only values and reports a count difference, repetitions folded into the fastest, the checks that reject a run whose fixture did not do what a phase needs, provider routes reported without repository names, and the account split of every fleet size. `masters_test.go` checks the private runtime folder, that a stale control socket is removed, that a master that will not stop fails the run, and the line that sets SSH fetch connections against the per-host limit.
 
 ### Fuzz properties
 

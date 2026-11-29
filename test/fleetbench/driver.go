@@ -102,6 +102,8 @@ type driver struct {
 
 	mu     sync.Mutex
 	events []fetchEvent
+	// failures are the masters that would not stop before a phase.
+	failures []string
 }
 
 type options struct {
@@ -124,7 +126,14 @@ func prepare(o options, index int) (*fixture, error) {
 	if err != nil {
 		return nil, fmt.Errorf("an ssh client is required: %w", err)
 	}
-	fx := &fixture{dir: filepath.Join(o.dir, fmt.Sprintf("run-%d", index)), accounts: split(o.size), forges: map[string]*forge{}, gitBin: gitBin, realSSH: realSSH}
+	if _, err := exec.LookPath("pgrep"); err != nil {
+		return nil, fmt.Errorf("pgrep is required to stop the ssh control masters: %w", err)
+	}
+	runtimeDir, err := runtimeFolder()
+	if err != nil {
+		return nil, err
+	}
+	fx := &fixture{dir: filepath.Join(o.dir, fmt.Sprintf("run-%d", index)), accounts: split(o.size), forges: map[string]*forge{}, gitBin: gitBin, realSSH: realSSH, runtime: runtimeDir}
 	for _, s := range []struct {
 		name, host string
 		addrs      []string
@@ -156,11 +165,15 @@ func prepare(o options, index int) (*fixture, error) {
 }
 
 func (f *fixture) stop() {
+	_ = f.stopMasters()
 	for _, fg := range f.forges {
 		fg.close()
 	}
 	if f.sshd != nil {
 		f.sshd.close()
+	}
+	if f.runtime != "" {
+		_ = os.RemoveAll(f.runtime)
 	}
 }
 
@@ -196,6 +209,7 @@ func (f *fixture) serverEnv() []string {
 		"PATH="+f.serverPath(),
 		"HOME="+f.path("home"),
 		"XDG_CONFIG_HOME="+f.path("config"),
+		"XDG_RUNTIME_DIR="+f.runtime,
 		"GIT_CONFIG_GLOBAL="+f.path("gitconfig"),
 		"GIT_CONFIG_NOSYSTEM=1",
 		"GIT_TRACE2_EVENT="+f.path("trace"),
@@ -339,6 +353,11 @@ type statusRow struct {
 // phase runs one measured call.
 func (d *driver) phase(name string, call func(context.Context) (map[string]int, error)) phaseResult {
 	d.settle()
+	// Every repetition starts without an SSH control master, so each one
+	// pays the same connections and the counts compare.
+	if err := d.fx.stopMasters(); err != nil {
+		d.failures = append(d.failures, name+": "+err.Error())
+	}
 	for _, f := range d.fx.forges {
 		f.take()
 	}
@@ -497,6 +516,9 @@ func runOnce(o options, index int, log io.Writer) (runResult, error) {
 	d.settle()
 	d.stop()
 	stopped = true
+	if err := fx.stopMasters(); err != nil {
+		d.failures = append(d.failures, "teardown: "+err.Error())
+	}
 
 	procs, err := readTraces(fx.path("trace"))
 	if err != nil {
@@ -515,7 +537,7 @@ func runOnce(o options, index int, log io.Writer) (runResult, error) {
 	var mismatched []string
 	res.Phases, mismatched = mergeSamples(samples)
 	res.Startup = outside(procs, windows)
-	res.Checks = append(checkRun(res, len(changed), o.size), mismatched...)
+	res.Checks = append(append(checkRun(res, len(changed), o.size), mismatched...), d.failures...)
 	return res, nil
 }
 

@@ -242,6 +242,9 @@ func printReport(w io.Writer, rep report) {
 			if len(p.States) > 0 {
 				fmt.Fprintf(w, "  %s: states %s\n", p.Name, commandSummary(p.States))
 			}
+			if line := sshFetchLine(p); line != "" {
+				fmt.Fprintf(w, "  %s: %s\n", p.Name, line)
+			}
 			if p.Name == phaseFetchBlackhole || p.Name == phaseFetchChanged {
 				for _, c := range p.Completion {
 					fmt.Fprintf(w, "  %s: %s %s/%s %d clones: %d done, %d failed, %d skipped, first %d ms, last %d ms\n",
