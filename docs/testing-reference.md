@@ -10,7 +10,7 @@ Counts are top-level Go test functions (subtests from `t.Run` and `TestMain` are
 rg -c '^func Test\w*\(t \*testing\.T\)' -g '*_test.go' pkg cmd internal
 ```
 
-The current total is 1184 Go tests (832 in `pkg/`, 350 in `cmd/gui/`, 2 in `internal/`) and 207 frontend tests. The counts include the tests behind the `sshd_integration`, `remote_host` and `remote_smoke` tags. Windows-only files (`*_windows_test.go`) are included in the counts but run only on Windows.
+The current total is 1185 Go tests (832 in `pkg/`, 351 in `cmd/gui/`, 2 in `internal/`) and 207 frontend tests. The counts include the tests behind the `sshd_integration`, `remote_host` and `remote_smoke` tags. Windows-only files (`*_windows_test.go`) are included in the counts but run only on Windows.
 
 ### Shared library (`pkg/`)
 

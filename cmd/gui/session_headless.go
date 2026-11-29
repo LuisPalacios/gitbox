@@ -55,6 +55,3 @@ func (h *headlessShell) recordActivity(diag.OperationCode, time.Time, time.Time,
 func (h *headlessShell) markStartup(string) {}
 func (h *headlessShell) isReadOnly() bool   { return h.readOnly }
 func (h *headlessShell) inTestMode() bool   { return false }
-
-// fetchAllRepos runs the session's own fetch cycle.
-func (h *headlessShell) fetchAllRepos() error { return h.fetchAllReposLocal() }

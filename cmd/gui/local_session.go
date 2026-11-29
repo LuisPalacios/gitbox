@@ -174,9 +174,6 @@ type shell interface {
 	isReadOnly() bool
 	// inTestMode reports whether the process was launched with --test-mode.
 	inTestMode() bool
-	// fetchAllRepos is the backend's FetchAllRepos, which the network
-	// watcher starts when a server comes back.
-	fetchAllRepos() error
 }
 
 // newLocalSession allocates a session hosted by the window process a.

@@ -185,6 +185,64 @@ func TestNetworkWatcherResumesWhenTheServerIsBack(t *testing.T) {
 	})
 }
 
+// fetchCountingRemote is a remote session's backend that counts the Fetch
+// all requests it would send to its host.
+type fetchCountingRemote struct {
+	*RemoteBackend
+	fetches atomic.Int32
+}
+
+func (r *fetchCountingRemote) FetchAllRepos() error {
+	r.fetches.Add(1)
+	return nil
+}
+
+// A server of the local session that comes back while a remote session's
+// tab is active resumes the local Fetch all, and the remote host hears
+// nothing of it (#468).
+func TestNetworkWatcherResumesItsOwnSessionWithARemoteTabActive(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a, _ := refreshTestApp(t, 3)
+		defer a.stopRefresh()
+		var up atomic.Bool
+		var fetches atomic.Int32
+		a.refreshHooks.dial = func(context.Context, string) error {
+			if up.Load() {
+				return nil
+			}
+			return errors.New("network is unreachable")
+		}
+		a.refreshHooks.fetch = func(context.Context, string) (string, error) {
+			fetches.Add(1)
+			return "", nil
+		}
+		if err := a.fetchAllRepos(); err == nil {
+			t.Fatal("the first cycle must fail")
+		}
+		synctest.Wait()
+
+		r := openRemoteSession(newRemoteEntry(a, "r1", false))
+		host := &fetchCountingRemote{RemoteBackend: r.backend}
+		r.session.backend = host
+		if err := a.sessions().add(r.session); err != nil {
+			t.Fatal(err)
+		}
+		if !a.sessions().setActive("remote:r1") || a.be() != Backend(host) {
+			t.Fatal("remote:r1 must be the session the window shows")
+		}
+
+		up.Store(true)
+		time.Sleep(networkWatchInterval)
+		synctest.Wait()
+		if fetches.Load() != 3 {
+			t.Errorf("after recovery %d local clones were fetched, want all 3", fetches.Load())
+		}
+		if n := host.fetches.Load(); n != 0 {
+			t.Errorf("the local recovery sent %d Fetch all requests to the remote host, want none", n)
+		}
+	})
+}
+
 // Retry is a new cycle: it tests the network afresh instead of trusting what
 // it knew, and clears the state when the server answers.
 func TestFetchAllRetriesTheNetwork(t *testing.T) {
