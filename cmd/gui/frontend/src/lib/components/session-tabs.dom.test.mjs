@@ -12,8 +12,11 @@ import { mount } from '../testing/mount.mjs'
 // process hands over, one Connect opens, and the ones it holds at start;
 // a log request reaches its tab when the tab shows; a host another process
 // owns goes there with no tab and no notice; the app's update shows in
-// every tab. The hosts, accounts and repositories are fixtures: no host, no
-// server, no token.
+// every tab. In pill view (#390) the same sessions have no tab bar: the
+// host switcher, the pill, switches the window in place with the same
+// isolation, closes the session on screen, and the window follows Go's
+// view mode at once. The hosts, accounts and repositories are fixtures: no
+// host, no server, no token.
 const homeAccount = 'home'
 const workAccount = 'work'
 const alias = 'alpha'
@@ -57,14 +60,17 @@ const work = snapshot({ account: workAccount, name: 'Work Account', source: 'wor
 const remoteSession = (id) => ({ id, kind: 'remote', alias: id.slice('remote:'.length), state: 'connected', capabilities: { sshLaunch: true } })
 
 // openWindow mounts the window; held are the sessions Go holds beside the
-// local one at start, and ownedElsewhere the hosts another process owns.
-async function openWindow(t, { held = [], ownedElsewhere = [] } = {}) {
+// local one at start, ownedElsewhere the hosts another process owns, and
+// view Go's view mode at start (#390), which setView changes as
+// SetViewMode does.
+async function openWindow(t, { held = [], ownedElsewhere = [], view = 'tabs' } = {}) {
   const ui = await mount(t)
   const { Window, render, fakeBridge, waitFor, window } = ui
   // The sessions Go holds: the local default one, and alpha once opened.
   const go = [{ id: 'local', kind: 'local', state: 'connected', capabilities: { fileManager: true, localEditor: true, folderPicker: true, gcm: true, autostart: true, recipes: true, diagnostics: true, allCalls: true, updateCheck: true, sharedPrefs: true, savesLayout: true, sshLaunch: false } }, ...held]
   const connected = { state: 'connected', alias, serverOS: 'linux', serverArch: 'amd64', remoteEditors: [] }
   let sequence = 100
+  let mode = view
   const emit = (name, payload, session) => native.emit(name, { schema: 1, sequence: ++sequence, operationID: String(sequence), configRevision: 1, payload, ...(session ? { session } : {}) })
   // goOpen is Go's openSession: it opens id, or reopens its closed tab.
   const goOpen = (id) => {
@@ -77,6 +83,7 @@ async function openWindow(t, { held = [], ownedElsewhere = [] } = {}) {
     MarkStartup: async () => {},
     // The main window: tabs are its default, as Go reports it (#389).
     GetWindowMode: async () => 'main',
+    GetViewMode: async () => mode,
     ListSessions: async () => go.map((s) => ({ ...s })),
     OpenSession: async (id) => goOpen(id),
     // Go's Connect in a window with tabs (#388): it opens the host as a tab
@@ -129,20 +136,30 @@ async function openWindow(t, { held = [], ownedElsewhere = [] } = {}) {
   // This computer's tab loads as the window always did.
   await waitFor(() => assert.equal(begun(undefined).length, 1))
   emit('status:batch', { passID: begun(undefined)[0].args[0], revision: 1, items: homeRows, done: true })
-  await waitFor(() => assert.ok(ui.screen.getByRole('tablist', { name: 'Open sessions' })))
+  if (view === 'tabs') await waitFor(() => assert.ok(ui.screen.getByRole('tablist', { name: 'Open sessions' })))
+  else await waitFor(() => assert.ok(native.calls.some((c) => c.name === 'GetViewMode')))
   await waitFor(() => assert.ok(native.calls.some((c) => c.name === 'Reconcile' && c.session === undefined)))
-  const tablist = ui.screen.getByRole('tablist', { name: 'Open sessions' })
-  const tab = (id) => tablist.querySelector(`[role="tab"][data-session="${id}"]`)
-  // alphaLoads finishes the first load of alpha's tab, on screen.
+  const tablist = ui.screen.queryByRole('tablist', { name: 'Open sessions' })
+  // tab looks the tab up each time: the tab bar comes and goes with the view.
+  const tab = (id) => window.document.querySelector(`[role="tablist"] [role="tab"][data-session="${id}"]`)
+  // pill is the host switcher's trigger: the one of the session on screen.
+  const pill = () => ui.screen.getByRole('button', { name: /Click to (open|switch)/ })
+  // alphaLoads finishes the first load of alpha's session, on screen.
   const alphaLoads = async () => {
     await waitFor(() => assert.equal(begun(remoteID).length, 1))
     emit('status:batch', { passID: begun(remoteID)[0].args[0], revision: 1, items: workRows, done: true }, remoteID)
     await waitFor(() => assert.ok(native.calls.some((c) => c.name === 'RefreshStatus' && c.session === remoteID)))
     await waitFor(() => assert.equal(window.document.querySelector('.remote-offline-banner'), null))
+    if (mode !== 'tabs') {
+      await waitFor(() => assert.match(pill().getAttribute('aria-label'), /^alpha /))
+      return
+    }
     await waitFor(() => assert.equal(tab(remoteID).getAttribute('aria-selected'), 'true'))
     assert.equal(tab('local').getAttribute('aria-selected'), 'false')
   }
-  return { ...ui, native, go, emit, tab, tablist, alphaLoads }
+  // setView is SetViewMode: Go records the mode and tells the window.
+  const setView = (next) => { mode = next; emit('session:view', next) }
+  return { ...ui, native, go, emit, tab, tablist, pill, alphaLoads, setView }
 }
 
 // chooseHost picks alias in the host switcher.
@@ -332,5 +349,133 @@ test('the sessions Go holds at start get their tabs, and a host owned elsewhere 
   assert.ok(!native.calls.some((c) => c.name === 'OpenSession'))
   assert.equal(window.document.querySelector('.notice'), null, 'no "tab did not open" notice')
   assert.equal(tab('local').getAttribute('aria-selected'), 'true')
+  assert.deepEqual(native.unexpected, [])
+})
+
+// pillWindow opens a window in pill view and alpha through the pill.
+async function pillWindow(t) {
+  const ui = await openWindow(t, { view: 'pill' })
+  const { window, pill } = ui
+  assert.equal(ui.tablist, null, 'pill view has no tab bar')
+  assert.ok(!window.document.querySelector('.window').classList.contains('tabbed'), 'nothing offsets the window for a tab bar')
+  assert.match(pill().getAttribute('aria-label'), /^This computer/)
+  const item = await chooseHost(ui, /alpha/)
+  assert.match(item.textContent, /Not open/)
+  assert.deepEqual(ui.native.calls.filter((c) => c.name === 'ConnectRemote').map((c) => c.args[0]), [alias])
+  await ui.alphaLoads()
+  return ui
+}
+
+// menuItem opens the pill's menu and returns its item named name.
+async function menuItem({ screen, fireEvent, waitFor, within, pill }, name) {
+  await fireEvent.click(pill())
+  const menu = await waitFor(() => screen.getByRole('menu'))
+  return within(menu).queryByRole('menuitem', { name })
+}
+
+test('in pill view the pill switches the window in place, one session at a time', async (t) => {
+  const ui = await pillWindow(t)
+  const { screen, fireEvent, waitFor, window, native, pill, tab, get, activeSession, defaultBundle } = ui
+  const shows = (needle) => text(window).includes(needle)
+  const accountsShown = () => [...window.document.querySelectorAll('nav.side button.nav[title]')].map((b) => b.title).filter((k) => k === homeAccount || k === workAccount)
+  // Only the session on screen renders its dashboard: a hidden one shows nothing.
+  const dashboards = () => window.document.querySelectorAll('.topbar').length
+
+  // alpha on screen, in place: no tab bar, its own accounts and repositories.
+  assert.equal(tab(remoteID), null)
+  assert.equal(screen.queryByRole('tablist'), null)
+  assert.notEqual(get(activeSession), defaultBundle)
+  assert.equal(dashboards(), 1)
+  assert.deepEqual(accountsShown(), [workAccount])
+  assert.ok(shows('worksrc') && shows('work-behind'))
+  assert.ok(!shows('homesrc') && !shows('home-dirty'), 'this computer\'s accounts and repositories are gone')
+  // The pill counts this computer, still open behind it.
+  assert.equal(pill().querySelector('.others')?.textContent, '+1')
+  assert.match(pill().getAttribute('aria-label'), /Other sessions open in this window: 1/)
+
+  // Back to this computer through the pill.
+  const local = await menuItem(ui, /This computer/)
+  await fireEvent.click(local)
+  await waitFor(() => assert.match(pill().getAttribute('aria-label'), /^This computer/))
+  assert.equal(get(activeSession), defaultBundle)
+  assert.equal(dashboards(), 1)
+  assert.deepEqual(accountsShown(), [homeAccount])
+  assert.ok(shows('homesrc') && shows('home-dirty'))
+  assert.ok(!shows('worksrc') && !shows('work-behind'), 'alpha\'s accounts and repositories are gone')
+  defaultBundle.pushNotice('info', 'Only on this computer')
+  await waitFor(() => assert.ok(screen.getByText('Only on this computer')))
+
+  // alpha keeps running behind the pill: the menu says it is connected.
+  const alpha = await menuItem(ui, /alpha/)
+  assert.match(alpha.textContent, /connected/)
+  assert.match((await waitFor(() => screen.getByRole('menuitem', { name: /This computer/ }))).textContent, /On screen/)
+  await fireEvent.click(alpha)
+  await waitFor(() => assert.match(pill().getAttribute('aria-label'), /^alpha /))
+  assert.ok(shows('worksrc'))
+  assert.equal(screen.queryByText('Only on this computer'), null, 'this computer\'s notice stays with it')
+  assert.equal(dashboards(), 1)
+
+  // Go follows the session on screen, and nothing loaded twice.
+  assert.deepEqual(native.calls.filter((c) => c.name === 'OpenSession').map((c) => c.args[0]), [remoteID, 'local', remoteID])
+  assert.equal(native.calls.filter((c) => c.name === 'GetStartupSnapshot' && c.session === remoteID).length, 1)
+  assert.deepEqual(native.unexpected, [])
+})
+
+test('the pill closes the session on screen, and the session reopens at once', async (t) => {
+  const ui = await pillWindow(t)
+  const { screen, fireEvent, waitFor, window, native, go, pill } = ui
+  const shows = (needle) => text(window).includes(needle)
+
+  await fireEvent.click(await menuItem(ui, 'Close this session'))
+  await waitFor(() => assert.match(pill().getAttribute('aria-label'), /^This computer/))
+  assert.ok(native.calls.some((c) => c.name === 'CloseSession' && c.args[0] === remoteID))
+  assert.equal(go.find((s) => s.id === remoteID).closed, true, 'Go keeps the session for the closed-tab lifetime')
+  assert.ok(shows('homesrc'))
+  assert.equal(pill().querySelector('.others'), null, 'a closed session is not counted')
+  assert.equal(await menuItem(ui, 'Close this session'), null, 'this computer closes only with the window')
+
+  const before = native.calls.length
+  const alpha = await waitFor(() => screen.getByRole('menuitem', { name: /alpha/ }))
+  assert.match(alpha.textContent, /Closed, still connected/)
+  await fireEvent.click(alpha)
+  await waitFor(() => assert.match(pill().getAttribute('aria-label'), /^alpha /))
+  assert.ok(shows('worksrc') && shows('work-behind'))
+  const since = native.calls.slice(before).filter((c) => c.session === remoteID).map((c) => c.name)
+  for (const name of ['RemoteInfo', 'GetStartupSnapshot', 'BeginStatus', 'GetAllStatus', 'RunTask', 'Reconcile']) {
+    assert.ok(!since.includes(name), `reopening the session called ${name}`)
+  }
+  assert.deepEqual(native.unexpected, [])
+})
+
+test('the window follows Go\'s view mode at once, between tabs and the pill', async (t) => {
+  const ui = await tabbedWindow(t)
+  const { screen, waitFor, window, native, tab, pill, setView } = ui
+  const shows = (needle) => text(window).includes(needle)
+  const before = native.calls.length
+
+  // Tabs to pill: the tab bar goes, alpha stays on screen as it was.
+  setView('pill')
+  await waitFor(() => assert.equal(screen.queryByRole('tablist'), null))
+  assert.ok(!window.document.querySelector('.window').classList.contains('tabbed'))
+  assert.match(pill().getAttribute('aria-label'), /^alpha /)
+  assert.ok(shows('worksrc') && !shows('homesrc'))
+
+  // And back: both tabs return, alpha's selected.
+  setView('tabs')
+  await waitFor(() => assert.equal(tab(remoteID)?.getAttribute('aria-selected'), 'true'))
+  assert.equal(tab('local').getAttribute('aria-selected'), 'false')
+  assert.ok(window.document.querySelector('.window').classList.contains('tabbed'))
+  assert.ok(shows('worksrc'))
+
+  // Separate windows apply at the next launch (#391): the tabs stay.
+  setView('windows')
+  await waitFor(() => assert.equal(native.calls.filter((c) => c.name === 'GetViewMode').length, 4))
+  assert.ok(tab(remoteID))
+
+  // The switch reloaded nothing.
+  const reloaded = native.calls.slice(before).map((c) => c.name)
+  for (const name of ['RemoteInfo', 'GetStartupSnapshot', 'BeginStatus', 'GetAllStatus', 'Reconcile', 'OpenSession']) {
+    assert.ok(!reloaded.includes(name), `switching the view called ${name}`)
+  }
   assert.deepEqual(native.unexpected, [])
 })

@@ -262,6 +262,10 @@ export function GetUIMode() {
   return window['go']['main']['App']['GetUIMode']();
 }
 
+export function GetViewMode() {
+  return window['go']['main']['App']['GetViewMode']();
+}
+
 export function GetWindowMode() {
   return window['go']['main']['App']['GetWindowMode']();
 }

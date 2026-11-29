@@ -270,8 +270,9 @@ type viewMode struct {
 }
 
 // SetViewMode records how the window shows its sessions: tabs, pill or
-// windows. Tabs and pill switch in place; a change to or from separate
-// windows applies at the next launch (#391).
+// windows. Tabs and pill switch in place: session:view tells the window,
+// which reads the mode again (#390). A change to or from separate windows
+// applies at the next launch (#391).
 func (a *App) SetViewMode(mode string) error {
 	switch mode {
 	case viewTabs, viewPill, viewWindows:
@@ -279,7 +280,19 @@ func (a *App) SetViewMode(mode string) error {
 		return &sessionRefusal{sessionUnknownViewMode, "unknown view mode"}
 	}
 	a.view.mu.Lock()
-	defer a.view.mu.Unlock()
 	a.view.mode = mode
+	a.view.mu.Unlock()
+	emit(a.newOperation(), "session:view", mode)
 	return nil
+}
+
+// GetViewMode is the view mode of the window's sessions: tabs until
+// SetViewMode records another one.
+func (a *App) GetViewMode() string {
+	a.view.mu.Lock()
+	defer a.view.mu.Unlock()
+	if a.view.mode == "" {
+		return viewTabs
+	}
+	return a.view.mode
 }
