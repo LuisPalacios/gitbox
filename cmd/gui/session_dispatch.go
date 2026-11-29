@@ -16,7 +16,7 @@ import (
 // by id. SessionCall runs a REMOTE or MIXED binding on one open session, so a
 // call keeps its session when the window switches to another one while the
 // call runs. ListSessions, OpenSession and CloseSession manage the sessions
-// of the window; SetViewMode records how the window shows them.
+// of the window; GetViewMode and SetViewMode say how the window shows them.
 
 // sessionCode is the code of a dispatcher refusal: the window receives
 // session.<code> and translates error.session.<code>.
@@ -183,10 +183,13 @@ func (a *App) OpenSession(id string) (SessionDTO, error) {
 func (a *App) MultiSessionEnabled() bool { return a.multiSession() }
 
 // multiSession reports whether the window opens sessions beside its default
-// one, each in its own tab. Tabs are the main window's default view (#389);
-// a remote window, the Remote hosts window and the terminals manager keep
-// their one session.
-func (a *App) multiSession() bool { return a.windowMode == "" }
+// one, as tabs or behind the pill. Tabs are the main window's default view
+// (#389). A main window launched in separate windows (#391), a remote
+// window, the Remote hosts window and the terminals manager keep their one
+// session: every other session gets a window of its own.
+func (a *App) multiSession() bool {
+	return a.windowMode == "" && a.launchView() != viewWindows
+}
 
 // openSession is OpenSession with the dialer of a new remote session.
 func (a *App) openSession(id string, dial remoteDialer) (SessionDTO, error) {
@@ -254,55 +257,97 @@ func (a *App) CloseSession(id string) error {
 }
 
 // View modes of the window's sessions (#356): one tab per session, a pill
-// that switches in place, or a window per session.
+// that switches in place, or a window per session. global.session_view
+// keeps the choice across launches (#391).
 const (
-	viewTabs    = "tabs"
-	viewPill    = "pill"
-	viewWindows = "windows"
+	viewTabs    = config.SessionViewTabs
+	viewPill    = config.SessionViewPill
+	viewWindows = config.SessionViewWindows
 )
 
-// viewMode is the view mode the window recorded. Tabs are the main
-// window's view (#389); the preference that keeps a view across launches
-// (global.session_view) comes with the other views (#391).
+// viewMode is how the main window shows its sessions. launch is the view
+// the process started in, read from global.session_view before the window
+// opens (loadViewMode): separate windows is a process model, so a change to
+// or from it waits for the next launch. mode is what the window shows now;
+// tabs and pill switch in place. Empty reads as tabs.
 type viewMode struct {
-	mu   sync.Mutex
-	mode string
+	mu     sync.Mutex
+	mode   string
+	launch string
 }
 
-// SetViewMode records how the window shows its sessions: tabs, pill or
-// windows. Tabs and pill switch in place: session:view tells the window,
-// which reads the mode again (#390). A change to or from separate windows
-// applies at the next launch (#391).
+// loadViewMode starts the window in the saved view (global.session_view).
+func (a *App) loadViewMode(saved string) {
+	v := config.SessionViewOf(saved)
+	a.view.mu.Lock()
+	defer a.view.mu.Unlock()
+	a.view.mode, a.view.launch = v, v
+}
+
+// launchView is the view the process started in.
+func (a *App) launchView() string {
+	a.view.mu.Lock()
+	defer a.view.mu.Unlock()
+	return config.SessionViewOf(a.view.launch)
+}
+
+// sessionView is the view the window shows now.
+func (a *App) sessionView() string {
+	a.view.mu.Lock()
+	defer a.view.mu.Unlock()
+	return config.SessionViewOf(a.view.mode)
+}
+
+// ViewModeDTO is the view of the window's sessions, as GetViewMode reports
+// it.
+type ViewModeDTO struct {
+	// Mode is the view the window shows now: tabs, pill or windows. It is
+	// empty in a window that only ever has its own session (a remote
+	// window, the Remote hosts window, the terminals manager).
+	Mode string `json:"mode"`
+	// Saved is the view of global.session_view. It differs from Mode when a
+	// change to or from separate windows waits for the next launch.
+	Saved string `json:"saved"`
+}
+
+// GetViewMode reports the view the window shows its sessions in and the
+// one saved for the next launch.
+func (a *App) GetViewMode() ViewModeDTO {
+	dto := ViewModeDTO{Saved: config.SessionViewOf(a.clientPrefs().Get().SessionView)}
+	if a.windowMode == "" {
+		dto.Mode = a.sessionView()
+	}
+	return dto
+}
+
+// SetViewMode saves how the main window shows its sessions: tabs, pill or
+// windows, in global.session_view (tabs as no key at all). Tabs and pill
+// switch in place; a change to or from separate windows applies at the
+// next launch, since each window of that view is a process of its own.
+// session:view tells the window when the view on screen changes, and the
+// window reads it again (#390).
 func (a *App) SetViewMode(mode string) error {
 	switch mode {
 	case viewTabs, viewPill, viewWindows:
 	default:
 		return &sessionRefusal{sessionUnknownViewMode, "unknown view mode"}
 	}
-	a.view.mu.Lock()
-	a.view.mode = mode
-	a.view.mu.Unlock()
-	emit(a.newOperation(), "session:view", mode)
-	return nil
-}
-
-// ViewModeDTO is the view mode of the window's sessions.
-type ViewModeDTO struct {
-	// Mode is the view the window shows now: tabs, pill or windows.
-	Mode string `json:"mode"`
-	// Saved is the view the preference keeps. It differs from Mode while a
-	// change to or from separate windows waits for the next launch (#391).
-	Saved string `json:"saved"`
-}
-
-// GetViewMode is the view mode of the window's sessions: tabs until
-// SetViewMode records another one.
-func (a *App) GetViewMode() ViewModeDTO {
-	a.view.mu.Lock()
-	defer a.view.mu.Unlock()
-	mode := a.view.mode
-	if mode == "" {
-		mode = viewTabs
+	saved := mode
+	if mode == viewTabs {
+		saved = ""
 	}
-	return ViewModeDTO{Mode: mode, Saved: mode}
+	if err := a.clientPrefs().Update(func(p *config.ClientPrefs) { p.SessionView = saved }); err != nil {
+		return err
+	}
+	changed := false
+	a.view.mu.Lock()
+	if a.windowMode == "" && mode != viewWindows && config.SessionViewOf(a.view.launch) != viewWindows {
+		changed = config.SessionViewOf(a.view.mode) != mode
+		a.view.mode = mode
+	}
+	a.view.mu.Unlock()
+	if changed {
+		emit(a.newOperation(), "session:view", mode)
+	}
+	return nil
 }

@@ -130,13 +130,14 @@ func (a *App) opensHere(id string) bool {
 // reopens its closed tab, and makes it the active session. It then tells
 // the window to show it (session:focus) and, with showLog, asks the
 // session's view for its connection log (remote:show-log). A session this
-// process does not hold opens only in a window with tabs. One another
+// process does not hold opens only in a window with tabs; a main window in
+// separate windows passes a remote one on (windowOfItsOwn). One another
 // process owns goes to that owner: it took the session after the request
 // left, and a remote window never passes a request on, so a request moves
 // at most once more.
 func (a *App) focusSession(id string, showLog bool, dial remoteDialer) error {
 	if _, open := a.sessions().session(id); !open && !a.multiSession() {
-		return &sessionRefusal{sessionUnknown, "this window cannot open that session"}
+		return a.windowOfItsOwn(id, showLog)
 	}
 	dto, err := a.openSession(id, dial)
 	if owned, ok := errors.AsType[*ownedElsewhereError](err); ok {
@@ -148,6 +149,23 @@ func (a *App) focusSession(id string, showLog bool, dial remoteDialer) error {
 	emit(a.newOperation(), "session:focus", dto)
 	if s, ok := a.sessions().session(id); ok && showLog {
 		emit(s.newOperation(), "remote:show-log", any(nil))
+	}
+	return nil
+}
+
+// windowOfItsOwn passes a request for a remote session this process does
+// not hold on to a window of its own (handOffArgs): the main window does
+// in separate windows (#391), where it holds only the local session, so a
+// request that reached it still shows the host. Any other window refuses
+// it, so a request moves at most once more: a remote window never passes
+// one on.
+func (a *App) windowOfItsOwn(id string, showLog bool) error {
+	alias, ok := strings.CutPrefix(id, "remote:")
+	if a.windowMode != "" || !ok || !config.ValidRemoteAlias(alias) {
+		return &sessionRefusal{sessionUnknown, "this window cannot open that session"}
+	}
+	if err := startWindow(a.handOffArgs(alias, showLog)); err != nil {
+		return errors.New("the window of this host could not be opened")
 	}
 	return nil
 }

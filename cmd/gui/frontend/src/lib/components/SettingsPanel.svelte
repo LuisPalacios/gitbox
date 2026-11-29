@@ -1,7 +1,8 @@
 <script lang="ts">
   // The Settings panel under the top bar (gear button).
   import { slide } from 'svelte/transition';
-  import { bridge, settingsSaveFailed, bridgeFor } from '../bridge';
+  import { bridge, settingsSaveFailed, bridgeFor, SESSION_VIEWS } from '../bridge';
+  import type { SessionView, ViewModeInfo } from '../bridge';
   import { activeSession, configStore, prSettings } from '../stores';
   import { get } from 'svelte/store';
   import { t } from '../i18n';
@@ -31,6 +32,29 @@
       });
     } catch (error) {
       settingsSaveFailed(error, () => setShowPullPlan(choice));
+    }
+  }
+
+  // The view of the main window's sessions (#391), an app preference. Only
+  // the main window reports one (mode), so only it shows the row. A change
+  // to or from separate windows waits for the next launch: saved then
+  // differs from the view on screen, and the row says so.
+  const viewLabels: Record<SessionView, string> = {
+    tabs: 'settings.sessionViewTabs', pill: 'settings.sessionViewPill', windows: 'settings.sessionViewWindows',
+  };
+  let view: ViewModeInfo | null = null;
+  async function loadViewMode() {
+    try { view = await bridge.getViewMode(); } catch (e) { console.error(e); }
+  }
+  $: if (showSettings) loadViewMode();
+
+  async function setViewMode(mode: SessionView) {
+    if (view?.saved === mode) return;
+    try {
+      await bridge.setViewMode(mode);
+      await loadViewMode();
+    } catch (error) {
+      settingsSaveFailed(error, () => setViewMode(mode));
     }
   }
 
@@ -80,6 +104,20 @@
           <button class="theme-btn" class:theme-active={themeChoice === 'dark'} on:click={() => setTheme('dark')}>{$t('theme.dark')}</button>
         </div>
       </div>
+      {#if view?.mode}
+        <div class="settings-row">
+          <span class="settings-label" use:tooltip={$t('settings.sessionViewTip')}>{$t('settings.sessionView')}</span>
+          <div class="theme-toggle">
+            {#each SESSION_VIEWS as choice}
+              <button class="theme-btn" class:theme-active={view.saved === choice} aria-pressed={view.saved === choice}
+                on:click={() => setViewMode(choice)}>{$t(viewLabels[choice])}</button>
+            {/each}
+          </div>
+          {#if view.saved !== view.mode}
+            <span class="settings-value settings-pending">{$t('settings.sessionViewRestart')}</span>
+          {/if}
+        </div>
+      {/if}
       {#if autostartSupported}
         <div class="settings-row">
           <span class="settings-label" use:tooltip={$t('settings.runAtStartupTip')}>{$t('settings.runAtStartup')}</span>
@@ -256,6 +294,8 @@
     to { transform: rotate(360deg); }
   }
   .theme-toggle { display: flex; align-items: center; gap: 4px; }
+  /* The view waits for the next launch: a plain sentence, not a value. */
+  .settings-pending { font-family: inherit; font-style: italic; }
   .theme-btn {
     padding: 3px 10px; font-size: 11px; border: 1px solid var(--border);
     background: transparent; color: var(--text-secondary); border-radius: 5px;

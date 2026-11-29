@@ -116,6 +116,10 @@ type GlobalConfig struct {
 	// each unset value falls back to the general key. A client preference:
 	// see SessionPrefs in prefs.go.
 	Local *SessionPrefs `json:"local,omitempty"`
+	// SessionView is how the main window shows its sessions (#391): "pill"
+	// or "windows"; absent means tabs. A client preference: see
+	// SessionViewOf in prefs.go.
+	SessionView string `json:"session_view,omitempty"`
 
 	extra extraJSON
 }

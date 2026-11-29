@@ -38,6 +38,7 @@ var globalKeyClass = map[string]string{
 	"remotes":                "client",
 	"remote_tint":            "client",
 	"local":                  "client",
+	"session_view":           "client",
 }
 
 func fullPrefs() ClientPrefs {
@@ -62,6 +63,23 @@ func fullPrefs() ClientPrefs {
 		RemoteTint: "#8b5cf6",
 		Local: &SessionPrefs{PeriodicSync: "30m", ShowPullPlan: "auto", SidebarCollapsed: new(true),
 			Window: &WindowState{X: 3, Y: 4, Width: 1000, Height: 650}},
+		SessionView: SessionViewPill,
+	}
+}
+
+// The view of the main window's sessions reads as tabs when absent or
+// unknown (#391), and a known view reads as itself whatever its case.
+func TestSessionViewOf(t *testing.T) {
+	for saved, want := range map[string]string{
+		"": "tabs", "tabs": "tabs", "pill": "pill", "windows": "windows",
+		" Windows ": "windows", "PILL": "pill", "compact": "tabs", "window": "tabs",
+	} {
+		if got := SessionViewOf(saved); got != want {
+			t.Errorf("SessionViewOf(%q) = %q, want %q", saved, got, want)
+		}
+	}
+	if SessionViews[0] != SessionViewTabs || len(SessionViews) != 3 {
+		t.Errorf("views = %v, want tabs first of three", SessionViews)
 	}
 }
 
@@ -330,7 +348,7 @@ func TestWindowFor(t *testing.T) {
 		t.Errorf("WindowFor(my-server, per session) = %v", got)
 	}
 
-	// One shared window (tab and pill modes): every session uses global.window.
+	// Without a window per session, every session uses global.window.
 	shared := &WindowState{X: 1}
 	if !p.SetWindow("my-server", false, shared) || p.Window != shared || !reflect.DeepEqual(p.Remotes[0].Window, remote) {
 		t.Errorf("shared window not stored in global.window")

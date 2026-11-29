@@ -55,7 +55,7 @@ type App struct {
 	// session, the client keys of cfg (see prefs.go).
 	prefs  prefsStore
 	timing startupTiming
-	// view is the view mode SetViewMode recorded (session_dispatch.go).
+	// view is how the main window shows its sessions (session_dispatch.go).
 	view viewMode
 	// launchArgs are the main window's launch arguments: domReady shows the
 	// session an --open-session among them asks for (#388).

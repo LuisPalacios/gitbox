@@ -207,3 +207,59 @@ func TestRetiredCompactViewKeys(t *testing.T) {
 		t.Errorf("the save lost the window geometry:\n%s", data)
 	}
 }
+
+// The view of the main window's sessions (#391) is global.session_view: a
+// save keeps it and every other key, and still drops the retired view_mode
+// of the compact view, even beside the new key.
+func TestSessionViewRoundTrip(t *testing.T) {
+	const fixture = `{
+		"version": 5,
+		"global": {
+			"roots": ["~/fleet"], "view_mode": "compact", "session_view": "windows",
+			"theme": "dark", "remote_tint": "#14b8a6", "my_extension": {"kept": true},
+			"local": {"periodic_sync": "5m"},
+			"remotes": [{"alias": "build-host", "periodic_sync": "15m"}]
+		},
+		"accounts": {}, "sources": {}
+	}`
+	path := filepath.Join(t.TempDir(), "gitbox.json")
+	if err := os.WriteFile(path, []byte(fixture), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if got := ExtractPrefs(cfg).SessionView; got != SessionViewWindows {
+		t.Fatalf("session_view = %q, want windows", got)
+	}
+	if err := Save(cfg, path); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(data, []byte(`"view_mode"`)) {
+		t.Errorf("view_mode survived the save:\n%s", data)
+	}
+	for _, kept := range []string{`"session_view": "windows"`, `"theme": "dark"`, `"remote_tint": "#14b8a6"`, `"my_extension"`, `"periodic_sync": "5m"`, `"periodic_sync": "15m"`, `"build-host"`} {
+		if !bytes.Contains(data, []byte(kept)) {
+			t.Errorf("the save lost %s:\n%s", kept, data)
+		}
+	}
+	again, err := Load(path)
+	if err != nil {
+		t.Fatalf("reload: %v", err)
+	}
+	if got := again.Global.SessionView; got != SessionViewWindows {
+		t.Errorf("session_view after a save = %q, want windows", got)
+	}
+	// The view is this computer's, not the domain's: changing it keeps the
+	// domain hash, so the status snapshot of #360 stays fresh.
+	before := DomainHash(again)
+	again.Global.SessionView = SessionViewPill
+	if DomainHash(again) != before {
+		t.Error("session_view changed the domain hash")
+	}
+}

@@ -399,6 +399,7 @@ export namespace config {
 	    remotes?: RemoteEntry[];
 	    remote_tint?: string;
 	    local?: SessionPrefs;
+	    session_view?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new GlobalConfig(source);
@@ -431,6 +432,7 @@ export namespace config {
 	        this.remotes = this.convertValues(source["remotes"], RemoteEntry);
 	        this.remote_tint = source["remote_tint"];
 	        this.local = this.convertValues(source["local"], SessionPrefs);
+	        this.session_view = source["session_view"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

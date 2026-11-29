@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"reflect"
 	"runtime"
+	"slices"
 	"testing"
 	"time"
 
@@ -306,28 +307,68 @@ func TestSessionCallRefusesAClosedLifetime(t *testing.T) {
 	}
 }
 
+// The view of the sessions is a preference of this computer (#391):
+// SetViewMode saves global.session_view and leaves every other key alone.
+// Tabs and pill switch at once; a change to or from separate windows waits
+// for the next launch, and GetViewMode tells the two apart.
 func TestSetViewMode(t *testing.T) {
-	a := newTestApp()
+	path := seedConfig(t, "gitbox.json", func(c *config.Config) {
+		c.Global.Theme = "dark"
+		c.Global.Remotes = []config.RemoteEntry{{Alias: "box", PeriodicSync: "5m"}}
+	})
+	a := newTestApp(withCfgPath(path))
+	a.prefs = newFilePrefs(path)
 	sink := &recordingSink{}
 	a.events = sink
+	saved := func() string { return loadConfig(t, path).Global.SessionView }
 	if got := a.GetViewMode(); got != (ViewModeDTO{Mode: viewTabs, Saved: viewTabs}) {
-		t.Errorf("GetViewMode() of a fresh window = %+v, want tabs", got)
+		t.Fatalf("a fresh window = %+v, want tabs", got)
 	}
-	for i, mode := range []string{viewPill, viewTabs, viewWindows} {
-		if err := a.SetViewMode(mode); err != nil || a.GetViewMode().Mode != mode {
-			t.Errorf("SetViewMode(%s) = %v, GetViewMode() = %+v", mode, err, a.GetViewMode())
+	// emits is the session:view the window has heard after each change: one
+	// per change of the view on screen, untagged, since the view belongs to
+	// the window, not to one of its sessions (#390). Windows only saves.
+	for _, c := range []struct {
+		mode, disk string
+		want       ViewModeDTO
+		emits      []string
+	}{
+		{viewPill, "pill", ViewModeDTO{Mode: viewPill, Saved: viewPill}, []string{viewPill}},
+		{viewWindows, "windows", ViewModeDTO{Mode: viewPill, Saved: viewWindows}, []string{viewPill}},
+		{viewTabs, "", ViewModeDTO{Mode: viewTabs, Saved: viewTabs}, []string{viewPill, viewTabs}},
+		{viewPill, "pill", ViewModeDTO{Mode: viewPill, Saved: viewPill}, []string{viewPill, viewTabs, viewPill}},
+		{viewPill, "pill", ViewModeDTO{Mode: viewPill, Saved: viewPill}, []string{viewPill, viewTabs, viewPill}},
+	} {
+		if err := a.SetViewMode(c.mode); err != nil {
+			t.Fatalf("SetViewMode(%s) = %v", c.mode, err)
 		}
-		// The window hears each change at once, untagged: the mode belongs
-		// to the window, not to one of its sessions (#390).
-		views := sink.named("session:view")
-		if len(views) != i+1 || views[i].meta.Session != "" || len(views[i].args) != 1 || views[i].args[0] != mode {
-			t.Fatalf("session:view after SetViewMode(%s) = %+v", mode, views)
+		if got := saved(); got != c.disk {
+			t.Errorf("after SetViewMode(%s) session_view = %q, want %q", c.mode, got, c.disk)
+		}
+		if got := a.GetViewMode(); got != c.want {
+			t.Errorf("after SetViewMode(%s) GetViewMode = %+v, want %+v", c.mode, got, c.want)
+		}
+		if !a.multiSession() {
+			t.Errorf("after SetViewMode(%s) the window launched with tabs lost them", c.mode)
+		}
+		var heard []string
+		for _, e := range sink.named("session:view") {
+			if e.meta.Session != "" || len(e.args) != 1 {
+				t.Fatalf("session:view = %+v, want one untagged mode", e)
+			}
+			heard = append(heard, e.args[0].(string))
+		}
+		if !slices.Equal(heard, c.emits) {
+			t.Errorf("after SetViewMode(%s) session:view = %v, want %v", c.mode, heard, c.emits)
 		}
 	}
-	if err := a.SetViewMode("compact"); codeOf(err) != "session.unknown_view_mode" || a.GetViewMode().Mode != viewWindows {
-		t.Errorf("SetViewMode(compact) = %v, GetViewMode() = %+v; want a refusal that keeps windows", err, a.GetViewMode())
+	if err := a.SetViewMode("compact"); codeOf(err) != "session.unknown_view_mode" || saved() != "pill" || a.sessionView() != viewPill {
+		t.Errorf("SetViewMode(compact) = %v, saved %q, shown %q; want a refusal that keeps pill", err, saved(), a.sessionView())
 	}
 	if n := len(sink.named("session:view")); n != 3 {
 		t.Errorf("a refused mode emitted session:view (%d events)", n)
+	}
+	got := loadConfig(t, path).Global
+	if got.Theme != "dark" || len(got.Remotes) != 1 || got.Remotes[0].PeriodicSync != "5m" {
+		t.Errorf("the view mode changed other keys: theme %q, remotes %+v", got.Theme, got.Remotes)
 	}
 }

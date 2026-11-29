@@ -35,10 +35,13 @@ const callsOf = (app: Bindings) => ({
   openSession: (id: string): Promise<SessionInfo> => app.OpenSession(id) as Promise<SessionInfo>,
   closeSession: (id: string): Promise<void> => app.CloseSession(id),
   multiSessionEnabled: (): Promise<boolean> => app.MultiSessionEnabled(),
-  // How a window with several sessions shows them (#390): mode is the view
-  // on screen, 'tabs' (the default), 'pill' or 'windows', and saved the
-  // preference (#391). session:view tells the window the mode changed.
-  getViewMode: (): Promise<{ mode: string; saved: string }> => app.GetViewMode(),
+  // How the main window shows its sessions: tabs (the default), the pill
+  // (#390) or separate windows (#391). mode is the view on screen, empty
+  // outside the main window, and saved the preference. Tabs and pill switch
+  // at once, and session:view tells the window; separate windows waits for
+  // the next launch.
+  getViewMode: (): Promise<ViewModeInfo> => app.GetViewMode() as Promise<ViewModeInfo>,
+  setViewMode: (mode: SessionView): Promise<void> => app.SetViewMode(mode),
   beginStatus: app.BeginStatus,
   getStartupTiming: app.GetStartupTiming,
   markStartup: app.MarkStartup,
@@ -287,6 +290,20 @@ export interface SessionInfo {
   capabilities: Capabilities;
   /** True while the session's tab is closed and the session still alive (#386). */
   closed?: boolean;
+}
+
+// SessionView is a view of the main window's sessions (#391): one tab per
+// session, a pill that switches in place, or a window per session.
+export type SessionView = 'tabs' | 'pill' | 'windows';
+export const SESSION_VIEWS: readonly SessionView[] = ['tabs', 'pill', 'windows'];
+
+// ViewModeInfo is the view of the window's sessions, as GetViewMode
+// reports it (mirror cmd/gui/session_dispatch.go ViewModeDTO): mode is the
+// view shown now, empty outside the main window; saved, the one
+// global.session_view keeps for the next launch.
+export interface ViewModeInfo {
+  mode: SessionView | '';
+  saved: SessionView;
 }
 
 // ── Remote mode types (mirror cmd/gui/remote.go) ──
