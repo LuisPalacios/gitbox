@@ -596,6 +596,15 @@ The main window shows each computer it manages in a tab of its own, a session. I
 - **A host another window has open** — a host is open in one window at a time, so Gitbox never holds two connections to it. When a window of its own (`GitboxApp --remote <alias>`) already has the host, choosing the host brings that window to the front instead of opening a tab. Launching `GitboxApp --remote <alias>` while the main window has the host shows its tab instead of opening a second window.
 - **The update** — the update pill shows in the footer of every tab, and the notice after an interrupted update stays above every tab, since both concern the app (see [Update notification](#update-notification)).
 
+#### Session pill
+
+The window can also show the same sessions without the tab bar. The host switcher next to the title, the session pill, then names the session on screen and counts the other sessions the window keeps open beside it, for example **+2**.
+
+- **Switching** — choosing a host or **This computer** in the pill's menu switches the window in place. Each session stays on its own, as with tabs: its accounts, repositories, banners, dialogs and status. A hidden session keeps running its checks.
+- **What the menu says** — the session on screen says **On screen**, a host with no session says **Not open**, and a closed one still connected says **Closed, still connected**.
+- **Closing** — **Close this session** in the menu closes the session on screen as the ✕ of its tab would: the host stays connected for 10 minutes, and **This computer** shows. **This computer** never closes.
+- **Changing the view** — switching between tabs and the session pill applies at once, keeps the session on screen and reloads nothing.
+
 ### Update notification
 
 Gitbox checks for updates at launch and every six hours while it runs. When a newer version is available, an amber pill appears on the right of the footer with the new version. Click it to download and apply the update in place. Gitbox verifies the release signature and checksum and refuses an update that fails either check; see [Release signing](release-signing.md). It replaces only what is already installed next to the app (on macOS, the whole `GitboxApp.app` bundle) and restarts on the new version. If the new version can't start on its own, the pill says so: click **Quit** and start the app again. The pill shows on every launch until you update; the ✕ hides it until the next launch.

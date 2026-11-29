@@ -596,6 +596,15 @@ La ventana principal muestra cada ordenador que gestiona en una pestaña propia,
 - **Un equipo que otra ventana tiene abierto** — un equipo está abierto en una sola ventana a la vez, así que Gitbox nunca mantiene dos conexiones con él. Cuando una ventana propia (`GitboxApp --remote <alias>`) ya tiene el equipo, elegirlo trae esa ventana al frente en lugar de abrir una pestaña. Lanzar `GitboxApp --remote <alias>` mientras la ventana principal tiene el equipo muestra su pestaña en lugar de abrir una segunda ventana.
 - **La actualización** — la píldora de actualización aparece en el pie de cada pestaña, y el aviso tras una actualización interrumpida queda por encima de todas las pestañas, porque los dos atañen a la app (consulta [Notificación de actualización](#notificación-de-actualización)).
 
+#### Píldora de sesión
+
+La ventana también puede mostrar las mismas sesiones sin la barra de pestañas. El selector de equipo junto al título, la píldora de sesión, nombra entonces la sesión en pantalla y cuenta las otras sesiones que la ventana mantiene abiertas a su lado, por ejemplo **+2**.
+
+- **Cambiar de sesión** — elegir un equipo o **Este ordenador** en el menú de la píldora cambia la ventana en el sitio. Cada sesión sigue por su cuenta, como con pestañas: sus cuentas, repositorios, avisos, diálogos y estado. Una sesión oculta sigue con sus comprobaciones.
+- **Lo que dice el menú** — la sesión en pantalla dice **En pantalla**, un equipo sin sesión dice **Sin abrir**, y una cerrada aún conectada dice **Cerrada, aún conectada**.
+- **Cerrar** — **Cerrar esta sesión** en el menú cierra la sesión en pantalla como lo haría la ✕ de su pestaña: el equipo sigue conectado durante 10 minutos, y se muestra **Este ordenador**. **Este ordenador** nunca se cierra.
+- **Cambiar la vista** — pasar de pestañas a la píldora de sesión y al revés se aplica al momento, mantiene la sesión en pantalla y no recarga nada.
+
 ### Notificación de actualización
 
 Gitbox comprueba si hay actualizaciones al arrancar y cada seis horas mientras está abierto. Cuando hay una versión más nueva, aparece una píldora ámbar a la derecha del footer con la nueva versión. Haz clic en ella para descargar y aplicar la actualización en su sitio. Gitbox verifica la firma y el checksum de la release y rechaza una actualización que falle cualquiera de las dos comprobaciones; consulta [Firma de releases](release-signing.md). Reemplaza solo lo que ya está instalado junto a la app (en macOS, el bundle `GitboxApp.app` completo) y se reinicia en la nueva versión. Si la nueva versión no puede arrancar por su cuenta, la píldora lo indica: haz clic en **Salir** y vuelve a abrir la app. La píldora aparece en cada arranque hasta que actualizas; la ✕ la oculta hasta el siguiente arranque.
