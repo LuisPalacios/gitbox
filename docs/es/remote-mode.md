@@ -24,7 +24,7 @@ El modo remoto ejecuta `ssh` con `BatchMode=yes`, así que nunca responde a una 
 
 ## El selector de equipo
 
-El modo remoto está siempre activo. El selector de equipo junto al título lista este ordenador y mis remotos, y su **Gestionar equipos remotos…** abre la ventana Equipos remotos.
+El modo remoto está siempre activo. El selector de equipo junto al título lista este ordenador y mis remotos, y su **Gestionar equipos remotos…** abre la ventana Equipos remotos. En la ventana principal, cada remoto que abro tiene una pestaña propia junto a la de este ordenador (consulta [Sesiones y pestañas](gui-guide.md#sesiones-y-pestañas)).
 
 Las versiones anteriores necesitaban la opción `--experimental-remote` o `"experimental_remote": true` en `global`. GitboxApp ahora ignora las dos, y el siguiente guardado quita la clave de `gitbox.json`. Un `gitbox.json` sin `remotes` simplemente no tiene remotos todavía.
 
@@ -36,13 +36,13 @@ GitboxApp comprueba el alias con `ssh -G <alias>`, que lee la configuración sin
 
 ## Conectar
 
-**Conectar** abre el remoto en una ventana propia: un proceso nuevo de GitboxApp arrancado como `GitboxApp --remote <alias>`. Un segundo **Conectar** trae al frente la ventana abierta. La ventana del remoto sigue abierta cuando cierro la ventana principal.
+**Conectar** abre el remoto como pestaña de la ventana principal. Cuando la ventana principal no está en marcha, abre el remoto en una ventana propia: un proceso nuevo de GitboxApp arrancado como `GitboxApp --remote <alias>`, que sigue abierto cuando cierro la ventana principal. Un segundo **Conectar** muestra la pestaña abierta o trae al frente la ventana abierta. Un remoto está abierto en un solo sitio a la vez, así que este ordenador nunca mantiene dos conexiones con él: `GitboxApp --remote <alias>` arrancado mientras la ventana principal tiene el remoto muestra su pestaña, y la ventana principal trae al frente la ventana propia del remoto en lugar de abrir una pestaña.
 
-La ventana aparece enseguida y conecta en segundo plano. Dice **Conectando con my-server…** e **Instalando gitbox en my-server…** en la primera conexión, con **Desconectar** y **Ver registro**. Hasta que lleguen los repositorios, sigue el tema claro u oscuro del sistema. Cuando el servidor responde, la ventana muestra los repositorios del host: consulta [Qué puede hacer una ventana remota](#qué-puede-hacer-una-ventana-remota). Su título sigue siendo `gitbox · my-server`.
+La pestaña o la ventana aparece enseguida y conecta en segundo plano. Dice **Conectando con my-server…** e **Instalando gitbox en my-server…** en la primera conexión, con **Desconectar** y **Ver registro**. Hasta que lleguen los repositorios, sigue el tema claro u oscuro del sistema. Cuando el servidor responde, muestra los repositorios del host: consulta [Qué puede hacer una ventana remota](#qué-puede-hacer-una-ventana-remota). Una ventana propia mantiene el título `gitbox · my-server`.
 
 ## Qué puede hacer una ventana remota
 
-La ventana del remoto es la ventana completa de gitbox, alimentada por el host. Un host que todavía no tiene `gitbox.json` abre el onboarding de la primera ejecución, que configura en el host la raíz de clones, una cuenta y un primer proyecto; el host guarda el archivo él mismo, con el mismo guardado seguro que cualquier otro cambio, y no se escribe nada antes de que elija la carpeta. Las credenciales de token y SSH se pueden configurar desde la ventana.
+La ventana del remoto es la ventana completa de gitbox, alimentada por el host. La pestaña de un remoto en la ventana principal es igual, y todo lo que sigue vale también para ella. Un host que todavía no tiene `gitbox.json` abre el onboarding de la primera ejecución, que configura en el host la raíz de clones, una cuenta y un primer proyecto; el host guarda el archivo él mismo, con el mismo guardado seguro que cualquier otro cambio, y no se escribe nada antes de que elija la carpeta. Las credenciales de token y SSH se pueden configurar desde la ventana.
 
 Un texto que habla de este ordenador nombra el host en su lugar, porque la acción se ejecuta allí por SSH: el menú de la fila dice **Borrar de my-server…**, y el diálogo de borrado dice de qué host es la carpeta que se va.
 
@@ -114,7 +114,7 @@ La ventana marca entonces la acción como fallida con el error de la conexión, 
 
 Una ventana remota tiñe su barra superior y su barra lateral con el color elegido en la ventana Equipos remotos, azul por defecto, dibuja una franja de ese color en el borde superior y muestra el alias en una insignia sólida de ese color, para que nunca se parezca a la ventana local.
 
-En una ventana remota el selector de equipo junto al título muestra el alias, el sistema del host en el modo avanzado y el estado de la conexión. Su menú abre el registro de conexión, otro equipo remoto ya añadido, la ventana local y la ventana Equipos remotos. El botón **Registro de conexión** de la ventana Equipos remotos trae al frente una ventana abierta del equipo con su registro, y cada ventana registra el estado de su conexión para que el selector de las demás ventanas pueda mostrarlo.
+En una ventana remota o en la pestaña de un remoto, el selector de equipo junto al título muestra el alias, el sistema del host en el modo avanzado y el estado de la conexión. Su menú abre el registro de conexión, otro equipo remoto ya añadido, la ventana local y la ventana Equipos remotos. El botón **Registro de conexión** de la ventana Equipos remotos trae al frente la pestaña o la ventana abierta del equipo con su registro, y cada ventana registra el estado de su conexión para que el selector de las demás ventanas pueda mostrarlo.
 
 Cuando se cae la conexión con el daemon, por un `ssh` que muere, la tapa del portátil cerrada o tres latidos perdidos con 10 segundos entre ellos, la ventana vuelve a conectarse por sí sola. Desde el momento en que se cae la conexión dice **Se cortó la conexión; el host sigue con su trabajo. Conectando de nuevo, intento 1 de 3…**, y sus acciones quedan desactivadas hasta la siguiente conexión. Hace tres intentos, tras 2, 5 y 10 segundos. Una conexión nueva tiene que llegar al mismo build del servidor, como la primera. Cuando fallan todos los intentos, o cuando el host sirve la sesión sin el daemon, la ventana muestra el fallo como sigue.
 
