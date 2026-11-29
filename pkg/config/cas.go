@@ -146,6 +146,11 @@ func jsonHash(v any) Hash {
 // SameDomain reports whether both reads describe the same saved domain.
 func (r FileRevision) SameDomain(other FileRevision) bool { return r.domain == other.domain }
 
+// Domain is the Hash of the saved domain the read describes; zero when the
+// read found no config. It outlives the process, unlike a window's
+// in-memory revision counter.
+func (r FileRevision) Domain() Hash { return r.domain }
+
 func revision(data []byte, cfg *Config) FileRevision {
 	r := FileRevision{known: true}
 	if data != nil {

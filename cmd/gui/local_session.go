@@ -47,14 +47,22 @@ type localSession struct {
 	// (deleted, archived private, lost access). Populated by fetch errors
 	// matching git.IsUpstreamGoneError and by provider.RepoExists probes.
 	// Keyed by "<sourceKey>/<repoKey>". Cleared when a fetch succeeds or
-	// a RepoExists probe returns true. In-memory only — we re-discover on
-	// the next periodic sync rather than persist a potentially-stale fact.
+	// a RepoExists probe returns true. It outlives the process only inside
+	// a fresh status snapshot (#360); past that window the next fetch
+	// finds it again.
 	upstreamGone       map[string]bool
 	upstreamRevision   map[string]uint64
 	credentialRevision map[string]uint64
 	statusNetwork      map[statusRepoKey]statusNetworkChecks
 	pullRepairs        map[statusRepoKey]statusIdentity
 	prs                prRefreshState
+	// resume is the fresh status snapshot this run started from (#360).
+	resume *statusResume
+	// statusFreshnessWindow, set by the local window before the session
+	// starts, keeps the session's status between launches and returns the
+	// freshness window of the snapshot (status_snapshot.go). nil, as on a
+	// server, keeps nothing.
+	statusFreshnessWindow func() time.Duration
 
 	// Cache collision checks for the configuration shown in Needs attention.
 	pathAuditBase config.FileRevision

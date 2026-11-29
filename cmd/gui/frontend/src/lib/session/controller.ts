@@ -104,6 +104,10 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
   const fetchRun = writable<Run | null>(null);
   const pullRun = writable<Run | null>(null);
   const fetchingAll = writable(false);
+  // The cold start of a local session (#360): true from the first load until
+  // its status pass and its first fetch run end. The rows may show the
+  // status of the last launch meanwhile.
+  const refreshing = writable(false);
   // The repos fetching right now (separate from status).
   const fetchingRepos = writable<Record<string, boolean>>({});
   const lastFetchTime = writable('');
@@ -173,6 +177,9 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
   // for the host's run, and when the host's fetch:alldone did not reach
   // the window, the answer ends the run instead.
   let fetchCrossedReconnect = false;
+  // The current fetch run fetches no clone: a run after a fresh status
+  // snapshot that trusted them all (#360). It leaves the last fetch time.
+  let fetchedNone = false;
   // The last fetch card with failures and the repos it lists. It goes away
   // when those repos fetch fine again or the next fetch run starts.
   let fetchFailNotice: { id: number; keys: Set<string> } | null = null;
@@ -189,6 +196,8 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
   // ── Lifecycle bookkeeping ──
   let remote = false;
   let stopped = false;
+  // The first dashboard load ran: later ones are no cold start.
+  let coldStarted = false;
   let statusPass = 0;
   let currentStream: StartupStream | null = null;
   // The startup work after the first status is scheduled (startup timing).
@@ -350,6 +359,9 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     fetchCrossedReconnect = false;
     fetchingRepos.set({});
     const sum = finishFetch(error);
+    const none = fetchedNone;
+    fetchedNone = false;
+    if (none && !error) return;
     const now = new Date();
     lastFetchTime.set(error ? $t('app.fetchAllError', { error: fetchProblem(sum) || error })
       : now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
@@ -721,11 +733,16 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
       networkDown.set(data?.offline ? (data.hosts || []) : []);
     });
 
-    onEvent('fetch:allstart', (_, meta) => {
+    onEvent('fetch:allstart', (start, meta) => {
       fetchOperation = meta.operationID;
       fetchingAll.set(true);
       clearFetchFailNotice();
-      if (!get(fetchRun)) fetchRun.set(startFetch(Object.keys(get(repoStates)).filter((k) => !['not cloned', 'root offline'].includes(statusOfKey(k))), accountOfKey, statusOfKey));
+      // A partial run (#360) fetches only the clones it names.
+      const keys = start?.partial
+        ? (start.repos || []).filter((k) => k in get(repoStates))
+        : Object.keys(get(repoStates)).filter((k) => !['not cloned', 'root offline'].includes(statusOfKey(k)));
+      fetchedNone = !!start?.partial && keys.length === 0;
+      if (!get(fetchRun)) fetchRun.set(startFetch(keys, accountOfKey, statusOfKey));
     });
 
     onEvent('fetch:alldone', (data, meta) => {
@@ -979,6 +996,13 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
   async function initDashboard() {
     const snapshot = await bridge.getStartupSnapshot();
     if (stopped) return;
+    // The first load of a local session is its cold start (#360). It shows
+    // the status of the last launch at once when Go found it fresh, and
+    // marks the view as refreshing until the status pass and the first
+    // fetch run end. Go decides which clones that run fetches.
+    const coldStart = !remote && !coldStarted;
+    coldStarted = true;
+    if (coldStart) refreshing.set(true);
     const cfg = snapshot.config;
     // A remote window keeps its view across reconnects: the host's config
     // does not hold it.
@@ -992,6 +1016,8 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     repoStates.set(Object.fromEntries(Object.entries(cfg.sources).flatMap(([sourceKey, source]) =>
       Object.keys(source.repos).map(repoName => [`${sourceKey}/${repoName}`, known[`${sourceKey}/${repoName}`] ?? { status: 'unknown' as const, progress: 0, behind: 0, modified: 0, untracked: 0, ahead: 0 }])
     )));
+    const resumed = coldStart ? snapshot.statusResume?.rows ?? [] : [];
+    if (resumed.length) applyStatusResults(resumed, true);
     events.snapshot(snapshot.eventWatermark, () => get(configStore)?.revision ?? 0);
     const id = ++statusPass;
     retireStream();
@@ -1010,20 +1036,22 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
       await bridge.beginStatus(id);
       await firstReady;
     } catch (e) {
-      if (id !== statusPass) return;
+      if (id !== statusPass) { if (coldStart) refreshing.set(false); return; }
       repoStates.update(states => Object.fromEntries(Object.entries(states).map(([key, state]) =>
         [key, state.status === 'unknown' ? { ...state, status: 'error' as const, error: errorText(e) } : state]
       )));
       finish();
       markStartup('finished');
     }
-    if (id !== statusPass) return;
+    // A later load replaced this one; it is no cold start.
+    if (id !== statusPass) { if (coldStart) refreshing.set(false); return; }
     if (Object.keys(cfg.accounts).length) markStartup('firstRemote');
     remoteScheduled = true;
     finishTiming();
 
     // Fetch all repos on startup to detect behind/ahead changes.
-    runFetchAll();
+    const fetched = runFetchAll();
+    if (coldStart) void Promise.all([completed, fetched]).finally(() => refreshing.set(false));
 
     // Check mirror sync status on startup.
     checkAllMirrorStatus();
@@ -1243,6 +1271,7 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     fetchRun: readonly(fetchRun),
     pullRun: readonly(pullRun),
     fetchingAll: readonly(fetchingAll),
+    refreshing: readonly(refreshing),
     fetchingRepos,
     lastFetchTime: readonly(lastFetchTime),
     networkDown: readonly(networkDown),

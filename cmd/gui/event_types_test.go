@@ -23,7 +23,7 @@ var eventPayloadTypes = map[string]reflect.Type{
 	"credentials:updated":      reflect.TypeFor[map[string]CredentialStatus](),
 	"discover:done":            reflect.TypeFor[discoverDoneDTO](),
 	"fetch:alldone":            reflect.TypeFor[fetchAllDoneDTO](),
-	"fetch:allstart":           nil,
+	"fetch:allstart":           reflect.TypeFor[*fetchAllStartDTO](), // null for a run of every clone
 	"fetch:done":               reflect.TypeFor[fetchDoneDTO](),
 	"fetch:start":              reflect.TypeFor[fetchEventDTO](),
 	"harnesses:updated":        reflect.TypeFor[[]config.AIHarnessEntry](),
@@ -74,7 +74,7 @@ func TestEventTypesGenerated(t *testing.T) {
 		ts := "null"
 		if payload != nil {
 			ts = g.typ(payload)
-			if payload.Kind() == reflect.Slice || payload.Kind() == reflect.Map {
+			if payload.Kind() == reflect.Slice || payload.Kind() == reflect.Map || payload.Kind() == reflect.Pointer {
 				ts += " | null"
 			}
 		}

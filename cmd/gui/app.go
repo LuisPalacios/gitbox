@@ -173,6 +173,7 @@ func (s *localSession) initLocal(context.Context) {
 		}
 	}
 	s.cfg = cfg
+	s.loadStatusSnapshot()
 	s.refreshCredentialAudit()
 }
 
@@ -180,11 +181,13 @@ func (s *localSession) initLocal(context.Context) {
 // scheduled checks and the refresh workers and waits for the checks to
 // return. The shell's checks keep running (#374). It is the local
 // backend's Close; startSession starts the session again, and the host
-// starts its checks again with startTasks.
+// starts its checks again with startTasks. It keeps the status the session
+// shows for the next launch (#360).
 func (s *localSession) closeSession() {
 	s.sessionTasks.stop()
 	s.stopRefresh()
 	s.sessionTasks.wait()
+	s.saveStatusSnapshot()
 }
 
 // saveConfig persists the in-memory config to disk, with the client
@@ -443,9 +446,11 @@ func minInt(a, b int) int {
 }
 
 // setRevision advances the status snapshot when saved domain data changes.
+// A status resumed from the last launch (#360) belonged to the old domain.
 func (s *localSession) setRevision(next config.FileRevision) {
 	if !s.cfgBase.SameDomain(next) {
 		s.shell.bumpEventRevision(&s.configRevision)
+		s.resume = nil
 	}
 	s.cfgBase = next
 }
@@ -574,6 +579,10 @@ type StartupSnapshot struct {
 	ServerVersion string `json:"serverVersion,omitempty"`
 	// RemoteAlias is the remote this window shows. Empty in a local window.
 	RemoteAlias string `json:"remoteAlias,omitempty"`
+	// StatusResume is the local session's status from its last launch,
+	// when it is fresh (#360). Never set for a remote session: its host
+	// keeps its own status.
+	StatusResume *StatusResumeDTO `json:"statusResume,omitempty"`
 }
 
 // GetStartupSnapshot keeps preferences, configured rows and nesting consistent
@@ -587,6 +596,7 @@ func (a *sessionAPI) GetStartupSnapshot() (StartupSnapshot, error) {
 	a.shell.syncTaskInterval()
 	snap.ServerOS = snap.OS
 	if remote, ok := a.be().(*RemoteBackend); ok {
+		snap.StatusResume = nil
 		snap.AppVersion = a.shell.getAppVersion()
 		snap.ServerVersion = remote.ServerVersion()
 		snap.ServerOS = identifier(snap.OS)
@@ -613,7 +623,7 @@ func (s *localSession) getStartupSnapshotLocal() (StartupSnapshot, error) {
 	stream.mu.Lock()
 	watermark := stream.sequence
 	stream.mu.Unlock()
-	return StartupSnapshot{EventWatermark: watermark, Config: cfg, Nesting: nesting, ConfigPath: s.cfgPath, AppVersion: formatAppVersion(version, commit), OS: runtime.GOOS, CredentialFindings: slices.Clone(s.credentialFindings)}, nil
+	return StartupSnapshot{EventWatermark: watermark, Config: cfg, Nesting: nesting, ConfigPath: s.cfgPath, AppVersion: formatAppVersion(version, commit), OS: runtime.GOOS, CredentialFindings: slices.Clone(s.credentialFindings), StatusResume: s.statusResumeDTO()}, nil
 }
 
 // ReloadConfig re-reads the config from disk. Call after external edits

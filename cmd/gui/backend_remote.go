@@ -686,6 +686,8 @@ var relayedEvents = map[string]payloadDecoder{
 		done.RepairWarnings = remoteRepairNotes(r, done.RepairWarnings)
 		return keepSentKeys(raw, done)
 	},
+	// A server keeps no status between launches (#360), so its runs fetch
+	// every clone and send no payload.
 	"fetch:allstart":           nil,
 	"fetch:alldone":            typedPayload[fetchAllDoneDTO],
 	"credentials:updated":      typedPayload[map[string]CredentialStatus],

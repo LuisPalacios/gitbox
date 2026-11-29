@@ -73,6 +73,11 @@ export interface fetchAllDoneDTO {
   error?: string;
 }
 
+export interface fetchAllStartDTO {
+  partial?: boolean;
+  repos?: string[];
+}
+
 export interface UnsafeConfigDTO {
   setting: string;
   scope: string;
@@ -401,7 +406,7 @@ export interface EventPayloads {
   "credentials:updated": Record<string, CredentialStatus> | null;
   "discover:done": discoverDoneDTO;
   "fetch:alldone": fetchAllDoneDTO;
-  "fetch:allstart": null;
+  "fetch:allstart": fetchAllStartDTO | null;
   "fetch:done": fetchDoneDTO;
   "fetch:start": fetchEventDTO;
   "harnesses:updated": AIHarnessEntry[] | null;

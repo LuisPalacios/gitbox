@@ -268,6 +268,28 @@ test('Fetch all tracks its repos, ignores older work and leaves a result card', 
   assert.deepEqual(card.lines, ['1 clones fetched', "1 couldn't reach the server"])
 })
 
+test('a partial Fetch all tracks only the clones it names (#360)', async t => {
+  const s = await session(t, { bridge: { runTask: async () => 'started' } })
+  s.controller.listen()
+  await s.controller.runFetchAll()
+  s.emit('fetch:allstart', 8, { partial: true, repos: [keyTwo, 'elsewhere/unknown'] })
+  assert.deepEqual([...s.value(s.controller.fetchRun).keys], [keyTwo], 'a run names a clone the window does not show')
+  s.emit('fetch:done', 9, { source, repo: two })
+  s.emit('fetch:alldone', 8, {})
+  assert.match(s.value(s.controller.lastFetchTime), /\d/)
+
+  // A run that fetches no clone, after a fresh snapshot, leaves no fetch time.
+  const t2 = await session(t, { bridge: { runTask: async () => 'started' } })
+  t2.controller.listen()
+  await t2.controller.runFetchAll()
+  t2.emit('fetch:allstart', 8, { partial: true, repos: [] })
+  assert.deepEqual([...t2.value(t2.controller.fetchRun).keys], [])
+  t2.emit('fetch:alldone', 8, {})
+  assert.equal(t2.value(t2.controller.fetchingAll), false)
+  assert.equal(t2.value(t2.controller.lastFetchTime), '', 'a run that fetched nothing reports a fetch time')
+  assert.deepEqual(t2.value(t2.notices), [])
+})
+
 test('a Fetch all that crossed a reconnect ends when its call answers', async t => {
   let answer
   const s = await session(t, { bridge: { runTask: () => new Promise(resolve => { answer = resolve }) } })
