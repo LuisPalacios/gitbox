@@ -87,6 +87,7 @@ function controllerFor(m, subscribe, stores, { bridge = {}, host = {} } = {}) {
     markRemote: record('markRemote'),
     refreshDetail: record('refreshDetail'),
     discoverDone: record('discoverDone'),
+    showSession: record('showSession'),
     quit: record('quit'),
     ...host,
   }
@@ -173,8 +174,8 @@ test('listen subscribes the session events and destroy leaves none', async t => 
   s.controller.listen()
   s.controller.watchProfiles(() => {})
   const names = [...s.listeners.keys()].sort()
-  assert.equal(names.length, 32)
-  for (const name of ['status:batch', 'fetch:alldone', 'pull:done', 'mirror:setup:done', 'update:quit', 'pr:refreshed', 'profiles:reloaded']) {
+  assert.equal(names.length, 33)
+  for (const name of ['status:batch', 'fetch:alldone', 'pull:done', 'mirror:setup:done', 'update:quit', 'pr:refreshed', 'profiles:reloaded', 'session:focus']) {
     assert.ok(names.includes(name), name)
   }
   assert.ok(!names.includes('remote:state'), 'only a remote session follows the connection')
@@ -587,6 +588,9 @@ test('config, reconcile, discovery, network and PR events reach their stores and
   assert.deepEqual(s.value(s.controller.networkDown), ['example.invalid'])
   s.emit('pr:refreshed', 106, { accountKey: 'unknown', prs: {} })
   assert.deepEqual(s.value(s.prsByAccount), {}, 'an account outside the config is ignored')
+  // A session Go shows, handed over by another process (#388), goes to the shell.
+  s.emit('session:focus', 107, { id: 'remote:box', kind: 'remote', state: 'connecting' })
+  assert.deepEqual(s.seen.filter(([name]) => name === 'showSession'), [['showSession', 'remote:box']])
 })
 
 test('the window watchers follow the tint and the profiles', async t => {

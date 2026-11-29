@@ -63,11 +63,13 @@ func TestLocalPresence(t *testing.T) {
 	if open, _ := LocalOpen(dir); open {
 		t.Fatal("open before any window held it")
 	}
-	p, err := HoldLocal(dir, testOwner)
+	// The local window says whether it opens other sessions (#388).
+	tabs := PresenceOwner{PID: testOwner.PID, LockID: testOwner.LockID, MultiSession: true}
+	p, err := HoldLocal(dir, tabs)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if open, state := LocalOpen(dir); !open || state.Owner != testOwner {
+	if open, state := LocalOpen(dir); !open || state.Owner != tabs {
 		t.Fatalf("held: open=%v state=%+v", open, state)
 	}
 	if _, err := HoldLocal(dir, PresenceOwner{PID: 1}); !errors.Is(err, ErrPresenceHeld) {

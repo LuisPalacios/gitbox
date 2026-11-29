@@ -333,6 +333,30 @@ export interface RemoteWaitingDTO {
   waiting: string;
 }
 
+export interface SessionCapabilities {
+  fileManager: boolean;
+  localEditor: boolean;
+  folderPicker: boolean;
+  gcm: boolean;
+  autostart: boolean;
+  recipes: boolean;
+  diagnostics: boolean;
+  allCalls: boolean;
+  updateCheck: boolean;
+  sharedPrefs: boolean;
+  savesLayout: boolean;
+  sshLaunch: boolean;
+}
+
+export interface SessionDTO {
+  id: string;
+  kind: string;
+  alias?: string;
+  state: string;
+  capabilities: SessionCapabilities;
+  closed?: boolean;
+}
+
 export interface StatusResult {
   source: string;
   repo: string;
@@ -398,6 +422,7 @@ export interface EventPayloads {
   "remote:state": RemoteStateDTO;
   "remote:tint": string;
   "remote:waiting": RemoteWaitingDTO;
+  "session:focus": SessionDTO;
   "status:batch": StatusBatch;
   "status:one": StatusResult;
   "status:updated": StatusResult[] | null;

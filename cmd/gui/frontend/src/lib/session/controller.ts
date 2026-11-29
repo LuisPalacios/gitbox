@@ -60,6 +60,8 @@ export interface SessionHost {
   markRemote(alias: string): void;
   refreshDetail(): void;
   discoverDone(data: EventPayloads['discover:done']): void;
+  /** Shows the session Go made the window's active one (#388): handed over by another process, or opened by Connect. */
+  showSession(id: string): void;
   quit(): void;
 }
 
@@ -734,6 +736,8 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     });
 
     onEvent('discover:done', (data) => host.discoverDone(data));
+
+    onEvent('session:focus', (info) => host.showSession(info.id));
 
     onEvent('mirror:status', (results) => {
       if (results) {
