@@ -3,9 +3,12 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -95,58 +98,165 @@ func TestRelayDropsSupersededConnectionEvents(t *testing.T) {
 // lock while the relay hands an event to the window, and the relay takes
 // relayMu, then mu: a connect or detach that waited for that lock while it
 // held either one froze the window for good.
+//
+// The host stays at most eventWindow events ahead of the window. A daemon
+// drops a client that falls rpc.MaxQueuedMessages behind, and a host that
+// sent as fast as it could outran the client within a few thousand events
+// on every run: a client the machine paused for a few milliseconds before
+// its first event lost the connection, in the handshake or right after it
+// (#469). The paused subtests are that machine.
 func TestRelayConnectAndDetachWhileEventsArrive(t *testing.T) {
-	event := statusEvent(t, 1, "")[0]
 	for range 50 {
-		srv := &rpc.Server{
-			ToUserError: toUserError,
-			Self:        rpc.Hello{Version: version, Commit: commit, OS: "linux", Arch: "amd64", PID: 1},
-			Log:         io.Discard,
-			Persistent:  &rpc.Persistent{Instance: "daemon-1"},
-		}
-		ctx, cancel := context.WithCancel(context.Background())
-		stop := make(chan struct{})
-		go func() {
-			for {
-				select {
-				case <-stop:
-					return
-				default:
-				}
-				srv.Emit("status:updated", event)
-				runtime.Gosched()
-			}
-		}()
-		c2sR, c2sW := io.Pipe()
-		s2cR, s2cW := io.Pipe()
-		go func() {
-			_ = srv.Serve(ctx, c2sR, s2cW)
-			_ = s2cW.Close()
-			_ = c2sR.Close()
-		}()
-		sink := &recordingSink{}
-		done := make(chan error, 1)
-		go func() {
-			r, err := dialRemoteBackend(s2cR, c2sW, func() EventSink { return sink }, io.Discard)
-			if err == nil {
-				for len(sink.named("status:updated")) == 0 {
-					time.Sleep(time.Millisecond)
-				}
-				r.detach()
-			}
-			done <- err
-		}()
-		select {
-		case err := <-done:
-			if err != nil {
-				t.Fatalf("connect: %v", err)
-			}
-		case <-time.After(10 * time.Second):
-			t.Fatal("connect or detach never returned while events arrived")
-		}
-		close(stop)
-		cancel()
+		connectAndDetachWhileEventsArrive(t, nil)
 	}
+	t.Run("paused in the handshake", func(t *testing.T) {
+		connectAndDetachWhileEventsArrive(t, &pausedReader{pause: 100 * time.Millisecond, inHandshake: true})
+	})
+	t.Run("paused after the handshake", func(t *testing.T) {
+		connectAndDetachWhileEventsArrive(t, &pausedReader{pause: 100 * time.Millisecond})
+	})
+}
+
+// eventWindow is how many events the host of
+// TestRelayConnectAndDetachWhileEventsArrive keeps ahead of the window: far
+// below rpc.MaxQueuedMessages, and enough that the stream never pauses.
+const eventWindow = 64
+
+// connectAndDetachWhileEventsArrive connects a backend to a daemon that
+// sends events without pause, and detaches it after the first one. A
+// non-nil paused stands between the daemon's output and the client.
+func connectAndDetachWhileEventsArrive(t *testing.T, paused *pausedReader) {
+	t.Helper()
+	event := statusEvent(t, 1, "")[0]
+	hostLog := &lockedBuffer{}
+	srv := &rpc.Server{
+		ToUserError: toUserError,
+		Self:        rpc.Hello{Version: version, Commit: commit, OS: "linux", Arch: "amd64", PID: 1},
+		Log:         hostLog,
+		Persistent:  &rpc.Persistent{Instance: "daemon-1"},
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	c2sR, c2sW := io.Pipe()
+	s2cR, s2cW := io.Pipe()
+	// The server registers the connection before it writes its greeting.
+	// An event sent before that reaches nobody, and its slot would never
+	// come back.
+	out := &firstWrite{WriteCloser: s2cW, written: make(chan struct{})}
+	go func() {
+		_ = srv.Serve(ctx, c2sR, out)
+		_ = s2cW.Close()
+		_ = c2sR.Close()
+	}()
+	sink := &windowSink{slots: make(chan struct{}, eventWindow), first: make(chan struct{})}
+	stop := make(chan struct{})
+	defer close(stop)
+	go func() {
+		select {
+		case <-out.written:
+		case <-stop:
+			return
+		}
+		for {
+			select {
+			case <-stop:
+				return
+			case sink.slots <- struct{}{}:
+			}
+			srv.Emit("status:updated", event)
+			runtime.Gosched()
+		}
+	}()
+	var in io.Reader = s2cR
+	if paused != nil {
+		paused.r = s2cR
+		in = paused
+	}
+	done := make(chan error, 1)
+	go func() {
+		r, err := dialRemoteBackend(in, c2sW, func() EventSink { return sink }, io.Discard)
+		if err != nil {
+			done <- fmt.Errorf("connect: %w", err)
+			return
+		}
+		select {
+		case <-sink.first:
+		case <-r.linkDone():
+			select {
+			case <-sink.first:
+			default:
+				done <- errors.New("the host dropped the connection before its first event")
+				return
+			}
+		}
+		r.detach()
+		done <- nil
+	}()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("%v; host log: %q", err, hostLog.String())
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("connect or detach never returned while events arrived")
+	}
+	if got := hostLog.String(); strings.Contains(got, "does not keep up") {
+		t.Fatalf("the host dropped a client that kept within the window: %q", got)
+	}
+}
+
+// windowSink records the window's events and gives the host back one slot
+// for each.
+type windowSink struct {
+	recordingSink
+	slots chan struct{}
+	first chan struct{} // closed on the first event
+	once  sync.Once
+}
+
+func (s *windowSink) Emit(name string, payload ...any) {
+	s.recordingSink.Emit(name, payload...)
+	s.once.Do(func() { close(s.first) })
+	select {
+	case <-s.slots:
+	default:
+	}
+}
+
+// firstWrite closes written when the server first writes to it.
+type firstWrite struct {
+	io.WriteCloser
+	once    sync.Once
+	written chan struct{}
+}
+
+func (w *firstWrite) Write(p []byte) (int, error) {
+	w.once.Do(func() { close(w.written) })
+	return w.WriteCloser.Write(p)
+}
+
+// pausedReader stops reading once for pause, as a loaded machine stops a
+// client: before its first read with inHandshake, or else on the first
+// read after the server's verdict, when the client takes the connection as
+// made and the daemon's first events are on their way.
+type pausedReader struct {
+	r           io.Reader
+	pause       time.Duration
+	inHandshake bool
+	verdict     bool // the verdict went by
+	paused      bool
+}
+
+func (p *pausedReader) Read(b []byte) (int, error) {
+	if !p.paused && (p.inHandshake || p.verdict) {
+		p.paused = true
+		time.Sleep(p.pause)
+	}
+	n, err := p.r.Read(b)
+	if !p.verdict && strings.Contains(string(b[:n]), `"ok":true`) {
+		p.verdict = true
+	}
+	return n, err
 }
 
 // Reconnecting the same backend delivers the new connection's events and
