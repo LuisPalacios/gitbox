@@ -269,6 +269,9 @@ func TestOpenAndCloseASession(t *testing.T) {
 	if err := a.CloseSession(localSessionID); codeOf(err) != "session.pinned" {
 		t.Errorf("closing the default session = %v, want session.pinned", err)
 	}
+	// A window without tabs closes the session for good; the main window
+	// keeps its closed tab alive for a while (session_multi_test.go).
+	a.windowMode = "remote"
 	if err := a.CloseSession("remote:r1"); err != nil {
 		t.Fatal(err)
 	}

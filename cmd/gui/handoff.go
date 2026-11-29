@@ -18,13 +18,9 @@ import (
 // asked opens nothing, so this machine never holds two connections to the
 // same host.
 
-// The flags of a hand-off launch. --open-session <id> asks the process that
-// receives it to show the session id; --multi-session (#386) lets the main
-// window open sessions beside its own.
-const (
-	openSessionFlag  = "--open-session"
-	multiSessionFlag = "--multi-session"
-)
+// The flag of a hand-off launch: --open-session <id> asks the process that
+// receives it to show the session id.
+const openSessionFlag = "--open-session"
 
 // The single-instance lock ids of the window processes. A test-mode window
 // takes the id with testLockSuffix, so it coexists with a production one.
@@ -54,19 +50,16 @@ func remoteLockID(alias string, test bool) string {
 func remotesLockID(test bool) string { return withTestSuffix(remotesLock, test) }
 
 // ownerArgs are the launch arguments that reach the single-instance lock of
-// owner: a plain launch for the main window, with --multi-session when the
-// owner runs with it, and --remote <alias> for the window of a remote. A
-// process reaches only owners of its own mode, test or not, since it reads
-// only their presence. False when the lock is no window this build knows.
+// owner: a plain launch for the main window, and --remote <alias> for the
+// window of a remote. A process reaches only owners of its own mode, test
+// or not, since it reads only their presence. False when the lock is no
+// window this build knows.
 func (a *App) ownerArgs(owner config.PresenceOwner) ([]string, bool) {
 	id := owner.LockID
 	if id == mainLockID(a.testMode) {
 		args := []string{}
 		if a.testMode {
 			args = append(args, "--test-mode")
-		}
-		if owner.MultiSession {
-			args = append(args, multiSessionFlag)
 		}
 		return args, true
 	}
@@ -93,8 +86,8 @@ func requestArgs(base []string, id string, showLog bool) []string {
 // handOffArgs are the launch arguments of a request for the session of the
 // remote alias, from a process that does not hold it: the owner's when
 // another process owns it; the main window's when nobody owns it and the
-// main window opens sessions beside its own (#386); otherwise those of a
-// window of its own for the remote, as before.
+// main window opens sessions beside its own, as tabs (#386, #389);
+// otherwise those of a window of its own for the remote, as before.
 func (a *App) handOffArgs(alias string, showLog bool) []string {
 	dir := config.WindowsDir(a.prefsPath())
 	base := remoteWindowArgs(alias, a.testMode, a.cfgPath)
@@ -130,19 +123,19 @@ func (a *App) handOff(owner config.PresenceOwner, id string, showLog bool) error
 // the main window and opens sessions beside its own.
 func (a *App) opensHere(id string) bool {
 	_, open := a.sessions().session(id)
-	return open || (a.multiSession && a.windowMode == "")
+	return open || a.multiSession()
 }
 
 // focusSession shows the session id in this process: it opens it, or
 // reopens its closed tab, and makes it the active session. It then tells
 // the window to show it (session:focus) and, with showLog, asks the
 // session's view for its connection log (remote:show-log). A session this
-// process does not hold opens only in the main window of --multi-session.
-// One another process owns goes to that owner: it took the session after
-// the request left, and a remote window never passes a request on, so a
-// request moves at most once more.
+// process does not hold opens only in a window with tabs. One another
+// process owns goes to that owner: it took the session after the request
+// left, and a remote window never passes a request on, so a request moves
+// at most once more.
 func (a *App) focusSession(id string, showLog bool, dial remoteDialer) error {
-	if _, open := a.sessions().session(id); !open && !a.multiSession {
+	if _, open := a.sessions().session(id); !open && !a.multiSession() {
 		return &sessionRefusal{sessionUnknown, "this window cannot open that session"}
 	}
 	dto, err := a.openSession(id, dial)

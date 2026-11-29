@@ -39,7 +39,7 @@
   import Notices from './lib/components/Notices.svelte';
   import type { StoreBundle } from './lib/session/bundle';
   import { sessionTabs } from './lib/session/tabs';
-  import type { SessionController } from './lib/session/controller';
+  import type { SessionController, UpdateStores } from './lib/session/controller';
   import type { SessionInfo } from './lib/bridge';
   import ExternalConfirm from './lib/components/ExternalConfirm.svelte';
   import { setLinkNoticeTitle } from './lib/external';
@@ -70,8 +70,8 @@
   import type { ThemeChoice } from './lib/theme';
 
   // ── The session this shell shows (#353, #387) ──
-  // A window shows its default session; with --multi-session (#386) the
-  // window (Window.svelte) also mounts one shell per tab. Each shell owns
+  // A window shows its default session; the main window (Window.svelte)
+  // also mounts one shell per tab (#386, #389). Each shell owns
   // its session's controller, layout, banners and modals, reads its own
   // store bundle and calls through its own bridge, so nothing it does
   // reaches another tab. Only the active shell renders its dashboard; a
@@ -84,7 +84,12 @@
   export let active = true;
   /** Hands the window this shell's controller, for its tab. */
   export let onSession: ((controller: SessionController) => void) | null = null;
-  // The tabs of the window (#387), null without --multi-session.
+  /**
+   * The update of the app, for another tab's footer: the window's default
+   * session hears it (#389). Null for the default session, which has its own.
+   */
+  export let update: UpdateStores | null = null;
+  // The tabs of the window (#387), null in a window without tabs.
   const tabs = sessionTabs();
   // The default session runs the window's lifecycle: the window mode, the
   // startup timing, update recovery and quitting.
@@ -201,8 +206,7 @@
   const {
     syncing, fetchRun, pullRun, fetchingAll, fetchingRepos, lastFetchTime, networkDown, credStatuses,
     mirrorChecking, mirrorSettingUp, mirrorSetupResultModal, mirrorDiscoverLoading, mirrorDiscoverResults,
-    mirrorDiscoverError, mirrorDiscoverProgress, updateInfo, updateApplying, updateProgress, updateDone,
-    updateDismissed, rollbackVersion, remoteTint,
+    mirrorDiscoverError, mirrorDiscoverProgress, rollbackVersion, remoteTint,
     firstRun, cfgLoadErrorModal, cfgLoadErrorMsg, cfgLoadErrorBusy, cfgRepairFailure, cfgBackups, configPath, serverOS,
     reloadError, repoNesting, credentialFindings, orphanList, ignoredClones, skippedClones, skippedFolders, skippedScans,
     orphanCount, workspaceChoices, remoteState, remoteLoaded, remoteLoading,
@@ -211,8 +215,10 @@
   } = session;
 
   // ── Update state ──
-  // Footer shows the update the session heard of; the error of applying
-  // it stays here.
+  // Footer shows the update of the app, the same in every tab: the default
+  // session hears of it, and another tab shows that session's. The error
+  // of applying it stays here.
+  const { updateInfo, updateApplying, updateProgress, updateDone, updateDismissed } = update ?? session;
   let updateError = '';
 
   async function checkGlobalIdentity() {
@@ -1738,15 +1744,16 @@
 <!-- ════════════════════════════════════════════════════════════ -->
 
 <style>
+  /* The notice is the app's, so it stays over every tab, below the tab bar. */
   .rollback-notice {
-    position: fixed; top: 12px; right: 12px; z-index: 10001;
+    position: fixed; top: calc(12px + var(--tabs-h, 0px)); right: 12px; z-index: 10001;
     display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
     width: min(400px, calc(100vw - 24px)); box-sizing: border-box;
     padding: 12px; background: var(--bg-card); color: var(--text-primary);
     border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 28px #0004;
   }
   .rollback-title { width: 100%; }
-  /* The tab bar of --multi-session (#387) takes --tabs-h off the top. */
+  /* The tab bar (#387) takes --tabs-h off the top. */
   .app { height: calc(100vh - var(--tabs-h, 0px)); display: flex; flex-direction: column; overflow: hidden; }
   /* A shell in the background: its modals stay mounted, out of sight. */
   .inactive { display: none !important; }

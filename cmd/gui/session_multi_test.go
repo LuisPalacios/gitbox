@@ -15,13 +15,12 @@ import (
 	"github.com/LuisPalacios/gitbox/pkg/rpc"
 )
 
-// Several sessions in one process behind the hidden --multi-session flag
-// (#386): the local session and remote ones side by side, the cap of
-// maxSessions counting closed tabs, and a closed tab's lifetime.
+// Several sessions in one process (#386), the main window's default view
+// as tabs (#389): the local session and remote ones side by side, the cap
+// of maxSessions counting closed tabs, and a closed tab's lifetime.
 
-// multiSessionApp is a window launched with --multi-session whose client
-// preferences list the remotes aliases. Its extra sessions close with the
-// test.
+// multiSessionApp is a main window whose client preferences list the
+// remotes aliases. Its extra sessions close with the test.
 func multiSessionApp(t *testing.T, aliases ...string) (*App, *recordingSink, string) {
 	t.Helper()
 	path := seedConfig(t, "client.json", func(c *config.Config) {
@@ -32,7 +31,6 @@ func multiSessionApp(t *testing.T, aliases ...string) (*App, *recordingSink, str
 	sink := &recordingSink{}
 	a := newTestApp(withEvents(sink), withCfgPath(path))
 	a.prefs = newFilePrefs(path)
-	a.multiSession = true
 	t.Cleanup(func() {
 		for _, s := range a.sessions().list()[1:] {
 			s.close()
@@ -117,30 +115,34 @@ func openConnected(t *testing.T, a *App, id string, dial remoteDialer) *managedS
 	return s
 }
 
-// Without --multi-session the window opens no session beside its default
-// one, and says so in the user's language; with it, OpenSession goes on to
-// the session itself.
-func TestOpenSessionNeedsTheMultiSessionFlag(t *testing.T) {
-	a, _, _ := dispatchApp(t)
-	if a.MultiSessionEnabled() {
-		t.Fatal("a window launched without the flag reports multi-session")
+// Tabs are the main window's default (#389): a fresh main window reports
+// them, says so to other processes, and OpenSession goes on to the session
+// itself. A window without tabs, such as a remote one, opens no session
+// beside its default one, and says so in the user's language.
+func TestTabsAreTheMainWindowDefault(t *testing.T) {
+	if fresh := NewApp(); !fresh.MultiSessionEnabled() || !fresh.presenceOwner().MultiSession {
+		t.Fatal("a fresh main window does not show its sessions as tabs")
 	}
+	a, _, _ := dispatchApp(t)
+	if _, err := a.OpenSession("remote:nope"); codeOf(err) != "remote.unknown_alias" {
+		t.Errorf("opening an unconfigured remote in the main window = %v, want remote.unknown_alias", err)
+	}
+	for _, mode := range []string{"remote", "remotes", "terminals"} {
+		a.windowMode = mode
+		if a.MultiSessionEnabled() || a.presenceOwner().MultiSession {
+			t.Errorf("the %s window reports tabs", mode)
+		}
+	}
+	a.windowMode = "remote"
 	_, err := a.OpenSession("remote:r1")
 	if codeOf(err) != "session.unknown" || !isWindowJSON(a.formatError(err)) {
-		t.Errorf("opening remote:r1 without the flag = %v (%v), want session.unknown with its code", err, a.formatError(err))
+		t.Errorf("opening remote:r1 in a window without tabs = %v (%v), want session.unknown with its code", err, a.formatError(err))
 	}
 	if list := a.ListSessions(); len(list) != 1 || list[0].ID != localSessionID {
 		t.Errorf("sessions after the refusal: %+v", list)
 	}
 	if _, err := a.OpenSession(localSessionID); err != nil {
 		t.Errorf("showing the open default session = %v", err)
-	}
-	a.multiSession = true
-	if !a.MultiSessionEnabled() {
-		t.Error("the flag is not reported")
-	}
-	if _, err := a.OpenSession("remote:nope"); codeOf(err) != "remote.unknown_alias" {
-		t.Errorf("opening an unconfigured remote with the flag = %v, want remote.unknown_alias", err)
 	}
 }
 

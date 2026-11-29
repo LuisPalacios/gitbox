@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The tab bar of --multi-session (#387): one tab per open session, the
+  // The tab bar (#387, #389): one tab per open session, the
   // window's default session first. Choosing a tab shows its session;
   // closing one keeps its session alive for the closed-tab lifetime, so
   // the host switcher reopens it as it was. Arrow keys move between tabs.

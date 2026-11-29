@@ -76,6 +76,9 @@ export interface SessionDeps {
 
 export type SessionController = ReturnType<typeof createSessionController>;
 
+/** The update of the app a controller heard of, as a footer shows it (#389). */
+export type UpdateStores = Pick<SessionController, 'updateInfo' | 'updateApplying' | 'updateProgress' | 'updateDone' | 'updateDismissed'>;
+
 export function createSessionController({ bridge, subscribe, host, stores }: SessionDeps) {
   const {
     configStore, accounts, sources, repoStates, mirrors, workspacePlaceholders, workspaceMembers, workspaceUnknown,

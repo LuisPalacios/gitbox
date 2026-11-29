@@ -1,6 +1,5 @@
 // The sessions a window holds beside its default one, one tab each (#353,
-// #386, #387), behind the hidden --multi-session flag until tabs become
-// the default (#389). Each has its own store bundle; the shell of each
+// #386, #387), the main window's default view (#389). Each has its own store bundle; the shell of each
 // (App.svelte) builds its controller, event router and timers, and keeps
 // running while another tab shows. The registry follows Go: the session
 // the window shows is Go's active session too, so the LOCAL bindings that

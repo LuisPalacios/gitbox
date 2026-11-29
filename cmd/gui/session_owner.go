@@ -45,11 +45,10 @@ func (e *ownedRefusal) Error() string { return e.refusal.Error() }
 
 func (e *ownedRefusal) Unwrap() []error { return []error{e.refusal, e.owned} }
 
-// presenceOwner is this process as the owner of its sessions. A main
-// window launched with --multi-session says it opens other sessions when
-// asked (#388).
+// presenceOwner is this process as the owner of its sessions. A window
+// with tabs says it opens other sessions when asked (#388, #389).
 func (a *App) presenceOwner() config.PresenceOwner {
-	return config.PresenceOwner{PID: os.Getpid(), LockID: a.instanceLock, MultiSession: a.multiSession}
+	return config.PresenceOwner{PID: os.Getpid(), LockID: a.instanceLock, MultiSession: a.multiSession()}
 }
 
 // claim takes the owner lock of the session in the presence folder dir, for

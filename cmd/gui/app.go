@@ -57,10 +57,6 @@ type App struct {
 	timing startupTiming
 	// view is the view mode SetViewMode recorded (session_dispatch.go).
 	view viewMode
-	// multiSession lets the window open sessions beside its default one
-	// (the hidden --multi-session flag, #386); OpenSession refuses a new
-	// session without it.
-	multiSession bool
 	// launchArgs are the main window's launch arguments: domReady shows the
 	// session an --open-session among them asks for (#388).
 	launchArgs []string

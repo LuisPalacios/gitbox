@@ -5,7 +5,7 @@ import { after, test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { build } from 'vite'
 
-// The tabs of --multi-session (#386, #387): the registry opens each
+// The tabs of the main window (#386, #387, #389): the registry opens each
 // session on its own store bundle, keeps Go's active session on the tab on
 // screen, keeps a closed tab's bundle while Go keeps its session, and
 // forgets one Go closed for good. The registry and the real bridge and
@@ -35,8 +35,8 @@ await writeFile(bundled, output.find(file => file.type === 'chunk').code)
 let cases = 0
 const load = () => import(`${pathToFileURL(bundled).href}?case=${++cases}`)
 
-// goSessions stands in for the session bindings of a window launched with
-// --multi-session: the local default session, the remotes it opens, their
+// goSessions stands in for the session bindings of the main window: the
+// local default session, the remotes it opens, their
 // closed tabs, and the session Go treats as active.
 function goSessions(m) {
   const list = [{ id: 'local', kind: 'local', state: 'connected', capabilities: {} }]

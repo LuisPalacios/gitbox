@@ -2,15 +2,17 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { mount } from '../testing/mount.mjs'
 
-// The tabs of --multi-session (#387): this computer and a remote host, each
-// in its own tab. Switching tabs shows each session's own accounts,
+// The tabs of the main window, its default view (#387, #389): this
+// computer and a remote host, each in its own tab. A fresh window shows
+// this computer as its one tab. Switching tabs shows each session's own accounts,
 // notices, pending counters, repositories, mirrors, PRs and settings, with
 // nothing left from the other; a modal stays with the tab that opened it;
 // a closed tab reopens within its lifetime with its status and no new
 // load. Go shows a session in its tab (session:focus, #388): one another
 // process hands over, one Connect opens, and the ones it holds at start;
 // a log request reaches its tab when the tab shows; a host another process
-// owns goes there with no tab and no notice. The hosts, accounts and repositories are fixtures: no host, no
+// owns goes there with no tab and no notice; the app's update shows in
+// every tab. The hosts, accounts and repositories are fixtures: no host, no
 // server, no token.
 const homeAccount = 'home'
 const workAccount = 'work'
@@ -73,8 +75,8 @@ async function openWindow(t, { held = [], ownedElsewhere = [] } = {}) {
   }
   const common = {
     MarkStartup: async () => {},
+    // The main window: tabs are its default, as Go reports it (#389).
     GetWindowMode: async () => 'main',
-    MultiSessionEnabled: async () => true,
     ListSessions: async () => go.map((s) => ({ ...s })),
     OpenSession: async (id) => goOpen(id),
     // Go's Connect in a window with tabs (#388): it opens the host as a tab
@@ -167,6 +169,23 @@ async function tabbedWindow(t) {
 // modals of hidden tabs, which jsdom keeps in the text, so the checks below
 // look for dashboard text only.
 const text = (window) => window.document.body.textContent
+
+test('a fresh window shows this computer as its one tab', async (t) => {
+  const { tablist, tab, native } = await openWindow(t)
+  assert.equal(tablist.querySelectorAll('[role="tab"]').length, 1)
+  assert.equal(tab('local').getAttribute('aria-selected'), 'true')
+  assert.match(tab('local').textContent, /This computer/)
+  assert.ok(native.calls.some((c) => c.name === 'MultiSessionEnabled'))
+  assert.deepEqual(native.unexpected, [])
+})
+
+test('the app\'s update shows in a remote tab too', async (t) => {
+  const { screen, waitFor, emit, tab } = await tabbedWindow(t)
+  assert.equal(tab(remoteID).getAttribute('aria-selected'), 'true')
+  // Go tells the window's default session; the pill is the app's.
+  emit('update:available', { available: true, current: '1.0.0', latest: '9.9.9', url: 'https://example.invalid/release', selfUpdate: true })
+  await waitFor(() => assert.ok(screen.getByRole('button', { name: '9.9.9 available' })))
+})
 
 test('switching tabs shows each session alone, and a modal stays with its tab', async (t) => {
   const ui = await tabbedWindow(t)

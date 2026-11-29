@@ -30,8 +30,8 @@ type Bindings = typeof App;
 
 const callsOf = (app: Bindings) => ({
   listSessions: (): Promise<SessionInfo[]> => app.ListSessions() as Promise<SessionInfo[]>,
-  // Sessions beside the default one (#386): opened only with the hidden
-  // --multi-session flag, which multiSessionEnabled reports.
+  // Sessions beside the default one (#386): opened only in a window with
+  // tabs, the main window's default (#389), which multiSessionEnabled reports.
   openSession: (id: string): Promise<SessionInfo> => app.OpenSession(id) as Promise<SessionInfo>,
   closeSession: (id: string): Promise<void> => app.CloseSession(id),
   multiSessionEnabled: (): Promise<boolean> => app.MultiSessionEnabled(),

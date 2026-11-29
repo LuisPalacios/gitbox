@@ -13,8 +13,8 @@ import (
 // The session manager (#353, #375): the sessions a window process holds,
 // keyed by session id. The process opens one from its launch flags: the
 // local session with no flag, the remote session of <alias> with --remote
-// <alias>. With the hidden --multi-session flag (#386), OpenSession opens
-// more beside it, up to maxSessions. Every call that addresses "the"
+// <alias>. In the main window, which shows its sessions as tabs (#386,
+// #389), OpenSession opens more beside it, up to maxSessions. Every call that addresses "the"
 // session (a.be(), activeRemote, activeAlias) resolves it here, under the
 // manager's lock.
 
