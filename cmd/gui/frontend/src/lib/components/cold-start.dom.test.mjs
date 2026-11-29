@@ -25,6 +25,10 @@ function status(repo, state) {
 
 const lastLaunch = [status(behindRepo, 'behind'), status(cleanRepo, 'clean')]
 
+// settle lets every pending promise and render run before a check that
+// something did not happen.
+const settle = () => new Promise((resolve) => setTimeout(resolve, 50))
+
 // launch mounts this computer's shell (App), or with windowed the main
 // window (Window), whose default tab it is now that tabs are on (#389).
 async function launch(t, { resume, start, windowed = false }) {
@@ -84,17 +88,18 @@ async function launch(t, { resume, start, windowed = false }) {
   await waitFor(() => assert.ok(native.calls.some((c) => c.name === 'BeginStatus')))
   const shows = (needle) => window.document.body.textContent.includes(needle)
   const pending = () => window.document.querySelectorAll('.status-pending').length
-  // The status pass reads every working tree again and reports them.
-  async function readTrees(rows) {
-    const [passID] = native.calls.find((c) => c.name === 'BeginStatus').args
-    emit('status:batch', 11, '7', { passID, revision: 1, items: rows, done: true })
-    await waitFor(() => assert.ok(native.calls.some((c) => c.name === 'RunTask')))
+  // The status pass of the current load reads every working tree again
+  // and reports them; revision 2 says the config changed meanwhile.
+  async function readTrees(rows, { revision = 1, sequence = 11, runs = true } = {}) {
+    const [passID] = native.calls.findLast((c) => c.name === 'BeginStatus').args
+    emit('status:batch', sequence, '7', { passID, revision, items: rows, done: true })
+    if (runs) await waitFor(() => assert.ok(native.calls.some((c) => c.name === 'RunTask')))
   }
   const finish = async () => {
     await app.unmount()
     assert.deepEqual(native.unexpected, [])
   }
-  return { ...ui, native, shows, pending, readTrees, endFetch: () => fetchRun.resolve(), finish }
+  return { ...ui, native, emit, shows, pending, readTrees, endFetch: () => fetchRun.resolve(), finish }
 }
 
 test('a fresh snapshot shows at once, marked as refreshing, and fetches no clone', async (t) => {
@@ -153,5 +158,38 @@ test('the main window\'s default tab shows a fresh snapshot at once (#389)', asy
   endFetch()
   await waitFor(() => assert.ok(!shows('Refreshing…')))
   assert.ok(!native.calls.some((c) => c.name === 'FetchRepo'))
+  await finish()
+})
+
+test('a stale snapshot stays marked while a fetch run another caller started goes on', async (t) => {
+  // A server came back during the status pass, and the network watcher
+  // started a run of every clone before the startup one: the startup call
+  // joins it, and the mark waits for that run to end.
+  const { native, emit, shows, readTrees, waitFor, get, repoStates, finish } = await launch(t, { resume: null, start: null })
+  emit('fetch:allstart', 12, '8', null)
+  await readTrees(lastLaunch, { sequence: 13, runs: false })
+  await waitFor(() => assert.equal(get(repoStates)[`${source}/${behindRepo}`].status, 'behind'))
+  await settle()
+  assert.ok(shows('Refreshing…'), 'the mark went away while the fetch run goes on')
+  assert.ok(!native.calls.some((c) => c.name === 'RunTask'), 'the startup started a second run')
+  emit('fetch:alldone', 14, '8', {})
+  await waitFor(() => assert.ok(!shows('Refreshing…')))
+  await finish()
+})
+
+test('a stale snapshot stays marked when a later load replaces the first one', async (t) => {
+  // The config changed during the first status pass: a second load takes
+  // over, which is no cold start, and the mark carries on until its pass
+  // and its fetch run end.
+  const { native, shows, readTrees, endFetch, waitFor, get, repoStates, finish } = await launch(t, { resume: null, start: null })
+  await readTrees([], { revision: 2, runs: false })
+  await waitFor(() => assert.equal(native.calls.filter((c) => c.name === 'BeginStatus').length, 2))
+  await settle()
+  assert.ok(shows('Refreshing…'), 'the replaced load took the mark away')
+  await readTrees(lastLaunch, { sequence: 15 })
+  await waitFor(() => assert.equal(get(repoStates)[`${source}/${behindRepo}`].status, 'behind'))
+  assert.ok(shows('Refreshing…'), 'the mark went away before the fetch run ended')
+  endFetch()
+  await waitFor(() => assert.ok(!shows('Refreshing…')))
   await finish()
 })

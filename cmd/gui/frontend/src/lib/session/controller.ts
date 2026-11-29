@@ -198,6 +198,15 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
   let stopped = false;
   // The first dashboard load ran: later ones are no cold start.
   let coldStarted = false;
+  // What the cold start still waits for before the view stops showing as
+  // refreshing (#360): a status pass that completed, and a fetch run that
+  // ended. Either may come from a later load or from a run another caller
+  // started (a server that came back, the scheduler).
+  let markAwaitsPass = false;
+  let markAwaitsFetch = false;
+  function settleRefreshing() {
+    if (!markAwaitsPass && !markAwaitsFetch) refreshing.set(false);
+  }
   let statusPass = 0;
   let currentStream: StartupStream | null = null;
   // The startup work after the first status is scheduled (startup timing).
@@ -359,6 +368,8 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     fetchCrossedReconnect = false;
     fetchingRepos.set({});
     const sum = finishFetch(error);
+    markAwaitsFetch = false;
+    settleRefreshing();
     const none = fetchedNone;
     fetchedNone = false;
     if (none && !error) return;
@@ -998,11 +1009,15 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     if (stopped) return;
     // The first load of a local session is its cold start (#360). It shows
     // the status of the last launch at once when Go found it fresh, and
-    // marks the view as refreshing until the status pass and the first
-    // fetch run end. Go decides which clones that run fetches.
+    // marks the view as refreshing until a status pass completes and a
+    // fetch run ends, whichever load or caller runs them. Go decides which
+    // clones the first run fetches.
     const coldStart = !remote && !coldStarted;
     coldStarted = true;
-    if (coldStart) refreshing.set(true);
+    if (coldStart) {
+      markAwaitsPass = markAwaitsFetch = true;
+      refreshing.set(true);
+    }
     const cfg = snapshot.config;
     // A remote window keeps its view across reconnects: the host's config
     // does not hold it.
@@ -1025,6 +1040,12 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     const firstReady = new Promise<void>(resolve => { first = resolve; });
     let finish!: () => void;
     const completed = new Promise<void>(resolve => { finish = resolve; });
+    // A retired pass resolves completed too: only the current one counts.
+    void completed.then(() => {
+      if (id !== statusPass) return;
+      markAwaitsPass = false;
+      settleRefreshing();
+    });
     const paint = statusPaintQueue(rows => {
       if (currentStream?.id !== id || get(configStore)?.revision !== cfg.revision) return;
       for (const row of rows) currentStream.pending.delete(`${row.source}/${row.repo}`);
@@ -1036,22 +1057,27 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
       await bridge.beginStatus(id);
       await firstReady;
     } catch (e) {
-      if (id !== statusPass) { if (coldStart) refreshing.set(false); return; }
+      if (id !== statusPass) return;
       repoStates.update(states => Object.fromEntries(Object.entries(states).map(([key, state]) =>
         [key, state.status === 'unknown' ? { ...state, status: 'error' as const, error: errorText(e) } : state]
       )));
       finish();
       markStartup('finished');
     }
-    // A later load replaced this one; it is no cold start.
-    if (id !== statusPass) { if (coldStart) refreshing.set(false); return; }
+    // A later load replaced this one and carries the mark on.
+    if (id !== statusPass) return;
     if (Object.keys(cfg.accounts).length) markStartup('firstRemote');
     remoteScheduled = true;
     finishTiming();
 
     // Fetch all repos on startup to detect behind/ahead changes.
-    const fetched = runFetchAll();
-    if (coldStart) void Promise.all([completed, fetched]).finally(() => refreshing.set(false));
+    // The run may already be going, started by another caller: the mark
+    // then waits for its end (fetchAllEnded), not for this call.
+    void runFetchAll().finally(() => {
+      if (!markAwaitsFetch || get(fetchingAll)) return;
+      markAwaitsFetch = false;
+      settleRefreshing();
+    });
 
     // Check mirror sync status on startup.
     checkAllMirrorStatus();
