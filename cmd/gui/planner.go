@@ -118,6 +118,8 @@ func (s *localSession) submitFetches(cfg *config.Config, jobs []*fetchJob) {
 }
 
 // drainHost runs host's jobs, highest priority first, until none is left.
+// Once the refresh run is cancelled it runs none of them: each queued job
+// only reports that it will not run, with no event.
 func (s *localSession) drainHost(host string) {
 	p := &s.planner
 	for {
@@ -133,7 +135,7 @@ func (s *localSession) drainHost(host string) {
 		job := heap.Pop(&q.jobs).(*fetchJob)
 		q.busy++
 		p.mu.Unlock()
-		job.run(false)
+		job.run(s.refreshContext().Err() != nil)
 		p.mu.Lock()
 		q.busy--
 		p.mu.Unlock()

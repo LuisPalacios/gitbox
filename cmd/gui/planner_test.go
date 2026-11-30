@@ -804,3 +804,41 @@ func TestFetchCycleSecondPassKeepsTheAnnouncedClones(t *testing.T) {
 		}
 	})
 }
+
+// Closing the session runs none of the queued fetches: they end without a
+// misleading "unreachable" fetch:done, and the cycle returns.
+func TestPlanner_ShutdownDropsQueuedJobs(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a, events, o, _ := quickCheckApp(t, 6)
+		for i := range 6 {
+			o.heads[cloneID(repoRef{"source-a", fmt.Sprintf("org/repo-%d", i)})] = newHead
+		}
+		a.refreshHooks.dial = func(ctx context.Context, _ string) error { return ctx.Err() }
+		var started atomic.Int32
+		a.refreshHooks.fetch = func(ctx context.Context, _ string) (string, error) {
+			started.Add(1)
+			<-ctx.Done()
+			return "", ctx.Err()
+		}
+		done := make(chan error, 1)
+		go func() { done <- a.fetchAllRepos() }()
+		synctest.Wait()
+		if got := started.Load(); got != int32(fetchPerHostConcurrency) {
+			t.Fatalf("%d fetches in flight, want the host's %d", got, fetchPerHostConcurrency)
+		}
+		// The servers' last answers have expired, as after a long fetch:
+		// a queued job that ran would connect again and fail on the close.
+		a.forgetNetworkDown()
+		a.stopRefresh()
+		synctest.Wait()
+		<-done
+		if got := started.Load(); got != int32(fetchPerHostConcurrency) {
+			t.Fatalf("%d fetches started after the close, want none", got-int32(fetchPerHostConcurrency))
+		}
+		for _, e := range events.named("fetch:done") {
+			if p := e.args[0].(fetchDoneDTO); p.Skipped {
+				t.Fatalf("a queued job reported %s/%s unreachable after the close", p.Source, p.Repo)
+			}
+		}
+	})
+}
