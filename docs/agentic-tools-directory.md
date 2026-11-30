@@ -70,5 +70,5 @@ Each pass (`harness.Sync` in `pkg/harness/sync.go`) reconciles `global.ai_harnes
 1. Add a row to [`pkg/harness/tools-directory.md`](../pkg/harness/tools-directory.md) with one of the detected categories and the binary name in backticks in the `Executable / CLI Command` cell.
 2. List alternate binary names in the same cell, primary first.
 3. Fill `Well-known locations` only when the installer puts the binary outside `PATH`, `~/.local/bin` and the Homebrew prefixes; otherwise use `_N/A_`.
-4. Optionally, give it a logo: prepare `logo-<name>.svg` with the `preparing-brand-logos` skill, as described in [developer-guide.md → Tool logos and top-bar icons](developer-guide.md#tool-logos-and-top-bar-icons), and map the harness to it in `harnessLogo` (`cmd/gui/frontend/src/lib/BrandIcon.svelte`). Without a mapping, the entry shows the generic AI icon.
+4. Optionally, give it a logo: prepare `logo-<name>.svg` with the `preparing-brand-logos` skill, as described in [developer-guide.md → Tool logos and UI icons](developer-guide.md#tool-logos-and-ui-icons), and map the harness to it in `harnessLogo` (`cmd/gui/frontend/src/lib/BrandIcon.svelte`). Without a mapping, the entry shows the generic AI icon.
 5. Run `go test ./pkg/harness/`.
