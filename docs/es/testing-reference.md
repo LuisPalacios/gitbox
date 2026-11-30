@@ -10,7 +10,7 @@ Los recuentos son funciones de prueba Go de nivel superior (no se cuentan los su
 rg -c '^func Test\w*\(t \*testing\.T\)' -g '*_test.go' pkg cmd internal
 ```
 
-El total actual es de 1294 pruebas Go (898 en `pkg/`, 394 en `cmd/gui/`, 2 en `internal/`) y 240 pruebas del frontend. Los recuentos incluyen las pruebas tras los tags `sshd_integration`, `remote_host` y `remote_smoke`. Los archivos solo de Windows (`*_windows_test.go`) se incluyen en los recuentos, pero solo se ejecutan en Windows.
+El total actual es de 1296 pruebas Go (899 en `pkg/`, 395 en `cmd/gui/`, 2 en `internal/`) y 249 pruebas del frontend. Los recuentos incluyen las pruebas tras los tags `sshd_integration`, `remote_host` y `remote_smoke`. Los archivos solo de Windows (`*_windows_test.go`) se incluyen en los recuentos, pero solo se ejecutan en Windows.
 
 ### Biblioteca compartida (`pkg/`)
 
