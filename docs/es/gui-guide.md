@@ -112,13 +112,13 @@ Si otra ventana o un editor cambia el archivo de configuración mientras trabajo
 
 Con los indicadores de PR activados, las filas muestran insignias con los conteos de tus PR abiertos (📝) y de los PR que esperan tu revisión (👀). Haz clic en una insignia para ver los PR.
 
-### ¿Por qué esta cuenta?
+### Configuración git
 
-Hago clic en un proyecto clonado, incluso si su árbol de trabajo está limpio, y selecciono **¿Por qué esta cuenta?**. El panel muestra la cuenta, el servidor y el nombre de usuario configurados, el origen del nombre y el correo de autor previstos, la URL de descarga resuelta y los gestores de credenciales que aplica Git. Identifica los ajustes en conflicto y oculta sus valores.
+Hago clic en un proyecto clonado, incluso si su árbol de trabajo está limpio, y selecciono la pestaña **Configuración git**. Un recuadro con aspecto de archivo titulado **Contenido explicado de .git/config** enumera cada valor que Git usa para el clon con un nombre en lenguaje claro, su clave de Git y su origen: la configuración del repositorio, la configuración global, la cuenta de Gitbox u otro ámbito de Git, como un archivo incluido. Cubre el nombre y el correo de autor de los commits, la URL de descarga, los gestores de credenciales y, en las cuentas con token y GCM, el usuario de acceso. El recuadro muestra un valor solo cuando coincide con la cuenta y oculta cualquier otro valor. El panel lee la configuración en el equipo que aloja el clon.
 
-**Seguro** significa que los ajustes de Git comprobados coinciden y que la sesión actual verificó la credencial en las últimas 24 horas. **Aviso** significa que Gitbox no tiene ninguna verificación satisfactoria reciente, que la última verificación falló o que el token caduca en 14 días o menos. **Inseguro** significa que los ajustes comprobados entran en conflicto o que Gitbox no pudo leerlos. El panel lee la configuración en el equipo que aloja el clon.
+Cuando todos los valores coinciden con la cuenta, el panel muestra una confirmación y un enlace **Comprobar de nuevo**. Una nota indica cuándo Gitbox no tiene ninguna verificación de credenciales satisfactoria reciente. Si la última verificación falló o el token caduca en 14 días o menos, el panel también ofrece **Corregir credencial**.
 
-Uso **Reparar** para aplicar el mantenimiento habitual del clon, **Corregir credencial** para abrir los ajustes de credenciales de la cuenta o **Abrir la configuración de Git** para editar la configuración compartida de Git del clon local. En una ventana remota edito el archivo en el equipo que aloja el clon. Selecciono **Actualizar prueba** después de hacer una edición manual.
+Cuando un valor no coincide, el panel resalta su fila y explica el motivo, por ejemplo un `author.email` en la configuración del repositorio que anula el correo de la cuenta. Uso **Reparar** para aplicar el mantenimiento habitual del clon, **Corregir credencial** para abrir los ajustes de credenciales de la cuenta o **Abrir .git/config** para editar la configuración compartida de Git del clon local. En una ventana remota edito el archivo en el equipo que aloja el clon. Selecciono **Comprobar de nuevo** después de hacer una edición manual.
 
 ### Vista completa
 
@@ -246,7 +246,7 @@ Cuando sales de Gitbox y lo vuelves a abrir poco después, la ventana muestra en
 
 #### Ver detalles
 
-Haz clic en el nombre de un repo que muestre actualizaciones disponibles, cambios locales, conflictos u otros problemas. Un panel se abre justo debajo de su fila; haz clic otra vez en el nombre para cerrarlo. Puedo revisar:
+Haz clic en el nombre de un repo que muestre actualizaciones disponibles, cambios locales, conflictos u otros problemas. Un panel se abre justo debajo de su fila; haz clic otra vez en el nombre para cerrarlo. Su pestaña **Cambios** es la predeterminada para un clon que requiere atención, y su pestaña **Configuración git** explica la [configuración git](#configuración-git) del clon. En **Cambios** puedo revisar:
 
 - La rama actual y cuántos commits voy por delante o por detrás.
 - Cada commit entrante, del más reciente al más antiguo, con su autor y mensaje. Son los commits del upstream de la rama actual que mi rama local no contiene.
@@ -407,7 +407,9 @@ Usa la opción de transferencia del proveedor cuando esté disponible. Para copi
 
 Abre el menú ⋯ del proyecto y elige **Dejar de mostrar este proyecto**. Gitbox quita el proyecto de su lista y conserva la carpeta y su contenido en el disco. Para volver a gestionar el clon, abre **Clones sin ubicar**, selecciona **Mostrar ignorados** y deja de ignorarlo.
 
-El mismo menú ofrece **Eliminar carpeta del clon…**. Confirma la eliminación permanente para quitar tanto la carpeta como la entrada del proyecto. Gitbox conserva la entrada y muestra el error si no puede verificar o eliminar la carpeta. Un clon que contiene otro repo de Git o tiene árboles de trabajo vinculados debe gestionarse por separado. El **icono de papelera** de la barra superior también muestra los controles para quitar proyectos, cuentas y mirrors.
+El mismo menú ofrece **Eliminar carpeta del clon…**. Confirma la eliminación permanente para quitar tanto la carpeta como la entrada del proyecto. Gitbox conserva la entrada y muestra el error si no puede verificar o eliminar la carpeta. Un clon que contiene otro repo de Git o tiene árboles de trabajo vinculados debe gestionarse por separado.
+
+El **icono de papelera** de la barra superior activa el modo borrar. Un aviso en la parte superior del contenido explica el modo y ofrece **Salir**. Cada fila de cuenta, proyecto y mirror termina entonces con la misma ✕ pequeña, y su punto de estado sigue visible. Al pasar el ratón por una ✕, se rellena de rojo. En un proyecto, la ✕ inicia **Dejar de mostrar este proyecto**; en una cuenta, inicia **Eliminar cuenta**; y en un mirror, quita el grupo o el proyecto del mirror. Cada ✕ pide confirmación antes.
 
 En el menú ⋯ de la cuenta, elige **Eliminar cuenta** y escribe su nombre. La confirmación enumera los sources, proyectos y mirrors afectados. Gitbox elimina la cuenta, su token guardado y su clave SSH con su entrada `Host`, y conserva por defecto las carpetas de sus clones en el disco. Marca **Eliminar también del disco las carpetas de los clones gestionados** y confirma para eliminar también esas carpetas. Si alguna carpeta no se puede eliminar, Gitbox enumera los errores y conserva la cuenta para que puedas resolverlos y volver a intentarlo. Es posible que ya haya eliminado algunas carpetas.
 

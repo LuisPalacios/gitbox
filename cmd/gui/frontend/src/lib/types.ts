@@ -238,6 +238,15 @@ export interface GitignoreInstalled { backupPath: string; setExcludesfile: boole
 export interface UpdateInfo { available: boolean; current: string; latest: string; url: string; selfUpdate: boolean }
 
 // Display-safe evidence from the host that owns the clone.
+export interface ProofOverride { scope: string; key: string; value: string }
+
+export interface ProofSetting {
+  key: string;
+  value: string;
+  source: string;
+  conflicts: ProofOverride[];
+}
+
 export interface IdentityProof {
   account: string;
   server: string;
@@ -247,7 +256,10 @@ export interface IdentityProof {
   originURL: string;
   helperChain: string[];
   credentialFile?: string;
-  overrides: { scope: string; key: string; value: string }[];
+  overrides: ProofOverride[];
+  // One effective Git value each, with the scope it comes from and the
+  // overrides that break it (#476).
+  settings: ProofSetting[];
   lastVerified?: string;
   verdict: string;
   reason?: string;

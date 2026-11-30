@@ -707,6 +707,42 @@ export namespace heal {
 	        this.value = source["value"];
 	    }
 	}
+	export class ProofSetting {
+	    key: string;
+	    value: string;
+	    source: string;
+	    conflicts: ProofOverride[];
+	
+	    static createFrom(source: any = {}) {
+	        return new ProofSetting(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.key = source["key"];
+	        this.value = source["value"];
+	        this.source = source["source"];
+	        this.conflicts = this.convertValues(source["conflicts"], ProofOverride);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 
 }
 
@@ -1235,6 +1271,7 @@ export namespace main {
 	    helperChain: string[];
 	    credentialFile?: string;
 	    overrides: heal.ProofOverride[];
+	    settings: heal.ProofSetting[];
 	    // Go type: time
 	    lastVerified?: any;
 	    verdict: string;
@@ -1255,6 +1292,7 @@ export namespace main {
 	        this.helperChain = source["helperChain"];
 	        this.credentialFile = source["credentialFile"];
 	        this.overrides = this.convertValues(source["overrides"], heal.ProofOverride);
+	        this.settings = this.convertValues(source["settings"], heal.ProofSetting);
 	        this.lastVerified = this.convertValues(source["lastVerified"], null);
 	        this.verdict = source["verdict"];
 	        this.reason = source["reason"];

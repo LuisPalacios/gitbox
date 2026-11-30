@@ -131,7 +131,7 @@
     background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px;
     max-height: 180px; overflow-y: auto; font-size: 12px;
   }
-  .proof-panel { max-height: 350px; }
+  .proof-panel { max-height: 440px; }
   .detail-loading,
   .detail-clean {
     color: var(--text-muted); font-style: italic;

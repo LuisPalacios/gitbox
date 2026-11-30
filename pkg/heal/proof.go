@@ -16,7 +16,9 @@ import (
 )
 
 // IdentityProof carries display-safe evidence only. Raw Git config never
-// leaves the host through this type.
+// leaves the host through this type. Account, Server, Username and
+// CredentialFile always come from the Gitbox account; Settings names the
+// source of each value read from Git.
 type IdentityProof struct {
 	Account        string          `json:"account"`
 	Server         string          `json:"server"`
@@ -27,6 +29,7 @@ type IdentityProof struct {
 	HelperChain    []string        `json:"helperChain"`
 	CredentialFile string          `json:"credentialFile,omitempty"`
 	Overrides      []ProofOverride `json:"overrides"`
+	Settings       []ProofSetting  `json:"settings"`
 	LastVerified   *time.Time      `json:"lastVerified,omitempty"`
 	Verdict        string          `json:"verdict"`
 	Reason         string          `json:"reason,omitempty"`
@@ -39,6 +42,19 @@ type ProofOverride struct {
 	Value string `json:"value"`
 }
 
+// ProofSetting explains one effective Git value of the clone. Value holds
+// only what Gitbox already knows: a value that differs from the account
+// reads "redacted". Source is the Git config scope of the winning entry,
+// "url" for a username carried by the expected fetch URL, or "unset".
+// Conflicts holds the overrides that break this value; each override of
+// the proof belongs to exactly one setting.
+type ProofSetting struct {
+	Key       string          `json:"key"`
+	Value     string          `json:"value"`
+	Source    string          `json:"source"`
+	Conflicts []ProofOverride `json:"conflicts"`
+}
+
 // Verification describes a previous successful check; proof never starts one.
 type Verification struct {
 	CheckedAt time.Time
@@ -49,7 +65,7 @@ type Verification struct {
 // Proof reads a clone's identity without repairing it or checking credentials.
 // The caller can supply metadata from a credential check it already ran.
 func Proof(ctx context.Context, cfg *config.Config, source, repoKey string, check Verification, now time.Time) IdentityProof {
-	p := IdentityProof{Verdict: "unsafe", Reason: "unavailable", HelperChain: []string{}, Overrides: []ProofOverride{}}
+	p := IdentityProof{Verdict: "unsafe", Reason: "unavailable", HelperChain: []string{}, Overrides: []ProofOverride{}, Settings: []ProofSetting{}}
 	if cfg == nil {
 		return p
 	}
@@ -173,6 +189,53 @@ func Proof(ctx context.Context, cfg *config.Config, source, repoKey string, chec
 		p.Overrides = append(p.Overrides, ProofOverride{Scope: userSetting.Scope, Key: "credential.*.username", Value: "redacted"})
 	}
 
+	// Explain each value: where Git reads it and which overrides break it.
+	for _, setting := range []struct{ key, want string }{{"user.name", name}, {"user.email", email}} {
+		source, value := "unset", ""
+		if entry, ok := lastEntry(snapshot.Entries, setting.key); ok {
+			source, value = entry.Scope, shownValue(snapshot.Get(setting.key), setting.want)
+		}
+		p.Settings = append(p.Settings, ProofSetting{Key: setting.key, Value: value, Source: source})
+	}
+	originSource := "unset"
+	for _, entry := range snapshot.Entries {
+		if entry.Key == "remote.origin.url" {
+			originSource = entry.Scope
+			break
+		}
+	}
+	p.Settings = append(p.Settings, ProofSetting{Key: "remote.origin.url", Value: p.OriginURL, Source: originSource})
+	helperSource := "unset"
+	if effective := settings[len(values)-len(helpers):]; len(effective) > 0 {
+		helperSource = effective[len(effective)-1].Scope
+	}
+	p.Settings = append(p.Settings, ProofSetting{Key: "credential.helper", Source: helperSource})
+	if credType != "ssh" {
+		userSource := "unset"
+		switch {
+		case hasURLUser:
+			userSource = "url"
+		case userSetting.Key != "":
+			userSource = userSetting.Scope
+		}
+		value := ""
+		if username != "" {
+			value = shownValue(username, acct.Username)
+		}
+		p.Settings = append(p.Settings, ProofSetting{Key: "credential.username", Value: value, Source: userSource})
+	}
+	for i := range p.Settings {
+		p.Settings[i].Conflicts = []ProofOverride{}
+	}
+	for _, override := range p.Overrides {
+		row := proofRow(override.Key)
+		for i := range p.Settings {
+			if p.Settings[i].Key == row {
+				p.Settings[i].Conflicts = append(p.Settings[i].Conflicts, override)
+			}
+		}
+	}
+
 	switch {
 	case len(p.Overrides) > 0:
 		p.Reason = "mismatch"
@@ -188,6 +251,39 @@ func Proof(ctx context.Context, cfg *config.Config, source, repoKey string, chec
 		p.Verdict = "safe"
 	}
 	return p
+}
+
+// proofRow names the setting an override breaks.
+func proofRow(key string) string {
+	switch key {
+	case "remote.origin.url", "url.*.insteadOf":
+		return "remote.origin.url"
+	case "credential.helper", "credential.*.helper":
+		return "credential.helper"
+	case "credential.*.username":
+		return "credential.username"
+	case "user.name", "author.name", "committer.name", "GIT_AUTHOR_NAME", "GIT_COMMITTER_NAME":
+		return "user.name"
+	default:
+		return "user.email"
+	}
+}
+
+// shownValue reveals a value only when it equals what Gitbox expects.
+func shownValue(got, want string) string {
+	if got != "" && got == want {
+		return got
+	}
+	return "redacted"
+}
+
+func lastEntry(entries []git.ConfigEntry, key string) (git.ConfigEntry, bool) {
+	for _, entry := range slices.Backward(entries) {
+		if entry.Key == key {
+			return entry, true
+		}
+	}
+	return git.ConfigEntry{}, false
 }
 
 func identitySource(repoValue, accountValue string) string {

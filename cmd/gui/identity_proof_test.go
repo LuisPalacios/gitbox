@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -80,6 +81,10 @@ func TestIdentityProofVerificationAndRepair(t *testing.T) {
 	if p := proof(); p.Verdict != "unsafe" || p.LastVerified != nil || checks != 0 {
 		t.Fatalf("before explicit actions: %+v (credential checks: %d)", p, checks)
 	}
+	if p := proof(); len(p.Settings) != 4 || p.Settings[0].Key != "user.name" || p.Settings[0].Source != "local" ||
+		p.Settings[0].Value != "redacted" || len(p.Settings[0].Conflicts) != 1 || len(p.Settings[2].Conflicts) != 1 {
+		t.Fatalf("mismatched proof settings: %+v", p.Settings)
+	}
 	if !bytes.Equal(beforeGit, read(gitPath)) || !bytes.Equal(beforeApp, read(cfgPath)) {
 		t.Fatal("proof changed config bytes")
 	}
@@ -88,6 +93,12 @@ func TestIdentityProofVerificationAndRepair(t *testing.T) {
 	}
 	if p := proof(); p.Verdict != "warning" || p.Reason != "unverified" || checks != 0 {
 		t.Fatalf("after repair: %+v (credential checks: %d)", p, checks)
+	}
+	// The DTO names where each value comes from, so the panel labels its rows.
+	encoded, err := json.Marshal(proof())
+	if err != nil || !bytes.Contains(encoded, []byte(`{"key":"user.name","value":"Alice","source":"local","conflicts":[]}`)) ||
+		!bytes.Contains(encoded, []byte(`{"key":"credential.helper","value":"","source":"local","conflicts":[]}`)) {
+		t.Fatalf("repaired proof settings = %s (%v)", encoded, err)
 	}
 	if got := a.CredentialVerify("acct"); got.Primary != "ok" {
 		t.Fatalf("credential verification = %+v", got)

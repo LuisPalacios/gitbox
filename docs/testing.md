@@ -316,7 +316,7 @@ fixture=$(scripts/demo-fleet/identity-proof.sh)
 (cd "$fixture" && env HOME="$fixture/home" XDG_CONFIG_HOME="$fixture/xdg"   GIT_CONFIG_GLOBAL="$fixture/global.gitconfig" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_COUNT=0   "$binary" --test-mode)
 ```
 
-I open **Why this account?** for a baseline clone and expect a warning because the fixture endpoints are offline. I check that **wrong-host**, **include-helper** and **scoped-helper** show **Unsafe**, and that **other-host-helper** and **scoped-reset** show a warning without a helper conflict. I compare the clone config bytes before and after opening the panel and check that its synthetic secrets stay hidden. I use **Repair** on **wrong-host** and check that the proof reports the expected fetch URL.
+I open **Git configuration** for a baseline clone and expect every value to match, with a note that Gitbox has no recent credential check because the fixture endpoints are offline. I check that **wrong-host**, **include-helper** and **scoped-helper** highlight the mismatched row and show **Repair**, and that **other-host-helper** and **scoped-reset** match without a helper conflict. I compare the clone config bytes before and after opening the panel and check that its synthetic secrets stay hidden. I use **Repair** on **wrong-host** and check that the proof reports the expected fetch URL.
 
 ## Native tests
 

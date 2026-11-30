@@ -365,9 +365,6 @@
     <span class="folder-delete-failure" title={folderDeleteFailures[repoKey]}>{$t('deleteClone.failed')}</span>
   {/if}
   {#if rowSourceKey !== sourceKey && !showAccount}<span class="container-badge" title={rowSourceKey}>{rowAccountKey}</span>{/if}
-  {#if deleteMode}
-    <button use:ro={'stopTrackingRepo'} class="icon-btn icon-btn-danger btn-delete-x" on:click|stopPropagation={() => askDelete(rowSourceKey, repoName, state.status)} title={$t('row.stopTracking', { name: repoName })} aria-label={$t('row.stopTracking', { name: repoName })}><UIIcon name="x" /></button>
-  {/if}
   {#if childCount > 0}{@render foldChevron()}{:else}<span class="dot" class:spinning={busy} style="color: {sc(presentation.colour)}">{rowGlyph(state.status, busy)}</span>{/if}
   {#if childCount > 0 && !rowOpensDetail}
     <!-- I keep name-based folding when this clone has no details. -->
@@ -446,6 +443,10 @@
         {/if}
       </div>
     {/if}
+  {/if}
+  <!-- Delete mode (#476): the same small ✕ ends every account and clone row. -->
+  {#if deleteMode}
+    <button use:ro={'stopTrackingRepo'} class="icon-btn icon-btn-danger btn-delete-x" on:click|stopPropagation={() => askDelete(rowSourceKey, repoName, state.status)} title={$t('row.stopTracking', { name: repoName })} aria-label={$t('row.stopTracking', { name: repoName })}><UIIcon name="x" /></button>
   {/if}
 </div>
 {#if state.repairWarnings?.length}
