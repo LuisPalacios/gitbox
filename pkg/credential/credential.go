@@ -8,7 +8,9 @@ package credential
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"net/url"
 	"os"
 	"strings"
@@ -127,10 +129,40 @@ func ResolveToken(acct config.Account, accountKey string) (token, source string,
 	// 3. Credential file.
 	tok, err := GetToken(accountKey)
 	if err != nil {
-		return "", "", fmt.Errorf("token not found for account %q: checked env var %s, GIT_TOKEN, and credential file",
-			accountKey, EnvVarName(accountKey))
+		return "", "", &tokenNotFoundError{
+			msg: fmt.Sprintf("token not found for account %q: checked env var %s, GIT_TOKEN, and credential file",
+				accountKey, EnvVarName(accountKey)),
+			// Outside GCM the environment and the file are the only
+			// places a token can come from, so their absence is definite;
+			// an unreadable or empty file is not.
+			definite: acct.DefaultCredentialType != "gcm" && errors.Is(err, fs.ErrNotExist),
+		}
 	}
 	return tok, "credential file", nil
+}
+
+// ErrTokenNotConfigured is what a token lookup wraps when the account
+// definitely has no API token: it is not a GCM account, and neither its
+// environment variable, GIT_TOKEN nor its credential file holds one. A
+// caller may remember that answer until the credentials change. A lookup
+// that failed for a reason that can pass (a GCM helper that timed out, a
+// locked keychain, an unreadable or empty credential file) does not wrap it.
+var ErrTokenNotConfigured = errors.New("no API token configured")
+
+// tokenNotFoundError is a failed token lookup. Its text is the lookup's
+// message; it wraps ErrTokenNotConfigured only when definite.
+type tokenNotFoundError struct {
+	msg      string
+	definite bool
+}
+
+func (e *tokenNotFoundError) Error() string { return e.msg }
+
+func (e *tokenNotFoundError) Unwrap() error {
+	if e.definite {
+		return ErrTokenNotConfigured
+	}
+	return nil
 }
 
 // EnvironmentToken returns the account's effective environment override.

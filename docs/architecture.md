@@ -175,7 +175,7 @@ The Pull all preview reads the latest in-memory status check that matches the co
 - Limits: four requests at a time, 10 seconds per request, 30 seconds per sweep (credential resolution included), and at least 60 seconds after a completed sweep before the next one.
 - Errors and cancellation keep the known upstream state. Results superseded by newer fetches or credential changes are discarded.
 
-`cmd/gui/api_token.go` is the session's one source of API tokens. The upstream probe, the PR refresh and the quick check ask it. It keeps a token, or a definite "no token configured" (an account outside GCM with neither its environment variable nor its credential file), while the account's credential revision and its credential file stay the same, for 10 minutes at most. A failed lookup, such as a GCM helper that timed out or a locked keychain, is never kept. The same file check (`sameCredentialFile`) also discards a PR result when the credential file changed during its request.
+`cmd/gui/api_token.go` is the session's one source of API tokens. The upstream probe, the PR refresh and the quick check ask it. It keeps a token, or a definite "no token configured" (`credential.ErrTokenNotConfigured`, which pkg/credential returns only for an account outside GCM with neither its environment variable nor its credential file), while the account's credential revision and its credential file stay the same, for 10 minutes at most. A failed lookup, such as a GCM helper that timed out or a locked keychain, is never kept. The same file check (`sameCredentialFile`) also discards a PR result when the credential file changed during its request.
 
 #### Error boundary
 
