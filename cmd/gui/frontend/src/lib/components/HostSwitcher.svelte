@@ -6,25 +6,25 @@
   // the former badge of #240 (alias, system, connection state),
   // and the menu also opens the connection log. A tinted remote window
   // fills that badge with its color (#338).
-  import { onDestroy, tick } from 'svelte';
+  import { tick } from 'svelte';
   import { get } from 'svelte/store';
-  import { fade, fly } from 'svelte/transition';
-  import { bridge, events } from '../bridge';
+  import { fade } from 'svelte/transition';
+  import { bridge } from '../bridge';
   import type { RemoteResult, RemoteState, RemotesList } from '../bridge';
   import { t } from '../i18n';
   import { errorText } from '../notices';
-  import ConnectionLog from './ConnectionLog.svelte';
-  import { onLogRequest, sessionTabs } from '../session/tabs';
-  import { activeSession } from '../session/active';
+  import SessionLogDrawer from './SessionLogDrawer.svelte';
+  import { sessionTabs } from '../session/tabs';
 
   // state is this remote window's connection; null in the local window.
   export let state: RemoteState | null = null;
 
-  // In a window with tabs (#387) the menu shows a host in its tab and this
-  // computer in the window's own tab, instead of opening another window.
-  // A host goes through Connect (#388): Go opens or shows its tab, or hands
-  // the request to the process that owns the host.
-  // In pill view (#390) there is no tab bar: this switcher is the pill.
+  // In pill view (#390) the window keeps its sessions in place, with no
+  // tab bar: this switcher is the pill. It shows a host in the window and
+  // this computer in its default session, instead of opening another
+  // window. A host goes through Connect (#388): Go opens or shows it, or
+  // hands the request to the process that owns the host. In tabs view
+  // the tabs and their + menu take its place (#474).
   // It shows the session on screen, counts the others the window keeps
   // running, and closes the one on screen.
   const tabsContext = sessionTabs();
@@ -43,16 +43,9 @@
   let trigger: HTMLButtonElement;
   let menu: HTMLDivElement;
 
-  let showLog = false;
-  let lines: string[] = [];
-  let offLog: (() => void) | null = null;
-  // The Remote hosts window asks an open remote window for its log; in a
-  // window with tabs the window keeps the request until this tab shows
-  // (#388).
-  const ownTabs = get(tabsContext);
-  const offShowLog = ownTabs
-    ? onLogRequest(ownTabs, get(activeSession).id, () => { if (state) void openLog(); })
-    : events.on('remote:show-log', () => { if (state) void openLog(); });
+  // The connection log, which a request from the Remote hosts window also
+  // opens (#388).
+  let logDrawer: SessionLogDrawer;
 
   $: tip = (state
     ? $t('remote.badgeTip', { alias: state.alias, os: state.serverOS || '?', state: $t(`remote.state.${state.state}`) })
@@ -123,11 +116,9 @@
     if (tabs && id) void tabs.close(id);
   }
 
-  async function openLog() {
+  function openLog() {
     close(false);
-    showLog = true;
-    if (!offLog) offLog = events.on('remote:log', (line: string) => { lines = [...lines.slice(-1999), line]; });
-    try { lines = await bridge.remoteLog(); } catch (e) { console.error(e); }
+    void logDrawer?.show();
   }
 
   function onKey(e: KeyboardEvent) {
@@ -150,7 +141,6 @@
     if (open && root && !root.contains(e.target as Node)) close(false);
   }
 
-  onDestroy(() => { offLog?.(); offShowLog(); });
 </script>
 
 <svelte:window on:mousedown={onOutside} />
@@ -218,13 +208,7 @@
   {/if}
 </div>
 
-{#if showLog}
-  <div class="log-overlay" transition:fade={{ duration: 120 }}>
-    <div class="log-drawer" transition:fly={{ x: 40, duration: 180 }}>
-      <ConnectionLog {lines} onClose={() => (showLog = false)} />
-    </div>
-  </div>
-{/if}
+<SessionLogDrawer bind:this={logDrawer} remote={!!state} />
 
 <style>
   .switcher { position: relative; }
@@ -300,6 +284,4 @@
   .none { padding: 6px 10px; font-size: 12px; color: var(--text-muted); }
   .sep { height: 1px; background: var(--border); margin: 5px 4px; }
   .msg { margin: 4px 10px; font-size: 11px; color: var(--alert); }
-  .log-overlay { position: fixed; inset: 0; z-index: 60; background: var(--overlay); display: flex; justify-content: flex-end; }
-  .log-drawer { width: 100%; height: 100%; padding: 16px; box-sizing: border-box; display: flex; flex-direction: column; }
 </style>

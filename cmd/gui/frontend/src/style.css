@@ -129,6 +129,10 @@ body {
   --acct-bad-bg: #291921; --acct-warn-bg: #29201c;
   --activity-bg: #0e141d; --notice-error-border: #932d52;
   --pr-review-bg: #3c2630; --pr-review-bg-hover: #4e2535;
+  /* The window frame (#474): the chrome around the content card and the
+     card's lighter border are mixes; the tab hover is darker than the chrome. */
+  --chrome-bg: #151517; --frame-border: #1b1b1d;
+  --tab-hover: #0e0e10;
 }
 [data-theme="light"] {
   --bg-base: #fafafa; --bg-card: #ffffff; --bg-hover: #f4f4f5;
@@ -145,25 +149,43 @@ body {
   --acct-bad-bg: #f9eaed; --acct-warn-bg: #fef4ed;
   --activity-bg: #ecf2f9; --notice-error-border: #c86982;
   --pr-review-bg: #f1dae3; --pr-review-bg-hover: #eec5d3;
+  --chrome-bg: #efefef; --frame-border: #ededef;
+  --tab-hover: #e1e1e3;
 }
 html { color-scheme: dark light; }
 
-/* A remote window tints its top bar and its sidebar (#331): App.svelte sets
-   data-remote-tint and the --tint-* colors (lib/tint.ts) on <html> only in
-   a remote window. The text inside takes the nudged colors, so it keeps its
-   contrast on the tinted surface. A 4px stripe of the color runs along the
-   top edge of the top bar (#338), above the activity strip that shows below
-   it; HostSwitcher.svelte fills the alias badge. */
-html[data-remote-tint] .topbar,
+/* The window frame (#474). In the main window and a remote window
+   App.svelte sets data-frame on <html>: the logo bar and the session tabs
+   sit on a neutral chrome, the same for every session, and the content
+   lives in a rounded card (App.svelte) topped by a 4px band of the
+   session's colour: grey for this computer, the host's tint for a remote.
+   The selected tab takes the same colour and merges into the band. */
+html[data-frame] { --logo-h: 52px; }
+html[data-frame] body { background: var(--chrome-bg); }
+html { --session-band: var(--border-hover); --session-band-fg: var(--text-primary); }
+
+/* A remote session tints its sidebar (#331): App.svelte sets
+   data-remote-tint and the --tint-* colors (lib/tint.ts) on <html> while
+   a remote session is on screen. The text inside takes the nudged colors,
+   so it keeps its contrast on the tinted surface. The band and the
+   selected tab take a solid shade of the color whose text reads at 4.5:1;
+   HostSwitcher.svelte fills the alias badge with it. The chrome is never
+   tinted: every session shares it. */
+html[data-remote-tint] { --session-band: var(--tint-chip-bg); --session-band-fg: var(--tint-chip-fg); }
 html[data-remote-tint] .side {
   --text-primary: var(--tint-primary); --text-secondary: var(--tint-secondary);
   --text-muted: var(--tint-muted); --text-dim: var(--tint-dim);
 }
-html[data-remote-tint] .topbar {
-  background: var(--tint-top); border-bottom-color: var(--tint-border);
-  box-shadow: inset 0 4px 0 var(--tint-stripe); padding-top: 14px;
-}
 html[data-remote-tint] .side { background: var(--tint-side); border-right-color: var(--tint-border); }
+
+/* On macOS the window hides its title row and its controls sit in the
+   logo bar (main.go, TitleBarHiddenInset). Window.svelte sets
+   data-mac-inset outside full screen. The logo bar and the empty strip
+   around the tabs drag the window (Wails' --wails-draggable); every
+   control inside keeps its clicks. */
+html[data-frame][data-mac-inset] .topbar { padding-left: 84px; }
+html[data-frame][data-mac-inset] .frame-head { --wails-draggable: drag; }
+html[data-frame][data-mac-inset] .frame-head :is(button, input, a, [role="tab"], [role="menu"], .tab) { --wails-draggable: no-drag; }
 body {
   margin: 0; background: var(--bg-base);
   font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;

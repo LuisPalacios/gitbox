@@ -16,6 +16,7 @@ import type { SessionInfo } from '../bridge';
 export interface RegistryCalls {
   openSession(id: string): Promise<SessionInfo>;
   closeSession(id: string): Promise<void>;
+  endSession(id: string): Promise<void>;
   listSessions(): Promise<SessionInfo[]>;
 }
 
@@ -80,6 +81,15 @@ export function createSessionRegistry({ calls, defaultInfo }: RegistryDeps) {
     await sync();
   }
 
+  // disconnect ends the session id with its connection (#474): Go keeps
+  // nothing for a reopening, and its bundle leaves here with the sync.
+  async function disconnect(id: string) {
+    if (id === defaultInfo.id) return;
+    await calls.endSession(id);
+    if (get(active) === id) active.set(defaultInfo.id);
+    await sync();
+  }
+
   // sync follows Go's list: a session Go closed for good (a closed tab past
   // its lifetime, or the one an open evicted at the cap) leaves here too;
   // the others take Go's state, closed flag and capabilities.
@@ -117,6 +127,7 @@ export function createSessionRegistry({ calls, defaultInfo }: RegistryDeps) {
     defaultID: defaultInfo.id,
     open,
     close,
+    disconnect,
     sync,
     stopAll,
   };

@@ -1,100 +1,68 @@
 <script lang="ts">
-  // Top bar: the sidebar button, logo, the host switcher (#330), small
-  // health rings (the repo ring, plus the mirror ring), the action buttons
-  // and the Settings gear.
+  // The logo bar (#474): the sidebar button, logo, the host switcher (#330)
+  // outside tabs view, the action buttons and the Settings gear. Every
+  // session shares its place at the top of the window; the session tabs
+  // sit below it. bare keeps only the logo and the title, over the screens
+  // without a dashboard. The status counts live in the footer.
   import { onMount } from 'svelte';
-  import { accounts, summary, mirrorSummary, themeStore } from '../stores';
-  import { statusColor } from '../status';
+  import { accounts, summary } from '../stores';
   import { t } from '../i18n';
-  import { tooltip } from '../tooltip';
   import UIIcon from '../UIIcon.svelte';
   import Logo from '../Logo.svelte';
   import { ro } from '../ro';
+  import { sessionTabs } from '../session/tabs';
   import type { RemoteState } from '../bridge';
 
-  export let syncing: boolean;
-  export let fetchingAll: boolean;
+  /** Only the logo and the title: onboarding, a config error, the connection card. */
+  export let bare = false;
+  /** A remote session after a disconnect (#240): the actions stay off under the banner. */
+  export let dimmed = false;
+  export let syncing = false;
+  export let fetchingAll = false;
   // A cold start is checking the status again (#360): the rows may still
   // show the last launch's.
   export let refreshing = false;
-  export let themeChoice: 'system' | 'light' | 'dark';
-  export let deleteMode: boolean;
-  export let showSettings: boolean;
+  export let themeChoice: 'system' | 'light' | 'dark' = 'system';
+  export let deleteMode = false;
+  export let showSettings = false;
   export let pullPlanBusy = false;
-  export let syncAll: () => Promise<void>;
-  export let runFetchAll: () => Promise<void>;
-  export let cycleTheme: () => void;
+  export let syncAll: () => Promise<void> = async () => {};
+  export let runFetchAll: () => Promise<void> = async () => {};
+  export let cycleTheme: () => void = () => {};
   // The sidebar button: folds the sidebar to its rail and back (⌘B / Ctrl+B).
-  export let rail: boolean;
-  export let sidebarShortcut: string;
-  export let toggleSidebar: () => void;
-  // A ring with something pending opens the view that lists it.
-  export let setView: (view: string) => void;
+  export let rail = false;
+  export let sidebarShortcut = '';
+  export let toggleSidebar: () => void = () => {};
   // remote is the state of a remote window's connection (#240); null in a
   // local window.
   export let remote: RemoteState | null = null;
-  // The host switcher (#330) shows in every window: remote mode is always
-  // on (#336). It loads in a chunk of its own, so the main bundle does not
-  // carry it or the connection log.
+  // The host switcher (#330) shows outside tabs view: in pill view, where
+  // it is the pill (#390), and in a window without tabs. In tabs view the
+  // tabs and their + menu take its place (#474). It loads in a chunk of
+  // its own, so the main bundle does not carry it or the connection log.
+  const tabsContext = sessionTabs();
+  $: pillStore = $tabsContext?.pill;
+  $: tabbed = !!$tabsContext && !$pillStore;
   let HostSwitcher: typeof import('./HostSwitcher.svelte').default | null = null;
   onMount(() => {
     import('./HostSwitcher.svelte').then((m) => (HostSwitcher = m.default)).catch((e) => console.error(e));
   });
 
-  $: sc = (s: string) => statusColor(s, $themeStore);
   $: sideTip = $t(rail ? 'nav.expand' : 'nav.collapse', { key: sidebarShortcut });
-  // The repo ring counts up-to-date clones.
-  $: repoDone = $summary.saved;
-  $: repoTotal = $summary.total;
-  $: repoPending = $summary.attention;
-  // One fact per line in the hover tooltip.
-  $: repoTip = [$t('top.upToDateTip', { n: repoDone, total: repoTotal }),
-    repoPending > 0 ? `${repoPending} ${repoPending === 1 ? $t('account.needsAttention') : $t('account.needAttentionPlural')}` : '']
-    .filter(Boolean).join('\n');
 </script>
 
-<header class="topbar">
+<header class="topbar" class:bare class:dimmed>
   <!-- The logo is the sidebar button. -->
   <div class="brand">
-    <button class="logo-btn" on:click={toggleSidebar} aria-expanded={!rail} aria-label={sideTip} title={sideTip}><Logo class="logo-svg" /></button>
-    <span class="title" translate="no">GitBox</span>
-    {#if HostSwitcher}<svelte:component this={HostSwitcher} state={remote} />{/if}
-  </div>
-  <!-- Small rings without labels. The icon names what the ring tracks, the
-       corner badge counts what is not there yet, and the hover tooltip
-       spells it out. The repo ring counts up-to-date clones. With something
-       pending, a click opens Needs attention (the mirror ring opens Mirrors). -->
-  <div class="health">
-    <button class="health-ring health-ring-mini" class:health-idle={repoPending === 0} aria-label={repoTip}
-      aria-disabled={repoPending === 0} tabindex={repoPending > 0 ? 0 : -1} use:tooltip={{ text: repoTip, delay: 150 }}
-      on:click={() => repoPending > 0 && setView('attention')}
-      style="--pct: {repoTotal ? (repoDone / repoTotal) * 100 : 0}">
-      <svg class="health-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="5" cy="3.5" r="1.6"/><circle cx="5" cy="12.5" r="1.6"/><circle cx="11" cy="6" r="1.6"/>
-        <path d="M5 5.1v5.8M11 7.6c0 2.4-6 1.6-6 3.3"/>
-      </svg>
-      {#if repoPending > 0}
-        <span class="health-badge" style="--cnt: {sc('dirty')}">{repoPending > 99 ? '99+' : repoPending}</span>
-      {/if}
-    </button>
-    {#if $mirrorSummary.total > 0}
-      {@const mirrorPending = $mirrorSummary.total - $mirrorSummary.active}
-      {@const mirrorTip = $mirrorSummary.error > 0
-        ? $t('top.mirrorsActiveErrors', { active: $mirrorSummary.active, total: $mirrorSummary.total, n: $mirrorSummary.error })
-        : $t('top.mirrorsActive', { active: $mirrorSummary.active, total: $mirrorSummary.total })}
-      <button class="health-ring health-ring-mini" class:health-idle={mirrorPending === 0} aria-label={mirrorTip}
-        aria-disabled={mirrorPending === 0} tabindex={mirrorPending > 0 ? 0 : -1} use:tooltip={{ text: mirrorTip, delay: 150 }}
-        on:click={() => mirrorPending > 0 && setView('mirrors')}
-        style="--pct: {($mirrorSummary.active / $mirrorSummary.total) * 100}{$mirrorSummary.error > 0 ? '; --ring-accent: #D81E5B' : ''}">
-        <svg class="health-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M2.5 5.5h10M10 3l2.5 2.5L10 8M13.5 10.5h-10M6 8l-2.5 2.5L6 13"/>
-        </svg>
-        {#if mirrorPending > 0}
-          <span class="health-badge" style="--cnt: {sc('dirty')}">{mirrorPending > 99 ? '99+' : mirrorPending}</span>
-        {/if}
-      </button>
+    {#if bare}
+      <span class="logo-btn"><Logo class="logo-svg" /></span>
+    {:else}
+      <button class="logo-btn" on:click={toggleSidebar} aria-expanded={!rail} aria-label={sideTip} title={sideTip}><Logo class="logo-svg" /></button>
     {/if}
+    <span class="title" translate="no">GitBox</span>
+    {#if HostSwitcher && !bare && !tabbed}<svelte:component this={HostSwitcher} state={remote} />{/if}
   </div>
+  {#if !bare}
   <div class="topbar-actions">
     {#if refreshing}
       <span class="refreshing" role="status" title={$t('top.refreshingTip')}>{$t('top.refreshing')}</span>
@@ -112,45 +80,30 @@
     <button class="icon-btn" on:click={cycleTheme} title={$t('top.themeTip', { name: $t(`theme.${themeChoice}`) })}><UIIcon name={themeChoice === 'light' || themeChoice === 'dark' ? `theme-${themeChoice}` : 'theme-system'} /></button>
     <button class="icon-btn" on:click={() => showSettings = !showSettings} title={$t('top.settings')} class:active-gear={showSettings}><UIIcon name="gear" /></button>
   </div>
+  {/if}
 </header>
 
 <style>
-  /* The 38px logo button is centred on the 52px sidebar rail (7px + 19px). */
-  .topbar { display: flex; align-items: center; gap: 16px; padding: 10px 24px 10px 7px; border-bottom: 1px solid var(--border); }
+  /* The 38px logo button is centred on the 52px sidebar rail (7px + 19px),
+     and the bar is as tall as the macOS title bar it replaces (#474). */
+  .topbar {
+    display: flex; align-items: center; gap: 16px; height: var(--logo-h, 52px); box-sizing: border-box;
+    padding: 0 24px 0 16px;
+  }
+  /* A remote session after a disconnect (#240): the bar stays, inert. */
+  .topbar.dimmed { opacity: 0.45; pointer-events: none; filter: grayscale(0.6); transition: opacity 0.2s; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .logo-btn {
     flex: none; width: 38px; height: 38px; padding: 0; border: none; border-radius: 8px; background: none;
     display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.12s;
   }
-  .logo-btn:hover { background: var(--bg-hover); }
+  span.logo-btn { cursor: default; }
+  button.logo-btn:hover { background: var(--bg-hover); }
   .logo-btn:focus-visible { outline: 1px solid var(--border-hover); outline-offset: 1px; }
   .brand :global(.logo-svg) { width: 32px; height: 32px; }
   .title { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
-  .health { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-  .health-ring {
-    width: 38px; height: 38px; border-radius: 50%;
-    background: conic-gradient(var(--ring-accent) calc(var(--pct) * 1%), var(--ring-bg) 0);
-    display: flex; align-items: center; justify-content: center; position: relative;
-  }
-  .health-ring::before { content: ''; position: absolute; inset: 4px; background: var(--bg-base); border-radius: 50%; transition: background 0.2s; }
-  /* Header rings: smaller, icon inside, attention count in a corner badge. */
-  .health-ring-mini { width: 28px; height: 28px; margin-right: 6px; padding: 0; border: none; cursor: pointer; font: inherit; }
-  .health-ring-mini.health-idle { cursor: default; }
-  .health-ring-mini:focus-visible { outline: 1px solid var(--border-hover); outline-offset: 2px; }
-  .health-ring-mini::before { inset: 3px; }
-  .health-icon { position: relative; z-index: 1; width: 14px; height: 14px; color: var(--text-muted); }
-  /* The sidebar's count style: a soft tint of the attention colour over an
-     opaque base, with the number in that colour. */
-  .health-badge {
-    position: absolute; z-index: 2; top: -5px; right: -8px;
-    min-width: 15px; height: 15px; padding: 0 4px; box-sizing: border-box;
-    border-radius: 8px; border: 1.5px solid var(--bg-base); background: var(--bg-base);
-    color: var(--cnt); font-size: 9px; font-weight: 700; line-height: 12px; text-align: center;
-    font-variant-numeric: tabular-nums; isolation: isolate;
-  }
-  .health-badge::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--cnt); opacity: 0.16; }
-  .topbar-actions { display: flex; align-items: center; gap: 6px; }
+  .topbar-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
   .icon-spin { display: inline-flex; align-items: center; }
   /* The cold-start mark (#360): a quiet pulse in the spinner's colour. */
   .refreshing {

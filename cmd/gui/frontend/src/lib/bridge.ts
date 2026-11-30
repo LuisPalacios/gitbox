@@ -34,6 +34,9 @@ const callsOf = (app: Bindings) => ({
   // tabs, the main window's default (#389), which multiSessionEnabled reports.
   openSession: (id: string): Promise<SessionInfo> => app.OpenSession(id) as Promise<SessionInfo>,
   closeSession: (id: string): Promise<void> => app.CloseSession(id),
+  // Ends a session with its connection at once, with no closed-tab
+  // lifetime: the ✕ of a host's tab (#474).
+  endSession: (id: string): Promise<void> => app.EndSession(id),
   multiSessionEnabled: (): Promise<boolean> => app.MultiSessionEnabled(),
   // How the main window shows its sessions: tabs (the default), the pill
   // (#390) or separate windows (#391). mode is the view on screen, empty

@@ -61,6 +61,12 @@ function goSessions(m) {
       if (s) s.closed = true
       if (active === id) active = 'local'
     },
+    async endSession(id) {
+      calls.push(['EndSession', id])
+      const at = list.findIndex((x) => x.id === id)
+      if (at > 0) list.splice(at, 1)
+      if (active === id) active = 'local'
+    },
   }
   // end closes the session id for good, as an expired tab or an eviction does.
   const end = (id) => list.splice(list.findIndex((s) => s.id === id), 1)
@@ -127,6 +133,26 @@ test('the registry opens each session in its own tab and keeps Go on the tab on 
   assert.notEqual(fresh.stores, entryB.stores, 'an ended session leaves nothing to reuse')
   registry.stopAll()
   assert.deepEqual(m.get(registry.sessions), [])
+})
+
+// The ✕ of a host's tab ends its session (#474): Go keeps nothing, the
+// bundle leaves at once, the window shows the default session, and the
+// default session never ends.
+test('disconnect ends a session and forgets its bundle', async () => {
+  const m = await load()
+  const g = goSessions(m)
+  const registry = m.createSessionRegistry({ calls: g.go, defaultInfo: local })
+  await registry.open('remote:a')
+  const [entryA] = m.get(registry.sessions)
+  await registry.disconnect('remote:a')
+  assert.ok(g.calls.some((c) => c[0] === 'EndSession' && c[1] === 'remote:a'))
+  assert.ok(!g.calls.some((c) => c[0] === 'CloseSession'), 'no closed-tab lifetime')
+  assert.deepEqual(m.get(registry.sessions), [])
+  assert.equal(m.get(registry.active), 'local')
+  await registry.open('remote:a')
+  assert.notEqual(m.get(registry.sessions)[0].stores, entryA.stores, 'reopening starts a fresh session')
+  await registry.disconnect('local')
+  assert.ok(!g.calls.some((c) => c[0] === 'EndSession' && c[1] === 'local'), 'the default session never ends')
 })
 
 test('a refused open builds nothing and keeps the tab on screen', async () => {

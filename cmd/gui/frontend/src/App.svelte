@@ -18,13 +18,14 @@
   import { resolveView, viewAccount, accountView, attentionCounts } from './lib/views';
   import { createTexts, languageStore, normalizeLanguage } from './lib/i18n';
   import { errorText } from './lib/notices';
-  import { Quit } from '../wailsjs/runtime/runtime';
+  import { Quit, WindowToggleMaximise } from '../wailsjs/runtime/runtime';
   import type { ConfigDTO, CredentialFinding, CredentialStatus, RepoState, MirrorCredentialCheck, EditorInfo, AIHarnessInfo, TerminalAppInfo, ShellInfo, TerminalProfileInfo, WorkspaceChoiceDTO, RepoDetailView, GlobalIdentityWarn, GCMWarn, GitignoreWarn, GitignoreInstalled, StartupSnapshot } from './lib/types';
   import Onboarding from './lib/Onboarding.svelte';
   import ConfigErrorScreen from './lib/components/ConfigErrorScreen.svelte';
   import ReloadErrorBanner from './lib/components/ReloadErrorBanner.svelte';
   import OfflineBanner from './lib/components/OfflineBanner.svelte';
   import TopBar from './lib/components/TopBar.svelte';
+  import SessionTabs from './lib/components/SessionTabs.svelte';
   import Banners from './lib/components/Banners.svelte';
   import CredentialWarning from './lib/components/CredentialWarning.svelte';
   import SettingsPanel from './lib/components/SettingsPanel.svelte';
@@ -39,6 +40,7 @@
   import Notices from './lib/components/Notices.svelte';
   import type { StoreBundle } from './lib/session/bundle';
   import { sessionTabs } from './lib/session/tabs';
+  import type { TabStrip } from './lib/session/tabs';
   import type { SessionController, UpdateStores } from './lib/session/controller';
   import type { SessionInfo } from './lib/bridge';
   import ExternalConfirm from './lib/components/ExternalConfirm.svelte';
@@ -89,6 +91,8 @@
    * session hears it (#389). Null for the default session, which has its own.
    */
   export let update: UpdateStores | null = null;
+  /** The window's tab bar (#474), drawn below the logo bar while this shell is on screen; null without tabs. */
+  export let strip: TabStrip | null = null;
   // The tabs of the window (#387), null in a window without tabs.
   const tabs = sessionTabs();
   // The default session runs the window's lifecycle: the window mode, the
@@ -1119,6 +1123,24 @@
   // again: through the reload, the reconcile and the status refresh that
   // follow each reconnect (#295).
   $: remoteOffline = remoteShowMain && ($remoteState?.state !== 'connected' || $remoteLoading);
+  // The window frame (#474): the main window and a remote window show the
+  // logo bar on every screen, the full one over the dashboard and the bare
+  // one (logo and title) over onboarding, a config error and the
+  // connection card, with the tab bar below it. The content of the
+  // dashboard sits in a card under them.
+  $: framed = windowMode === 'main' || windowMode === 'remote';
+  $: dashboard = (windowMode === 'main' || remoteShowMain) && !$cfgLoadErrorModal && !$firstRun;
+  $: if (active) {
+    if (framed) document.documentElement.dataset.frame = '';
+    else delete document.documentElement.dataset.frame;
+  }
+  // A double click on the empty logo bar zooms the window on macOS, as a
+  // title bar does there; Wails' drag starts only on a single click.
+  function zoomFromFrame(e: MouseEvent) {
+    if (!('macInset' in document.documentElement.dataset) || !(e.target instanceof Element)) return;
+    if (getComputedStyle(e.target).getPropertyValue('--wails-draggable').trim() !== 'drag') return;
+    try { WindowToggleMaximise(); } catch { /* no runtime */ }
+  }
 
   // loadCapabilities reads what the window's session offers (#382): the
   // guard of its bridge and the controls that end in a refused call follow
@@ -1520,6 +1542,18 @@
   <svelte:component this={RemoteHostsWindow} />
 {/if}
 
+<!-- ── WINDOW FRAME (#474): the logo bar and, below it, the tab bar ── -->
+{#if active && framed}
+  <!-- svelte-ignore a11y-no-static-element-interactions -->
+  <div class="frame-head" on:dblclick={zoomFromFrame}>
+    <TopBar bare={!dashboard} dimmed={dashboard && remoteOffline} syncing={$syncing} pullPlanBusy={loadingPullPlan || !!pullPlan} fetchingAll={$fetchingAll} refreshing={$refreshing} {themeChoice} bind:deleteMode bind:showSettings remote={windowMode === 'remote' ? $remoteState : null}
+      {syncAll} runFetchAll={() => runFetchAll(true)} {cycleTheme} {rail} {sidebarShortcut} {toggleSidebar} />
+    {#if strip}
+      <SessionTabs {...strip} remote={windowMode === 'remote' ? $remoteState : null} />
+    {/if}
+  </div>
+{/if}
+
 <!-- ── REMOTE WINDOW (#239, #240): the connection card until the host's
      data arrives, then the full UI below, limited ── -->
 {#if windowMode === 'remote' && RemoteConnected && !remoteShowMain && active}
@@ -1556,6 +1590,8 @@
 <div class="app" class:remote-offline={remoteOffline} class:inactive={!active}>
 
   {#if active}
+  <!-- ══════ DASHBOARD ══════ -->
+  <!-- The card (#474): the session's banners first, under its band. -->
   {#if remoteOffline && $remoteState}
     <div class="remote-offline-banner" role="status">
       {#if $remoteState.state === 'connected'}
@@ -1572,12 +1608,6 @@
   <ReloadErrorBanner bind:reloadError={$reloadError} remote={windowMode === 'remote'} />
   <OfflineBanner hosts={$networkDown} retrying={$fetchingAll} onRetry={() => runFetchAll(true)} />
   <CredentialWarning findings={$credentialFindings} onReview={openDoctorModal} />
-
-  <!-- ══════ DASHBOARD ══════ -->
-
-  <!-- ── TOP BAR ── -->
-  <TopBar syncing={$syncing} pullPlanBusy={loadingPullPlan || !!pullPlan} fetchingAll={$fetchingAll} refreshing={$refreshing} {themeChoice} bind:deleteMode bind:showSettings remote={windowMode === 'remote' ? $remoteState : null}
-    {syncAll} runFetchAll={() => runFetchAll(true)} {cycleTheme} {rail} {sidebarShortcut} {toggleSidebar} {setView} />
 
   <!-- ── ACTIVITY STRIP (Fetch all / Pull all) ── -->
   <ActivityStrip run={$pullRun || $fetchRun} />
@@ -1710,15 +1740,26 @@
 <style>
   /* The notice is the app's, so it stays over every tab, below the tab bar. */
   .rollback-notice {
-    position: fixed; top: calc(12px + var(--tabs-h, 0px)); right: 12px; z-index: 10001;
+    position: fixed; top: calc(12px + var(--frame-top, 0px)); right: 12px; z-index: 10001;
     display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
     width: min(400px, calc(100vw - 24px)); box-sizing: border-box;
     padding: 12px; background: var(--bg-card); color: var(--text-primary);
     border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 28px #0004;
   }
   .rollback-title { width: 100%; }
-  /* The tab bar (#387) takes --tabs-h off the top. */
-  .app { height: calc(100vh - var(--tabs-h, 0px)); display: flex; flex-direction: column; overflow: hidden; }
+  /* The logo bar and the tab bar (#474) take --frame-top off the top. The
+     logo bar and the tabs stay above the card, so a menu of the + opens
+     over it. */
+  .frame-head { position: relative; z-index: 20; }
+  .app { height: calc(100vh - var(--frame-top, 0px)); display: flex; flex-direction: column; overflow: hidden; }
+  /* The dashboard is a rounded card on the window's chrome, topped by the
+     4px band of its session: the same thickness for every session, so
+     switching tabs never moves the content. */
+  :global(html[data-frame]) .app {
+    height: calc(100vh - var(--frame-top, 0px) - 8px); margin: 0 8px 8px;
+    background: var(--bg-base); border: 1px solid var(--frame-border);
+    border-top-width: 4px; border-top-color: var(--session-band); border-radius: 10px;
+  }
   /* A shell in the background: its modals stay mounted, out of sight. */
   .inactive { display: none !important; }
   /* A remote window after a disconnect (#240): the last state stays,

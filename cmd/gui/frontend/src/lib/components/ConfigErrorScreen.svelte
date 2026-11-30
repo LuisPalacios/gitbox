@@ -101,7 +101,7 @@
 <style>
   .cfg-error-screen {
     position: fixed;
-    inset: var(--tabs-h, 0px) 0 0;
+    inset: var(--frame-top, 0px) 0 0;
     background: var(--bg-base);
     color: var(--text-primary);
     display: flex;

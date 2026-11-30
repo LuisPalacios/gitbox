@@ -50,6 +50,8 @@ const RECIPES = {
   '--notice-error-border': ['--border-hover', '--alert', 0.55],
   '--pr-review-bg': ['--bg-hover', '#d81e5b', 0.12],
   '--pr-review-bg-hover': ['--bg-hover', '#d81e5b', 0.22],
+  '--chrome-bg': ['--bg-base', '--text-primary', 0.05],
+  '--frame-border': ['--border', '--bg-base', 0.4],
 };
 
 const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));

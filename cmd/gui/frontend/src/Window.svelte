@@ -1,7 +1,8 @@
 <script lang="ts">
   // The window (#387): the shell of its default session (App.svelte) and,
-  // in the main window, where tabs are the default (#389), a tab bar and
-  // one shell per session opened beside it. Every shell stays mounted while
+  // in the main window, where tabs are the default (#389), one shell per
+  // session opened beside it. The shell on screen draws the tab bar below
+  // its logo bar (#474), from the strip the window hands every shell. Every shell stays mounted while
   // its session lives, closed tabs included, so a hidden tab keeps its
   // timers, events and modals, and a reopened one shows its status at once.
   // Only the active shell renders its dashboard. In pill view (#390) the
@@ -11,7 +12,6 @@
   import { onDestroy, onMount } from 'svelte';
   import { derived, get, writable } from 'svelte/store';
   import App from './App.svelte';
-  import SessionTabs from './lib/components/SessionTabs.svelte';
   import { bridgeFor, sessionEvents } from './lib/bridge';
   import { activeSession, defaultBundle } from './lib/session/active';
   import { createSessionRegistry } from './lib/session/registry';
@@ -23,6 +23,8 @@
   import { t } from './lib/i18n';
   import { errorText } from './lib/notices';
   import { watchAway } from './lib/away';
+  import { WindowIsFullscreen } from '../wailsjs/runtime/runtime';
+  import type { TabStrip } from './lib/session/tabs';
 
   const calls = bridgeFor(defaultBundle);
   const tabsContext = writable<Tabs | null>(null);
@@ -64,12 +66,34 @@
     }
   }
 
+  // The tab bar the shell on screen draws below its logo bar (#474); null
+  // in pill view and in a window without tabs.
+  let strip: TabStrip | null = null;
+  $: strip = registry && defaultInfo && !$pill
+    ? { tabs, activeID, defaultID: registry.defaultID, onSelect: select, onClose: endTab }
+    : null;
+
+  // On macOS the window controls sit in the logo bar, except in full
+  // screen, where macOS hides them (main.go, style.css).
+  const mac = typeof navigator !== 'undefined' && /Mac/.test(navigator.userAgent);
+  async function readFullscreen() {
+    if (!mac) return;
+    let full = false;
+    try { full = await WindowIsFullscreen(); } catch { /* no runtime: not full screen */ }
+    if (destroyed) return;
+    if (full) delete document.documentElement.dataset.macInset;
+    else document.documentElement.dataset.macInset = '';
+  }
+
   $: tabs = registry && defaultInfo
     ? [{ info: defaultInfo, stores: defaultBundle, controller: primaryController ?? undefined },
        ...opened.filter((o) => !o.info.closed).map((o) => ({ ...o, controller: controllers[o.info.id] }))]
     : [];
 
   onMount(async () => {
+    void readFullscreen();
+    window.addEventListener('resize', readFullscreen);
+    offs.push(() => window.removeEventListener('resize', readFullscreen));
     // The window tells Go whether it is in use (#436): Go passes it to
     // every session it holds, and the idle sweep runs while it is away.
     stopAway = watchAway(window, document, (away, at) => { void calls.setWindowAway(away, at).catch(() => {}); },
@@ -109,6 +133,7 @@
         open: select,
         pill: { subscribe: pill.subscribe },
         close: closeTab,
+        disconnect: endTab,
         logRequests: { subscribe: logRequests.subscribe },
         takeLog,
       });
@@ -146,20 +171,26 @@
     try { await registry.close(id); } catch (e) { failed(get(pill) ? 'pill.closeFailed' : 'tabs.closeFailed', e); }
   }
 
+  // endTab ends a host's session with its tab (#474): the ✕ disconnects it.
+  async function endTab(id: string) {
+    if (!registry) return;
+    try { await registry.disconnect(id); } catch (e) { failed('tabs.closeFailed', e); }
+  }
+
   const ownController = (c: SessionController) => { primaryController = c; };
   const tabController = (id: string) => (c: SessionController) => { controllers = { ...controllers, [id]: c }; };
 </script>
 
-<div class="window" class:tabbed={!!registry && !$pill}>
-  {#if registry && defaultInfo && !$pill}
-    <SessionTabs {tabs} {activeID} defaultID={registry.defaultID} onSelect={select} onClose={closeTab} />
-  {/if}
-  <App active={!registry || activeID === registry.defaultID} onSession={ownController} />
+<div class="window" class:tabbed={!!strip}>
+  <App active={!registry || activeID === registry.defaultID} onSession={ownController} {strip} />
   {#each opened as s (s.info.id)}
-    <App stores={s.stores} info={s.info} active={activeID === s.info.id} update={primaryController} onSession={tabController(s.info.id)} />
+    <App stores={s.stores} info={s.info} active={activeID === s.info.id} update={primaryController} onSession={tabController(s.info.id)} {strip} />
   {/each}
 </div>
 
 <style>
-  .window.tabbed { --tabs-h: 34px; }
+  /* The frame above a session's screen (#474): the logo bar, which
+     style.css sizes in the windows that have one, and the tab bar. */
+  .window { --frame-top: calc(var(--logo-h, 0px) + var(--tabs-h, 0px)); }
+  .window.tabbed { --tabs-h: 38px; }
 </style>
