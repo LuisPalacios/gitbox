@@ -97,7 +97,7 @@ func TestIdleSweep_FetchesEveryCloneOneAtATimeWhileAway(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		a, events, d, l := sweepApp(t, 3)
 		defer a.stopRefresh()
-		a.SetWindowAway(true)
+		setAway(a, true)
 		synctest.Wait()
 		time.Sleep(10 * time.Second)
 		synctest.Wait()
@@ -154,9 +154,9 @@ func TestIdleSweep_StopsWhenBackAndTheFetchInFlightFinishes(t *testing.T) {
 		first := sweepPaths(a, 0)[0]
 		release := make(chan struct{})
 		d.hold[first] = release
-		a.SetWindowAway(true)
+		setAway(a, true)
 		synctest.Wait() // the first sweep fetch waits on release
-		a.SetWindowAway(false)
+		setAway(a, false)
 		a.FetchRepo("source-a", "org/repo-2")
 		time.Sleep(5 * time.Second)
 		synctest.Wait()
@@ -182,7 +182,7 @@ func TestIdleSweep_SkipsALockedCloneAndRetriesIt(t *testing.T) {
 		defer a.stopRefresh()
 		locked := sweepPaths(a, 1)[0]
 		d.setLocked(locked, true)
-		a.SetWindowAway(true)
+		setAway(a, true)
 		time.Sleep(10 * time.Second)
 		synctest.Wait()
 		if got, want := l.paths(), sweepPaths(a, 0, 2); !slices.Equal(got, want) {
@@ -214,7 +214,7 @@ func TestIdleSweep_OffAndQuickCheckOff(t *testing.T) {
 					t.Fatal(err)
 				}
 				a.localSession.setFreshness(f)
-				a.SetWindowAway(true)
+				setAway(a, true)
 				time.Sleep(3 * time.Hour)
 				synctest.Wait()
 				if got := l.paths(); len(got) != 0 {
@@ -298,7 +298,7 @@ func TestIdleSweep_UpdatesTheListWhenRefsChange(t *testing.T) {
 			sweeps.Add(1)
 			return statusOf(cfg)
 		}
-		a.SetWindowAway(true)
+		setAway(a, true)
 		time.Sleep(10 * time.Second)
 		synctest.Wait()
 		if n := sweeps.Load(); n != 1 {
@@ -522,7 +522,7 @@ func TestWindowAwayOnlyFromWorkerWindows(t *testing.T) {
 	for _, mode := range []string{"terminals", "remotes"} {
 		a := newTestApp(withWindowMode(mode))
 		a.sessions()
-		a.SetWindowAway(true)
+		setAway(a, true)
 		if a.localSession.viewers.isAway() {
 			t.Errorf("the %s window made its local session away", mode)
 		}
@@ -530,7 +530,7 @@ func TestWindowAwayOnlyFromWorkerWindows(t *testing.T) {
 	a := newTestApp()
 	defer a.stopRefresh()
 	a.sessions()
-	a.SetWindowAway(true)
+	setAway(a, true)
 	if !a.localSession.viewers.isAway() {
 		t.Error("positive control: the main window's away state reaches its local session")
 	}
@@ -553,7 +553,7 @@ func TestIdleSweep_UnreachableServersDoNotSpin(t *testing.T) {
 			}
 			return read(path)
 		}
-		a.SetWindowAway(true)
+		setAway(a, true)
 		time.Sleep(10 * time.Minute)
 		synctest.Wait()
 		// Each round reads every clone once, and the job reads its clone
@@ -586,7 +586,7 @@ func TestIdleSweep_RefusedCloneEmitsOncePerRetry(t *testing.T) {
 			}
 			return heal.Report{Warnings: []string{finding.Warning()}, Trust: []git.TrustFinding{finding}}
 		}
-		a.SetWindowAway(true)
+		setAway(a, true)
 		time.Sleep(5*freshness.SweepRetry + 30*time.Second)
 		synctest.Wait()
 		if got := l.paths(); len(got) != 0 {
@@ -597,4 +597,91 @@ func TestIdleSweep_RefusedCloneEmitsOncePerRetry(t *testing.T) {
 			t.Fatalf("%d fetch:done events in five retry periods, want one per period", len(done))
 		}
 	})
+}
+
+// awayStamp numbers the window's reports in tests, as the frontend's clock
+// does.
+var awayStamp atomic.Int64
+
+func setAway(a *App, away bool) { a.SetWindowAway(away, float64(awayStamp.Add(1))) }
+
+// A report older than the last one changes nothing: binding calls may run
+// in any order.
+func TestSetWindowAwayIgnoresAnOlderReport(t *testing.T) {
+	a := newTestApp()
+	defer a.stopRefresh()
+	a.SetWindowAway(true, 20)
+	a.SetWindowAway(false, 10)
+	if !a.isWindowAway() || !a.localSession.viewers.isAway() {
+		t.Fatal("an older report undid a newer one")
+	}
+	a.SetWindowAway(false, 30)
+	if a.isWindowAway() || a.localSession.viewers.isAway() {
+		t.Fatal("a newer report was ignored")
+	}
+}
+
+// A remote session sends its host the away states one at a time, in order,
+// and ends with the latest; a new connection sends an away state again.
+func TestRemoteAwayReachesTheHostInOrder(t *testing.T) {
+	a := newTestApp()
+	r := openRemoteSession(newRemoteEntry(a, "box", false))
+	r.state.State = remoteConnected
+	var mu sync.Mutex
+	var sent []bool
+	gate := make(chan struct{})
+	first := true
+	r.awaySend = func(_ string, away bool) error {
+		mu.Lock()
+		wait := first
+		first = false
+		sent = append(sent, away)
+		mu.Unlock()
+		if wait {
+			<-gate // the first call is slow: later changes queue behind it
+		}
+		return nil
+	}
+	r.reportAway(true)
+	r.reportAway(false)
+	r.reportAway(true)
+	r.reportAway(false)
+	r.reportAway(true)
+	close(gate)
+	idle := func() bool {
+		r.awayMu.Lock()
+		defer r.awayMu.Unlock()
+		return !r.sending
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for !idle() && time.Now().Before(deadline) {
+		time.Sleep(time.Millisecond)
+	}
+	mu.Lock()
+	got := slices.Clone(sent)
+	mu.Unlock()
+	if len(got) == 0 || got[len(got)-1] != true || len(got) > 2 {
+		t.Fatalf("sent %v, want the first state and then only the latest", got)
+	}
+	// A new connection starts active on the host: the away window says so again.
+	r.awayMu.Lock()
+	r.hostAway = false
+	r.awayGen++
+	r.awayMu.Unlock()
+	r.sendAway()
+	deadline = time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		mu.Lock()
+		n := len(sent)
+		mu.Unlock()
+		if n == len(got)+1 && idle() {
+			break
+		}
+		time.Sleep(time.Millisecond)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(sent) != len(got)+1 || !sent[len(sent)-1] {
+		t.Fatalf("after a reconnect sent %v, want the away state once more", sent)
+	}
 }

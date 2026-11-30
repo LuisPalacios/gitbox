@@ -22,6 +22,17 @@ export interface AwayDocument extends AwayTarget {
 }
 
 /**
+ * awayClock returns when each report happened, in milliseconds: strictly
+ * increasing within a page and across reloads (performance.timeOrigin +
+ * performance.now()), so Go can drop a report that arrives after a newer
+ * one.
+ */
+export function awayClock(now: () => number = () => performance.timeOrigin + performance.now()): () => number {
+  let last = 0;
+  return () => (last = Math.max(last + 0.001, now()));
+}
+
+/**
  * watchAway calls report with the window's away state whenever it changes.
  * It starts active, as a window that just opened is in use, and follows the
  * events alone: blur, a hidden document or the input timer make it away;
@@ -29,7 +40,8 @@ export interface AwayDocument extends AwayTarget {
  * pointer that only crosses an unfocused window does not bring it back.
  * It returns the function that stops it.
  */
-export function watchAway(win: AwayTarget, doc: AwayDocument, report: (away: boolean) => void): () => void {
+export function watchAway(win: AwayTarget, doc: AwayDocument, report: (away: boolean, at: number) => void): () => void {
+  const clock = awayClock();
   const lifetime = new AbortController();
   const signal = lifetime.signal;
   let away = false;
@@ -40,7 +52,7 @@ export function watchAway(win: AwayTarget, doc: AwayDocument, report: (away: boo
     const next = elsewhere || quiet;
     if (next !== away) {
       away = next;
-      report(away);
+      report(away, clock());
     }
   };
   const armTimer = () => {

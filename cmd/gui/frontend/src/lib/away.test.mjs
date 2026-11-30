@@ -31,9 +31,10 @@ function watch(t) {
   const win = target();
   const doc = target();
   const reports = [];
-  const stop = away.watchAway(win, doc, (v) => reports.push(v));
+  const stamps = [];
+  const stop = away.watchAway(win, doc, (v, at) => { reports.push(v); stamps.push(at); });
   t.after(stop);
-  return { win, doc, reports, stop };
+  return { win, doc, reports, stamps, stop };
 }
 
 test('the window starts active and reports nothing until something changes', (t) => {
@@ -91,4 +92,14 @@ test('stop removes every listener and the timer', (t) => {
   assert.equal(win.count() + doc.count(), 0);
   mock.timers.tick(away.AWAY_AFTER_NO_INPUT_MS);
   assert.deepEqual(reports, []);
+});
+
+test('every report carries a strictly later time, also within one millisecond', (t) => {
+  const { win, stamps } = watch(t);
+  for (let i = 0; i < 5; i++) { win.fire('blur'); win.fire('focus'); }
+  assert.equal(stamps.length, 10);
+  for (let i = 1; i < stamps.length; i++) assert.ok(stamps[i] > stamps[i - 1], `report ${i} is not later`);
+  const clock = away.awayClock(() => 1000);
+  const a = clock(), b = clock();
+  assert.ok(b > a, 'a frozen clock still moves forward');
 });

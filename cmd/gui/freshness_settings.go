@@ -201,17 +201,24 @@ func (t *awayTracker) isAway() bool {
 
 // SetWindowAway records whether the window is out of use: hidden,
 // unfocused or without input for a while (Window.svelte, lib/away.ts). The
-// shell tells every session it holds; a remote session tells its host. The
-// terminals and Remote hosts windows run no worker (shell.go), so they
+// shell tells every session it holds; a remote session tells its host. at
+// is when the window saw the state, strictly increasing across reports and
+// reloads (performance.timeOrigin + performance.now()): binding calls may
+// run in any order, and a report older than the last one changes nothing.
+// The terminals and Remote hosts windows run no worker (shell.go), so they
 // tell no session: their local session must never sweep.
-func (a *App) SetWindowAway(away bool) {
+func (a *App) SetWindowAway(away bool, at float64) {
 	if a.windowMode == "terminals" || a.windowMode == "remotes" {
 		return
 	}
+	sessions := a.sessions() // built outside the lock: a remote session reads the state when it opens
 	a.windowAwayMu.Lock()
-	a.windowAway = away
-	a.windowAwayMu.Unlock()
-	for _, s := range a.sessions().list() {
+	defer a.windowAwayMu.Unlock()
+	if at <= a.windowAwayAt {
+		return
+	}
+	a.windowAway, a.windowAwayAt = away, at
+	for _, s := range sessions.list() {
 		s.setAway(away)
 	}
 }

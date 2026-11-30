@@ -101,10 +101,12 @@ type App struct {
 	remotesIdle   *time.Timer
 
 	// windowAway is whether the window is out of use (#436), apart from
-	// the process lifetimes above: SetWindowAway sets it and tells every
-	// session, and a remote session repeats it after each connection.
+	// the process lifetimes above, as of windowAwayAt: SetWindowAway sets
+	// it and tells every session, and a remote session repeats it after
+	// each connection.
 	windowAwayMu sync.Mutex
 	windowAway   bool
+	windowAwayAt float64
 
 	// terminalsCmd tracks the Profile-editor subprocess spawned by
 	// OpenTerminalsManagerWindow (issue #69). Captured so the parent's

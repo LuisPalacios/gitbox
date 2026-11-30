@@ -622,8 +622,8 @@ export function SetViewMode(arg1) {
   return window['go']['main']['App']['SetViewMode'](arg1);
 }
 
-export function SetWindowAway(arg1) {
-  return window['go']['main']['App']['SetWindowAway'](arg1);
+export function SetWindowAway(arg1, arg2) {
+  return window['go']['main']['App']['SetWindowAway'](arg1, arg2);
 }
 
 export function SetupMirrorRepo(arg1, arg2) {

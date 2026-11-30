@@ -126,7 +126,7 @@ const callsOf = (app: Bindings) => ({
   getFreshness: () => app.GetFreshness(),
   setMaxFetchAge: (choice: string): Promise<void> => app.SetMaxFetchAge(choice),
   setIdleSweep: (choice: string): Promise<void> => app.SetIdleSweep(choice),
-  setWindowAway: (away: boolean): Promise<void> => app.SetWindowAway(away),
+  setWindowAway: (away: boolean, at: number): Promise<void> => app.SetWindowAway(away, at),
   getUIMode: (): Promise<string> => app.GetUIMode(),
   setUIMode: (mode: string): Promise<void> => app.SetUIMode(mode),
   setShowPullPlan: app.SetShowPullPlan,

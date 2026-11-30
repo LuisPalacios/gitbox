@@ -318,7 +318,7 @@ export function SetUIMode(arg1:string):Promise<void>;
 
 export function SetViewMode(arg1:string):Promise<void>;
 
-export function SetWindowAway(arg1:boolean):Promise<void>;
+export function SetWindowAway(arg1:boolean,arg2:number):Promise<void>;
 
 export function SetupMirrorRepo(arg1:string,arg2:string):Promise<void>;
 

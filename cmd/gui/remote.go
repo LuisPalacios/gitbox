@@ -203,9 +203,18 @@ type remoteSession struct {
 	// tasks are the fleet checks the window drives on this host, unless
 	// the host's daemon runs them (managedSession.applyFreshness).
 	tasks taskRegistry
-	// away is the last state of the window this session told its host
-	// (#436), guarded by mu; each connection starts active on the host.
-	away bool
+	// The window's away state for the host (#436), guarded by awayMu, which
+	// is taken before mu: away is the latest state, hostAway what the host
+	// holds (each connection starts active, generation awayGen), and
+	// sending is set while the session's one sender runs, so the host gets
+	// the states in order and always ends with the latest. awaySend
+	// replaces the call in tests.
+	awayMu   sync.Mutex
+	away     bool
+	hostAway bool
+	awayGen  int
+	sending  bool
+	awaySend func(clientID string, away bool) error
 }
 
 // newRemoteSession is the remote session a window process a was launched
@@ -432,12 +441,11 @@ func (s *remoteSession) connectOnce(ctx context.Context, gen int) error {
 	s.session.shell.syncTaskInterval()
 	// A new connection counts as activity on the host (#436): an away
 	// window says so again.
-	s.mu.Lock()
-	away := s.away
-	s.mu.Unlock()
-	if away {
-		go s.pushAway(true)
-	}
+	s.awayMu.Lock()
+	s.hostAway = false
+	s.awayGen++
+	s.awayMu.Unlock()
+	s.sendAway()
 	go s.watch(gen, conn)
 	return nil
 }
@@ -481,23 +489,54 @@ func (s *remoteSession) pushFreshness(prefs config.FreshnessPrefs) {
 	}
 }
 
-// reportAway records whether the window is in use and tells the host while
-// connected.
+// reportAway records whether the window is in use and tells the host
+// while connected.
 func (s *remoteSession) reportAway(away bool) {
-	s.mu.Lock()
-	changed := s.away != away
+	s.awayMu.Lock()
 	s.away = away
-	s.mu.Unlock()
-	if changed && s.connected() {
-		go s.pushAway(away)
-	}
+	s.awayMu.Unlock()
+	s.sendAway()
 }
 
-// pushAway tells the host whether this window is in use.
-func (s *remoteSession) pushAway(away bool) {
-	if err := s.backend.SetClientAway(s.clientID, away); err != nil {
-		s.log.Printf("idle: the host did not take the window state: %s", userMsg(err))
+// sendAway starts the session's one sender unless it runs. The sender
+// sends the latest state until the host holds it, one call at a time, so
+// an older state never reaches the host after a newer one.
+func (s *remoteSession) sendAway() {
+	s.awayMu.Lock()
+	if s.sending {
+		s.awayMu.Unlock()
+		return
 	}
+	s.sending = true
+	s.awayMu.Unlock()
+	go func() {
+		for {
+			s.awayMu.Lock()
+			want, gen := s.away, s.awayGen
+			if want == s.hostAway || !s.connected() {
+				s.sending = false
+				s.awayMu.Unlock()
+				return
+			}
+			send := s.awaySend
+			s.awayMu.Unlock()
+			if send == nil {
+				send = s.backend.SetClientAway
+			}
+			err := send(s.clientID, want)
+			s.awayMu.Lock()
+			if err != nil {
+				s.sending = false
+				s.awayMu.Unlock()
+				s.log.Printf("idle: the host did not take the window state: %s", userMsg(err))
+				return
+			}
+			if gen == s.awayGen {
+				s.hostAway = want
+			}
+			s.awayMu.Unlock()
+		}
+	}()
 }
 
 // watch turns the end of a connection that nobody closed into a failure.
