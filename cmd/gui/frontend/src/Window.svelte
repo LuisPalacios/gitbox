@@ -18,7 +18,7 @@
   import { showHeldSessions } from './lib/session/focus';
   import type { OpenedSession, SessionRegistry } from './lib/session/registry';
   import type { SessionController } from './lib/session/controller';
-  import { provideSessionTabs } from './lib/session/tabs';
+  import { arrange, moveTab, provideSessionTabs } from './lib/session/tabs';
   import type { SessionTabs as Tabs } from './lib/session/tabs';
   import { t } from './lib/i18n';
   import { errorText } from './lib/notices';
@@ -41,6 +41,10 @@
 
   let registry: SessionRegistry | null = null;
   let opened: OpenedSession[] = [];
+  // The order I dragged the host tabs to (#460), by session id; a session
+  // that leaves leaves it, so a host opened again comes last. It lasts for
+  // the process, as the host tabs do.
+  const order = writable<string[]>([]);
   let activeID = '';
   let defaultInfo: OpenedSession['info'] | null = null;
   // The controller each shell built, by session id; '' until the window
@@ -70,7 +74,7 @@
   // in pill view and in a window without tabs.
   let strip: TabStrip | null = null;
   $: strip = registry && defaultInfo && !$pill
-    ? { tabs, activeID, defaultID: registry.defaultID, onSelect: select, onClose: endTab }
+    ? { tabs, activeID, defaultID: registry.defaultID, onSelect: select, onClose: endTab, onMove: move }
     : null;
 
   // On macOS the window controls sit in the logo bar, except in full
@@ -87,7 +91,7 @@
 
   $: tabs = registry && defaultInfo
     ? [{ info: defaultInfo, stores: defaultBundle, controller: primaryController ?? undefined },
-       ...opened.filter((o) => !o.info.closed).map((o) => ({ ...o, controller: controllers[o.info.id] }))]
+       ...arrange(opened, $order).filter((o) => !o.info.closed).map((o) => ({ ...o, controller: controllers[o.info.id] }))]
     : [];
 
   onMount(async () => {
@@ -121,6 +125,7 @@
         // A session that left takes its log request with it.
         const gone = opened.filter((o) => !ids.has(o.info.id)).map((o) => o.info.id);
         opened = list;
+        order.update((was) => (was.every((id) => ids.has(id)) ? was : was.filter((id) => ids.has(id))));
         for (const id of gone) takeLog(id);
       }));
       offs.push(r.active.subscribe((id) => { activeID = id; }));
@@ -129,7 +134,8 @@
       tabsContext.set({
         defaultID: own.id,
         active: r.active,
-        sessions: derived([r.defaultSession, r.sessions], ([d, list]) => [d, ...list.map((o) => o.info)]),
+        // In tab order (#460), so the + menu lists the open hosts as the tabs show them.
+        sessions: derived([r.defaultSession, r.sessions, order], ([d, list, o]) => [d, ...arrange(list, o).map((s) => s.info)]),
         open: select,
         pill: { subscribe: pill.subscribe },
         close: closeTab,
@@ -175,6 +181,14 @@
   async function endTab(id: string) {
     if (!registry) return;
     try { await registry.disconnect(id); } catch (e) { failed('tabs.closeFailed', e); }
+  }
+
+  // move puts the host tab of session id at position to among the host
+  // tabs (#460); this computer's tab stays first.
+  function move(id: string, to: number) {
+    const now = arrange(opened, get(order));
+    const visible = now.filter((o) => !o.info.closed).map((o) => o.info.id);
+    order.set(moveTab(now.map((o) => o.info.id), visible, id, to));
   }
 
   const ownController = (c: SessionController) => { primaryController = c; };

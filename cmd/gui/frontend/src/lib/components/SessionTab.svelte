@@ -4,8 +4,11 @@
   // session's own controller and bundle, whichever tab is on screen. The
   // selected tab takes its session's colour (style.css --session-band) and
   // merges into the band of the card below; the others are detached
-  // rounded tabs, a remote one with a mark of its tint.
+  // rounded tabs, a remote one with a mark of its tint. A host's tab can be
+  // dragged (#460): it follows the pointer, and the tab it lands next to
+  // shows a mark on that side.
   import { t } from '../i18n';
+  import { ariaShortcut } from '../keyboard';
   import type { SessionInfo } from '../bridge';
   import type { StoreBundle } from '../session/bundle';
   import type { SessionController } from '../session/controller';
@@ -17,6 +20,12 @@
   export let selected = false;
   /** The window's default session: its tab has no ✕. */
   export let pinned = false;
+  /** The key that disconnects the host on screen, ⌘W or Ctrl+W (#460), for the ✕ of the selected tab. */
+  export let closeKey = '';
+  /** How far a dragged tab has moved, in pixels; null when it is not dragged. */
+  export let dragX: number | null = null;
+  /** The side of this tab where a dragged tab would land. */
+  export let drop: 'before' | 'after' | null = null;
   export let onSelect: () => void;
   export let onClose: () => void;
 
@@ -27,9 +36,13 @@
   $: label = info.kind === 'local' ? $t('tabs.local') : (info.alias ?? info.id);
   $: pending = $summary.attention;
   $: tip = info.kind === 'local' ? label : `${label} · ${$t(`remote.state.${state}`)}`;
+  $: keyed = selected && !!closeKey;
+  $: closeTip = keyed ? $t('tabs.disconnectTip', { name: label, key: closeKey }) : $t('tabs.disconnect', { name: label });
 </script>
 
-<div class="tab" class:selected style:--tab-tint={$remoteTint || null} role="presentation">
+<div class="tab" class:selected class:dragging={dragX !== null} style:--tab-tint={$remoteTint || null}
+  style:--drag-x={dragX !== null ? `${dragX}px` : null} role="presentation">
+  {#if drop}<span class="drop-mark {drop}" aria-hidden="true"></span>{/if}
   {#if $remoteTint && !selected}<span class="tint-mark" aria-hidden="true"></span>{/if}
   <button type="button" class="pick" role="tab" aria-selected={selected} tabindex={selected ? 0 : -1}
     data-session={info.id} title={tip} on:click={onSelect}>
@@ -39,7 +52,8 @@
     {#if pending > 0}<span class="count" title={$t('tabs.pendingTip', { n: String(pending) })}>{pending > 99 ? '99+' : pending}</span>{/if}
   </button>
   {#if !pinned}
-    <button type="button" class="close" aria-label={$t('tabs.disconnect', { name: label })} title={$t('tabs.disconnect', { name: label })} on:click={onClose}>
+    <button type="button" class="close" aria-label={$t('tabs.disconnect', { name: label })} title={closeTip}
+      aria-keyshortcuts={keyed ? ariaShortcut(closeKey) : undefined} on:click={onClose}>
       <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5" /></svg>
     </button>
   {/if}
@@ -50,8 +64,16 @@
   .tab {
     position: relative; display: flex; align-items: center; min-width: 0; max-width: 220px; flex: none;
     height: 26px; margin-bottom: 5px; border-radius: 7px;
-    color: var(--text-secondary); transition: background 0.12s, color 0.12s;
+    color: var(--text-secondary); transition: background 0.12s, color 0.12s; user-select: none; -webkit-user-select: none;
   }
+  /* A dragged tab follows the pointer above the others (#460). */
+  .tab.dragging { transform: translateX(var(--drag-x, 0)); z-index: 2; opacity: 0.85; transition: none; }
+  .drop-mark {
+    position: absolute; top: 4px; bottom: 4px; width: 2px; border-radius: 1px;
+    background: var(--text-primary); pointer-events: none;
+  }
+  .drop-mark.before { left: -3px; }
+  .drop-mark.after { right: -3px; }
   .tab:hover { background: var(--tab-hover); color: var(--text-primary); }
   /* The selected tab: its session's colour, standing on the band, with
      inverted corners where it meets it. */

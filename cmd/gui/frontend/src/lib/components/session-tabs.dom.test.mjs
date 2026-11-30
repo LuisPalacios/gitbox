@@ -142,6 +142,9 @@ async function openWindow(t, { held = [], ownedElsewhere = [], view = 'tabs' } =
       RefreshStatus: async () => { emit('status:updated', workRows, remoteID) },
       GetPRSettings: async () => ({ enabled: false, includeDrafts: false }),
     },
+    // A second host, for the tab order and the tab keys (#460); the rest of
+    // its answers are the shared ones.
+    'remote:beta': { RemoteInfo: async () => ({ ...connected, alias: 'beta' }), RefreshStatus: async () => { emit('status:updated', homeRows, 'remote:beta') } },
   })
   const begun = (session) => native.calls.filter((c) => c.name === 'BeginStatus' && c.session === session)
   render(Window)
@@ -673,4 +676,190 @@ test('the + connects to an SSH host by its alias and hints at user@host', async 
   await fireEvent.input(within(menu).getByRole('textbox'), { target: { value: alias } })
   assert.equal(within(menu).queryByRole('menuitem', { name: `Connect to ${alias}` }), null, 'a saved host is chosen, not added')
   assert.deepEqual(native.unexpected, [])
+})
+
+// The keys of the sessions (#460), with ⌘ as on the fixture's macOS: the
+// sidebar key in every session, and in tabs view the tab keys. key presses
+// one on target, the page by default.
+const key = ({ fireEvent, window }, init, target = window.document.body) => fireEvent.keyDown(target, { metaKey: true, ...init })
+const digit = (n) => ({ key: String(n), code: `Digit${n}` })
+const selected = (ui, id) => ui.waitFor(() => assert.equal(ui.tab(id)?.getAttribute('aria-selected'), 'true'))
+
+// threeTabs opens alpha, then beta, which shows: this computer, alpha, beta.
+async function threeTabs(t) {
+  const ui = await tabbedWindow(t)
+  await chooseHost(ui, /beta/)
+  await selected(ui, 'remote:beta')
+  // beta loads to the end, as alpha did.
+  const begun = () => ui.native.calls.filter((c) => c.name === 'BeginStatus' && c.session === 'remote:beta')
+  await ui.waitFor(() => assert.equal(begun().length, 1))
+  ui.emit('status:batch', { passID: begun()[0].args[0], revision: 1, items: homeRows, done: true }, 'remote:beta')
+  await ui.waitFor(() => assert.ok(ui.native.calls.some((c) => c.name === 'RefreshStatus' && c.session === 'remote:beta')))
+  await ui.waitFor(() => assert.equal(ui.window.document.querySelector('.remote-offline-banner'), null))
+  return ui
+}
+
+test('⌘B folds the sidebar of a host\'s tab, which keeps its own state, and not while typing', async (t) => {
+  const ui = await tabbedWindow(t)
+  const { window, fireEvent, tab, native, within } = ui
+  const logo = () => window.document.querySelector('.logo-btn')
+  const expanded = (want) => ui.waitFor(() => assert.equal(logo().getAttribute('aria-expanded'), want))
+  const localFolds = () => native.calls.filter((c) => c.name === 'SetCollapsed' && c.session === undefined).length
+
+  await expanded('true')
+  await key(ui, { key: 'b', code: 'KeyB' })
+  await expanded('false')
+  // Ctrl+B is not the key on macOS.
+  await fireEvent.keyDown(window.document.body, { key: 'b', code: 'KeyB', ctrlKey: true })
+  await expanded('false')
+
+  // This computer keeps its sidebar open; alpha keeps its own folded.
+  await fireEvent.click(tab('local'))
+  await selected(ui, 'local')
+  await expanded('true')
+  assert.equal(localFolds(), 0, 'this computer saved no fold')
+  await fireEvent.click(tab(remoteID))
+  await selected(ui, remoteID)
+  await expanded('false')
+  await key(ui, { key: 'b', code: 'KeyB' })
+  await expanded('true')
+
+  // Inside a text field the key types.
+  const menu = await openMenu(ui)
+  await key(ui, { key: 'b', code: 'KeyB' }, within(menu).getByRole('textbox'))
+  await expanded('true')
+  assert.deepEqual(native.unexpected, [])
+})
+
+test('in tabs view ⌘1…⌘9 choose a tab, ⌘T opens the + and ⌘W disconnects the host on screen', async (t) => {
+  const ui = await threeTabs(t)
+  const { screen, window, fireEvent, waitFor, within, tab, native } = ui
+  const ended = () => native.calls.filter((c) => c.name === 'EndSession').map((c) => c.args[0])
+
+  await key(ui, digit(1))
+  await selected(ui, 'local')
+  await key(ui, digit(2))
+  await selected(ui, remoteID)
+  await key(ui, digit(9))
+  await selected(ui, 'remote:beta')
+  // No fifth tab, and Ctrl is not the key on macOS.
+  await key(ui, digit(5))
+  await fireEvent.keyDown(window.document.body, { ...digit(1), ctrlKey: true })
+  await selected(ui, 'remote:beta')
+
+  // ⌘T opens the + with its search field focused; there the keys type.
+  await key(ui, { key: 't', code: 'KeyT' })
+  const menu = await waitFor(() => screen.getByRole('menu'))
+  const field = within(menu).getByRole('textbox')
+  await waitFor(() => assert.equal(window.document.activeElement, field))
+  await key(ui, digit(1), field)
+  await key(ui, { key: 'w', code: 'KeyW' }, field)
+  await selected(ui, 'remote:beta')
+  assert.deepEqual(ended(), [])
+  await fireEvent.keyDown(field, { key: 'Escape' })
+  await waitFor(() => assert.equal(screen.queryByRole('menu'), null))
+
+  // With a dialog open the keys wait.
+  await key(ui, digit(2))
+  await selected(ui, remoteID)
+  await fireEvent.click(screen.getAllByRole('button', { name: /Add account/ })[0])
+  const dialog = await waitFor(() => screen.getByRole('dialog'))
+  await key(ui, digit(1))
+  await key(ui, { key: 'w', code: 'KeyW' })
+  await key(ui, { key: 't', code: 'KeyT' })
+  await selected(ui, remoteID)
+  assert.equal(screen.queryByRole('menu'), null)
+  assert.deepEqual(ended(), [])
+  await fireEvent.keyDown(dialog, { key: 'Escape' })
+  await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
+
+  // A held ⌘W ends one host, not one after another.
+  await key(ui, { key: 'w', code: 'KeyW', repeat: true })
+  assert.deepEqual(ended(), [])
+  await key(ui, { key: 'w', code: 'KeyW' })
+  await waitFor(() => assert.equal(tab(remoteID), null))
+  assert.deepEqual(ended(), [remoteID])
+  await selected(ui, 'local')
+  assert.ok(tab('remote:beta'), 'beta stays')
+
+  // On this computer ⌘W does nothing, and the window stays.
+  await key(ui, { key: 'w', code: 'KeyW' })
+  assert.deepEqual(ended(), [remoteID])
+  assert.equal(tab('local').getAttribute('aria-selected'), 'true')
+  assert.ok(!native.calls.some((c) => c.name === 'CloseSession'))
+})
+
+test('the tab keys do nothing in pill view', async (t) => {
+  const ui = await pillWindow(t)
+  const { screen, native, pill, waitFor } = ui
+  await key(ui, digit(1))
+  await key(ui, { key: 'w', code: 'KeyW' })
+  await key(ui, { key: 't', code: 'KeyT' })
+  await waitFor(() => assert.match(pill().getAttribute('aria-label'), /^alpha /))
+  assert.equal(screen.queryByRole('menu'), null)
+  assert.ok(!native.calls.some((c) => c.name === 'EndSession' || c.name === 'CloseSession'))
+  assert.deepEqual(native.calls.filter((c) => c.name === 'OpenSession').map((c) => c.args[0]), [remoteID])
+})
+
+test('dragging a host tab moves it, this computer stays first, and the + follows the order', async (t) => {
+  const ui = await threeTabs(t)
+  const { window, fireEvent, waitFor, within, tab, native } = ui
+  const tablist = () => window.document.querySelector('[role="tablist"]')
+  const order = () => [...window.document.querySelectorAll('[role="tablist"] [role="tab"]')].map((b) => b.dataset.session)
+  // jsdom lays nothing out: each tab gets a box 100 px wide, in the bar's order.
+  const layout = () => window.document.querySelectorAll('[role="tablist"] .tab').forEach((el, i) => {
+    el.getBoundingClientRect = () => ({ left: i * 100, right: i * 100 + 100, width: 100, top: 0, bottom: 30, height: 30, x: i * 100, y: 0 })
+  })
+  const pointer = (type, target, clientX) => target.dispatchEvent(new window.PointerEvent(type, { bubbles: true, cancelable: true, clientX, button: 0, pointerId: 1 }))
+  const box = (id) => tab(id).closest('.tab')
+
+  assert.deepEqual(order(), ['local', remoteID, 'remote:beta'])
+  // alpha, at 100–200, goes past the middle of beta: a mark after beta.
+  layout()
+  pointer('pointerdown', tab(remoteID), 150)
+  pointer('pointermove', window, 153)
+  await waitFor(() => assert.ok(!box(remoteID).classList.contains('dragging'), 'a few pixels are no drag'))
+  pointer('pointermove', window, 280)
+  await waitFor(() => assert.ok(box(remoteID).classList.contains('dragging')))
+  assert.ok(box('remote:beta').querySelector('.drop-mark.after'))
+  // The click that ends the drag chooses nothing.
+  pointer('pointerup', window, 280)
+  tab(remoteID).click()
+  await waitFor(() => assert.deepEqual(order(), ['local', 'remote:beta', remoteID]))
+  assert.equal(tab('remote:beta').getAttribute('aria-selected'), 'true')
+  assert.ok(!box(remoteID).classList.contains('dragging'))
+  assert.equal(window.document.querySelector('.drop-mark'), null)
+
+  // The + lists the open hosts in tab order.
+  let menu = await openMenu(ui)
+  assert.deepEqual([...menu.querySelectorAll('[data-host]')].map((i) => i.dataset.host), ['beta', alias])
+  await fireEvent.keyDown(within(menu).getByRole('textbox'), { key: 'Escape' })
+
+  // This computer does not move, nor does a drag start on a ✕; Escape puts a dragged tab back.
+  layout()
+  pointer('pointerdown', tab('local'), 50)
+  pointer('pointermove', window, 290)
+  pointer('pointerup', window, 290)
+  pointer('pointerdown', within(tablist()).getByRole('button', { name: 'Disconnect and close alpha' }), 290)
+  pointer('pointermove', window, 20)
+  pointer('pointerup', window, 20)
+  pointer('pointerdown', tab('remote:beta'), 150)
+  pointer('pointermove', window, 290)
+  await waitFor(() => assert.ok(box('remote:beta').classList.contains('dragging')))
+  await fireEvent.keyDown(window.document.body, { key: 'Escape' })
+  pointer('pointerup', window, 290)
+  await waitFor(() => assert.ok(!box('remote:beta').classList.contains('dragging')))
+  assert.deepEqual(order(), ['local', 'remote:beta', remoteID])
+  assert.ok(!native.calls.some((c) => c.name === 'EndSession'))
+
+  // Shift+← and Shift+→ move the focused host tab, never before this computer.
+  tab(remoteID).focus()
+  await fireEvent.keyDown(tab(remoteID), { key: 'ArrowLeft', shiftKey: true })
+  await waitFor(() => assert.deepEqual(order(), ['local', remoteID, 'remote:beta']))
+  await waitFor(() => assert.equal(window.document.activeElement, tab(remoteID)))
+  await fireEvent.keyDown(tab(remoteID), { key: 'ArrowLeft', shiftKey: true })
+  await fireEvent.keyDown(tab('local'), { key: 'ArrowRight', shiftKey: true })
+  assert.deepEqual(order(), ['local', remoteID, 'remote:beta'])
+  menu = await openMenu(ui)
+  assert.deepEqual([...menu.querySelectorAll('[data-host]')].map((i) => i.dataset.host), [alias, 'beta'])
 })

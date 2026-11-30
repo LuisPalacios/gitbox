@@ -15,10 +15,13 @@
   import { errorText } from '../notices';
   import { sessionTabs } from '../session/tabs';
   import { sshTarget } from '../sshtarget';
+  import { ariaShortcut } from '../keyboard';
   import SessionLogDrawer from './SessionLogDrawer.svelte';
 
   /** The connection of the remote session on screen; null for this computer. */
   export let remote: RemoteState | null = null;
+  /** The key that opens the menu, ⌘T or Ctrl+T (#460), for its tooltip. */
+  export let shortcut = '';
 
   const tabsContext = sessionTabs();
   $: tabs = $tabsContext;
@@ -70,6 +73,13 @@
     open = true;
     await tick();
     field?.focus();
+  }
+
+  // show opens the menu with its search field focused, as ⌘T / Ctrl+T
+  // does (#460); an open menu only takes the focus back to its field.
+  export async function show() {
+    if (open) { field?.focus(); return; }
+    await toggle();
   }
 
   function close(refocus: boolean) {
@@ -163,7 +173,8 @@
 <svelte:window on:mousedown={onOutside} />
 
 <div class="host-menu" bind:this={root} on:keydown={onKey} role="presentation">
-  <button bind:this={trigger} type="button" class="add" title={$t('hostMenu.add')} aria-label={$t('hostMenu.add')}
+  <button bind:this={trigger} type="button" class="add" title={shortcut ? $t('hostMenu.addTip', { key: shortcut }) : $t('hostMenu.add')}
+    aria-label={$t('hostMenu.add')} aria-keyshortcuts={shortcut ? ariaShortcut(shortcut) : undefined}
     aria-haspopup="menu" aria-expanded={open} on:click={toggle}>
     <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2 6h8" /></svg>
   </button>
