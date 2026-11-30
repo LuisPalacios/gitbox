@@ -56,7 +56,14 @@ func (d *sweepDisk) setLocked(path string, locked bool) {
 // whose fetches l records.
 func sweepApp(t *testing.T, count int) (*App, *refreshTestEvents, *sweepDisk, *fetchLog) {
 	t.Helper()
-	a, events, _, l := quickCheckApp(t, count)
+	a, events, d, l, _ := sweepAppWithOrigin(t, count)
+	return a, events, d, l
+}
+
+// sweepAppWithOrigin is sweepApp with the origin its quick check asks.
+func sweepAppWithOrigin(t *testing.T, count int) (*App, *refreshTestEvents, *sweepDisk, *fetchLog, *fakeOrigin) {
+	t.Helper()
+	a, events, o, l := quickCheckApp(t, count)
 	d := &sweepDisk{last: map[string]time.Time{}, locked: map[string]bool{}, hold: map[string]chan struct{}{}}
 	a.refreshHooks.sweepRead = d.read
 	record := a.refreshHooks.fetch
@@ -78,7 +85,7 @@ func sweepApp(t *testing.T, count int) (*App, *refreshTestEvents, *sweepDisk, *f
 		return record(ctx, path)
 	}
 	a.sessions() // the window becomes the local session's viewer
-	return a, events, d, l
+	return a, events, d, l, o
 }
 
 func sweepPaths(a *App, repos ...int) []string {
@@ -684,4 +691,49 @@ func TestRemoteAwayReachesTheHostInOrder(t *testing.T) {
 	if len(sent) != len(got)+1 || !sent[len(sent)-1] {
 		t.Fatalf("after a reconnect sent %v, want the away state once more", sent)
 	}
+}
+
+// A Fetch all that joins a fetch of the idle sweep already in flight
+// reports the clone's result itself, without the background mark, so the
+// run counts the clone and its failure.
+func TestFetchAllJoiningASweepFetchReportsTheClone(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a, events, d, _, o := sweepAppWithOrigin(t, 2)
+		defer a.stopRefresh()
+		first := sweepPaths(a, 0)[0]
+		release := make(chan struct{})
+		d.hold[first] = release
+		fetch := a.refreshHooks.fetch
+		a.refreshHooks.fetch = func(ctx context.Context, path string) (string, error) {
+			out, _ := fetch(ctx, path)
+			return out, errors.New("could not read from remote repository")
+		}
+		o.heads[cloneID(repoRef{"source-a", "org/repo-0"})] = newHead
+		setAway(a, true)
+		synctest.Wait() // the sweep's fetch of clone 0 is held
+		ran := make(chan error, 1)
+		go func() { ran <- a.fetchAllRepos() }()
+		synctest.Wait() // the run's fetch of clone 0 joined the sweep's
+		close(release)
+		<-ran
+		synctest.Wait()
+		var visible, background int
+		for _, e := range events.named("fetch:done") {
+			done, ok := e.args[0].(fetchDoneDTO)
+			if !ok || done.Repo != "org/repo-0" {
+				continue
+			}
+			if done.Background {
+				background++
+				continue
+			}
+			visible++
+			if done.Error == "" {
+				t.Errorf("the run's fetch:done %+v lost the failure", done)
+			}
+		}
+		if background != 1 || visible != 1 {
+			t.Fatalf("clone 0: %d background and %d visible fetch:done, want one of each", background, visible)
+		}
+	})
 }
