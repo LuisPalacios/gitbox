@@ -108,9 +108,12 @@ cat > fleet/github-acme/acme-platform.code-workspace <<'EOF'
 { "folders": [ { "path": "acme-corp/api-gateway" }, { "path": "acme-corp/web-portal" }, { "path": "acme-corp/payments" } ] }
 EOF
 
-# Fake tokens in gitbox's file-based token store.
+# Fake tokens in gitbox's file-based token store, private to the user so
+# the credential permissions banner stays quiet.
+chmod 700 config/gitbox/credentials
 for k in forge-homelab github-alexdev github-acme gitlab-oldjob; do
     echo "demo-token-$k" > "config/gitbox/credentials/$k"
+    chmod 600 "config/gitbox/credentials/$k"
 done
 
 cat > config/gitbox/gitbox.json <<EOF

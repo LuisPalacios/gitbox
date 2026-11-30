@@ -11,8 +11,9 @@ Four listeners, one per fake account:
   3001  Forgejo   (/api/v1)  user "demo"
   3002  GitHub    (/api/v3)  user "alexdev"
   3003  GitHub    (/api/v3)  user "alex-acme"
-  3004  GitLab               user "alex-old", every request answers 401,
-                             so the account shows a broken credential
+  3004  GitLab               user "alex-old", every API request answers 401,
+                             so the account shows a broken credential;
+                             git fetches still work
 Every request is logged so unknown endpoints show up and can be added.
 Unknown GETs answer [] so list endpoints degrade to "nothing".
 Paths containing ".git/" are served as static files from the bare
@@ -110,11 +111,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         port = self.server.server_port
         acct = ACCOUNTS[port]
-        if acct.get("rejects"):
-            return self.send(401, {"message": "401 Unauthorized"})
         u = urlparse(self.path)
         if ".git/" in u.path:
             return self.serve_git(port, u.path)
+        # Only the API rejects the token: a git 401 would fail the startup
+        # fetch and make git erase the account's token file.
+        if acct.get("rejects"):
+            return self.send(401, {"message": "401 Unauthorized"})
         p = u.path.rstrip("/")
         q = parse_qs(u.query)
         for pre in ("/api/v1", "/api/v3"):
