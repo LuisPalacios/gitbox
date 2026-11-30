@@ -483,10 +483,19 @@ func TestQuickCheck_BatchAnswersSettleExistence(t *testing.T) {
 	if got := l.paths(); !slices.Equal(got, []string{clonePath(a, "org/repo-3")}) {
 		t.Fatalf("fetched %v, want only the clone the batch could not see", got)
 	}
+	// The unanswered repository's fetch runs beside the existence probe and
+	// settles its existence when it finishes first, so it gets at most one
+	// request; the answered ones never get any.
+	a.probeMu.Lock()
+	swept := !a.lastProbeAt.IsZero()
+	a.probeMu.Unlock()
+	if !swept {
+		t.Fatal("the existence sweep did not run")
+	}
 	mu.Lock()
 	defer mu.Unlock()
-	if len(repoRequests) != 1 || !strings.HasSuffix(repoRequests[0], "/repos/org/repo-3") {
-		t.Fatalf("existence requests %v, want only the unanswered repository", repoRequests)
+	if len(repoRequests) > 1 || (len(repoRequests) == 1 && !strings.HasSuffix(repoRequests[0], "/repos/org/repo-3")) {
+		t.Fatalf("existence requests %v, want at most one, for the unanswered repository", repoRequests)
 	}
 }
 
