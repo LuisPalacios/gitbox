@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"errors"
+	"io/fs"
 	"os"
 	"time"
 
@@ -11,9 +13,11 @@ import (
 
 // The session's API tokens (#435): one helper resolves an account's token
 // for the upstream existence probe, the PR refresh and the quick check, and
-// keeps it per account. A cached answer, a token or the lack of one, holds
-// while the account's credential revision and its credential file stay the
-// same, for apiTokenTTL at most. The cache lives in memory only.
+// keeps it per account. It keeps a token, or a definite "no token
+// configured" (noTokenConfigured), while the account's credential revision
+// and its credential file stay the same, for apiTokenTTL at most. It never
+// keeps a failed lookup, such as a GCM helper that timed out or a locked
+// keychain: the next caller asks again. The cache lives in memory only.
 
 // apiTokenEntry is one account's resolved token.
 type apiTokenEntry struct {
@@ -44,6 +48,22 @@ func sameCredentialFile(before, after os.FileInfo) bool {
 	return os.SameFile(before, after) && before.Size() == after.Size() && before.ModTime().Equal(after.ModTime())
 }
 
+// noTokenConfigured reports a lookup that can only have failed for lack of
+// a token. Outside GCM an account's token comes from its environment
+// variable or its credential file (credential.ResolveToken), so with
+// neither present the answer is definite; a GCM lookup can fail for
+// reasons that pass, so its failure never is.
+func noTokenConfigured(key string, acct config.Account) bool {
+	if acct.DefaultCredentialType == "gcm" {
+		return false
+	}
+	if _, _, ok := credential.EnvironmentToken(key); ok {
+		return false
+	}
+	_, err := os.Lstat(credential.CredentialFilePath(key))
+	return errors.Is(err, fs.ErrNotExist)
+}
+
 // apiToken returns the API token of account key, acct, from the cache when
 // it is still valid. A resolution the caller cancelled is not kept.
 func (s *localSession) apiToken(ctx context.Context, key string, acct config.Account) (string, error) {
@@ -67,6 +87,9 @@ func (s *localSession) apiToken(ctx context.Context, key string, acct config.Acc
 	token, err := resolve(ctx)
 	if ctx.Err() != nil {
 		return "", ctx.Err()
+	}
+	if err != nil && !noTokenConfigured(key, acct) {
+		return "", err // transient: not kept
 	}
 	s.tokenMu.Lock()
 	if s.apiTokens == nil {

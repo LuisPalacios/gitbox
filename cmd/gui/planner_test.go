@@ -706,3 +706,44 @@ func TestQuickCheck_TokensResolveBesideEachOther(t *testing.T) {
 		}
 	})
 }
+
+// A definite "no token configured" is kept like a token, a failed lookup
+// never is: a GCM account, or a credential file that exists but did not
+// give a token, asks again on the next call.
+func TestAPITokenCacheKeepsNoTransientError(t *testing.T) {
+	a := newTestApp(withRefreshHooks(&refreshHooks{}))
+	var resolved atomic.Int32
+	a.refreshHooks.token = func(context.Context, string) (string, error) {
+		resolved.Add(1)
+		return "", errors.New("lookup failed")
+	}
+	ctx := t.Context()
+	t.Setenv("GIT_TOKEN", "")
+	ask := func(key string, acct config.Account) int32 {
+		t.Setenv(credential.EnvVarName(key), "")
+		before := resolved.Load()
+		for range 3 {
+			if _, err := a.apiToken(ctx, key, acct); err == nil {
+				t.Fatalf("%s: a failed lookup returned no error", key)
+			}
+		}
+		return resolved.Load() - before
+	}
+	if n := ask("none-account", config.Account{Provider: "github", DefaultCredentialType: "token"}); n != 1 {
+		t.Errorf("no token configured: %d lookups in three calls, want 1 (kept)", n)
+	}
+	if n := ask("gcm-account", config.Account{Provider: "github", DefaultCredentialType: "gcm"}); n != 3 {
+		t.Errorf("a GCM failure: %d lookups in three calls, want 3 (never kept)", n)
+	}
+	path := credential.CredentialFilePath("file-account")
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Remove(path) })
+	if n := ask("file-account", config.Account{Provider: "github", DefaultCredentialType: "token"}); n != 3 {
+		t.Errorf("a credential file that gave no token: %d lookups in three calls, want 3", n)
+	}
+}
