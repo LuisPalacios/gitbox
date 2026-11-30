@@ -114,8 +114,8 @@
         <div class="form-row">
           <label class="form-label" for="ea-user">{$t('accountForm.username')}</label>
           <input class="form-input" id="ea-user" bind:value={editAcct.username} />
-          <p class="form-hint">{$t('accountForm.usernameHint')}</p>
         </div>
+        <p class="form-hint">{$t('accountForm.usernameHint')}</p>
         <fieldset class="form-fieldset">
           <legend class="form-fieldset-legend">{$t('accountForm.identity')}</legend>
           <p class="form-fieldset-hint"><Rich key="editAccount.identityHint" /></p>
