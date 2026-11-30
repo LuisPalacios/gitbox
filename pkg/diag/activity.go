@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/LuisPalacios/gitbox/pkg/git"
+	"github.com/LuisPalacios/gitbox/pkg/pathkey"
 	"github.com/LuisPalacios/gitbox/pkg/provider"
 )
 
@@ -40,6 +41,10 @@ const (
 type observation struct {
 	Operation
 	finished time.Time
+	// pathKey is a digest of the clone's path, kept only in memory to
+	// join a failure to its clone's placeholder. It never leaves the
+	// process: a digest of a guessable path could be reversed.
+	pathKey string
 }
 
 // Activity retains the most recent 1000 operation completions in memory.
@@ -70,8 +75,7 @@ func (a *Activity) Record(code OperationCode, started, finished time.Time, queue
 		entry.QueueDepth = &depth
 	}
 	if entry.ErrorCode != "" && path != "" {
-		digest := sha256.Sum256([]byte(path))
-		entry.RepoID = hex.EncodeToString(digest[:8])
+		entry.pathKey = pathDigest(path)
 	}
 
 	a.mu.Lock()
@@ -84,8 +88,14 @@ func (a *Activity) Record(code OperationCode, started, finished time.Time, queue
 	a.next = (a.next + 1) % maxOperations
 }
 
-func (a *Activity) recent(now time.Time) []Operation {
-	out := make([]Operation, 0)
+// pathDigest is the in-memory join key of a clone path.
+func pathDigest(path string) string {
+	digest := sha256.Sum256([]byte(pathkey.Compare(path)))
+	return hex.EncodeToString(digest[:])
+}
+
+func (a *Activity) recent(now time.Time) []observation {
+	out := make([]observation, 0)
 	if a == nil {
 		return out
 	}
@@ -97,7 +107,7 @@ func (a *Activity) recent(now time.Time) []Operation {
 		if age < 0 || age > activityWindow {
 			continue
 		}
-		op := entry.Operation
+		op := entry
 		op.AgeMS = age.Milliseconds()
 		if op.QueueDepth != nil {
 			depth := *op.QueueDepth

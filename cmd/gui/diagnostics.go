@@ -6,8 +6,10 @@ import (
 	"context"
 	"errors"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/LuisPalacios/gitbox/pkg/diag"
@@ -98,10 +100,22 @@ func writeDiagnostics(path, document string) error {
 }
 
 // collectDiagnostics builds the bundle of state and this session's config,
-// under s.mu, so the bundle never sees a config mid-edit.
+// with the last status of its clones and accounts. The config is read under
+// s.mu, so the bundle never sees a config mid-edit; refreshMu comes first.
 func (s *localSession) collectDiagnostics(state diag.State, now time.Time) diag.Bundle {
+	s.refreshMu.Lock()
+	rows := slices.Clone(s.cachedStatus)
+	s.refreshMu.Unlock()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	state.Config = s.cfg
+	state.Credentials = maps.Clone(s.credentialStatus)
+	for _, row := range rows {
+		state.Clones = append(state.Clones, diag.CloneState{
+			Source: row.Source, Repo: row.Repo, Path: row.Path, State: row.State,
+			Ahead: row.Ahead, Behind: row.Behind, Modified: row.Modified, Untracked: row.Untracked, Conflicts: row.Conflicts,
+			UpstreamGone: s.upstreamGone[row.Source+"/"+row.Repo],
+		})
+	}
 	return diag.Collect(state, now)
 }

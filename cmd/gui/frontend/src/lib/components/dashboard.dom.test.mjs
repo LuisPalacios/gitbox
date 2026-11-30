@@ -279,9 +279,9 @@ test('a config with the retired ui_mode shows every control on first launch', as
   assert.ok(page.getByText(target), 'the row shows the full repo name')
   assert.ok(page.getAllByRole('button', { name: 'Fetch' }).length > 0, 'the rows have no fetch button')
   assert.ok(page.getByText('FF only'), 'the pull button is not the full one')
-  await fireEvent.click(screen.getByTitle('Settings'))
+  await fireEvent.click(screen.getByTitle('Preferences'))
   for (const label of ['Terminals', 'Config', 'Maximum fetch age', 'Idle sweep', 'PR / reviews', 'Global gitignore']) {
-    assert.ok(screen.getByText(label, { exact: true }), `Settings has no ${label} row`)
+    assert.ok(screen.getByText(label, { exact: true, selector: 'span' }), `Preferences have no ${label} option`)
   }
   assert.equal(native.calls.some(call => call.name === 'SetUIMode' || call.name === 'GetUIMode'), false)
   await finish()
@@ -330,8 +330,8 @@ test('Pull all runs directly by default and can opt into the detailed plan', asy
   assert.equal(planID, '')
   emit('pull:allstart', 15, '9', { run, pulls: [row], clones: [] })
   emit('pull:alldone', 16, '9', { run })
-  await fireEvent.click(screen.getByTitle('Settings'))
-  await fireEvent.click(screen.getByText('Show plan before Pull all').parentElement.querySelectorAll('button')[0])
+  await fireEvent.click(screen.getByTitle('Preferences'))
+  await fireEvent.click(window.document.querySelector('[data-option="pullPlan"] .seg button'))
   assert.deepEqual(completed('SetShowPullPlan')?.args, ['on'])
   await fireEvent.click(screen.getByTitle('Pull all'))
   const dialog = await screen.findByRole('dialog', { name: 'Pull all plan' })

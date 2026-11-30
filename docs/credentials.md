@@ -54,9 +54,9 @@ When Gitbox needs a token, it looks in this order:
 
 At startup, Gitbox audits the credential directory and its entries using metadata only: it does not read token contents. On macOS and Linux, it expects directory mode `0700` and file mode `0600`. On Windows, it inspects the directory and file ACLs and flags grants to identities other than the owner, SYSTEM or Administrators. It also reports permissions it cannot verify, symbolic links and unexpected entry types.
 
-Open **Settings → System check → Run** to inspect the findings and their suggested actions. If the audit detects exposure, a warning appears above the dashboard. The warning opens the same report. A failed inspection appears as a finding rather than a successful check.
+Open **Preferences → Tools → Diagnostics → System check** to inspect the findings and their suggested actions. If the audit detects exposure, a warning appears above the dashboard. The warning opens the same report. A failed inspection appears as a finding rather than a successful check.
 
-Review and change permissions with your operating system's tools, then click **Re-check** in System check to audit again. The audit never repairs permissions automatically.
+Review and change permissions with your operating system's tools, then click **Check again** in System check to audit again. The audit never repairs permissions automatically.
 
 ## GCM (Git Credential Manager)
 
@@ -211,7 +211,7 @@ I can also open [Git configuration](gui-guide.md#git-configuration) from a clone
 Credential types rely on external binaries that may be missing on the current machine: GCM needs `git-credential-manager`, SSH needs `ssh`, `ssh-keygen` and `ssh-add`. Gitbox checks for them before it starts a setup:
 
 - **Setup flows** — opening the add-account or change-credential modal runs a pre-flight check. If a required tool is missing, a yellow banner names it with the install command for your OS. The setup doesn't run automatically until you install it and click **Re-check**; you can still proceed manually.
-- **System check** — open **Settings → System check → Run** for a full inventory at any time: every tool Gitbox may call (`git`, `git-credential-manager`, `ssh`, `ssh-keygen`, `ssh-add`, and `wsl` on Windows), where it's installed, its version, and whether your current config needs it. The same report also audits [credential file permissions](#credential-file-permissions).
+- **System check** — open **Preferences → Tools → Diagnostics → System check** for a full inventory at any time: every tool Gitbox may call (`git`, `git-credential-manager`, `ssh`, `ssh-keygen`, `ssh-add`, and `wsl` on Windows), where it's installed, its version, and whether your current config needs it. The same report also audits [credential file permissions](#credential-file-permissions).
 
 Typical fix on each OS:
 

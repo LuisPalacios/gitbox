@@ -54,7 +54,7 @@ Cuando Gitbox necesita un token, lo busca en este orden:
 
 Al arrancar, Gitbox audita el directorio de credenciales y sus entradas usando solo metadatos: no lee el contenido de los tokens. En macOS y Linux, espera el modo `0700` para el directorio y `0600` para los archivos. En Windows, inspecciona las ACL del directorio y de los archivos y señala las concesiones a identidades distintas del propietario, SYSTEM o Administrators. También informa de los permisos que no puede verificar, los enlaces simbólicos y los tipos de entrada inesperados.
 
-Abre **Ajustes → Comprobación del sistema → Ejecutar** para inspeccionar los hallazgos y sus acciones sugeridas. Si la auditoría detecta exposición, aparece un aviso sobre el panel. El aviso abre el mismo informe. Una inspección fallida aparece como un hallazgo en lugar de una comprobación correcta.
+Abre **Preferencias → Herramientas → Diagnóstico → Comprobación del sistema** para inspeccionar los hallazgos y sus acciones sugeridas. Si la auditoría detecta exposición, aparece un aviso sobre el panel. El aviso abre el mismo informe. Una inspección fallida aparece como un hallazgo en lugar de una comprobación correcta.
 
 Revisa y cambia los permisos con las herramientas de tu sistema operativo y después pulsa **Volver a comprobar** en Comprobación del sistema para repetir la auditoría. La auditoría nunca repara permisos automáticamente.
 
@@ -211,7 +211,7 @@ También puedo abrir [Configuración git](gui-guide.md#configuración-git) desde
 Los tipos de credencial dependen de binarios externos que pueden faltar en la máquina actual: GCM necesita `git-credential-manager`; SSH necesita `ssh`, `ssh-keygen` y `ssh-add`. Gitbox los comprueba antes de iniciar una configuración:
 
 - **Flujos de configuración** — abrir el modal de añadir cuenta o de cambiar credencial ejecuta una comprobación previa. Si falta una herramienta necesaria, un banner amarillo la nombra con el comando de instalación para tu SO. La configuración no se ejecuta automáticamente hasta que la instales y hagas clic en **Volver a comprobar**; aun así, puedes continuar manualmente.
-- **Comprobación del sistema** — abre **Ajustes → Comprobación del sistema → Ejecutar** para obtener un inventario completo en cualquier momento: cada herramienta que Gitbox puede llamar (`git`, `git-credential-manager`, `ssh`, `ssh-keygen`, `ssh-add` y `wsl` en Windows), dónde está instalada, su versión y si tu config actual la necesita. El mismo informe también audita los [permisos de los archivos de credenciales](#permisos-de-los-archivos-de-credenciales).
+- **Comprobación del sistema** — abre **Preferencias → Herramientas → Diagnóstico → Comprobación del sistema** para obtener un inventario completo en cualquier momento: cada herramienta que Gitbox puede llamar (`git`, `git-credential-manager`, `ssh`, `ssh-keygen`, `ssh-add` y `wsl` en Windows), dónde está instalada, su versión y si tu config actual la necesita. El mismo informe también audita los [permisos de los archivos de credenciales](#permisos-de-los-archivos-de-credenciales).
 
 Arreglo típico en cada SO:
 

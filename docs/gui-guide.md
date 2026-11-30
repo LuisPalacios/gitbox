@@ -20,7 +20,7 @@ You can also download a ZIP archive (`gitbox-<platform>-<arch>.zip`) and extract
 
 > **macOS:** Apple doesn't sign the app. The DMG includes an "Install Gitbox" script that copies `GitboxApp.app` to `/Applications/` and removes the quarantine flags. Run `bash "/Volumes/gitbox/Install Gitbox.command"` from Terminal. For a manual install, run `xattr -cr /path/to/GitboxApp.app`.
 
-Gitbox calls tools that are already on the system: **Git** on your PATH, and [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager) for GCM accounts. **Settings → System check** lists anything missing with the install command for your OS. See [Settings panel](#settings-panel).
+Gitbox calls tools that are already on the system: **Git** on your PATH, and [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager) for GCM accounts. **Preferences → Tools → Diagnostics → System check** lists anything missing with the install command for your OS. See [System check](#system-check).
 
 ### Bootstrap script
 
@@ -59,7 +59,7 @@ The app needs a desktop environment with a display server (X11 or Wayland).
 
 The first time you open Gitbox, a short guided setup walks you through three steps:
 
-1. **Where do you keep your projects?** — pick your first **clone root**, the folder where your projects live on disk, such as `~/00.git` or `C:\repos`. The preview shows the folder layout and counts nearby projects. Existing clones stay where they are. Choose **Guided setup** to go on with the next two steps, or **Skip and open gitbox** to go straight to the dashboard. Both save the folder. You can add more roots later in Settings.
+1. **Where do you keep your projects?** — pick your first **clone root**, the folder where your projects live on disk, such as `~/00.git` or `C:\repos`. The preview shows the folder layout and counts nearby projects. Existing clones stay where they are. Choose **Guided setup** to go on with the next two steps, or **Skip and open gitbox** to go straight to the dashboard. Both save the folder. You can add more roots later in Preferences.
 2. **Connect where your projects are stored** — pick GitHub, GitLab, Bitbucket, or the **Forgejo** and **Gitea** tile (then choose which one and type the server address). Type your username, your name and your email. The name and email are prefilled from your global git identity when it has one, and they appear on the changes you save. Gitbox suggests an account folder name, such as `github-alice`. Choose **Edit folder name** to change it before signing in. Click **Sign in with the browser** and log in. Gitbox uses Git Credential Manager (GCM) for this.
 3. **Choose your first project** — check the connected provider, server and username. Pick one project to download or one of the existing clones for that account. When the root already holds clones, the step starts on **Use an existing project**; **Download a project** switches to a download. Check the exact project folder and confirm. Once the project is ready, open the dashboard. You can add more projects from the account view.
 
@@ -122,7 +122,7 @@ When a value doesn't match, the panel highlights its row and says why, for examp
 
 ### Full view
 
-The dashboard shows the logo bar, the session tabs and, below them, a rounded card with the sidebar, the selected view and the summary footer. The logo bar holds the Pull all, Fetch all, Delete mode, theme and Settings buttons; the GitBox logo at the far left folds the sidebar. The summary footer shows the repo counts, such as up to date and behind, and the [mirror count](#mirror-count) when mirrors are configured.
+The dashboard shows the logo bar, the session tabs and, below them, a rounded card with the sidebar, the selected view and the summary footer. The logo bar holds the Pull all, Fetch all, Delete mode, theme and Preferences buttons; the GitBox logo at the far left folds the sidebar. The summary footer shows the repo counts, such as up to date and behind, and the [mirror count](#mirror-count) when mirrors are configured.
 
 The card carries a 4px band along its top edge: grey on this computer and the host's color on a remote host, so switching sessions never moves the content. On macOS the window has no title row: the window controls sit at the left of the logo bar, dragging the logo bar or the empty space around the tabs moves the window, and a double click there zooms it. On Windows and Linux the window keeps its system frame.
 
@@ -189,7 +189,7 @@ A repo checked out on a non-default branch shows a small branch badge next to it
 
 Click **Pull all** (down-arrow icon) in the top bar to check the configured clones for updates. Gitbox pulls clean clones that are behind their known upstream with `git pull --ff-only --no-autostash --prune`, then clones repositories whose destination is missing. A behind row's **Pull · FF only** button checks the same local conditions and can discover newer upstream commits on demand.
 
-**Pull all** opens a plan first only if I enable it. The plan lists each repository, its proposed action and any reason to skip it. In Settings, **Show plan before Pull all** is On or Off, and Off by default; a value of `auto` that older versions saved reads as Off. Gitbox saves the choice for the session the window shows, in `global.local.show_pull_plan` for this computer or in the remote's entry for a remote host; a session without a choice of its own uses `global.show_pull_plan`.
+**Pull all** opens a plan first only if I enable it. The plan lists each repository, its proposed action and any reason to skip it. In Preferences, **Show plan before Pull all** is On or Off, and Off by default; a value of `auto` that older versions saved reads as Off. Gitbox saves the choice for the session the window shows, in `global.local.show_pull_plan` for this computer or in the remote's entry for a remote host; a session without a choice of its own uses `global.show_pull_plan`.
 
 The plan uses the last completed local status check. Gitbox marks it as potentially out of date if the check is missing, belongs to an older config or predates a fetch. **Cancel** closes it. **Go** rechecks the proposed downloads and updates before starting them. New candidates wait for the next run. The result card counts projects Gitbox had planned to change but had to skip, for example when I edited files after opening the plan.
 
@@ -228,7 +228,7 @@ Other actions report their errors the same way, for example a tool that doesn't 
 
 #### Automatic checks
 
-Gitbox keeps clones fresh in three tiers, each set per session in **Settings → Session**:
+Gitbox keeps clones fresh in three tiers, each set per session in **Preferences → This computer → Updates**:
 
 - **Quick check** — every 1, 5, 15 or 30 minutes, 5 by default, Gitbox compares each clone's default branch and checked-out upstream with origin and fetches only the clones that changed, or that it can't prove unchanged. It also re-checks credential health in the background at most every 5 minutes. Mirror status and pull requests follow the same interval, never more often than every 5 minutes.
 - **Maximum fetch age** — a clone whose last fetch is older than 1, 6, 12 or 24 hours (24 by default) gets a full fetch with prune at the next quick check, so a branch deleted upstream disappears.
@@ -301,7 +301,7 @@ Next to them, the **⋯ menu** is one flat list in sections, with no submenus:
   <img src="../assets/screenshot-menu.png" alt="A clone's ⋯ menu: Open, Open with every AI harness, editor and terminal, Maintenance, and the options to stop tracking or delete the clone" width="560" />
 </p>
 
-The default editor and AI harness are the first entries of `global.editors` and `global.ai_harnesses` in `gitbox.json`; reorder those arrays to change them, and the menu follows the config order. The default terminal is the profile marked Default in **Settings → Terminals → Manager** (see [Editors and terminal profiles](#editors-and-terminal-profiles)).
+The default editor and AI harness are the first entries of `global.editors` and `global.ai_harnesses` in `gitbox.json`; reorder those arrays to change them, and the menu follows the config order. The default terminal is the profile marked Default in **Preferences → Tools → Terminals → Manager** (see [Editors and terminal profiles](#editors-and-terminal-profiles)).
 
 When the clone hasn't finished or its status hasn't loaded yet, the folder, editor, terminal and AI harness entries say to clone first instead of doing nothing.
 
@@ -334,7 +334,7 @@ Terminals use profiles. At startup Gitbox detects the installed terminal apps an
 - **macOS** — iTerm2, Terminal, Warp, Kitty, Ghostty, WezTerm and Alacritty. A profile is the terminal alone and runs your login shell (Zsh, Bash, Fish or Dash).
 - **Linux** — GNOME Terminal, Konsole, Terminator, Foot, Alacritty, Kitty, Tilda, Guake and xterm. A profile is the terminal alone and runs your login shell (Bash, Zsh, Fish, Ksh or Dash).
 
-**Settings → Terminals → Manager** opens the profile editor in its own window, which closes with the main window. It lists the detected terminal apps and shells (read-only) and the profiles. Per profile, you can:
+**Preferences → Tools → Terminals → Manager** opens the profile editor in its own window, which closes with the main window. It lists the detected terminal apps and shells (read-only) and the profiles. Per profile, you can:
 
 - Mark it **Default** (the row's terminal button and the menu's **default** tag), **Preferred** (listed under **Open with**) or **Hidden**.
 - Edit its name, terminal and shell, add your own profiles, or delete the ones you added.
@@ -357,7 +357,7 @@ Without a match, Gitbox uses the terminal's generic launch arguments. The matchi
 
 AI CLI harnesses (Claude Code, Codex, Antigravity, Aider, Cursor Agent, OpenCode, …) are interactive programs that need a terminal. Each one Gitbox finds appears under **Open with** in the repo and account ⋯ menus, and the first is the row's AI launch button.
 
-Clicking one opens the **default terminal profile** in the folder and runs the harness inside that profile's shell. Your shell's startup files and PATH apply (`nvm` and `npm` on macOS and Linux, Git Bash on Windows), and you land at an interactive prompt when the harness exits. Matched Windows Terminal and WezTerm profiles keep their font and colours. To change the host, mark a different profile Default in **Settings → Terminals → Manager**.
+Clicking one opens the **default terminal profile** in the folder and runs the harness inside that profile's shell. Your shell's startup files and PATH apply (`nvm` and `npm` on macOS and Linux, Git Bash on Windows), and you land at an interactive prompt when the harness exits. Matched Windows Terminal and WezTerm profiles keep their font and colours. To change the host, mark a different profile Default in **Preferences → Tools → Terminals → Manager**.
 
 On macOS, Terminal and iTerm2 run the harness through AppleScript, so the first run may ask for Automation permission. Warp, Kitty, Ghostty and Alacritty on macOS can't run a command at launch: with one of them as the default profile, a harness entry shows an error naming the profile. Mark iTerm2, Terminal or WezTerm as Default instead.
 
@@ -485,44 +485,57 @@ On a container with a workspace file, the editor button opens the `.code-workspa
 
 ### Containers without a workspace file
 
-You can flag a clone without a workspace file from the repo row's ⋯ menu, under **Maintenance**: **Mark as multi-repo container**, **Unmark as multi-repo container**, and **Re-scan for nested clones** once it is a container. A container with a workspace file has no Unmark entry, because the file is what makes it one. The **Clone roots** dialog in Settings sets the **nested scan depth**: how many levels below a container Gitbox looks, default 1 (the container's immediate children).
+You can flag a clone without a workspace file from the repo row's ⋯ menu, under **Maintenance**: **Mark as multi-repo container**, **Unmark as multi-repo container**, and **Re-scan for nested clones** once it is a container. A container with a workspace file has no Unmark entry, because the file is what makes it one. The **Clone roots** dialog in Preferences sets the **nested scan depth**: how many levels below a container Gitbox looks, default 1 (the container's immediate children).
 
 The standard layout is `<root>/<account>/<org|user>/<repo>`. A clone found at that spot under any clone root is adopted in place under that root. A clone found elsewhere in a root is added where it is too, with an absolute `clone_folder`. Gitbox never moves a clone.
 
-## Settings and maintenance
+## Preferences and maintenance
 
-### Settings panel
+### Preferences
 
-Click the **gear icon** to open the settings panel. It groups its rows under two headings, **General** and **Session**.
+Click the **gear icon** to open **Preferences**. The page takes the place of the current view inside the content card, and the sidebar stays. **Back**, the gear again or **Esc** returns to the view I came from, and a view in the sidebar opens that view.
+
+The left index lists the sections and their groups; clicking one scrolls to it. The search field at the top filters the options by name, explanation and related words: typing `fetch` leaves the quick check, the maximum fetch age and the idle sweep, and `terminal` leaves the terminals. Every option has a **?** button that opens a plain-language explanation below it.
 
 **General** holds the preferences of the app itself:
 
-- **Language** — English or Español. The change applies at once.
-- **Theme** — System, Light or Dark.
-- **Sessions** — Tabs, Pill or Windows: how the main window shows the computers it manages (see [Sessions and tabs](#sessions-and-tabs)). Tabs and Pill apply at once; a change to or from Windows applies the next time Gitbox starts, and the row says so until then. Only the main window has this row.
-- **Run at startup** — launch Gitbox when you log in, where the platform supports it.
-- **Terminals** — **Manager** opens the terminal profile editor (see [Editors and terminal profiles](#editors-and-terminal-profiles)).
-- **Version** — the current app version.
-- **Author** — the project author and a link to the GitHub repository.
+- **Appearance → Language** — English or Español. The change applies at once.
+- **Appearance → Theme** — System, Light or Dark, chosen from thumbnails that show each theme.
+- **Appearance → Sessions** — Tabs, Pill or Windows, chosen from thumbnails: how the main window shows the computers it manages (see [Sessions and tabs](#sessions-and-tabs)). Tabs and Pill apply at once; a change to or from Windows applies the next time Gitbox starts, and the option says so until then. Only the main window has this option.
+- **Startup → Run at startup** — launch Gitbox when you log in, where the platform supports it.
 
-**Session** holds the preferences of the config the window manages. **Quick check**, **Maximum fetch age**, **Idle sweep** and **Show plan before Pull all** belong to the session the window shows: changing them leaves the other sessions alone, and a session that never changed them uses the general value or the default.
+**This computer** holds the preferences of the config the session manages. In a host's tab or window the section reads **Host** and the alias, and its options belong to that host. **Quick check**, **Maximum fetch age**, **Idle sweep** and **Show plan before Pull all** belong to the session on screen: changing them leaves the other sessions alone, and a session that never changed them uses the general value or the default.
 
-- **Config** — the path to your config file, with an **Open in Editor** button.
-- **Fleet recipe** — **Export recipe** and **Import recipe** move accounts and projects between computers (see [Portable fleet recipes](#portable-fleet-recipes)).
-- **Clone roots** — the folders where projects live, the default first, with a **Change** button (see [Clone roots](#clone-roots)).
-- **Quick check** — choose Off, 1m, 5m, 15m or 30m for fetch, mirror status and pull request checks (see [Automatic checks](#automatic-checks)); mirror status and pull requests never run more often than every 5 minutes. Each check starts its next interval when it finishes. **System check → Run** shows the last result, whether a check is running and its next scheduled time. **Re-check** refreshes that snapshot.
-- **Maximum fetch age** — 1h, 6h, 12h or 24h: the longest a clone goes without a full fetch.
-- **Idle sweep** — On or Off for the full fetch of every clone while I am not using Gitbox.
-- **Show plan before Pull all** — On or Off for the plan before the bulk pull (see [Pull all](#pull-all)).
-- **PR / reviews** — show badges with counts for your open PRs and review requests. Use **Include drafts** to include draft PRs.
-- **Global gitignore** — the automatic startup check of `~/.gitignore_global` (see [Global gitignore warning](#global-gitignore-warning)).
-- **System check** — **Run** opens a report of every external tool Gitbox uses (`git`, `git-credential-manager`, `ssh`, `ssh-keygen`, `ssh-add`, and `wsl` on Windows): where it's installed, its version, and an install command for anything missing that your config needs. Each tool reads ok, missing (required by your config) or optional. The report also lists credential-directory and file permission findings, with the path, problem and suggested action. **Re-check** repeats both checks without changing permissions.
+- **Configuration → Config** — the path to your config file, with an **Open in Editor** button.
+- **Configuration → Fleet recipe** — **Export recipe** and **Import recipe** move accounts and projects between computers (see [Portable fleet recipes](#portable-fleet-recipes)).
+- **Clones → Clone roots** — the folders where projects live, the default first, with a **Change** button (see [Clone roots](#clone-roots)).
+- **Updates → Quick check** — choose Off, 1m, 5m, 15m or 30m for fetch, mirror status and pull request checks (see [Automatic checks](#automatic-checks)); mirror status and pull requests never run more often than every 5 minutes. Each check starts its next interval when it finishes. [System check](#system-check) shows the last result, whether a check is running and its next scheduled time.
+- **Updates → Maximum fetch age** — 1h, 6h, 12h or 24h: the longest a clone goes without a full fetch.
+- **Updates → Idle sweep** — On or Off for the full fetch of every clone while I am not using Gitbox.
+- **Updates → Show plan before Pull all** — On or Off for the plan before the bulk pull (see [Pull all](#pull-all)).
+- **Pull requests → PR / reviews** — show badges with counts for your open PRs and review requests. With it on, **Include drafts** counts draft PRs too.
+- **Global Git → Global gitignore** — the automatic startup check of `~/.gitignore_global` (see [Global gitignore warning](#global-gitignore-warning)).
 
-**Settings → System check → Run** also shows the elapsed milliseconds from opening the application to each observed startup stage, including the first repository row, the first status, the complete status pass and the first scheduled fleet network task.
+**Tools** holds the helpers:
 
-In a local window, choose **Settings → System check → Run → Export diagnostics**. Review the JSON preview, then select **Save JSON…** to choose a file on this computer. Gitbox saves the preview exactly as shown. The bundle includes versions, configuration counts, recent operation codes and timings, fetch queue depth, scheduler state, and startup timings. Gitbox identifies repositories in error records with short hashes of their local paths. You can attach the saved file to a bug report.
+- **Terminals → Terminals** — **Manager** opens the terminal profile editor (see [Editors and terminal profiles](#editors-and-terminal-profiles)).
+- **Diagnostics → System check** — **Run** opens the [System check](#system-check) page and shows its last result next to the button.
 
-At startup, Gitbox checks credential permissions without reading token contents. If it detects exposure, a warning appears above the dashboard and opens System check. The audit reports problems and unverifiable permissions; it never repairs them automatically. See [Credential file permissions](credentials.md#credential-file-permissions).
+**About** shows the current app **Version**, and the **Author** with a link to the GitHub repository.
+
+### System check
+
+**Preferences → Tools → Diagnostics → System check** opens a page in place of the options, with the index still on the left. Every opening runs the check again, and **Check again** in its header repeats it without changing any permission. The page shows:
+
+- **Summary** — tiles with the tools found, the credential permission findings and the background checks.
+- **Credential file permissions** — each finding, with the path, the problem and the suggested action.
+- **Startup timing** — one bar per startup stage with its milliseconds from opening the application, including the first repository row, the first status, the complete status pass and the first scheduled fleet network task.
+- **Background checks** — each scheduled check, its last result, whether it is running and its next scheduled time.
+- **External tools** — every tool Gitbox uses (`git`, `git-credential-manager`, `ssh`, `ssh-keygen`, `ssh-add`, and `wsl` on Windows): where it's installed and its version, or what it is for and an install command when it is missing. A tool your config needs shows as required.
+
+In a local window, **Export diagnostics…** in the header shows the JSON preview. Select **Save JSON…** to choose a file on this computer. Gitbox saves the preview exactly as shown. The file describes the structure of the configuration without any identifying data: accounts, hosts, sources, clones, roots and mirrors appear as placeholders such as `account-1`, `host-1`, `repo-1` and `root-1`, numbered within the file, with their provider, credential type, flags and last status. Global settings keep their values when they are choices, such as the theme or the quick check interval; paths, URLs, hostnames, names and commands appear only as a count or as present. The file also includes versions, recent operation codes and timings with the placeholder of the clone that failed, fetch queue depth, scheduler state, and startup timings. You can attach the saved file to a bug report.
+
+At startup, Gitbox checks credential permissions without reading token contents. If it detects exposure, a warning appears above the dashboard, and **Review permissions** opens System check. The audit reports problems and unverifiable permissions; it never repairs them automatically. See [Credential file permissions](credentials.md#credential-file-permissions).
 
 The add-account and change-credential flows run the same tool check: if you pick the `gcm` credential type on a machine without Git Credential Manager, a yellow banner shows the install command instead of a cryptic authentication failure later on.
 
@@ -530,7 +543,7 @@ The add-account and change-credential flows run the same tool check: if you pick
 
 Gitbox keeps clones under one or more **clone roots**, for example `~/00.git` for everyday work and a bigger disk for large projects. Each clone lives at `<root>/<account>/<org|user>/<repo>`. The first root is the default, and new accounts clone into it.
 
-Open **Settings**, then **Change** next to **Clone roots**, to manage them. Each row shows the folder, how many repos live under it, and a **Default** badge on the default one. A root that isn't on disk shows struck through.
+Open **Preferences → This computer → Clones**, then **Change** next to **Clone roots**, to manage them. Each row shows the folder, how many repos live under it, and a **Default** badge on the default one. A root that isn't on disk shows struck through.
 
 If two tracked entries resolve to the same folder, **Needs attention** lists both names. Check their clone folders and correct the conflicting entry. Gitbox keeps both records and their original paths.
 
@@ -544,13 +557,13 @@ The same dialog sets the **nested scan depth** for [multi-repo containers](#cont
 
 ### Portable fleet recipes
 
-In the main window, open **Settings → Fleet recipe → Export recipe**. Review the exact JSON before saving it. The recipe carries provider servers, usernames, credential types, tracked projects, mirror definitions and logical root slots. Gitbox omits local account keys, Git author identities, credential material and absolute clone folders. A clone with a machine-specific folder uses the normal folder layout on import.
+In the main window, open **Preferences → This computer → Configuration → Fleet recipe → Export recipe**. Review the exact JSON before saving it. The recipe carries provider servers, usernames, credential types, tracked projects, mirror definitions and logical root slots. Gitbox omits local account keys, Git author identities, credential material and absolute clone folders. A clone with a machine-specific folder uses the normal folder layout on import.
 
 On the destination machine, configure its clone roots and choose **Import recipe**. Map each slot to a local root and enter the Git author name and email for each new account. Review the table before applying. An occupied destination or ambiguous mapping needs attention first. Gitbox keeps existing entries and only adds configuration. Use **Fix credential** to sign in and download the projects you want.
 
 ### Remotes
 
-Remote mode manages the repositories of another computer over SSH. It is always on: in tabs view the **+** after the tabs opens and manages the hosts, and in pill view and in separate windows the host switcher next to the title does. Settings list no hosts: I manage the hosts from the **+** menu or the switcher. The **Session** rows of Settings belong to the host on screen, in its tab or its window (see [Settings panel](#settings-panel)).
+Remote mode manages the repositories of another computer over SSH. It is always on: in tabs view the **+** after the tabs opens and manages the hosts, and in pill view and in separate windows the host switcher next to the title does. Preferences list no hosts: I manage the hosts from the **+** menu or the switcher. The **Host** section of Preferences belongs to the host on screen, in its tab or its window (see [Preferences](#preferences)).
 
 Outside tabs view, the host switcher says which computer the window shows: **This computer**, or the alias and the connection state of a host. Its menu lists this computer and the hosts already added, each with its state. Choosing a host shows it in the window, or in a window of its own in separate windows, without a second connection (see [Sessions and tabs](#sessions-and-tabs)). Choosing **This computer** shows this computer, or, in a remote window, brings the main window to the front. **Manage remote hosts…** opens the Remote hosts window. The switcher adds no host.
 
@@ -583,12 +596,12 @@ Once connected, the remote window, or the host's tab, is the full Gitbox window,
 
 The main window shows each computer it manages in a tab of its own, a session. It opens with one tab, **This computer**, and each host I open adds a tab beside it. The tabs run below the logo bar. Each tab shows its session's name and how many of its clones need attention. The tab on screen takes its session's color and joins the band of the content card below it; the other tabs are rounded, darken on hover, and a host's tab shows a mark of its color. The arrow keys, **Home** and **End** move between tabs.
 
-**Settings → General → Sessions** picks how the main window shows its sessions: **Tabs**, the default, **Pill** or **Windows**. Tabs and Pill keep every session in the main window. **Windows** opens each host in a window of its own, as `GitboxApp --remote <alias>` does, and the main window keeps **This computer** alone. Each window is a process of its own, so a change to or from Windows applies the next time Gitbox starts. Gitbox keeps the choice in `global.session_view`. In every view a host is open in one window at a time: asking for a host that another window has open brings that window to the front.
+**Preferences → General → Appearance → Sessions** picks how the main window shows its sessions: **Tabs**, the default, **Pill** or **Windows**. Tabs and Pill keep every session in the main window. **Windows** opens each host in a window of its own, as `GitboxApp --remote <alias>` does, and the main window keeps **This computer** alone. Each window is a process of its own, so a change to or from Windows applies the next time Gitbox starts. Gitbox keeps the choice in `global.session_view`. In every view a host is open in one window at a time: asking for a host that another window has open brings that window to the front.
 
 - **Opening a host** — choosing a host in the **+** menu after the tabs, or **Connect** in the Remote hosts window, opens the host as a tab, or shows its tab when it is already open. A host's tab works as the remote window above: its tint, what works and what is disabled.
 - **The + menu** — the field at its top searches the hosts, or takes an SSH alias or host name: **Connect to** saves it under that alias and connects. Gitbox connects through SSH aliases, so a `user@host` value asks me to add a `Host` entry for it to `~/.ssh/config` and type its alias. The menu lists the hosts open in this window and the saved hosts, each with its state. **Connect to an SSH host…** lists the `Host` entries of my SSH configuration not added yet, **Show connection log** opens the log of the host on screen, and **Manage remote hosts…** opens the Remote hosts window.
 - **Each tab on its own** — each tab keeps its own accounts, repositories, banners, dialogs and status. A dialog I leave open in one tab waits there while I work in another. A hidden tab keeps running its checks, so it is current when I come back.
-- **Settings per tab** — the **Session** rows of Settings belong to the tab on screen; the **General** rows belong to the app and apply to every tab (see [Settings panel](#settings-panel)).
+- **Preferences per tab** — the **This computer** or **Host** section of Preferences belongs to the tab on screen; the **General** section belongs to the app and applies to every tab (see [Preferences](#preferences)).
 - **Closing a tab** — the ✕ of a host's tab disconnects the host and closes its tab; opening the host again connects anew. The **This computer** tab has no ✕.
 - **Up to eight sessions** — the window holds up to eight sessions, sessions the pill closed that are still connected included. At the limit, opening a host ends the oldest of those to make room; with none, the host does not open and Gitbox asks me to close one first.
 - **A host another window has open** — a host is open in one window at a time, so Gitbox never holds two connections to it. When a window of its own (`GitboxApp --remote <alias>`) already has the host, choosing the host brings that window to the front instead of opening a tab. Launching `GitboxApp --remote <alias>` while the main window has the host shows its tab instead of opening a second window.
@@ -596,7 +609,7 @@ The main window shows each computer it manages in a tab of its own, a session. I
 
 #### Session pill
 
-With **Pill** chosen in **Settings → General → Sessions**, the window shows the same sessions without the tab bar. The host switcher next to the title, the session pill, names the session on screen and counts the other sessions the window keeps open beside it, for example **+2**.
+With **Pill** chosen in **Preferences → General → Appearance → Sessions**, the window shows the same sessions without the tab bar. The host switcher next to the title, the session pill, names the session on screen and counts the other sessions the window keeps open beside it, for example **+2**.
 
 - **Switching** — choosing a host or **This computer** in the pill's menu switches the window in place. Each session stays on its own, as with tabs: its accounts, repositories, banners, dialogs and status. A hidden session keeps running its checks.
 - **What the menu says** — the session on screen says **On screen**, a host with no session says **Not open**, and a closed one still connected says **Closed, still connected**.
@@ -605,10 +618,10 @@ With **Pill** chosen in **Settings → General → Sessions**, the window shows 
 
 #### Separate windows
 
-With **Windows** chosen in **Settings → General → Sessions**, each host gets a window of its own, and the main window shows **This computer** alone, with no tab bar.
+With **Windows** chosen in **Preferences → General → Appearance → Sessions**, each host gets a window of its own, and the main window shows **This computer** alone, with no tab bar.
 
 - **Opening a host** — choosing a host in the host switcher, or **Connect** in the Remote hosts window, opens the host in a window of its own, titled `gitbox · <alias>`, or brings its window to the front when it is already open. The host's window works as the remote window above.
-- **Changing the view** — each window is a process of its own, so a change to or from **Windows** applies the next time Gitbox starts. Until then the **Sessions** row of Settings says so, and the open windows keep their view.
+- **Changing the view** — each window is a process of its own, so a change to or from **Windows** applies the next time Gitbox starts. Until then the **Sessions** option of Preferences says so, and the open windows keep their view.
 
 ### Update notification
 
@@ -634,7 +647,7 @@ Click **Configure** to fix both entries in one step. Gitbox also saves the same 
 
 Gitbox shows a banner when `~/.gitignore_global` is missing, its recommended block is out of date, managed patterns are duplicated outside the block, or `core.excludesfile` is unset. **Install** writes a curated block of OS-junk patterns (`.DS_Store`, `Thumbs.db`, `*~`, …), points `core.excludesfile` at it, and saves a timestamped `.bak-YYYYMMDD-HHMMSS` copy of any existing file, keeping the last three. Patterns and comments you add outside the managed block survive every reinstall.
 
-**Settings → Global gitignore** turns the automatic startup check on or off (`global.check_global_gitignore`). The **Install** button always works, whatever the setting. The managed-block format is in [Architecture › pkg/gitignore](architecture.md#pkggitignore--global-gitignore-self-heal).
+**Preferences → This computer → Global Git → Global gitignore** turns the automatic startup check on or off (`global.check_global_gitignore`). The **Install** button always works, whatever the setting. The managed-block format is in [Architecture › pkg/gitignore](architecture.md#pkggitignore--global-gitignore-self-heal).
 
 ## Tips
 

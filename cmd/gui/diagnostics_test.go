@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
+	"github.com/LuisPalacios/gitbox/pkg/credential"
 	"github.com/LuisPalacios/gitbox/pkg/diag"
 	"github.com/LuisPalacios/gitbox/pkg/git"
 	"github.com/LuisPalacios/gitbox/pkg/git/testutil"
@@ -61,7 +62,7 @@ func TestExportDiagnostics_SavesOnlyReviewedBytes(t *testing.T) {
 	if err := json.Unmarshal([]byte(doc), &b); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := b.StartupMS["decode"]; !ok || b.GitVersion != "2.50.1" || b.Counts.Roots != 1 || strings.Contains(doc, dir) {
+	if _, ok := b.StartupMS["decode"]; !ok || b.GitVersion != "2.50.1" || len(b.Config.Roots) != 1 || strings.Contains(doc, dir) {
 		t.Fatalf("wrong projection: %+v", b)
 	}
 	if saved, err := a.ExportDiagnostics(doc + " "); saved || err == nil || dialogs != 0 {
@@ -101,5 +102,65 @@ func TestDiagnostics_RemoteWindowRefusesPreviewAndExport(t *testing.T) {
 	}
 	if saved, err := a.ExportDiagnostics("{}"); saved || err == nil {
 		t.Fatalf("remote export: saved=%v err=%v", saved, err)
+	}
+}
+
+// The bundle reports each account's last credential check and each clone's
+// last status as allowlisted enums (#475): never the check's message, and
+// never a status that no longer matches the account's credentials.
+func TestDiagnostics_ReportsLastStatusAsEnums(t *testing.T) {
+	git.SetRunnerForTest(t, testutil.RunnerFunc(func(context.Context, git.Request) (git.Result, error) {
+		return git.Result{Stdout: []byte("git version 2.50.1\n")}, nil
+	}))
+	a, _ := refreshTestApp(t, 2)
+	defer a.stopRefresh()
+	const canary = "quokkaCredentialMessage"
+	a.refreshHooks.credential = func(context.Context, config.Account, string, *config.Config) credential.StatusResult {
+		return credential.StatusResult{Primary: credential.StatusWarning, PAT: credential.StatusNone, Overall: credential.StatusWarning, PrimaryDetail: canary}
+	}
+	if got := a.CredentialVerify("account-a"); got.Status != "warning" {
+		t.Fatalf("CredentialVerify() = %q, want warning", got.Status)
+	}
+	a.refreshMu.Lock()
+	for _, source := range a.cfg.OrderedSourceKeys() {
+		src := a.cfg.Sources[source]
+		for _, repo := range src.OrderedRepoKeys() {
+			a.cachedStatus = append(a.cachedStatus, StatusResult{Source: source, Repo: repo, Path: canary, State: "behind", Behind: 2, Error: canary})
+		}
+	}
+	a.refreshMu.Unlock()
+
+	bundle := func() (diag.Bundle, string) {
+		doc, err := a.PreviewDiagnostics()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var b diag.Bundle
+		if err := json.Unmarshal([]byte(doc), &b); err != nil {
+			t.Fatal(err)
+		}
+		return b, doc
+	}
+	b, doc := bundle()
+	if strings.Contains(doc, canary) {
+		t.Fatal("the bundle carries the check's message or the clone's path")
+	}
+	statuses := map[string]int{}
+	for _, acct := range b.Config.Accounts {
+		statuses[acct.Status]++
+	}
+	if statuses["warning"] != 1 || len(b.Config.Accounts)-statuses["warning"] != statuses["unknown"] {
+		t.Fatalf("account statuses = %v, want account-a's warning and unknown for the rest", statuses)
+	}
+	if len(b.Config.Clones) == 0 || b.Config.Clones[0].Status.State != "behind" || b.Config.Clones[0].Status.Behind != 2 {
+		t.Fatalf("clone status = %+v, want behind by 2", b.Config.Clones)
+	}
+
+	a.invalidateCredential("account-a")
+	b, _ = bundle()
+	for _, acct := range b.Config.Accounts {
+		if acct.Status != "unknown" {
+			t.Fatalf("a changed credential keeps its old status: %+v", acct)
+		}
 	}
 }

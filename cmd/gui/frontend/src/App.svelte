@@ -29,7 +29,7 @@
   import SessionTabs from './lib/components/SessionTabs.svelte';
   import Banners from './lib/components/Banners.svelte';
   import CredentialWarning from './lib/components/CredentialWarning.svelte';
-  import SettingsPanel from './lib/components/SettingsPanel.svelte';
+  import PreferencesPage from './lib/components/prefs/PreferencesPage.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
   import AttentionView from './lib/components/AttentionView.svelte';
   import AccountView from './lib/components/AccountView.svelte';
@@ -47,7 +47,6 @@
   import ExternalConfirm from './lib/components/ExternalConfirm.svelte';
   import { setLinkNoticeTitle } from './lib/external';
   import DiscoverModal from './lib/modals/DiscoverModal.svelte';
-  import DoctorModal from './lib/modals/DoctorModal.svelte';
   import SshTokenModal from './lib/modals/SshTokenModal.svelte';
   import EditAccountModal from './lib/modals/EditAccountModal.svelte';
   import DeleteCloneModal from './lib/modals/DeleteCloneModal.svelte';
@@ -617,6 +616,7 @@
 
   // setView switches views; the detail panel and any open menu close.
   function setView(next: string) {
+    showSettings = false;
     view = next;
     expandedRepo = null;
     repoDetail = null;
@@ -1163,11 +1163,13 @@
   let autostartOn = false;
   let autostartSupported = true;
 
-  // ── Doctor (System check) ──
-  // DoctorModal runs the check; Settings shows its one-line summary.
+  // ── Preferences and System check (#475) ──
+  // The gear opens Preferences in place of the clones; System check is its
+  // page under Tools › Diagnostics, which the options page summarises.
   let doctorSummary = '';
-  let doctorModal: DoctorModal;
-  const openDoctorModal = () => doctorModal.openDoctorModal();
+  let prefsPage: 'options' | 'systemCheck' = 'options';
+  $: if (!showSettings) prefsPage = 'options';
+  const openSystemCheck = () => { prefsPage = 'systemCheck'; showSettings = true; };
 
   async function loadAutostart() {
     try {
@@ -1609,7 +1611,7 @@
   <ReloadErrorBanner bind:reloadError={$reloadError} remote={windowMode === 'remote'} />
   <OfflineBanner hosts={$networkDown} retrying={$fetchingAll} onRetry={() => runFetchAll(true)} />
   <DeleteModeBanner {deleteMode} onExit={() => deleteMode = false} />
-  <CredentialWarning findings={$credentialFindings} onReview={openDoctorModal} />
+  <CredentialWarning findings={$credentialFindings} onReview={openSystemCheck} />
 
   <!-- ── ACTIVITY STRIP (Fetch all / Pull all) ── -->
   <ActivityStrip run={$pullRun || $fetchRun} />
@@ -1618,19 +1620,20 @@
   <Banners bind:globalIdentityWarn bind:globalGCMWarn bind:gitignoreWarn bind:gitignoreInstalled bind:gitignoreError
     {globalGCMFixing} {gitignoreInstalling} {fixGlobalIdentity} {fixGlobalGCM} {installGlobalGitignore} />
 
-  <!-- ── SETTINGS PANEL ── -->
-  <SettingsPanel {onRecipeImported} {showSettings} configPath={$configPath} {languageChoice} {themeChoice} {fetchInterval} lastFetchTime={$lastFetchTime}
-    {autostartSupported} {autostartOn} {checkGitignorePref} {doctorSummary} {terminalsManagerOpening} {appVersion}
-    {openRoots} {setLanguage} {setTheme} {setFetchInterval} {toggleAutostart} {setPRBadgesEnabled}
-    {setPRIncludeDrafts} {setCheckGitignorePref} {openDoctorModal} {openTerminalsManagerWindow} />
-
   <div class="body">
     <!-- ── SIDEBAR ── -->
     <Sidebar view={currentView} {rail} credStatuses={$credStatuses} {attention} {totalRepos} orphanCount={$orphanCount} scanIncomplete={$skippedFolders > 0} ignoredCount={$ignoredClones.length}
       {setView} onAddAccount={addAccount} {showOrphanModal} />
 
     <main class="content">
-    {#if currentView === 'attention'}
+    {#if showSettings}
+      <!-- ── PREFERENCES (#475) ── -->
+      <PreferencesPage bind:page={prefsPage} onClose={() => { showSettings = false; }} {onRecipeImported} configPath={$configPath}
+        {languageChoice} {themeChoice} {fetchInterval} lastFetchTime={$lastFetchTime} {autostartSupported} {autostartOn}
+        {checkGitignorePref} bind:doctorSummary bind:credentialFindings={$credentialFindings} {terminalsManagerOpening} {appVersion}
+        {openRoots} {setLanguage} {setTheme} {setFetchInterval} {toggleAutostart} {setPRBadgesEnabled}
+        {setPRIncludeDrafts} {setCheckGitignorePref} {openTerminalsManagerWindow} />
+    {:else if currentView === 'attention'}
       <!-- ── NEEDS ATTENTION ── -->
       <AttentionView {rankOf} repoNesting={$repoNesting} credStatuses={$credStatuses} {rowProps} {setView} {fixCredential} onAddAccount={addAccount} {askDeleteAccount} />
     {:else if currentView === 'all'}
@@ -1665,9 +1668,6 @@
   <!-- ── TERMINALS & SHELLS (issue #69) ──
        The Manager opens in its own OS window via openTerminalsManagerWindow
        (subprocess spawn), so no in-app modal is mounted here. -->
-
-  <!-- ── DOCTOR (SYSTEM CHECK) MODAL ── -->
-  <DoctorModal bind:this={doctorModal} bind:doctorSummary bind:credentialFindings={$credentialFindings} />
 
   <!-- ── SSH DISCOVERY TOKEN MODAL ── -->
   <SshTokenModal bind:this={sshTokenDialog} {openDiscover} />

@@ -224,7 +224,8 @@ test('switching tabs shows each session alone, and a modal stays with its tab', 
   const ui = await tabbedWindow(t)
   const { screen, fireEvent, waitFor, within, window, tab, emit, native, get, activeSession, defaultBundle } = ui
   const shows = (needle) => text(window).includes(needle)
-  const settingButton = (label) => within(screen.getByRole('region', { name: /^Session/ })).getByRole('button', { name: label })
+  // The session section of Preferences (#475): This computer, or Host <alias>.
+  const settingButton = (label) => within(window.document.querySelector('[data-section="session"]')).getByRole('button', { name: label })
   // What needs me counts on the tab; the mirrors count in the footer.
   const pendingBadge = () => window.document.querySelector('[role="tablist"] .selected .count')?.textContent
   const footerMirrors = () => /mirrors/.test(window.document.querySelector('footer.summary').textContent)
@@ -257,20 +258,22 @@ test('switching tabs shows each session alone, and a modal stays with its tab', 
   await waitFor(() => assert.ok(screen.getByText('Only on this computer')))
 
   // Its session settings: a 15-minute periodic fetch and PR badges on.
-  await fireEvent.click(screen.getByTitle('Settings'))
+  await fireEvent.click(screen.getByTitle('Preferences'))
   await waitFor(() => assert.ok(settingButton('15m')))
-  assert.ok(settingButton('15m').classList.contains('theme-active'))
+  assert.equal(settingButton('15m').getAttribute('aria-pressed'), 'true')
+  // Preferences take the place of the clones (#475): close them again.
+  await fireEvent.click(screen.getByTitle('Preferences'))
 
   // alpha again: none of that, its own settings, and a modal of its own.
   await fireEvent.click(tab(remoteID))
   await waitFor(() => assert.ok(shows('worksrc')))
   assert.equal(window.document.querySelector('.pr-badge'), null, 'this computer\'s PRs are gone')
   assert.equal(screen.queryByText('Only on this computer'), null, 'this computer\'s notice is gone')
-  assert.equal(screen.queryByRole('region', { name: /^Session/ }), null, 'alpha keeps its own settings panel closed')
-  await fireEvent.click(screen.getByTitle('Settings'))
+  assert.equal(window.document.querySelector('[data-section="session"]'), null, 'alpha keeps its own Preferences closed')
+  await fireEvent.click(screen.getByTitle('Preferences'))
   await waitFor(() => assert.ok(settingButton('15m')))
-  assert.ok(!settingButton('15m').classList.contains('theme-active'), 'alpha fetches on its own schedule')
-  await fireEvent.click(screen.getByTitle('Settings'))
+  assert.equal(settingButton('15m').getAttribute('aria-pressed'), 'false', 'alpha fetches on its own schedule')
+  await fireEvent.click(screen.getByTitle('Preferences'))
 
   await fireEvent.click(screen.getAllByRole('button', { name: /Add account/ })[0])
   const dialog = await waitFor(() => screen.getByRole('dialog'))
