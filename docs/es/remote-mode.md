@@ -24,13 +24,13 @@ El modo remoto ejecuta `ssh` con `BatchMode=yes`, así que nunca responde a una 
 
 ## El selector de equipo
 
-El modo remoto está siempre activo. El selector de equipo junto al título lista este ordenador y mis remotos, y su **Gestionar equipos remotos…** abre la ventana Equipos remotos. En la ventana principal, cada remoto que abro tiene una pestaña propia junto a la de este ordenador (consulta [Sesiones y pestañas](gui-guide.md#sesiones-y-pestañas)).
+El modo remoto está siempre activo. En la ventana principal, cada remoto que abro tiene una pestaña propia junto a la de este ordenador, y el **+** tras las pestañas lista mis remotos y abre la ventana Equipos remotos con **Gestionar equipos remotos…** (consulta [Sesiones y pestañas](gui-guide.md#sesiones-y-pestañas)). En la vista de píldora y en una ventana remota, el selector de equipo junto al título lista este ordenador y mis remotos, y su **Gestionar equipos remotos…** hace lo mismo.
 
 Las versiones anteriores necesitaban la opción `--experimental-remote` o `"experimental_remote": true` en `global`. GitboxApp ahora ignora las dos, y el siguiente guardado quita la clave de `gitbox.json`. Un `gitbox.json` sin `remotes` simplemente no tiene remotos todavía.
 
 ## Añadir un remoto
 
-En la ventana Equipos remotos, que también abre **Gestionar equipos remotos…** del selector de equipo, escribo el alias, o elijo una línea de mi configuración de SSH, y, si la necesito, una carpeta del servidor (`server_dir`), y luego **Añadir**. La ventana muestra una línea por cada entrada `Host` de `~/.ssh/config` y de los archivos que incluye, y una línea rellena su primer nombre, el que va tras `Host`; quedan fuera las entradas cuyo primer nombre es un patrón o un equipo ya añadido. Al escribir, las líneas se filtran y el alias se completa en el propio campo. GitboxApp solo lee esa configuración.
+En la ventana Equipos remotos, que también abre **Gestionar equipos remotos…**, escribo el alias, o elijo una línea de mi configuración de SSH, y, si la necesito, una carpeta del servidor (`server_dir`), y luego **Añadir**. La ventana muestra una línea por cada entrada `Host` de `~/.ssh/config` y de los archivos que incluye, y una línea rellena su primer nombre, el que va tras `Host`; quedan fuera las entradas cuyo primer nombre es un patrón o un equipo ya añadido. Al escribir, las líneas se filtran y el alias se completa en el propio campo. GitboxApp solo lee esa configuración.
 
 GitboxApp comprueba el alias con `ssh -G <alias>`, que lee la configuración sin conectar. Eso detecta un `ssh_config` roto, no un host desconocido: `ssh` resuelve cualquier nombre. Un host equivocado solo se nota al conectar. El remoto se guarda en la lista `remotes` del `gitbox.json` de este ordenador.
 
@@ -112,9 +112,9 @@ La ventana marca entonces la acción como fallida con el error de la conexión, 
 
 ### El selector de equipo y la conexión
 
-Una ventana remota tiñe su barra superior y su barra lateral con el color elegido en la ventana Equipos remotos, azul por defecto, dibuja una franja de ese color en el borde superior y muestra el alias en una insignia sólida de ese color, para que nunca se parezca a la ventana local.
+Una ventana remota o la pestaña de un remoto tiñe su barra lateral con el color elegido en la ventana Equipos remotos, azul por defecto, y rellena la banda sobre el contenido, la pestaña seleccionada y la insignia del alias con un tono sólido de ese color, para que nunca se parezca a la ventana local.
 
-En una ventana remota o en la pestaña de un remoto, el selector de equipo junto al título muestra el alias, el sistema del host y el estado de la conexión. Su menú abre el registro de conexión, otro equipo remoto ya añadido, este ordenador (su pestaña, o la ventana principal desde una ventana remota) y la ventana Equipos remotos. El botón **Registro de conexión** de la ventana Equipos remotos trae al frente la pestaña o la ventana abierta del equipo con su registro, y cada ventana registra el estado de su conexión para que el selector de las demás ventanas pueda mostrarlo.
+En una ventana remota, o en la vista de píldora, el selector de equipo junto al título muestra el alias, el sistema del host y el estado de la conexión. Su menú abre el registro de conexión, otro equipo remoto ya añadido, este ordenador (su sesión, o la ventana principal desde una ventana remota) y la ventana Equipos remotos. En la pestaña de un remoto, el **+** tras las pestañas abre el registro de conexión, los demás equipos y la ventana Equipos remotos, y la ✕ de la pestaña lo desconecta. El botón **Registro de conexión** de la ventana Equipos remotos trae al frente la pestaña o la ventana abierta del equipo con su registro, y cada ventana registra el estado de su conexión para que el selector de las demás ventanas pueda mostrarlo.
 
 Cuando se cae la conexión con el daemon, por un `ssh` que muere, la tapa del portátil cerrada o tres latidos perdidos con 10 segundos entre ellos, la ventana vuelve a conectarse por sí sola. Desde el momento en que se cae la conexión dice **Se cortó la conexión; el host sigue con su trabajo. Conectando de nuevo, intento 1 de 3…**, y sus acciones quedan desactivadas hasta la siguiente conexión. Hace tres intentos, tras 2, 5 y 10 segundos. Una conexión nueva tiene que llegar al mismo build del servidor, como la primera. Cuando fallan todos los intentos, o cuando el host sirve la sesión sin el daemon, la ventana muestra el fallo como sigue.
 
