@@ -271,8 +271,8 @@ test('a config with the retired ui_mode shows every control on first launch', as
   // The local window is never tinted, and never asks for the tint (#331).
   const root = main.ownerDocument.documentElement
   assert.equal(root.dataset.remoteTint, undefined)
-  assert.equal(root.style.getPropertyValue('--tint-top'), '')
-  assert.equal(root.style.getPropertyValue('--tint-stripe'), '')
+  assert.equal(root.style.getPropertyValue('--tint-side'), '')
+  assert.equal(root.style.getPropertyValue('--tint-border'), '')
   assert.equal(root.style.getPropertyValue('--tint-chip-bg'), '')
   assert.equal(native.calls.filter(call => call.name === 'GetRemoteTint').length, 0)
   const page = within(main)

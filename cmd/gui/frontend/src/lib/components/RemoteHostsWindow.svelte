@@ -16,10 +16,11 @@
   import { remoteEditorChoices, editorName } from '../remotehost';
   import type { EditorInfo } from '../types';
   import { tooltip } from '../tooltip';
+  import Logo from '../Logo.svelte';
 
   let remotes: RemotesList = { remotes: [] };
   // The color of remote windows' tint (#331), and what it paints in the
-  // current theme, for the preview.
+  // current theme, for the preview (#487).
   let tint = DEFAULT_TINT;
   $: preview = tintSurfaces(tint, $themeStore);
   let suggestions: SSHHost[] = [];
@@ -483,13 +484,15 @@
           {/each}
           <button class="btn reset" on:click={() => chooseTint(DEFAULT_TINT)} disabled={tint === DEFAULT_TINT}>{$t('remotesWindow.tint.reset')}</button>
         </div>
-        <div class="tint-preview" aria-label={$t('remotesWindow.tint.preview')} role="img">
-          <div class="pv-stripe" style="background: {preview.stripe}"></div>
-          <div class="pv-top" style="background: {preview.top}; border-color: {preview.border}; color: {preview.primary}">
-            <span translate="no">gitbox ·</span><span class="pv-chip" translate="no" style="background: {preview.chipBg}; color: {preview.chipFg}">{current?.alias || 'host'}</span>
+        <div class="tint-preview" aria-label={$t('remotesWindow.tint.preview')} role="img"
+          style="--pv-band: {preview.chipBg}; --pv-band-fg: {preview.chipFg}; --pv-side: {preview.side}; --pv-border: {preview.border}">
+          <div class="pv-logo"><Logo class="pv-logo-svg" /><span translate="no">gitbox</span></div>
+          <div class="pv-tabs">
+            <span class="pv-tab">{$t('tabs.local')}</span>
+            <span class="pv-tab selected"><span class="pv-label" translate="no">{current?.alias || 'host'}</span></span>
           </div>
-          <div class="pv-row">
-            <div class="pv-side" style="background: {preview.side}; border-color: {preview.border}">
+          <div class="pv-card">
+            <div class="pv-side">
               <span style="color: {preview.dim}">{$t('remotesWindow.tint.pvSection')}</span>
               <span style="color: {preview.primary}">{$t('remotesWindow.tint.pvOne')}</span>
               <span style="color: {preview.secondary}">{$t('remotesWindow.tint.pvTwo')}</span>
@@ -641,13 +644,42 @@
   .swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--sw); }
   .swatch:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
   .reset { margin-left: 6px; }
-  .tint-preview { width: 260px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--bg-base); font-size: 10px; }
-  .pv-top { display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-bottom: 1px solid; font-weight: 600; }
-  /* The stripe and the alias badge of a remote window (#338). */
-  .pv-stripe { height: 3px; }
-  .pv-chip { padding: 1px 7px; border-radius: 8px; font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 9px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pv-row { display: flex; height: 70px; }
-  .pv-side { width: 84px; padding: 6px 8px; border-right: 1px solid; display: flex; flex-direction: column; gap: 5px; }
+  /* A remote session's window in small (#474, #487): the logo bar and the
+     tabs on the neutral chrome every session shares, the selected tab in
+     the host's colour joined to the 4px band on top of the content card,
+     and the tinted sidebar. The colours are the ones style.css and
+     SessionTab.svelte paint: --pv-band is --session-band, a solid shade of
+     the tint, and --pv-side the sidebar's mix. */
+  .tint-preview {
+    width: 260px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+    background: var(--chrome-bg); font-size: 10px;
+  }
+  .pv-logo { display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; color: var(--text-secondary); font-weight: 600; }
+  .pv-logo :global(.pv-logo-svg) { width: 14px; height: 14px; }
+  .pv-tabs { display: flex; align-items: flex-end; gap: 4px; height: 20px; padding: 0 12px; }
+  .pv-tab {
+    position: relative; display: flex; align-items: center; min-width: 0; height: 16px; margin-bottom: 3px; padding: 0 7px;
+    border-radius: 5px; color: var(--text-secondary); white-space: nowrap;
+  }
+  .pv-label { overflow: hidden; text-overflow: ellipsis; }
+  .pv-tab.selected {
+    height: 19px; margin-bottom: 0; border-radius: 5px 5px 0 0; max-width: 140px;
+    background: var(--pv-band); color: var(--pv-band-fg); font-weight: 600;
+  }
+  .pv-tab.selected::before, .pv-tab.selected::after {
+    content: ''; position: absolute; bottom: 0; width: 5px; height: 5px; pointer-events: none;
+  }
+  .pv-tab.selected::before { left: -5px; background: radial-gradient(circle at 0 0, transparent 4.5px, var(--pv-band) 5px); }
+  .pv-tab.selected::after { right: -5px; background: radial-gradient(circle at 100% 0, transparent 4.5px, var(--pv-band) 5px); }
+  .pv-card {
+    display: flex; height: 70px; margin: 0 6px 6px; overflow: hidden;
+    background: var(--bg-base); border: 1px solid var(--frame-border);
+    border-top: 4px solid var(--pv-band); border-radius: 6px;
+  }
+  .pv-side {
+    width: 84px; padding: 6px 8px; display: flex; flex-direction: column; gap: 5px;
+    background: var(--pv-side); border-right: 1px solid var(--pv-border);
+  }
   .pv-side span:first-child { font-size: 8px; text-transform: uppercase; letter-spacing: 0.08em; }
   .pv-content { flex: 1; }
   .msg.bad { color: var(--alert); }
