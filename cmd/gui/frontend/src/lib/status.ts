@@ -117,15 +117,13 @@ export const CREATE_DISABLED = 'account.createDisabled';
 
 // ── Account health ──
 // What the account card and the sidebar say about a credential: a mark and
-// its palette entry, the words (Simple or Advanced), the fix action and its
-// label, and whether the account belongs in Needs attention.
+// its palette entry, the words, the fix action and its label, and whether
+// the account belongs in Needs attention.
 //   retry     re-check the connection (offline)
-//   reconnect Simple's credential flow (broken)
-//   change    Advanced's credential modal (warning or failure)
-//   setup     Advanced's credential modal when there is none
-//   replace   Advanced's credential modal for a token about to expire
-//   renew     Simple's credential flow for a token about to expire
-export type HealthFix = 'retry' | 'reconnect' | 'change' | 'setup' | 'replace' | 'renew' | null;
+//   change    the credential modal (warning or failure)
+//   setup     the credential modal when there is none
+//   replace   the credential modal for a token about to expire
+export type HealthFix = 'retry' | 'change' | 'setup' | 'replace' | null;
 export interface AccountHealth { level: 'ok' | 'warn' | 'bad' | 'none' | 'pending'; mark: string; color: string; key: string; vars: Record<string, number>; fix: HealthFix; fixKey: string; attention: boolean }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -149,25 +147,25 @@ export function daysToExpiry(expiresAt: string | undefined, now: number = Date.n
   return Number.isNaN(at) ? null : Math.max(0, Math.floor((at - now) / DAY));
 }
 
-export function accountHealth(status: string | undefined, simple: boolean, expiresAt?: string, now: number = Date.now()): AccountHealth {
+export function accountHealth(status: string | undefined, expiresAt?: string, now: number = Date.now()): AccountHealth {
   const h = (level: AccountHealth['level'], mark: string, color: string, word: string, fix: HealthFix): AccountHealth => ({
     level, mark, color, fix, vars: {},
-    key: simple && word === 'offline' ? 'simple.connectionCheck' : `health.${word}${simple ? 'Simple' : ''}`,
-    fixKey: fix ? `health.fix.${fix}${simple && fix === 'retry' ? 'Simple' : ''}` : '',
+    key: `health.${word}`,
+    fixKey: fix ? `health.fix.${fix}` : '',
     attention: level === 'bad' || level === 'none',
   });
   const days = status === 'ok' ? daysToExpiry(expiresAt, now) : null;
   if (days !== null && days <= EXPIRY_WARN_DAYS) {
-    const fix = simple ? 'renew' : 'replace';
+    const fix = 'replace';
     const key = days === 0 ? 'health.expiresToday' : days === 1 ? 'health.expiresInOne' : 'health.expiresIn';
     return { level: 'warn', mark: '◆', color: 'dirty', key, vars: { n: days }, fix, fixKey: `health.fix.${fix}`, attention: false };
   }
   switch (status) {
     case 'ok': return h('ok', '●', 'clean', 'ok', null);
-    case 'warning': return h('warn', '◆', 'dirty', 'warning', simple ? null : 'change');
+    case 'warning': return h('warn', '◆', 'dirty', 'warning', 'change');
     case 'offline': return h('bad', '✕', 'error', 'offline', 'retry');
-    case 'error': return h('bad', '✕', 'error', 'error', simple ? 'reconnect' : 'change');
-    case 'none': return h('none', '○', 'ahead', 'none', simple ? 'reconnect' : 'setup');
+    case 'error': return h('bad', '✕', 'error', 'error', 'change');
+    case 'none': return h('none', '○', 'ahead', 'none', 'setup');
     default: return h('pending', '◔', 'not cloned', 'checking', null);
   }
 }

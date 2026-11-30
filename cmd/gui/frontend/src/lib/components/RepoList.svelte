@@ -29,19 +29,18 @@
   export let rowProps: RowProps;
 
   $: sc = (s: string) => statusColor(s, $themeStore);
-  $: simple = rowProps.simple;
   // Repos that need me (as in Needs attention); unknown ones are still checking.
   $: needsMe = (key: string) => derivePresentation($repoStates[key]).attention < CALM_RANK;
   $: total = Object.values($sources).reduce((n, s) => n + Object.keys(s.repos).length, 0);
   // Calm rows fade only when another row in the list needs me.
   $: anyNeedsMe = Object.entries($sources).some(([sk, s]) => Object.keys(s.repos).some((r) => needsMe(`${sk}/${r}`)));
   $: accountCount = new Set(Object.values($sources).map((s) => s.account)).size;
-  $: what = simple ? $t('simple.projects', { n: total }) : $t('collapse.clones', { n: total });
+  $: what = $t('collapse.clones', { n: total });
 </script>
 
 <section class="view-scroll">
   <div class="view-head">
-    <h3 class="view-title">{$t(simple ? 'nav.allSimple' : 'nav.all')}</h3>
+    <h3 class="view-title">{$t('nav.all')}</h3>
     <span class="view-sub">{$t(accountCount === 1 ? 'view.acrossOne' : 'view.across', { what, m: accountCount })}</span>
   </div>
   {#each Object.entries($sources) as [sourceKey, source] (sourceKey)}
@@ -63,11 +62,11 @@
             {toggleAccountMenu} {closeAccountMenu} {askDeleteAccount} {openDiscover} {openCreateRepo} {openEditAccount} {openCredChange} />
         </span>
         <span class="collapse-summary">
-          {simple ? $t('simple.projects', { n: sourceRepoKeys.length }) : $t('collapse.clones', { n: sourceRepoKeys.length })} ·
+          {$t('collapse.clones', { n: sourceRepoKeys.length })} ·
           {#if sourceRepoKeys.some(key => derivePresentation($repoStates[key]).stale)}
-            {$t('simple.checking')}
+            {$t('status.checking')}
           {:else if sourceIssues === 0}
-            <span style="color:{sc('clean')}">{simple ? $t('simple.allSaved') : $t('account.allUpToDate')}</span>
+            <span style="color:{sc('clean')}">{$t('account.allUpToDate')}</span>
           {:else}
             <span style="color:{sc('behind')}">{$t(sourceIssues === 1 ? 'account.needYouOne' : 'account.needYou', { n: sourceIssues })}</span>
           {/if}

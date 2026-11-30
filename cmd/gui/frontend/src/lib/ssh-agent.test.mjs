@@ -28,16 +28,11 @@ test('I tell a pinned entry from one a forwarded key can take over', () => {
   assert.equal(sa.agentNote(report({ match: true, agentFingerprints: ['SHA256:account'] }), true), 'same');
 });
 
-test('every note has a Simple and an Advanced text in both catalogs', () => {
+test('every note has its text in both catalogs', () => {
+  assert.equal(sa.agentNoteKey(''), '');
   for (const note of ['pinned', 'unpinned', 'same']) {
-    for (const simple of [true, false]) {
-      const key = sa.agentNoteKey(note, simple);
-      const found = [...i18n.matchAll(new RegExp(`'${key.replace('.', '\\.')}': `, 'g'))].length;
-      assert.equal(found, 2, `${key} is in ${found} catalogs`);
-    }
+    const key = sa.agentNoteKey(note);
+    const found = [...i18n.matchAll(new RegExp(`'${key.replace('.', '\\.')}': `, 'g'))].length;
+    assert.equal(found, 2, `${key} is in ${found} catalogs`);
   }
-  // Simple mode names no ssh options.
-  const simpleText = [...i18n.matchAll(/'cred\.agent(?:Pinned|Unpinned|Same)(?:\.remote)?': ['"](.*)['"],/g)].map((m) => m[1]);
-  assert.ok(simpleText.length >= 6, `found ${simpleText.length} Simple texts`);
-  for (const text of simpleText) assert.doesNotMatch(text, /IdentitiesOnly|ssh -A|agent/i);
 });

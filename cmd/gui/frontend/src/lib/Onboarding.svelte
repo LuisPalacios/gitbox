@@ -19,7 +19,6 @@
   import FirstProject from './FirstProject.svelte';
   import { firstProjectRoute } from './first-project';
 
-  export let simple: boolean;
   export let mode: 'first-run' | 'add' = 'first-run';
   export let onDone: (result: { sourceKey: string; repos: string[] } | null) => void;
   export let onCancel: () => void = () => {};
@@ -72,7 +71,7 @@
     if (!folder.trim()) { folderError = $t('onboard.folderRequired'); return; }
     folderBusy = true;
     try {
-      // Also switches config saving on and starts new installs in Simple.
+      // Also switches config saving on.
       await bridge.initRoot(folder.trim());
     } catch (err) {
       folderProblem = caughtIssue(err);
@@ -428,7 +427,7 @@
       <h2 class="ob-heading">{$t('onboard.folderTitle')}</h2>
       <p class="ob-desc">{$t('onboard.folderDesc')}</p>
       {#if folderError}<p class="ob-error">{folderError}</p>{/if}
-      {#if folderProblem}<ErrorExplanation info={folderProblem} {simple} />{/if}
+      {#if folderProblem}<ErrorExplanation info={folderProblem} />{/if}
       <div class="ob-row">
         <input class="ob-input" id="ob-root" bind:value={folder} aria-label={$t('onboard.folderPick')} translate="no" />
         {#if $capabilities.folderPicker}<button class="ob-btn" on:click={browse}>{$t('onboard.browse')}</button>{/if}
@@ -509,7 +508,7 @@
         {/if}
 
         {#if connectError}<p class="ob-error">{connectError}</p>{/if}
-        {#if connectProblem}<ErrorExplanation info={connectProblem} {simple} />{/if}
+        {#if connectProblem}<ErrorExplanation info={connectProblem} />{/if}
         <button class="ob-btn ob-primary ob-wide" on:click={connect} disabled={busy || gcm === null}>
           {useToken ? $t('onboard.connectToken') : $t('onboard.connect')}
         </button>
@@ -528,7 +527,7 @@
         <div class="ob-wait"><div class="ob-spinner"></div><span>{$t('onboard.signingIn')}</span></div>
 
       {:else if phase === 'failed'}
-        {#if connectProblem}<ErrorExplanation info={connectProblem} {simple} />{/if}
+        {#if connectProblem}<ErrorExplanation info={connectProblem} />{/if}
         <button class="ob-btn ob-primary ob-wide" on:click={signIn} disabled={busy}>{$t('onboard.tryAgain')}</button>
         <div class="ob-links">
           <button class="ob-link" on:click={switchToToken} disabled={busy}>{$t('onboard.useToken')}</button>
@@ -548,7 +547,7 @@
         {#if switchReport}<CredentialSteps report={switchReport} />{/if}
         {#if connectError}<p class="ob-error">{connectError}</p>{/if}
         {#if connectProblem}
-          <ErrorExplanation info={connectProblem} {simple} {busy} {accountKey} scopes={tokenScopes} actions={{
+          <ErrorExplanation info={connectProblem} {busy} {accountKey} scopes={tokenScopes} actions={{
             retry: verifyToken,
             credential: () => tokenInput?.focus(),
             token: tokenURL ? () => void openExternal(tokenURL) : undefined,
@@ -561,13 +560,13 @@
       {/if}
 
     {:else if step === 'projects' && mode === 'first-run'}
-      <FirstProject {simple} {reopenCredential} openTokenPage={tokenURL ? openTokenPage : undefined} {tokenScopes} {accountKey} {provider} {url} {username} {folder} initialRoute={route} onDone={skip} />
+      <FirstProject {reopenCredential} openTokenPage={tokenURL ? openTokenPage : undefined} {tokenScopes} {accountKey} {provider} {url} {username} {folder} initialRoute={route} onDone={skip} />
     {:else if step === 'projects'}
       <h2 class="ob-heading">{$t('onboard.projectsTitle')}</h2>
       {#if listing}
         <div class="ob-wait"><div class="ob-spinner"></div><span>{$t('onboard.projectsChecking')}</span></div>
       {:else if listProblem}
-        <ErrorExplanation info={listProblem} {simple} {accountKey} scopes={tokenScopes} actions={{ retry: listRepos, credential: reopenCredential, token: tokenURL ? openTokenPage : undefined }} />
+        <ErrorExplanation info={listProblem} {accountKey} scopes={tokenScopes} actions={{ retry: listRepos, credential: reopenCredential, token: tokenURL ? openTokenPage : undefined }} />
         <div class="ob-links"><button class="ob-link" on:click={skip}>{$t('onboard.skip')}</button></div>
       {:else if repos.length === 0}
         <p class="ob-desc">{$t('onboard.projectsNone')}</p>

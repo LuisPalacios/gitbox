@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Advanced "Add account": the account form, then its credential setup.
+  // "Add account": the account form, then its credential setup.
   // The credential state is shared with Change credential and lives in App.
   import { fade, slide } from 'svelte/transition';
   import { bridge } from '../bridge';
@@ -31,10 +31,6 @@
   export let regenerateSSHKey: (accountKey: string) => Promise<void>;
   export let credBusy: boolean;
   export let runCredSetup: (accountKey: string, credType: string) => Promise<void>;
-  // simple: the window is in Simple mode (the SSH agent note names no ssh
-  // options there).
-  export let simple = false;
-
   let addAccountModal = false;
   let addAccountError = '';
   let addAccountStep: 'form' | 'credential' = 'form';
@@ -192,7 +188,7 @@
           {/if}
 
           {#if credResult}
-            <CredentialResult {credResult} {credBusy} {sshKeyCopied} {copySSHKey} accountKey={addAcct.key} {simple}
+            <CredentialResult {credResult} {credBusy} {sshKeyCopied} {copySSHKey} accountKey={addAcct.key}
               verifySSHConnection={() => verifySSHConnection(addAcct.key)}
               regenerateSSHKey={() => regenerateSSHKey(addAcct.key)} />
           {:else if addAcct.credentialType === 'ssh'}

@@ -7,7 +7,6 @@
   // each view passes it down unchanged. The detail fields feed RepoTree, the
   // rest RepoRow. Rows never write it back; they call the close callbacks.
   export interface RowProps {
-    simple: boolean;
     deleteMode: boolean;
     folderDeleteFailures: Record<string, string>;
     fetchingRepos: Record<string, boolean>;
@@ -48,19 +47,18 @@
 </script>
 
 <script lang="ts">
-  // One clone of the repo list: the Simple row (dot, short name, its words,
-  // one button, launchers, ⋯) or the Advanced row (status shape, PR
-  // badges, branch, its words, launchers, fetch and ⋯).
+  // One clone of the repo list: status shape, PR badges, branch, its words,
+  // launchers, fetch and ⋯.
   import { fade } from 'svelte/transition';
   import { bridge } from '../bridge';
   import { openExternal, openRepoExternal } from '../external';
   import { pushNotice, errorText } from '../notices';
   import { accounts, repoStates, prSettings, prsByAccount, lookupPRSummary, sources, workspaceMembers, workspaceUnknown, workspaceDiagnostics, themeStore } from '../stores';
-  import { statusColor, rowGlyph, checkedAgo, COUNT_BADGES } from '../status';
-  import { derivePresentation, CALM_RANK, type Presentation } from '../presentation';
-  import { t, languageStore } from '../i18n';
+  import { statusColor, rowGlyph, COUNT_BADGES } from '../status';
+  import { derivePresentation, CALM_RANK } from '../presentation';
+  import { t } from '../i18n';
   import { ro, remoteOff } from '../ro';
-  import { remoteHost, statusClock } from '../stores';
+  import { remoteHost } from '../stores';
   import { editorOff } from '../remotehost';
   import { onActivateKey } from '../keyboard';
   import LauncherMenu from '../LauncherMenu.svelte';
@@ -91,7 +89,6 @@
   // it only when some row in it needs me.
   export let fadeHealthy = false;
   // Shared with the whole list (RowProps; the detail fields go to RepoTree).
-  export let simple: boolean;
   export let deleteMode: boolean;
   export let folderDeleteFailures: Record<string, string> = {};
   export let fetchingRepos: Record<string, boolean>;
@@ -121,7 +118,7 @@
   export let showAccountView: (accountKey: string) => void;
 
   $: sc = (s: string) => statusColor(s, $themeStore);
-  $: presentation = derivePresentation(state, simple ? 'simple' : 'advanced');
+  $: presentation = derivePresentation(state);
   $: busy = presentation.stale || !!fetchingRepos[repoKey];
   // Nested clones below a folded parent, and how many of them need me.
   $: belowNeed = descendants.filter((d) => derivePresentation($repoStates[d]).attention < CALM_RANK).length;
@@ -187,7 +184,7 @@
   async function openRepoInAIHarness(repoKey: string, harness: AIHarnessInfo) {
     const state = $repoStates[repoKey];
     if (!state?.path) {
-      pushNotice('info', $t('simple.btnOpenWith', { name: harness.name }), [$t('launcher.cloneFirst')]);
+      pushNotice('info', $t('launcher.openWith', { name: harness.name }), [$t('launcher.cloneFirst')]);
       closeActionMenu();
       return;
     }
@@ -227,31 +224,18 @@
     return '';
   }
 
-  // Simple row helpers: the short project name and the local-work detail.
-  function shortName(repoName: string): string {
-    return repoName.split('/').pop() || repoName;
-  }
-  function simpleTip(kind: Presentation['kind'], state: { status: string; modified: number; untracked: number }): string {
-    if (kind === 'help') return $t('simple.tipHelp');
-    if (kind !== 'wip' && kind !== 'unpushed') return '';
-    if (state.status === 'ahead') return $t('simple.tipAhead');
-    if (state.status === 'no upstream') return $t('simple.tipNoUpstream');
-    return $t('simple.tipDirty', { n: (state.modified || 0) + (state.untracked || 0) });
-  }
-  // The words' tooltip: Simple explains its kind, Advanced splits local
-  // changes into changed and untracked files.
-  function labelTip(state: RepoState, row: Presentation): string {
+  // The words' tooltip splits local changes into changed and untracked files.
+  function labelTip(state: RepoState): string {
     switch (state.pullSkipped) {
       case 'dirty': return $t('pull.skipDirty');
       case 'conflict': return $t('pull.skipConflict');
       case 'inProgress': return $t('pull.skipInProgress');
       case 'settingsChanged': return $t('pull.skipSettingsChanged');
     }
-    if (simple) return simpleTip(row.kind, state);
     if (state.status === 'dirty') return $t('status.changesTip', { m: state.modified || 0, u: state.untracked || 0 });
     return '';
   }
-  // Every cloned row, Simple or Advanced, carries three icon-only launchers:
+  // Every cloned row carries three icon-only launchers:
   // the first AI harness, the first editor, and the default terminal profile
   // (same defaults as the ⋯ menu). Each picks a brand logo by name, or a
   // generic icon.
@@ -263,10 +247,9 @@
   })();
 </script>
 
-<!-- The status in the glossary words, with its dimmed note. A label with a
-     short form swaps to it in a narrow row, so the count stays visible. -->
+<!-- The status in the glossary words, with its dimmed note. -->
 {#snippet words()}
-  <span class="status-text" style="color: {sc(presentation.colour)}" title={labelTip(state, presentation) || $t(presentation.labelKey, presentation.vars)}>{#if presentation.short}<span class="words-full">{$t(presentation.labelKey, presentation.vars)}{#if presentation.note}<span class="safe-note">&nbsp;{$t(presentation.note, presentation.noteVars)}</span>{/if}</span><span class="words-short">{$t(presentation.short, presentation.shortVars)}</span>{:else}{$t(presentation.labelKey, presentation.vars)}{#if presentation.note}<span class="safe-note">&nbsp;{$t(presentation.note, presentation.noteVars)}</span>{/if}{/if}</span>
+  <span class="status-text" style="color: {sc(presentation.colour)}" title={labelTip(state) || $t(presentation.labelKey, presentation.vars)}>{$t(presentation.labelKey, presentation.vars)}{#if presentation.note}<span class="safe-note">&nbsp;{$t(presentation.note)}</span>{/if}</span>
 {/snippet}
 
 <!-- After the name: the account pill, the parent tag and a folded parent's
@@ -297,28 +280,28 @@
   <span class="launch-group">
     {#if quickHarness}
       {@const h = quickHarness}
-      <button class="icon-btn btn-launch" title={$t('simple.btnOpenWith', { name: h.name })} aria-label={$t('simple.btnOpenWith', { name: h.name })}
+      <button class="icon-btn btn-launch" title={$t('launcher.openWith', { name: h.name })} aria-label={$t('launcher.openWith', { name: h.name })}
         on:click|stopPropagation={() => openRepoInAIHarness(repoKey, h)}><BrandIcon name={harnessLogo(h)} /></button>
     {/if}
     {#if quickEditor}
       {@const ed = quickEditor}
-      <button use:remoteOff={editorOff(ed.command, $remoteHost)} class="icon-btn btn-launch" title={$t('simple.btnOpenWith', { name: ed.name })} aria-label={$t('simple.btnOpenWith', { name: ed.name })}
+      <button use:remoteOff={editorOff(ed.command, $remoteHost)} class="icon-btn btn-launch" title={$t('launcher.openWith', { name: ed.name })} aria-label={$t('launcher.openWith', { name: ed.name })}
         on:click|stopPropagation={() => openRepoInApp(repoKey, ed.command)}><BrandIcon name={editorLogo(ed)} /></button>
     {/if}
     {#if quickProfile}
       {@const pr = quickProfile}
-      <button class="icon-btn btn-launch" title={$t('simple.btnOpenWith', { name: pr.name })} aria-label={$t('simple.btnOpenWith', { name: pr.name })}
+      <button class="icon-btn btn-launch" title={$t('launcher.openWith', { name: pr.name })} aria-label={$t('launcher.openWith', { name: pr.name })}
         on:click|stopPropagation={() => openRepoProfile(repoKey, pr.id)}><BrandIcon name={terminalLogo(pr.terminal, pr.shell)} /></button>
     {/if}
   </span>
 {/snippet}
 
-<!-- Simple shows review requests as text. Advanced shows both PR counts. -->
+<!-- Both PR counts: authored and review requests. -->
 {#snippet prBadges()}
   {#if !deleteMode && $prSettings.enabled}
     {@const prSummary = lookupPRSummary($prsByAccount, rowAccountKey, repoName)}
     {@const acctForPRs = $accounts[rowAccountKey]}
-    {#if !simple && prSummary.authored.length > 0}
+    {#if prSummary.authored.length > 0}
       <div class="action-menu-container pr-badge-wrap">
         <button class="pr-badge pr-badge-authored" on:click|stopPropagation={() => togglePRPopover(`${repoKey}|authored`)} title={$t(prSummary.authored.length === 1 ? 'row.prAuthoredOne' : 'row.prAuthored', { n: prSummary.authored.length })}>
           &#128221; {prSummary.authored.length}
@@ -340,10 +323,10 @@
     {/if}
     {#if prSummary.reviewRequested.length > 0}
       <div class="action-menu-container pr-badge-wrap">
-        <button class="pr-badge" class:pr-badge-review={!simple} class:pr-review-simple={simple}
+        <button class="pr-badge pr-badge-review"
           on:click|stopPropagation={() => togglePRPopover(`${repoKey}|review`)}
-          title={simple ? undefined : $t(prSummary.reviewRequested.length === 1 ? 'row.prReviewOne' : 'row.prReview', { n: prSummary.reviewRequested.length })}>
-          {#if simple}{$t('simple.prReview')}{:else}&#128064; {prSummary.reviewRequested.length}{/if}
+          title={$t(prSummary.reviewRequested.length === 1 ? 'row.prReviewOne' : 'row.prReview', { n: prSummary.reviewRequested.length })}>
+          &#128064; {prSummary.reviewRequested.length}
         </button>
         {#if openPRPopover === `${repoKey}|review`}
           <div transition:fade={{ duration: 80 }}>
@@ -371,7 +354,7 @@
 {/snippet}
 
 <div class="repo-row" class:repo-row-clickable={rowOpensDetail}
-  class:repo-row-nested={depth > 0} class:simple-row={simple} class:calm
+  class:repo-row-nested={depth > 0} class:calm
   style="--depth: {depth}"
   role="button"
   tabindex={rowOpensDetail ? 0 : -1}
@@ -385,67 +368,6 @@
   {#if deleteMode}
     <button use:ro={'stopTrackingRepo'} class="icon-btn icon-btn-danger btn-delete-x" on:click|stopPropagation={() => askDelete(rowSourceKey, repoName, state.status)} title={$t('row.stopTracking', { name: repoName })} aria-label={$t('row.stopTracking', { name: repoName })}><UIIcon name="x" /></button>
   {/if}
-  {#if simple}
-    <!-- Simple row (issue #124): dot, short name, one sentence, one button, ⋯ -->
-    {@const kind = presentation.kind}
-    {@const kindColor = sc(presentation.colour)}
-    {@const checkedAt = state.checkedAt}
-    {@const ago = checkedAt && (kind === 'update' || kind === 'online' || kind === 'help')
-      ? checkedAgo(checkedAt, $languageStore, $statusClock) : null}
-    {#if childCount > 0}{@render foldChevron()}{:else}<span class="dot" class:spinning={busy} style="color: {kindColor}">{busy ? '↻' : '●'}</span>{/if}
-    {#if childCount > 0 && !rowOpensDetail}
-      <span class="repo-name" class:ws-member={inWorkspace} title={repoName}><span class="repo-name-toggle" role="button" tabindex="-1"
-        on:click={(e) => { e.stopPropagation(); toggleRepoCollapsed(repoKey, descendants); }}
-        on:keydown={onActivateKey(() => toggleRepoCollapsed(repoKey, descendants))}>{shortName(repoName)}</span></span>
-    {:else}
-      <span class="repo-name" class:ws-member={inWorkspace} title={repoName}>{shortName(repoName)}</span>
-    {/if}
-    {@render rowTags()}
-    {#if isContainer && (wsStale || wsIssue)}{@render containerIcon()}{/if}
-    {#if state.status === 'syncing' || state.status === 'cloning'}
-      <div class="progress-track">
-        <div class="progress-fill" style="width:{state.progress}%; background:{kindColor}"></div>
-      </div>
-      <span class="progress-pct" style="color:{kindColor}">{state.progress}%</span>
-    {:else}
-      {@render prBadges()}
-      <span class="simple-status">
-        {@render words()}
-        {#if checkedAt && ago}
-          <time class="last-checked" datetime={checkedAt}
-            title={new Date(checkedAt).toLocaleString($languageStore)}>{$t('simple.lastChecked', { ago })}</time>
-        {/if}
-      </span>
-      {#if presentation.primaryAction === 'update'}
-        <button use:ro={'pullRepo'} class="btn-action" on:click|stopPropagation={() => syncRepo(rowSourceKey, repoName)} title={$t('simple.updateTip')}>{$t('simple.btnUpdate')}</button>
-      {:else if presentation.primaryAction === 'clone'}
-        <button use:ro={'cloneRepo'} class="btn-action" on:click|stopPropagation={() => cloneRepo(rowSourceKey, repoName)}>{$t('simple.btnDownload')}</button>
-      {/if}
-      {#if kind !== 'online' && kind !== 'offline' && kind !== 'busy'}
-        {@render quickLaunch(repoKey)}
-      {/if}
-    {/if}
-        <div class="action-menu-container">
-      <button class="icon-btn btn-kebab" on:click|stopPropagation={() => toggleActionMenu(repoKey)} title={$t('repo.actions')} aria-label={$t('repo.actions')} aria-haspopup="menu"><UIIcon name="dots" /></button>
-      {#if actionMenuRepo === repoKey}
-        <div transition:fade={{ duration: 80 }}>
-          <LauncherMenu
-            kind="repo"
-            editors={kind === 'online' ? [] : configEditors}
-            profiles={[]}
-            aiHarnesses={kind === 'online' ? [] : configAIHarnesses}
-            {revealLabel}
-            browserLabelOverride={$t('simple.openWeb')}
-            onOpenBrowser={() => openRepoInBrowser(rowSourceKey, repoName)}
-            onOpenFolder={kind === 'online' ? null : () => openRepoInExplorer(repoKey)}
-            onOpenApp={(cmd) => openRepoInApp(repoKey, cmd)}
-            onOpenAIHarness={(h) => openRepoInAIHarness(repoKey, h)}
-            onDelete={() => { closeActionMenu(); askDelete(rowSourceKey, repoName, state.status); }}
-          />
-        </div>
-      {/if}
-    </div>
-  {:else}
   {#if childCount > 0}{@render foldChevron()}{:else}<span class="dot" class:spinning={busy} style="color: {sc(presentation.colour)}">{rowGlyph(state.status, busy)}</span>{/if}
   {#if childCount > 0 && !rowOpensDetail}
     <!-- I keep name-based folding when this clone has no details. -->
@@ -525,7 +447,6 @@
       </div>
     {/if}
   {/if}
-  {/if}
 </div>
 {#if state.repairWarnings?.length}
   <div class="repair-warning" style:margin-left={depth * 16 + 20 + 'px'}>
@@ -598,10 +519,6 @@
   .progress-pct { font-size: 11px; width: 32px; text-align: right; flex-shrink: 0; font-weight: 600; }
   .status-text { font-size: 12px; white-space: nowrap; font-weight: 600; display: inline-flex; align-items: center; }
   .safe-note { color: var(--text-muted); font-weight: 500; }
-  .words-short { display: none; }
-  .simple-status { display: flex; flex-direction: column; min-width: 0; }
-  .simple-status .status-text, .last-checked { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .last-checked { font-size: 11px; color: var(--text-muted); }
   .btn-tag { font-size: 10px; color: var(--text-muted); border-left: 1px solid var(--border); padding-left: 6px; margin-left: 2px; }
   /* A narrow content area (small window with the sidebar open): text gives
      way before the actions, so the launchers and ⋯ never get pushed out.
@@ -611,9 +528,8 @@
     .repo-row { gap: 4px; --indent: 12px; }
     .pr-badge { padding: 2px 5px; gap: 2px; }
     .repo-name { min-width: 3.5rem; }
-    .safe-note, .btn-tag, .words-full { display: none; }
-    .words-short { display: inline; }
-    .repo-row.calm:not(.simple-row) .status-text { display: none; }
+    .safe-note, .btn-tag { display: none; }
+    .repo-row.calm .status-text { display: none; }
     .status-text, .container-badge, .branch-badge { min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
   }
   .acct-pill {
@@ -661,7 +577,6 @@
   }
   .pr-badge:hover { background: var(--bg-row-hover); color: var(--text-primary); }
   .pr-badge-authored { color: var(--text-secondary); }
-  .pr-review-simple { background: transparent; color: var(--status-error, #D81E5B); }
   .pr-badge-review {
     color: var(--status-error, #D81E5B);
     border-color: rgba(216, 30, 91, 0.4);

@@ -116,7 +116,7 @@ test('a call on session A that ends after the switch to B lands in A', async (t)
   })
   const a = m.createStoreBundle('remote:a')
   const b = m.createStoreBundle('remote:b')
-  const host = { simple: () => false, applySnapshot() {}, applyReload() {}, async startupChecks() {}, askWorkspaceChoices() {}, markRemote() {}, refreshDetail() {}, discoverDone() {}, quit() {} }
+  const host = { applySnapshot() {}, applyReload() {}, async startupChecks() {}, askWorkspaceChoices() {}, markRemote() {}, refreshDetail() {}, discoverDone() {}, quit() {} }
   const controller = m.createSessionController({ bridge: m.bridgeFor(a), subscribe: () => () => {}, host, stores: a })
   m.activeSession.set(a)
 

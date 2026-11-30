@@ -3,8 +3,8 @@
   // window setting up a host without a config is not connected (#239,
   // #240, #349): who it talks to and how the connection is doing, with
   // Disconnect, Show log and Run doctor (in the log). Uninstalling the
-  // server lives in the context menu of the Remote hosts window (#330). Simple mode says it in one plain sentence; error
-  // codes appear only in the connection log.
+  // server lives in the context menu of the Remote hosts window (#330).
+  // Error codes appear only in the connection log.
   import { onMount, onDestroy } from 'svelte';
   import { fade } from 'svelte/transition';
   import { bridge, events, bridgeFor } from '../bridge';
@@ -15,8 +15,6 @@
   import { errorText } from '../notices';
   import ConnectionLog from './ConnectionLog.svelte';
   import { onLogRequest, sessionTabs } from '../session/tabs';
-
-  export let simple = false;
 
   let st: RemoteState = { state: 'connecting', alias: '' };
   let lines: string[] = [];
@@ -41,7 +39,7 @@
   onMount(async () => {
     // The session the action started in, captured before any await (#382).
     const api = bridgeFor(get(activeSession));
-    offs.push(events.on('remote:state', (s) => { st = s as RemoteState; if (s.state === 'failed') showLog = showLog || !simple; }));
+    offs.push(events.on('remote:state', (s) => { st = s as RemoteState; if (s.state === 'failed') showLog = true; }));
     offs.push(events.on('remote:log', (line: string) => { lines = [...lines.slice(-1999), line]; }));
     // The Remote hosts window asks for the log (#330); in a window with
     // tabs the window keeps the request until this tab shows (#388).
@@ -87,7 +85,7 @@
       </div>
     {/if}
 
-    {#if st.state === 'connected' && !simple}
+    {#if st.state === 'connected'}
       <dl class="facts" translate="no">
         <dt>{$t('remote.fact.host')}</dt><dd>{st.alias}</dd>
         <dt>{$t('remote.fact.system')}</dt><dd>{st.serverOS}/{st.serverArch}</dd>

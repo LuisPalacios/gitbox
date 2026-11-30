@@ -48,7 +48,6 @@ interface StartupStream {
 
 /** What the session asks of the window: the UI state that stays in App.svelte. */
 export interface SessionHost {
-  simple(): boolean;
   /** Applies the window's own settings a dashboard snapshot carries; keepView on a remote window's reconnect. */
   applySnapshot(snapshot: StartupSnapshot, keepView: boolean): void;
   /** Applies the window settings a reload from disk may change. */
@@ -290,10 +289,7 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
   // unsafeLines says, once per setting, how many clones Gitbox paused for
   // safety and where to look (#344).
   function unsafeLines(unsafe: Unsafe[]): string[] {
-    const simple = host.simple();
-    return unsafe.map((u) => simple
-      ? $t('result.unsafeSimple', { n: u.count })
-      : $t('result.unsafe', { n: u.count, setting: u.setting || $t('result.unsafeAnySetting') }));
+    return unsafe.map((u) => $t('result.unsafe', { n: u.count, setting: u.setting || $t('result.unsafeAnySetting') }));
   }
 
   // failureText explains a failure: the catalog entry for its code when the
@@ -321,11 +317,10 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     flushFetchProgress();
     const run = get(fetchRun);
     const manual = fetchManual;
-    const simple = host.simple();
     fetchRun.set(null);
     fetchManual = false;
     if (!run) {
-      if (manual && error) pushNotice('error', $t(simple ? 'result.checkTitle' : 'result.fetchTitle'), [error]);
+      if (manual && error) pushNotice('error', $t('result.fetchTitle'), [error]);
       return null;
     }
     const creds = get(credStatuses);
@@ -336,22 +331,13 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     // already says so, and one card per attempt would only pile up.
     if (get(networkDown).length > 0 && sum.checked === 0 && sum.failed === 0 && sum.unsafe.length === 0) return sum;
     const skippedAccounts = sum.skippedAccounts.join(', ');
-    const unreachable = sum.unreachable.map((u) => $t(simple ? 'result.unreachableSimple' : 'result.unreachable', { n: u.count, host: u.host || $t('result.theServer') }));
+    const unreachable = sum.unreachable.map((u) => $t('result.unreachable', { n: u.count, host: u.host || $t('result.theServer') }));
     // A connect refused within milliseconds is the OS blocking it, not a
     // slow or down server; on macOS that's usually Local Network privacy.
     // The fetches ran on the host that has the data: its OS decides.
     const lanHint = get(serverOS) === 'darwin' && sum.unreachable.some((u) => u.fast) && $t('result.lanHint');
     const failedKind = sum.unreachable.length > 0 || sum.unsafe.length > 0 || sum.failed > 0;
-    const id = pushNotice(failedKind ? 'error' : 'success', $t(simple ? 'result.checkTitle' : 'result.fetchTitle'), simple ? [
-      $t('result.checked', { n: sum.checked }),
-      sum.nowBehind > 0 && $t('result.newerOnline', { n: sum.nowBehind }),
-      sum.skipped > 0 && $t('result.skippedSimple', { n: sum.skipped, accounts: skippedAccounts }),
-      ...unreachable,
-      ...unsafeLines(sum.unsafe),
-      sum.failed > 0 && $t('result.needHelp', { n: sum.failed }),
-      lanHint,
-      sum.localWork > 0 && $t('result.wipUntouched'),
-    ] : [
+    const id = pushNotice(failedKind ? 'error' : 'success', $t('result.fetchTitle'), [
       $t('result.fetched', { n: sum.checked }),
       sum.nowBehind > 0 && $t('result.nowBehind', { n: sum.nowBehind }),
       sum.skipped > 0 && $t('result.skipped', { n: sum.skipped, accounts: skippedAccounts }),
@@ -408,7 +394,6 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     const run = get(pullRun);
     pullRun.set(null);
     if (!run) return;
-    const simple = host.simple();
     const sum = summarizePull(run);
     const unsafeCount = sum.unsafe.reduce((n, u) => n + u.count, 0);
     if (sum.pulled + sum.cloned + sum.skipped + sum.failed + unsafeCount + skippedSincePreview === 0) return;
@@ -418,15 +403,7 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     if (get(networkDown).length > 0 && stoppedByNetwork && sum.pulled === 0 && sum.cloned === 0 && sum.skipped === 0 && unsafeCount === 0 && skippedSincePreview === 0) return;
     const first = sum.failures[0];
     const localWork = localWorkCount(Object.keys(get(repoStates)), statusOfKey) > 0;
-    pushNotice(sum.failed > 0 || unsafeCount > 0 ? 'error' : 'success', $t(simple ? 'result.updateTitle' : 'result.pullTitle'), simple ? [
-      sum.pulled > 0 && $t('result.updated', { n: sum.pulled }),
-      sum.cloned > 0 && $t('result.downloaded', { n: sum.cloned }),
-      !run.planID && sum.skipped > 0 && $t('result.pullSkipped', { n: sum.skipped }),
-      skippedSincePreview > 0 && $t('result.pullPlanSkipped', { n: skippedSincePreview }),
-      ...unsafeLines(sum.unsafe),
-      sum.failed > 0 && $t('result.needHelp', { n: sum.failed }),
-      localWork && $t('result.wipUntouched'),
-    ] : [
+    pushNotice(sum.failed > 0 || unsafeCount > 0 ? 'error' : 'success', $t('result.pullTitle'), [
       sum.pulled > 0 && $t('result.pulled', { n: sum.pulled }),
       sum.cloned > 0 && $t('result.cloned', { n: sum.cloned }),
       !run.planID && sum.skipped > 0 && $t('result.pullSkipped', { n: sum.skipped }),
@@ -455,7 +432,7 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     pullRunOperation = '';
     pullRunPlanID = '';
     pullRun.set(null);
-    pushNotice('error', $t(host.simple() ? 'result.updateTitle' : 'result.pullTitle'), [error]);
+    pushNotice('error', $t('result.pullTitle'), [error]);
   }
 
   // ── Credentials ──

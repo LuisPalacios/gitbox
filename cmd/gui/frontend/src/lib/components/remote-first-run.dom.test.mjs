@@ -53,7 +53,6 @@ async function firstRunWindow(t) {
     GetPRSettings: async () => ({ enabled: false, includeDrafts: false }),
     RepoNesting: async () => ({}),
     SetCollapsed: async () => {},
-    GetUIMode: async () => 'simple',
     GetOS: async () => 'linux',
   })
   function emit(name, sequence, operationID, payload, client = false) {

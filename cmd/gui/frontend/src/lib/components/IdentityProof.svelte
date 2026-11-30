@@ -6,7 +6,6 @@
   import { capabilities } from '../stores';
   import type { CredentialStatus, IdentityProof } from '../types';
 
-  export let simple: boolean;
   export let source: string;
   export let repo: string;
   export let credentialStatus: CredentialStatus | undefined;
@@ -52,20 +51,6 @@
   <p class="identity-note" role="status">{$t('proof.loading')}</p>
 {:else if !proof}
   <p class="identity-note" role="status">{$t('proof.unavailable')}</p>
-{:else if simple}
-  <p class="identity-note" role="status">
-    {#if proof.reason === 'unavailable'}
-      {$t('proof.unavailable')}
-    {:else if proof.verdict === 'unsafe'}
-      {$t('proof.simpleMismatch')}
-    {:else if proof.verdict === 'safe' && proof.username && proof.server}
-      {$t('proof.signedIn', { username: proof.username, server: proof.server })}
-    {:else if proof.username && proof.server}
-      {$t('proof.usesAccount', { username: proof.username, server: proof.server })}
-    {:else}
-      {$t('proof.incomplete')}
-    {/if}
-  </p>
 {:else}
   <div class="identity-proof" aria-busy={loading}>
     <p class="verdict" data-verdict={proof.verdict} role="status">

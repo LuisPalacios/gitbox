@@ -72,10 +72,10 @@ const states = [
 ]
 
 for (const [lang, updateLabel, downloadLabel] of [
-  ['en', 'Update', 'Download'],
-  ['es', 'Actualizar', 'Descargar'],
+  ['en', 'Pull', 'Clone'],
+  ['es', 'Pull', 'Clonar'],
 ]) {
-  test(`Simple RepoRow labels fit in 600px of content in ${lang}`, async t => {
+  test(`RepoRow labels fit in 600px of content in ${lang}`, async t => {
     const { RepoRow, languageStore, render, window } = await mount(t, contentWidth)
     languageStore.set(lang)
     applyContentRules(window, contentWidth)
@@ -100,7 +100,7 @@ for (const [lang, updateLabel, downloadLabel] of [
           repoName: 'example/project-fixture', repoKey: 'fixture/example/project-fixture',
           depth: 0, childCount: 0, descendants: [], isContainer: false,
           state: { status, checkedAt, modified: 0, untracked: 0, ahead: 0, behind: 0, progress: 0, ...overrides },
-          showAccount: true, rowOpensDetail: false, simple: true, deleteMode: false, fetchingRepos: {},
+          showAccount: true, rowOpensDetail: false, deleteMode: false, fetchingRepos: {},
           collapsedRepos: new Set(), workspaceChoices: new Set(), revealLabel: '',
           configEditors: [{ id: 'code', name: 'Editor', command: 'code' }],
           configAIHarnesses: [{ name: 'Example', command: 'example' }],
@@ -108,13 +108,13 @@ for (const [lang, updateLabel, downloadLabel] of [
           actionMenuRepo: null, openPRPopover: null,
         },
       })
-      const row = view.querySelector('.simple-row')
+      const row = view.querySelector('.repo-row')
       assert.ok(row)
-      const label = row.querySelector('.words-short') ?? row.querySelector('.status-text, .progress-pct')
+      const label = row.querySelector('.status-text, .progress-pct, .status-pending')
       assert.ok(label?.textContent.trim(), `missing ${lang} label for ${status}`)
       assert.notEqual(window.getComputedStyle(label).display, 'none')
-      if (status === 'behind') assert.equal(row.querySelector('.btn-action')?.textContent, updateLabel)
-      if (status === 'not cloned') assert.equal(row.querySelector('.btn-action')?.textContent, downloadLabel)
+      if (status === 'behind') assert.equal(row.querySelector('.btn-action')?.firstChild?.textContent.trim(), updateLabel)
+      if (status === 'not cloned') assert.equal(row.querySelector('.btn-action')?.textContent.trim(), downloadLabel)
       const size = intrinsicWidth(window, row)
       assert.ok(size >= 100 && size <= availableWidth, `${lang} ${status} needs ${Math.ceil(size)}px of ${availableWidth}px`)
       // Negative control. A stretched translated label must fail the same

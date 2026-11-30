@@ -40,12 +40,12 @@
     isContainer={!!$sources[rowSourceKey]?.repos[repoName]?.container} {state} rowOpensDetail={opensDetail(state.status)}
     {showAccount} parentLabel={parentLabels[repoKey] || ''} {fadeHealthy} />
   {#if expandedRepo === repoKey}
-    <RepoDetail simple={shared.simple} {state} {repoDetail} {detailLoading} {accountKey} actions={repoActions(rowSourceKey, repoName, state, true, accountStatus)}
+    <RepoDetail {state} {repoDetail} {detailLoading} {accountKey} actions={repoActions(rowSourceKey, repoName, state, true, accountStatus)}
       issueActions={repoActions(rowSourceKey, repoName, state, false, accountStatus)}
       source={rowSourceKey} repo={repoName} credentialStatus={credentialStatuses[accountKey]}
       onFixCredential={() => fixProofCredential(accountKey || rowSourceKey)} />
   {:else if showIssues && issue}
-    <div class="row-explanation"><ErrorExplanation info={issue} simple={shared.simple} {accountKey} path={state.path || ''} actions={repoActions(rowSourceKey, repoName, state, false, accountStatus)} /></div>
+    <div class="row-explanation"><ErrorExplanation info={issue} {accountKey} path={state.path || ''} actions={repoActions(rowSourceKey, repoName, state, false, accountStatus)} /></div>
   {/if}
   {/if}
 {/each}

@@ -11,7 +11,7 @@ function settingsProps() {
   const noop = () => {}
   const later = async () => {}
   return {
-    showSettings: true, onRecipeImported: noop, simple: false, configPath: '/fixture/gitbox.json', languageChoice: 'en',
+    showSettings: true, onRecipeImported: noop, configPath: '/fixture/gitbox.json', languageChoice: 'en',
     themeChoice: 'system', fetchInterval: 'off', lastFetchTime: '', autostartSupported: true, autostartOn: false,
     checkGitignorePref: false, doctorSummary: '', terminalsManagerOpening: false, appVersion: 'test',
     openRoots: noop, setLanguage: later, setTheme: noop, setFetchInterval: noop, toggleAutostart: later,

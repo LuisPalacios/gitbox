@@ -405,7 +405,6 @@ export namespace config {
 	    language?: string;
 	    periodic_sync?: string;
 	    window?: WindowState;
-	    ui_mode?: string;
 	    show_pull_plan?: boolean;
 	    theme?: string;
 	    collapsed?: CollapsedState;
@@ -439,7 +438,6 @@ export namespace config {
 	        this.language = source["language"];
 	        this.periodic_sync = source["periodic_sync"];
 	        this.window = this.convertValues(source["window"], WindowState);
-	        this.ui_mode = source["ui_mode"];
 	        this.show_pull_plan = source["show_pull_plan"];
 	        this.theme = source["theme"];
 	        this.collapsed = this.convertValues(source["collapsed"], CollapsedState);

@@ -12,7 +12,6 @@
   import { providerLabel } from './theme';
   import type { DiscoverResult, OrphanRepoDTO } from './types';
 
-  export let simple: boolean;
   export let reopenCredential: () => void;
   export let openTokenPage: (() => void) | undefined;
   export let tokenScopes: string;
@@ -165,7 +164,7 @@
       {/if}
     {/if}
   {:else if listProblem}
-    <ErrorExplanation info={listProblem} {simple} {accountKey} scopes={tokenScopes} actions={{ retry: () => list(route), credential: reopenCredential, token: openTokenPage }} />
+    <ErrorExplanation info={listProblem} {accountKey} scopes={tokenScopes} actions={{ retry: () => list(route), credential: reopenCredential, token: openTokenPage }} />
   {:else if !error}
     <p>{route === 'adopt' ? $t('onboard.noLocalProjects') : $t('onboard.projectsNone')}</p>
   {/if}

@@ -138,8 +138,6 @@ export function GetStartupTiming():Promise<Record<string, number>>;
 
 export function GetTokenGuide(arg1:string):Promise<main.TokenGuideInfo>;
 
-export function GetUIMode():Promise<string>;
-
 export function GetViewMode():Promise<main.ViewModeDTO>;
 
 export function GetWindowMode():Promise<string>;
@@ -313,8 +311,6 @@ export function SetRepoWorkspace(arg1:string,arg2:string,arg3:string):Promise<vo
 export function SetShowPullPlan(arg1:string):Promise<void>;
 
 export function SetTheme(arg1:string):Promise<void>;
-
-export function SetUIMode(arg1:string):Promise<void>;
 
 export function SetViewMode(arg1:string):Promise<void>;
 

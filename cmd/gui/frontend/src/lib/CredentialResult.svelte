@@ -16,7 +16,6 @@
   export let verifySSHConnection: () => void;
   export let regenerateSSHKey: () => void;
   export let accountKey = '';
-  export let simple = false;
   export let allowRegenerate = true;
 
 </script>
@@ -29,7 +28,7 @@
     <span class="ssh-status-dot"></span>
     <span>{credResult.sshVerified ? $t('cred.connVerified') : $t('cred.connNotVerified')}</span>
   </div>
-  <SSHAgentNote {accountKey} {simple} tag={credResult.sshPublicKey} />
+  <SSHAgentNote {accountKey} tag={credResult.sshPublicKey} />
   {#if !credResult.sshVerified}
     <p class="cred-step-desc" style="margin-top: 8px;">{$t('cred.copyKey')}</p>
     <div class="ssh-key-box">

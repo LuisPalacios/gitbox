@@ -3,7 +3,7 @@
   // shows, and a menu that opens a remote host already added, goes back to
   // this computer, or opens the Remote hosts window. It adds no host: that
   // happens in the Remote hosts window. In a remote window the trigger is
-  // the former badge of #240 (alias, system in Advanced, connection state),
+  // the former badge of #240 (alias, system, connection state),
   // and the menu also opens the connection log. A tinted remote window
   // fills that badge with its color (#338).
   import { onDestroy, tick } from 'svelte';
@@ -19,7 +19,6 @@
 
   // state is this remote window's connection; null in the local window.
   export let state: RemoteState | null = null;
-  export let simple = false;
 
   // In a window with tabs (#387) the menu shows a host in its tab and this
   // computer in the window's own tab, instead of opening another window.
@@ -162,7 +161,7 @@
       aria-haspopup="menu" aria-expanded={open} on:click={toggle}>
       <span class="dot" class:pulse={state.state === 'connecting' || state.state === 'installing'} aria-hidden="true"></span>
       <span class="alias" translate="no">{state.alias}</span>
-      {#if !simple && state.serverOS}<span class="os" translate="no">{state.serverOS}</span>{/if}
+      {#if state.serverOS}<span class="os" translate="no">{state.serverOS}</span>{/if}
       {#if state.truncated}<span class="trunc" aria-hidden="true" translate="no">!</span>{/if}
       {#if others}<span class="others" aria-hidden="true">+{others}</span>{/if}
       <svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" /></svg>

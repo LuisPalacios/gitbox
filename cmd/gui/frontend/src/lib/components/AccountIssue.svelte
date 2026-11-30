@@ -8,7 +8,6 @@
 
   export let accountKey: string;
   export let credential: CredentialStatus;
-  export let simple: boolean;
   export let fixCredential: (accountKey: string, fix: HealthFix) => void;
 
   let generation = 0;
@@ -25,7 +24,7 @@
   }
 </script>
 
-<ErrorExplanation {info} {simple} {accountKey} scopes={guide?.scopes || ''} actions={{
+<ErrorExplanation {info} {accountKey} scopes={guide?.scopes || ''} actions={{
   retry: () => fixCredential(accountKey, 'retry'),
   credential: () => fixCredential(accountKey, 'change'),
   token: guide?.creationURL ? () => void openExternal(guide?.creationURL || '') : undefined,

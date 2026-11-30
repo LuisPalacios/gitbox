@@ -1,8 +1,8 @@
 <script lang="ts">
   // The sidebar: the Needs attention and All views, one entry per account
   // (provider logo, health mark, name, health words, attention count), Add
-  // account, Found on disk, and Mirrors in Advanced. As a
-  // rail it keeps only the icons, with the names in tooltips.
+  // account, Found on disk, and Mirrors. As a rail it keeps only the icons,
+  // with the names in tooltips.
   import { accounts, mirrorSummary, themeStore } from '../stores';
   import { statusColor, accountHealth } from '../status';
   import { providerLabel } from '../theme';
@@ -16,7 +16,6 @@
   export let view: string;
   export let rail: boolean;
   // Expanded over the content in a narrow window (not saved).
-  export let simple: boolean;
   export let credStatuses: Record<string, any>;
   export let attention: { total: number; byAccount: Record<string, number> };
   export let totalRepos: number;
@@ -29,12 +28,12 @@
   export let showOrphanModal: () => void;
 
   $: sc = (s: string) => statusColor(s, $themeStore);
-  $: health = (key: string) => accountHealth(credStatuses[key]?.status, simple, credStatuses[key]?.expiresAt);
-  $: attentionLabel = $t(simple ? 'nav.attentionSimple' : 'nav.attention');
-  $: allLabel = $t(simple ? 'nav.allSimple' : 'nav.all');
-  $: addLabel = simple ? $t('nav.connect') : $t('account.add');
+  $: health = (key: string) => accountHealth(credStatuses[key]?.status, credStatuses[key]?.expiresAt);
+  $: attentionLabel = $t('nav.attention');
+  $: allLabel = $t('nav.all');
+  $: addLabel = $t('account.add');
   $: foundLabel = $t('nav.found');
-  $: foundTip = orphanCount > 0 ? $t(simple ? 'nav.foundTipSimple' : 'nav.foundTip', { n: orphanCount }) : foundLabel;
+  $: foundTip = orphanCount > 0 ? $t('nav.foundTip', { n: orphanCount }) : foundLabel;
   $: mirrorCount = $mirrorSummary.total > 0 ? `${$mirrorSummary.active}/${$mirrorSummary.total}` : '';
   const badge = (n: number) => (n > 99 ? '99+' : String(n));
 </script>
@@ -76,10 +75,8 @@
         <UIIcon name="search" />{#if orphanCount > 0}<span class="rail-cnt" style="--cnt: {sc('dirty')}">{badge(orphanCount)}</span>{/if}
       </button>
     {/if}
-    {#if !simple}
-      <button class="rail-btn" aria-current={view === 'mirrors'} aria-label={$t('tab.mirrors')}
-        use:tooltip={{ text: $t('tab.mirrors'), delay: 150 }} on:click={() => setView('mirrors')}><UIIcon name="mirror" /></button>
-    {/if}
+    <button class="rail-btn" aria-current={view === 'mirrors'} aria-label={$t('tab.mirrors')}
+      use:tooltip={{ text: $t('tab.mirrors'), delay: 150 }} on:click={() => setView('mirrors')}><UIIcon name="mirror" /></button>
   {:else}
     <button class="nav" aria-current={view === 'attention'} on:click={() => setView('attention')}>
       <span class="navi" style="color: {attention.total > 0 ? sc('dirty') : 'inherit'}"><UIIcon name="attention" /></span>
@@ -116,13 +113,11 @@
         {#if orphanCount > 0}<span class="cnt">{orphanCount}</span>{/if}
       </button>
     {/if}
-    {#if !simple}
-      <button class="nav" aria-current={view === 'mirrors'} on:click={() => setView('mirrors')}>
-        <span class="navi"><UIIcon name="mirror" /></span>
-        <span class="nav-label">{$t('tab.mirrors')}</span>
-        {#if mirrorCount}<span class="cnt" style={$mirrorSummary.error > 0 ? `color: ${sc('error')}` : ''}>{mirrorCount}</span>{/if}
-      </button>
-    {/if}
+    <button class="nav" aria-current={view === 'mirrors'} on:click={() => setView('mirrors')}>
+      <span class="navi"><UIIcon name="mirror" /></span>
+      <span class="nav-label">{$t('tab.mirrors')}</span>
+      {#if mirrorCount}<span class="cnt" style={$mirrorSummary.error > 0 ? `color: ${sc('error')}` : ''}>{mirrorCount}</span>{/if}
+    </button>
   {/if}
 </nav>
 

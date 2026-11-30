@@ -43,24 +43,6 @@ test('I keep the same keys and placeholders in English and Spanish', async () =>
   assert.deepEqual(empty, [], 'empty translations');
 });
 
-test('I describe observed changes and updates in Simple attention and summaries', async () => {
-  const { en, es } = await loadCatalogs();
-  const labels = [
-    ['attention.group.localSimple', 'Local changes', 'Cambios locales'],
-    ['attention.group.behindSimple', 'Updates found', 'Actualizaciones encontradas'],
-    ['attention.emptyDetailSimple', 'Projects and connections that need attention appear here.',
-      'Aquí aparecen los proyectos y las conexiones que requieren atención.'],
-    ['result.newerOnline', 'Updates found for {n}', 'Se encontraron actualizaciones en {n}'],
-    ['simple.updateN', 'Updates found for {n}', 'Se encontraron actualizaciones en {n}'],
-    ['simple.wipN', '{n} with local changes', '{n} con cambios locales'],
-    ['simple.savedTip', 'No action needed for {n} of {total}', 'Sin acciones pendientes en {n} de {total}'],
-  ];
-  for (const [key, english, spanish] of labels) {
-    assert.equal(en.get(key), english, key);
-    assert.equal(es.get(key), spanish, key);
-  }
-});
-
 // ── Source files ──
 async function sourceFiles(dir, exts) {
   const out = [];
@@ -283,14 +265,14 @@ test('I read a count of one in the singular', async () => {
   i18n.languageStore.set('en');
   assert.equal(say('result.fetched', { n: 1 }), '1 clone fetched');
   assert.equal(say('result.fetched', { n: 2 }), '2 clones fetched');
-  assert.equal(say('result.needHelp', { n: 1 }), '1 needs help');
-  assert.equal(say('result.needHelp', { n: 0 }), '0 need help');
   assert.equal(say('menu.delete', { n: 1 }), 'Delete clone folder…', 'a key without a singular reads as before');
   i18n.languageStore.set('es');
   assert.equal(say('result.fetched', { n: 1 }), '1 clon con fetch hecho');
   assert.equal(say('result.fetched', { n: 2 }), '2 clones con fetch hecho');
   assert.equal(say('result.nowBehind', { n: 1 }), '1 ahora por detrás: listo para pull');
   assert.equal(say('result.nowBehind', { n: 3 }), '3 ahora por detrás: listos para pull');
+  assert.equal(say('result.cloned', { n: 1 }), '1 clonado');
+  assert.equal(say('result.cloned', { n: 0 }), '0 clonados');
   i18n.languageStore.set('en');
 });
 

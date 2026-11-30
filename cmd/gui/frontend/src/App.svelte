@@ -97,12 +97,6 @@
 
   let languageChoice: 'en' | 'es' = 'en';
 
-  // ── Experience (issue #124) ──
-  // Simple hides git vocabulary and power features for non-developers;
-  // Advanced is everything. Persisted as global.ui_mode.
-  let uiMode: 'simple' | 'advanced' = 'advanced';
-  $: simple = uiMode === 'simple';
-
   // A repo row toggles its detail panel once its first scan is in.
   function activateRepoRow(sourceKey: string, repoName: string, status: string) {
     if (status !== 'unknown') toggleRepoDetail(sourceKey, repoName, status);
@@ -164,7 +158,6 @@
     subscribe: sessionEvents.forSession(info?.id ?? ''),
     stores: sessionStores,
     host: {
-      simple: () => simple,
       applySnapshot,
       applyReload,
       startupChecks,
@@ -345,15 +338,7 @@
     if (result) await cloneRepos(result.sourceKey, result.repos);
   }
 
-  // Simple mode's "Add account" runs the connect + pick steps of the same
-  // guided setup; Advanced keeps the full form.
-  let connectModal = false;
-  const addAccount = () => { if (simple) connectModal = true; else addAccountDialog.open(); };
-  async function finishConnect(result: { sourceKey: string; repos: string[] } | null) {
-    connectModal = false;
-    await reloadFromDisk();
-    if (result) await cloneRepos(result.sourceKey, result.repos);
-  }
+  const addAccount = () => addAccountDialog.open();
 
   // Re-run the scan for a container: nested clones gitbox recognises are
   // added on the spot; the Unmatched list opens for the rest.
@@ -417,7 +402,7 @@
 
   async function syncAll() {
     if ($syncing || loadingPullPlan || pullPlan || remoteOffline) return;
-    if (!($configStore?.global?.show_pull_plan ?? simple)) {
+    if (!$configStore?.global?.show_pull_plan) {
       await executePullAll('');
       return;
     }
@@ -604,8 +589,8 @@
   // ── Navigation (issue #138) ──
   // The selected view (attention, all, mirrors or account:<key>) and the sidebar folded to its rail, both persisted in
   // global.collapsed. resolveView shows Needs attention for a missing
-  // account or an Advanced-only view in Simple, without touching `view`,
-  // so switching back to Advanced restores Mirrors. A window narrower than
+  // account without touching `view`, so the account coming back restores
+  // it. A window narrower than
   // 780px starts on the rail; the sidebar button then widens the sidebar in
   // place and the content narrows to fit (railPeek, not saved).
   let view = 'attention';
@@ -615,7 +600,7 @@
   $: narrow = innerWidth < 780;
   $: if (!narrow) railPeek = false;
   $: rail = narrow ? !railPeek : sidebarCollapsed;
-  $: currentView = resolveView(view, Object.keys($accounts), simple);
+  $: currentView = resolveView(view, Object.keys($accounts));
   $: viewAcct = viewAccount(currentView);
   $: sidebarShortcut = hostOS === 'darwin' ? '⌘B' : 'Ctrl+B';
 
@@ -710,7 +695,7 @@
     }
     return byAccount;
   })();
-  $: brokenAccounts = Object.keys($accounts).filter((k) => accountHealth($credStatuses[k]?.status, simple).attention || $credStatuses[k]?.problem);
+  $: brokenAccounts = Object.keys($accounts).filter((k) => accountHealth($credStatuses[k]?.status).attention || $credStatuses[k]?.problem);
   $: attention = (() => {
     const counts = attentionCounts(keysByAccount, rankOf, CALM_RANK, brokenAccounts);
     return { ...counts, total: counts.total + ($configStore?.pathConflicts?.length ?? 0) };
@@ -1243,7 +1228,7 @@
   // every repo view (RowProps in RepoRow.svelte).
   let rowProps: RowProps;
   $: rowProps = {
-    simple, deleteMode, folderDeleteFailures, fetchingRepos: $fetchingRepos, collapsedRepos, workspaceChoices: $workspaceChoices,
+    deleteMode, folderDeleteFailures, fetchingRepos: $fetchingRepos, collapsedRepos, workspaceChoices: $workspaceChoices,
     revealLabel, configEditors, configProfiles, configAIHarnesses, actionMenuRepo, openPRPopover,
     expandedRepo, repoDetail, detailLoading, repoActions, credentialStatuses: $credStatuses, fixProofCredential,
     activateRepoRow, askDelete, syncRepo, cloneRepo, fetchRepo, toggleActionMenu, closeActionMenu,
@@ -1285,8 +1270,6 @@
     loaded = true;
     appVersion = snapshot.appVersion;
     hostOS = snapshot.os;
-    uiMode = cfg.global?.ui_mode === 'simple' ? 'simple' : 'advanced';
-    if (uiMode === 'simple') enterSimple();
     observeFirstRow();
   }
 
@@ -1316,18 +1299,6 @@
     // Start fleet work on the first batch, including the optional PR fetch.
     await loadPRSettings();
     refreshAllPRs();
-  }
-
-  async function setUIMode(mode: 'simple' | 'advanced') {
-    if (uiMode === mode) return;
-    uiMode = mode;
-    if (mode === 'simple') enterSimple();
-    await bridge.setUIMode(mode);
-  }
-
-  // enterSimple leaves the Advanced-only states Simple has no controls for.
-  function enterSimple() {
-    deleteMode = false;
   }
 
   async function setLanguage(lang: 'en' | 'es') {
@@ -1370,13 +1341,12 @@
     if (lifetime.signal.aborted) return;
 
     if (windowMode === 'remote') {
-      // Language and UI mode are client preferences, so they are here
+      // The language is a client preference, so it is here
       // before the connection; the theme follows the OS until the host's
       // config arrives. The rest of the setup below runs too, and the
       // host's data loads once the connection is up (session.start).
       try { showLanguage(normalizeLanguage(await bridge.getLanguage())); } catch (e) { console.error(e); }
       loaded = true;
-      try { uiMode = (await bridge.getUIMode()) === 'simple' ? 'simple' : 'advanced'; } catch (e) { console.error(e); }
       try { hostOS = await bridge.getOS(); } catch (e) { console.error(e); }
       applyTheme();
       // The tint of remote windows, from this computer's preferences; the
@@ -1553,7 +1523,7 @@
 <!-- ── REMOTE WINDOW (#239, #240): the connection card until the host's
      data arrives, then the full UI below, limited ── -->
 {#if windowMode === 'remote' && RemoteConnected && !remoteShowMain && active}
-  <svelte:component this={RemoteConnected} {simple} />
+  <svelte:component this={RemoteConnected} />
 {/if}
 
 <!-- A shell in the background (#387) keeps its modals, onboarding and
@@ -1579,7 +1549,7 @@
 <!-- ── ONBOARDING ── -->
 {:else if $firstRun}
 <div class="session-layer" class:inactive={!active}>
-<Onboarding {simple} mode="first-run" onDone={finishOnboarding} />
+<Onboarding mode="first-run" onDone={finishOnboarding} />
 </div>
 {:else}
 
@@ -1606,25 +1576,25 @@
   <!-- ══════ DASHBOARD ══════ -->
 
   <!-- ── TOP BAR ── -->
-  <TopBar {simple} syncing={$syncing} pullPlanBusy={loadingPullPlan || !!pullPlan} fetchingAll={$fetchingAll} refreshing={$refreshing} {themeChoice} bind:deleteMode bind:showSettings remote={windowMode === 'remote' ? $remoteState : null}
-    {syncAll} runFetchAll={() => runFetchAll(true)} {cycleTheme} {setUIMode} {rail} {sidebarShortcut} {toggleSidebar} {setView} />
+  <TopBar syncing={$syncing} pullPlanBusy={loadingPullPlan || !!pullPlan} fetchingAll={$fetchingAll} refreshing={$refreshing} {themeChoice} bind:deleteMode bind:showSettings remote={windowMode === 'remote' ? $remoteState : null}
+    {syncAll} runFetchAll={() => runFetchAll(true)} {cycleTheme} {rail} {sidebarShortcut} {toggleSidebar} {setView} />
 
   <!-- ── ACTIVITY STRIP (Fetch all / Pull all) ── -->
-  <ActivityStrip run={$pullRun || $fetchRun} {simple} />
+  <ActivityStrip run={$pullRun || $fetchRun} />
 
   <!-- ── GLOBAL WARNINGS (identity, GCM helper, gitignore) ── -->
   <Banners bind:globalIdentityWarn bind:globalGCMWarn bind:gitignoreWarn bind:gitignoreInstalled bind:gitignoreError
     {globalGCMFixing} {gitignoreInstalling} {fixGlobalIdentity} {fixGlobalGCM} {installGlobalGitignore} />
 
   <!-- ── SETTINGS PANEL ── -->
-  <SettingsPanel {onRecipeImported} {showSettings} {simple} configPath={$configPath} {languageChoice} {themeChoice} {fetchInterval} lastFetchTime={$lastFetchTime}
+  <SettingsPanel {onRecipeImported} {showSettings} configPath={$configPath} {languageChoice} {themeChoice} {fetchInterval} lastFetchTime={$lastFetchTime}
     {autostartSupported} {autostartOn} {checkGitignorePref} {doctorSummary} {terminalsManagerOpening} {appVersion}
     {openRoots} {setLanguage} {setTheme} {setFetchInterval} {toggleAutostart} {setPRBadgesEnabled}
     {setPRIncludeDrafts} {setCheckGitignorePref} {openDoctorModal} {openTerminalsManagerWindow} />
 
   <div class="body">
     <!-- ── SIDEBAR ── -->
-    <Sidebar view={currentView} {rail} {simple} credStatuses={$credStatuses} {attention} {totalRepos} orphanCount={$orphanCount} scanIncomplete={$skippedFolders > 0} ignoredCount={$ignoredClones.length}
+    <Sidebar view={currentView} {rail} credStatuses={$credStatuses} {attention} {totalRepos} orphanCount={$orphanCount} scanIncomplete={$skippedFolders > 0} ignoredCount={$ignoredClones.length}
       {setView} onAddAccount={addAccount} {showOrphanModal} />
 
     <main class="content">
@@ -1650,11 +1620,11 @@
   </div>
 
   <!-- ── SUMMARY FOOTER ── -->
-  <Footer {simple} bind:updateInfo={$updateInfo} bind:updateApplying={$updateApplying} bind:updateError bind:updateDismissed={$updateDismissed} updateProgress={$updateProgress} updateDone={$updateDone} />
+  <Footer bind:updateInfo={$updateInfo} bind:updateApplying={$updateApplying} bind:updateError bind:updateDismissed={$updateDismissed} updateProgress={$updateProgress} updateDone={$updateDone} />
   {/if}
 
   {#if pullPlan}
-    <PullPlanModal plan={pullPlan} {simple} onCancel={() => { pullPlan = null; }} onConfirm={confirmPullPlan} />
+    <PullPlanModal plan={pullPlan} onCancel={() => { pullPlan = null; }} onConfirm={confirmPullPlan} />
   {/if}
 
   <!-- ── DISCOVER MODAL ── -->
@@ -1665,16 +1635,16 @@
        (subprocess spawn), so no in-app modal is mounted here. -->
 
   <!-- ── DOCTOR (SYSTEM CHECK) MODAL ── -->
-  <DoctorModal advanced={!simple} bind:this={doctorModal} bind:doctorSummary bind:credentialFindings={$credentialFindings} />
+  <DoctorModal bind:this={doctorModal} bind:doctorSummary bind:credentialFindings={$credentialFindings} />
 
   <!-- ── SSH DISCOVERY TOKEN MODAL ── -->
   <SshTokenModal bind:this={sshTokenDialog} {openDiscover} />
 
   <!-- ── EDIT ACCOUNT MODAL ── -->
-  <EditAccountModal bind:this={editAccountDialog} {reloadFromDisk} advanced={!simple} />
+  <EditAccountModal bind:this={editAccountDialog} {reloadFromDisk} />
 
   <!-- ── DELETE CONFIRMATION MODAL ── -->
-  <DeleteCloneModal bind:this={deleteCloneDialog} bind:expandedRepo bind:repoDetail bind:deleteMode {simple} {reloadFromDisk} {setFolderDeleteFailure} />
+  <DeleteCloneModal bind:this={deleteCloneDialog} bind:expandedRepo bind:repoDetail bind:deleteMode {reloadFromDisk} {setFolderDeleteFailure} />
 
   <!-- ── SWEEP CONFIRM MODAL ── -->
   <SweepModal bind:this={sweepDialog} {closeActionMenu} />
@@ -1683,17 +1653,14 @@
   <OrphansModal bind:this={orphansDialog} unmatched={$orphanList} ignored={$ignoredClones} skipped={$skippedClones} skippedFolders={$skippedFolders} skippedScans={$skippedScans} {applyReconcile} {revealLabel} profiles={configProfiles} addAccountFor={addAccountForClone} />
 
   <!-- ── ADD ACCOUNT MODAL ── -->
-  {#if connectModal}
-    <Onboarding {simple} mode="add" onDone={finishConnect} onCancel={() => { connectModal = false; reloadFromDisk(); }} />
-  {/if}
 
-  <AddAccountModal bind:this={addAccountDialog} {simple} bind:credResult bind:credTokenInput bind:credPrecheck {credBusy} {credTokenGuide} {credTokenScopes} {sshKeyCopied} {copySSHKey} {resetCredState} {verifyAllCredentials} {reloadFromDisk} {runCredentialPrecheck} {runCredSetup} {fetchTokenGuide} {verifySSHConnection} {regenerateSSHKey} />
+  <AddAccountModal bind:this={addAccountDialog} bind:credResult bind:credTokenInput bind:credPrecheck {credBusy} {credTokenGuide} {credTokenScopes} {sshKeyCopied} {copySSHKey} {resetCredState} {verifyAllCredentials} {reloadFromDisk} {runCredentialPrecheck} {runCredSetup} {fetchTokenGuide} {verifySSHConnection} {regenerateSSHKey} />
 
   <!-- ── CHANGE CREDENTIAL MODAL ── -->
-  <CredentialModal bind:this={credentialDialog} {simple} bind:credResult bind:credBusy bind:credTokenInput bind:credPrecheck bind:credStatuses={$credStatuses} {credTokenGuide} {credTokenScopes} {sshKeyCopied} serverOS={$serverOS} {copySSHKey} {resetCredState} {verifyAllCredentials} {reloadFromDisk} {runCredentialPrecheck} {fetchTokenGuide} {credPostSetup} {storeCredToken} {verifySSHConnection} {regenerateSSHKey} />
+  <CredentialModal bind:this={credentialDialog} bind:credResult bind:credBusy bind:credTokenInput bind:credPrecheck bind:credStatuses={$credStatuses} {credTokenGuide} {credTokenScopes} {sshKeyCopied} serverOS={$serverOS} {copySSHKey} {resetCredState} {verifyAllCredentials} {reloadFromDisk} {runCredentialPrecheck} {fetchTokenGuide} {credPostSetup} {storeCredToken} {verifySSHConnection} {regenerateSSHKey} />
 
   <!-- ── DELETE ACCOUNT MODAL ── -->
-  <DeleteAccountModal bind:this={deleteAccountDialog} bind:deleteMode {simple} {reloadFromDisk} />
+  <DeleteAccountModal bind:this={deleteAccountDialog} bind:deleteMode {reloadFromDisk} />
 
   <!-- ── CHANGE FOLDER MODAL ── -->
   <RootsModal bind:this={rootsDialog} {reloadFromDisk} {runReconcile} />

@@ -8,12 +8,10 @@
   //                      default profile and the Preferred ones), each with
   //                      its logo; the one the row's launch button uses is
   //                      tagged "default"
-  //   Maintenance        repo menu, Advanced: sweep, container toggle,
+  //   Maintenance        repo menu: sweep, container toggle,
   //                      re-scan (shown when their handlers are passed)
   //   Account            account menu: Find, New and extraItems
   //   Stop showing this project / Delete clone folder
-  //
-  // Simple passes no profiles and no maintenance handlers.
 
   import { onMount } from 'svelte';
   import type { EditorInfo, AIHarnessInfo, TerminalProfileInfo } from './types';
@@ -67,7 +65,7 @@
   export let onCreate: (() => void) | null = null;
   export let createEnabled: boolean = true;
   export let createDisabledReason: string = '';
-  // Simple mode passes plain labels and offers only stop tracking.
+  // A label for the browser item instead of the default one.
   export let browserLabelOverride: string = '';
   export let onDelete: (() => void) | null = null;
   export let onDeleteFolder: (() => void) | null = null;

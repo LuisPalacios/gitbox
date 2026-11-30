@@ -16,12 +16,14 @@
   import type { ThemeChoice } from '../theme';
   import { AWAY_AFTER_NO_INPUT_MS } from '../away';
 
-  const pullPlanChoices = ['auto', 'on', 'off'] as const;
+  // Older builds also saved 'auto', which reads as off (#473); only
+  // choosing On replaces it.
+  const pullPlanChoices = ['on', 'off'] as const;
 
   // The freshness of the session on screen (#436), as Go resolved it into
   // the session's config: its choices, whether the quick check is off, and
-  // the choices to offer. The quick check row shows in both modes; the
-  // maximum fetch age and the idle sweep in Advanced.
+  // the choices to offer: the quick check, the maximum fetch age and the
+  // idle sweep.
   $: freshness = $configStore?.freshness;
 
   async function setFreshnessChoice(save: () => Promise<void>, retry: () => void) {
@@ -35,9 +37,7 @@
   }
   const setMaxFetchAge = (choice: string) => setFreshnessChoice(() => bridge.setMaxFetchAge(choice), () => setMaxFetchAge(choice));
   const setIdleSweep = (choice: string) => setFreshnessChoice(() => bridge.setIdleSweep(choice), () => setIdleSweep(choice));
-  $: pullPlanChoice = $configStore?.global?.show_pull_plan === undefined
-    ? 'auto'
-    : $configStore.global.show_pull_plan ? 'on' : 'off';
+  $: pullPlanChoice = $configStore?.global?.show_pull_plan ? 'on' : 'off';
 
   async function setShowPullPlan(choice: typeof pullPlanChoices[number]) {
     // The session the action started in (#381), captured before any await.
@@ -47,7 +47,7 @@
     try {
       await api.setShowPullPlan(choice);
       session.configStore.update(cfg => cfg && {
-        ...cfg, global: { ...cfg.global, show_pull_plan: choice === 'auto' ? undefined : choice === 'on' },
+        ...cfg, global: { ...cfg.global, show_pull_plan: choice === 'on' },
       });
     } catch (error) {
       settingsSaveFailed(error, () => setShowPullPlan(choice));
@@ -79,7 +79,6 @@
 
   export let showSettings: boolean;
   export let onRecipeImported: (cfg: ConfigDTO, added: string[]) => void;
-  export let simple: boolean;
   export let configPath: string;
   export let languageChoice: 'en' | 'es';
   export let themeChoice: ThemeChoice;
@@ -146,7 +145,6 @@
           </div>
         </div>
       {/if}
-      {#if !simple}
       <div class="settings-row">
         <span class="settings-label" use:tooltip={$t('settings.terminalsTip')}>{$t('settings.terminals')}</span>
         <button class="settings-action-btn" on:click={openTerminalsManagerWindow} disabled={terminalsManagerOpening}>
@@ -158,7 +156,6 @@
           {/if}
         </button>
       </div>
-      {/if}
       <div class="settings-row">
         <span class="settings-label" use:tooltip={$t('settings.versionTip')}>{$t('settings.version')}</span>
         <span class="settings-value">{appVersion}</span>
@@ -170,13 +167,11 @@
     </section>
     <section class="settings-section" aria-labelledby="settings-session-title">
       <h3 class="settings-section-title" id="settings-session-title">{$t('settings.session')}</h3>
-      {#if !simple}
       <div class="settings-row">
         <span class="settings-label" use:tooltip={$t('settings.configTip')}>{$t('settings.config')}</span>
         <button use:remoteOff={unavailableOff($remoteHost)} class="settings-action-btn" on:click={() => bridge.openFileInEditor(configPath)}>{$t('settings.openInEditor')}</button>
         <span class="settings-value">{configPath}</span>
       </div>
-      {/if}
       {#if $capabilities.recipes}<FleetRecipe {roots} onImported={onRecipeImported} />{/if}
       <div class="settings-row">
         <span class="settings-label" use:tooltip={$t('settings.rootsTip')}>{$t('settings.roots')}</span>
@@ -184,7 +179,7 @@
         <span class="settings-value">{roots[0] || $t('settings.notSet')}{#if roots.length > 1}&nbsp;<span class="roots-more">{$t('settings.rootsMore', { n: roots.length - 1 })}</span>{/if}</span>
       </div>
       <div class="settings-row">
-        <span class="settings-label" use:tooltip={$t('settings.periodicStatusTip')}>{simple ? $t('simple.checkChanges') : $t('settings.periodicStatus')}</span>
+        <span class="settings-label" use:tooltip={$t('settings.periodicStatusTip')}>{$t('settings.periodicStatus')}</span>
         <div class="theme-toggle">
           {#each freshness?.periodicSyncChoices ?? [] as choice}
             <button class="theme-btn" class:theme-active={fetchInterval === choice} aria-pressed={fetchInterval === choice}
@@ -195,7 +190,6 @@
           <span class="settings-value" style="font-size:10px; margin-left:4px">{$t('settings.lastFetch', { time: lastFetchTime })}</span>
         {/if}
       </div>
-      {#if !simple}
       <div class="settings-row">
         <span class="settings-label" use:tooltip={$t('settings.maxFetchAgeTip')}>{$t('settings.maxFetchAge')}</span>
         <div class="theme-toggle">
@@ -214,9 +208,8 @@
           {/each}
         </div>
       </div>
-      {/if}
       <div class="settings-row">
-        <span class="settings-label">{$t(simple ? 'settings.showUpdatePlan' : 'settings.showPullPlan')}</span>
+        <span class="settings-label">{$t('settings.showPullPlan')}</span>
         <div class="theme-toggle">
           {#each pullPlanChoices as choice}
             <button class="theme-btn" class:theme-active={pullPlanChoice === choice} aria-pressed={pullPlanChoice === choice}
@@ -224,7 +217,6 @@
           {/each}
         </div>
       </div>
-      {#if !simple}
       <div class="settings-row">
         <span class="settings-label" use:tooltip={$t('settings.prReviewsTip')}>{$t('settings.prReviews')}</span>
         <div class="theme-toggle">
@@ -246,7 +238,6 @@
           <button use:ro={'setCheckGlobalGitignore'} class="theme-btn" class:theme-active={checkGitignorePref} on:click={() => { if (!checkGitignorePref) setCheckGitignorePref(true); }}>{$t('common.on')}</button>
         </div>
       </div>
-      {/if}
       <div class="settings-row">
         <span class="settings-label" use:tooltip={$t('settings.systemCheckTip')}>{$t('settings.systemCheck')}</span>
         <button class="settings-action-btn" on:click={openDoctorModal}>{$t('settings.run')}</button>

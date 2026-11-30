@@ -66,7 +66,6 @@ async function dashboard(t, global = {}) {
     Reconcile: async () => ({ adopted: 0, relinked: 0 }),
     RepoNesting: async () => ({}),
     SetCollapsed: async () => {},
-    SetUIMode: async () => {},
     SetShowPullPlan: async () => {},
     ListRemotes: async () => ({ remotes: [], remoteEditors: [] }),
     PreviewPullAll: async () => ({
@@ -253,9 +252,17 @@ test('CredentialModal erases the token before closing and restores focus', async
   await finish()
 })
 
-test('the top bar changes experience without losing the selected view or scroll', async t => {
-  const { hydrate, screen, within, fireEvent, waitFor, native, finish } = await dashboard(t)
+// Simple mode is gone (#473): a config that still carries its ui_mode
+// loads, and the first screen has every control, with no switch between
+// experiences.
+test('a config with the retired ui_mode shows every control on first launch', async t => {
+  const { hydrate, screen, within, fireEvent, native, finish } = await dashboard(t, { ui_mode: 'simple' })
   await hydrate()
+  assert.equal(screen.queryByRole('switch'), null, 'a mode switch is still there')
+  assert.ok(screen.getByTitle('Delete mode'))
+  assert.ok(screen.getByTitle('Theme: System'))
+  assert.ok(screen.getByTitle('Pull all'))
+  assert.ok(screen.getByRole('button', { name: /Mirrors/ }))
   await fireEvent.click(screen.getByRole('button', { name: /All repos/ }))
   const main = screen.getByRole('main')
   // The local window is never tinted, and never asks for the tint (#331).
@@ -266,22 +273,14 @@ test('the top bar changes experience without losing the selected view or scroll'
   assert.equal(root.style.getPropertyValue('--tint-chip-bg'), '')
   assert.equal(native.calls.filter(call => call.name === 'GetRemoteTint').length, 0)
   const page = within(main)
-  await fireEvent.click(page.getByText(target))
-  const details = await page.findByRole('region', { name: 'Project details' })
-  await waitFor(() => assert.equal(details.getAttribute('aria-busy'), 'false'))
-  const scroller = main.querySelector('.view-scroll')
-  scroller.scrollTop = 127
-  const mode = screen.getByRole('switch', { name: 'Experience' })
-  for (const [checked, title] of [['false', /All projects/], ['true', /All repos/]]) {
-    await fireEvent.click(mode)
-    await waitFor(() => assert.equal(mode.getAttribute('aria-checked'), checked))
-    assert.equal(screen.getByRole('button', { name: title }).getAttribute('aria-current'), 'true')
-    assert.equal(main.querySelector('.view-scroll'), scroller)
-    assert.equal(scroller.scrollTop, 127)
-    assert.equal(page.getByRole('region', { name: 'Project details' }), details)
-    assert.ok(page.getByText(checked === 'true' ? saved : 'saved'))
+  assert.ok(page.getByText(target), 'the row shows the full repo name')
+  assert.ok(page.getAllByRole('button', { name: 'Fetch' }).length > 0, 'the rows have no fetch button')
+  assert.ok(page.getByText('FF only'), 'the pull button is not the full one')
+  await fireEvent.click(screen.getByTitle('Settings'))
+  for (const label of ['Terminals', 'Config', 'Maximum fetch age', 'Idle sweep', 'PR / reviews', 'Global gitignore']) {
+    assert.ok(screen.getByText(label, { exact: true }), `Settings has no ${label} row`)
   }
-  assert.deepEqual(native.calls.filter(call => call.name === 'SetUIMode').map(call => call.args[0]), ['simple', 'advanced'])
+  assert.equal(native.calls.some(call => call.name === 'SetUIMode' || call.name === 'GetUIMode'), false)
   await finish()
 })
 
@@ -295,15 +294,15 @@ test('unmount cancels hydration while the startup snapshot is pending', async t 
   assert.equal(native.calls.some(call => call.name === 'BeginStatus'), false)
 })
 
-test('Simple previews before updating, cancels without pulling, and reports a changed plan', async t => {
-  const { hydrate, screen, within, fireEvent, completed, native, emit, finish } = await dashboard(t, { ui_mode: 'simple' })
+test('the plan previews before pulling, cancels without pulling, and reports a changed plan', async t => {
+  const { hydrate, screen, within, fireEvent, completed, native, emit, finish } = await dashboard(t, { show_pull_plan: true })
   await hydrate()
-  const launch = () => fireEvent.click(screen.getByTitle('Update all'))
+  const launch = () => fireEvent.click(screen.getByTitle('Pull all'))
   await launch()
-  const dialog = await screen.findByRole('dialog', { name: 'Update plan' })
-  assert.ok(within(dialog).getByText('I’ll update 1 project.'))
-  assert.ok(within(dialog).getByText('I’ll leave 1 project with changes on this computer alone.'))
-  assert.equal(within(dialog).queryByRole('table'), null)
+  const dialog = await screen.findByRole('dialog', { name: 'Pull all plan' })
+  assert.ok(within(dialog).getByRole('table'))
+  assert.ok(within(dialog).getByText('Fast-forward (behind by 1)'))
+  assert.ok(within(dialog).getByText('Skip · Local changes'))
   await fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
   assert.equal(completed('PullAll'), undefined)
 
@@ -319,7 +318,7 @@ test('Simple previews before updating, cancels without pulling, and reports a ch
   await finish()
 })
 
-test('Advanced uses direct Pull all by default and can opt into the detailed plan', async t => {
+test('Pull all runs directly by default and can opt into the detailed plan', async t => {
   const { hydrate, screen, within, fireEvent, completed, native, emit, finish } = await dashboard(t)
   await hydrate()
   await fireEvent.click(screen.getByTitle('Pull all'))
@@ -329,7 +328,7 @@ test('Advanced uses direct Pull all by default and can opt into the detailed pla
   emit('pull:allstart', 15, '9', { run, pulls: [row], clones: [] })
   emit('pull:alldone', 16, '9', { run })
   await fireEvent.click(screen.getByTitle('Settings'))
-  await fireEvent.click(screen.getByText('Show plan before Pull all').parentElement.querySelectorAll('button')[1])
+  await fireEvent.click(screen.getByText('Show plan before Pull all').parentElement.querySelectorAll('button')[0])
   assert.deepEqual(completed('SetShowPullPlan')?.args, ['on'])
   await fireEvent.click(screen.getByTitle('Pull all'))
   const dialog = await screen.findByRole('dialog', { name: 'Pull all plan' })
@@ -342,7 +341,7 @@ test('Advanced uses direct Pull all by default and can opt into the detailed pla
   await finish()
 })
 
-test('Spanish Advanced previews one pending commit and reports one omitted project', async t => {
+test('Spanish previews one pending commit and reports one omitted project', async t => {
   const { hydrate, screen, within, fireEvent, completed, emit, finish } = await dashboard(t, { language: 'es', show_pull_plan: true })
   await hydrate()
   await fireEvent.click(screen.getByTitle('Pull de todo'))

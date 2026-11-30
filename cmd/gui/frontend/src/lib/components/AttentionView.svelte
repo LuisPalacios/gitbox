@@ -28,7 +28,6 @@
   export let fixCredential: (accountKey: string, fix: HealthFix) => void;
   export let onAddAccount: () => void;
 
-  $: simple = rowProps.simple;
   $: sc = (s: string) => statusColor(s, $themeStore);
 
   // Every clone in alphabetical order; attentionItems keeps that order inside a group.
@@ -50,7 +49,7 @@
     folded.has(key) ? folded.delete(key) : folded.add(key);
     folded = folded;
   }
-  $: broken = Object.keys($accounts).filter((k) => accountHealth(credStatuses[k]?.status, simple).attention || credStatuses[k]?.problem);
+  $: broken = Object.keys($accounts).filter((k) => accountHealth(credStatuses[k]?.status).attention || credStatuses[k]?.problem);
   $: accountCount = Object.keys($accounts).length;
   $: conflicts = $configStore?.pathConflicts ?? [];
   $: needYou = conflicts.length + items.length + broken.length;
@@ -58,7 +57,7 @@
 
 <section class="view-scroll">
   <div class="view-head">
-    <h3 class="view-title">{$t(simple ? 'nav.attentionSimple' : 'nav.attention')}</h3>
+    <h3 class="view-title">{$t('nav.attention')}</h3>
     {#if needYou > 0}<span class="view-sub">{$t(needYou === 1 ? 'account.needYouOne' : 'account.needYou', { n: needYou })}</span>{/if}
   </div>
 
@@ -71,27 +70,27 @@
   {#if accountCount === 0}
     <div class="empty">
       <p>{$t('attention.noAccounts')}</p>
-      <button use:ro={['addAccount', 'credentialStoreToken']} class="text-btn" on:click={onAddAccount}>{simple ? $t('nav.connect') : $t('account.add')}</button>
+      <button use:ro={['addAccount', 'credentialStoreToken']} class="text-btn" on:click={onAddAccount}>{$t('account.add')}</button>
     </div>
   {:else if broken.length === 0 && groups.length === 0 && conflicts.length === 0}
     <div class="empty">
       <p class="empty-title"><span style="color: {sc('clean')}">●</span> {$t('attention.empty')}</p>
-      <p>{$t(simple ? 'attention.emptyDetailSimple' : 'attention.emptyDetail')}</p>
+      <p>{$t('attention.emptyDetail')}</p>
     </div>
   {:else}
     {#if broken.length > 0}
-      <div class="group-h">{$t(simple ? 'attention.accountsSimple' : 'attention.accounts')}</div>
+      <div class="group-h">{$t('attention.accounts')}</div>
       {#each broken as key (key)}
-        {@const h = accountHealth(credStatuses[key]?.status, simple)}
+        {@const h = accountHealth(credStatuses[key]?.status)}
         <div class="acct-row">
           <span class="mark" style="color: {sc(h.color)}" aria-hidden="true">{h.mark}</span>
           <button class="acct-name" on:click={() => setView(accountView(key))}>{key}</button>
-          <AccountIssue accountKey={key} credential={credStatuses[key]} {simple} {fixCredential} />
+          <AccountIssue accountKey={key} credential={credStatuses[key]} {fixCredential} />
         </div>
       {/each}
     {/if}
     {#each groups as g (g.name)}
-      <div class="group-h">{$t(`attention.group.${g.name}${simple ? 'Simple' : ''}`)} <span class="group-n">· {g.count}</span></div>
+      <div class="group-h">{$t(`attention.group.${g.name}`)} <span class="group-n">· {g.count}</span></div>
       {#each g.accounts as a (a.sourceKey)}
         {@const fold = `${g.name}|${a.sourceKey}`}
         {@const isFolded = folded.has(fold)}

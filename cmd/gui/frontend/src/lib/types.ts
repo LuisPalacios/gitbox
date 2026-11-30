@@ -9,7 +9,6 @@ export interface GlobalConfig {
   roots: string[];
   language?: string;
   periodic_sync?: string;
-  ui_mode?: string;
   show_pull_plan?: boolean;
   // GUI colour theme: 'light' or 'dark'; absent follows the OS.
   theme?: string;
