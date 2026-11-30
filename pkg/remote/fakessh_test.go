@@ -23,6 +23,7 @@ import (
 // POSIX host.
 
 const fakeSSH = `#!/bin/sh
+[ -n "$FAKE_SSH_ARGV" ] && { printf '%s\0' "$@"; printf '\n'; } >> "$FAKE_SSH_ARGV"
 mode=run
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -302,6 +303,48 @@ func TestFakeSSHFailures(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	if _, err := Dial(ctx(t), "host", o); codeOf(err) != CodeSSHMissing {
 		t.Errorf("no ssh: %v", err)
+	}
+}
+
+// TestUserAtHostIsOneArgument: a user@host remote (#485) reaches the real
+// ssh process as one argument, the destination: the last one of ssh -G and
+// the one before the remote command of every run.
+func TestUserAtHostIsOneArgument(t *testing.T) {
+	f := newFake(t, fakeServer)
+	record := filepath.Join(t.TempDir(), "argv")
+	t.Setenv("FAKE_SSH_ARGV", record)
+	if err := CheckAlias(ctx(t), "me@host", f.opts); err != nil {
+		t.Fatalf("CheckAlias: %v", err)
+	}
+	s, err := Dial(ctx(t), "me@host", f.opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = s.Close()
+	data, err := os.ReadFile(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := strings.Split(strings.TrimSuffix(string(data), "\x00\n"), "\x00\n")
+	if len(calls) < 2 {
+		t.Fatalf("ssh ran %d times: %q", len(calls), data)
+	}
+	for i, call := range calls {
+		argv := strings.Split(call, "\x00")
+		if n := slices.Index(argv, "me@host"); n < 0 || slices.Index(argv[n+1:], "me@host") >= 0 {
+			t.Errorf("call %d does not pass me@host as exactly one argument: %q", i, argv)
+			continue
+		}
+		if slices.Contains(argv, "me") || slices.Contains(argv, "host") {
+			t.Errorf("call %d split the destination: %q", i, argv)
+		}
+		want := len(argv) - 2
+		if i == 0 {
+			want = len(argv) - 1 // ssh -G me@host
+		}
+		if argv[want] != "me@host" {
+			t.Errorf("call %d: the destination is not argv[%d]: %q", i, want, argv)
+		}
 	}
 }
 

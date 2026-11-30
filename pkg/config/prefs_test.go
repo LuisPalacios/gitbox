@@ -276,10 +276,13 @@ func TestRemotesValidation(t *testing.T) {
 		remotes string
 		wantErr string
 	}{
-		{"valid", `[{"alias":"my-server"},{"alias":"box.lan_2","server_dir":"~/srv"},{"alias":"abs","server_dir":"/opt/gitbox"},{"alias":"win","server_dir":"C:\\gitbox"}]`, ""},
+		{"valid", `[{"alias":"my-server"},{"alias":"box.lan_2","server_dir":"~/srv"},{"alias":"me@abs","server_dir":"/opt/gitbox"},{"alias":"win","server_dir":"C:\\gitbox"}]`, ""},
 		{"empty alias", `[{"alias":""}]`, "alias"},
 		{"alias with space", `[{"alias":"my server"}]`, "alias"},
-		{"alias with user and host", `[{"alias":"me@host"}]`, "alias"},
+		{"alias with two users", `[{"alias":"a@b@host"}]`, "alias"},
+		{"alias with an empty user", `[{"alias":"@host"}]`, "alias"},
+		{"alias with an empty host", `[{"alias":"me@"}]`, "alias"},
+		{"alias whose host is an option", `[{"alias":"me@-oProxyCommand=x"}]`, "alias"},
 		{"alias read as an option", `[{"alias":"-oProxyCommand=x"}]`, "alias"},
 		{"alias too long", `[{"alias":"` + strings.Repeat("a", 65) + `"}]`, "alias"},
 		{"duplicate alias", `[{"alias":"one"},{"alias":"one"}]`, "duplicate alias"},
@@ -302,6 +305,24 @@ func TestRemotesValidation(t *testing.T) {
 				t.Errorf("Parse error = %v, want one naming %q", err, tt.wantErr)
 			}
 		})
+	}
+}
+
+// TestValidRemoteAlias: an alias is an ssh_config alias or a host name,
+// optionally after one user and an '@' (#485), and never an ssh option.
+func TestValidRemoteAlias(t *testing.T) {
+	for _, ok := range []string{"a", "my-server", "box.lan_2", "me@host", "first.last@build-box.lan", "_svc@10.0.0.7",
+		strings.Repeat("a", 64), "me@" + strings.Repeat("h", 61)} {
+		if !ValidRemoteAlias(ok) {
+			t.Errorf("%q refused", ok)
+		}
+	}
+	for _, bad := range []string{"", "-oProxyCommand=x", "-me@host", "me@-oProxyCommand=x", "@host", "me@", "@", "a@b@host",
+		"me @host", "me@host name", "host:22", "me@host;id", "me@$(id)", "me@host\n", `dom\me@host`,
+		strings.Repeat("a", 65), "me@" + strings.Repeat("h", 62)} {
+		if ValidRemoteAlias(bad) {
+			t.Errorf("%q accepted", bad)
+		}
 	}
 }
 

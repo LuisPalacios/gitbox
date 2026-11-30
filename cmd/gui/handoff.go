@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -32,6 +33,10 @@ const (
 	testLockSuffix   = ".test"
 )
 
+// remoteUserLockPrefix comes before the hex of an alias with a user
+// (#485). It does not start with remoteLockPrefix.
+const remoteUserLockPrefix = mainLock + ".remote-user."
+
 func withTestSuffix(id string, test bool) string {
 	if test {
 		return id + testLockSuffix
@@ -42,8 +47,13 @@ func withTestSuffix(id string, test bool) string {
 // mainLockID is the lock of the main window.
 func mainLockID(test bool) string { return withTestSuffix(mainLock, test) }
 
-// remoteLockID is the lock of the window of the remote alias.
+// remoteLockID is the lock of the window of the remote alias. On Linux a
+// Wails lock becomes a D-Bus name, which takes no '@', so an alias with a
+// user (#485) is spelled in hex under a prefix of its own.
 func remoteLockID(alias string, test bool) string {
+	if strings.Contains(alias, "@") {
+		return withTestSuffix(remoteUserLockPrefix+hex.EncodeToString([]byte(alias)), test)
+	}
 	return withTestSuffix(remoteLockPrefix+alias, test)
 }
 
@@ -63,6 +73,16 @@ func (a *App) ownerArgs(owner config.PresenceOwner) ([]string, bool) {
 			args = append(args, "--test-mode")
 		}
 		return args, true
+	}
+	if enc, ok := strings.CutPrefix(id, remoteUserLockPrefix); ok {
+		if a.testMode {
+			enc, ok = strings.CutSuffix(enc, testLockSuffix)
+		}
+		alias, err := hex.DecodeString(enc)
+		if !ok || err != nil || !strings.Contains(string(alias), "@") || !config.ValidRemoteAlias(string(alias)) {
+			return nil, false
+		}
+		return remoteWindowArgs(string(alias), a.testMode, a.cfgPath), true
 	}
 	alias, ok := strings.CutPrefix(id, remoteLockPrefix)
 	if ok && a.testMode {

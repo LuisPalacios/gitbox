@@ -4,6 +4,8 @@ import (
 	"os/exec"
 	"path"
 	"strings"
+
+	"github.com/LuisPalacios/gitbox/pkg/config"
 )
 
 // The local launches of a remote window (#243): an editor that opens a
@@ -27,9 +29,11 @@ const (
 const MaxRemotePath = 4096
 
 // ValidAlias reports whether alias can name a remote: an ssh_config alias
-// of 1 to 64 of [A-Za-z0-9._-] that does not start with "-".
+// or host name, optionally as user@host (#485), by the one rule of
+// config.ValidRemoteAlias. It is always a single ssh argument that is never
+// read as an option.
 func ValidAlias(alias string) bool {
-	return aliasRE.MatchString(alias) && !strings.HasPrefix(alias, "-")
+	return config.ValidRemoteAlias(alias)
 }
 
 // hasControl reports whether s holds a NUL, a CR or a LF: none survives a

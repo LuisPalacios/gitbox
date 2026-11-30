@@ -79,8 +79,9 @@
                         "properties": {
                             "alias": {
                                 "type": "string",
-                                "pattern": "^[A-Za-z0-9._][A-Za-z0-9._-]{0,63}$",
-                                "description": "The ssh_config Host alias, resolved only by the system ssh. Unique within the list."
+                                "pattern": "^(?:[A-Za-z0-9._][A-Za-z0-9._-]*@)?[A-Za-z0-9._][A-Za-z0-9._-]*$",
+                                "maxLength": 64,
+                                "description": "The ssh_config Host alias or host name, resolved only by the system ssh, optionally as user@host. Unique within the list."
                             },
                             "server_dir": {
                                 "type": "string",

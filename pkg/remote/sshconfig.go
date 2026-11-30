@@ -97,7 +97,9 @@ func (r *aliasReader) add(names []string) {
 		return
 	}
 	alias := names[0]
-	if strings.ContainsAny(alias, "*?!") || !config.ValidRemoteAlias(alias) || r.seen[alias] {
+	// ssh matches a Host pattern against the host alone, so a name with a
+	// user@ never matches and is no alias to offer (#485).
+	if strings.ContainsAny(alias, "*?!@") || !config.ValidRemoteAlias(alias) || r.seen[alias] {
 		return
 	}
 	r.seen[alias] = true

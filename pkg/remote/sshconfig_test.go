@@ -53,7 +53,7 @@ func TestConfigHosts(t *testing.T) {
 			names: []string{"openai openai.example.org 192.0.2.50", "nas lab"},
 		},
 		"the first name is the alias; a line whose first name cannot be one is left out": {
-			files: map[string]string{"config": "Host *\nHost *.example.com web?\nHost !bastion jump\nHost -opt ok_1\nHost bad/name ok_2\nHost ok_3 *.example.com\n"},
+			files: map[string]string{"config": "Host *\nHost *.example.com web?\nHost !bastion jump\nHost -opt ok_1\nHost bad/name ok_2\nHost me@never-matches ok_4\nHost ok_3 *.example.com\n"},
 			want:  []string{"ok_3"},
 			names: []string{"ok_3 *.example.com"},
 		},

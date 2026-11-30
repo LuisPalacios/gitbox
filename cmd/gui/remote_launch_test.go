@@ -43,12 +43,18 @@ const testProfile = "xt-p"
 // names it and one terminal profile.
 func attachSession(t *testing.T, a *App) {
 	t.Helper()
+	attachSessionAs(t, a, "my-server")
+}
+
+// attachSessionAs is attachSession for the remote alias.
+func attachSessionAs(t *testing.T, a *App, alias string) {
+	t.Helper()
 	a.prefs = newFilePrefs(seedConfig(t, "client-remote.json", func(c *config.Config) {
-		c.Global.Remotes = []config.RemoteEntry{{Alias: "my-server"}}
+		c.Global.Remotes = []config.RemoteEntry{{Alias: alias}}
 		c.Global.TerminalApps = []config.TerminalApp{{ID: "xt", Name: "XT", Command: "x-term", ArgsTemplate: []string{"-e", launch.TokenCommand}}}
 		c.Global.TerminalProfiles = []config.TerminalProfile{{ID: testProfile, Name: "XT", TerminalID: "xt", Default: true}}
 	}))
-	a.remote = newRemoteSession(a, "my-server")
+	a.remote = newRemoteSession(a, alias)
 	a.remote.probe = remote.Probe{OS: "linux", Shell: "/bin/bash"}
 	// The window may have run already: it now shows that remote, as if it
 	// had been launched for it.
@@ -258,6 +264,25 @@ func TestRemoteTerminalLaunch(t *testing.T) {
 	h.remote.Close()
 	if err := h.app.OpenProfile("/srv/r", testProfile); !codeIs(err, "not_connected") {
 		t.Errorf("OpenProfile while disconnected = %v, want not_connected", err)
+	}
+}
+
+// TestRemoteTerminalLaunchUserAtHost: the terminal of a remote typed as
+// user@host (#485) passes it to ssh as the one argument after "--".
+func TestRemoteTerminalLaunchUserAtHost(t *testing.T) {
+	spawned := recordRemoteSpawn(t)
+	ssh := fakeSSH(t)
+	h := startHostile(t, nil)
+	attachSessionAs(t, h.app, "me@my-server")
+	if err := h.app.OpenProfile("/srv/r", testProfile); err != nil {
+		t.Fatal(err)
+	}
+	if len(*spawned) != 1 {
+		t.Fatalf("OpenProfile started %d launches", len(*spawned))
+	}
+	want := []string{ssh, "-t", "--", "me@my-server", `cd -- '/srv/r' && exec "$SHELL" -l`}
+	if got := sshArgv(t, (*spawned)[0]); !reflect.DeepEqual(got, want) {
+		t.Errorf("\n got  %q\n want %q", got, want)
 	}
 }
 

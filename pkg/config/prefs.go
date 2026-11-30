@@ -9,8 +9,9 @@ import (
 )
 
 // RemoteEntry is one remote-mode destination (#233). Alias is an ssh_config
-// Host alias that only the system ssh resolves: gitbox stores no hostname,
-// user or key.
+// Host alias or a host name that only the system ssh resolves, optionally
+// with the user before an '@' (#485): gitbox stores no other hostname, user
+// or key.
 type RemoteEntry struct {
 	Alias string `json:"alias"`
 	// ServerDir overrides where gitbox-server is installed on the remote,
@@ -391,8 +392,14 @@ func cloneWindow(ws *WindowState) *WindowState {
 }
 
 // remoteAliasRE keeps an alias a single ssh argument that can never be read
-// as an option or carry shell syntax.
-var remoteAliasRE = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
+// as an option or carry shell syntax: a host of letters, digits, '.', '_'
+// and '-', optionally after one user of the same characters and an '@'
+// (#485). Neither part starts with '-', so neither reaches a ProxyCommand's
+// %r or %h as an option. sshtarget.ts uses the same literal.
+var remoteAliasRE = regexp.MustCompile(`^(?:[A-Za-z0-9._][A-Za-z0-9._-]*@)?[A-Za-z0-9._][A-Za-z0-9._-]*$`)
+
+// MaxRemoteAlias is the longest alias, in bytes.
+const MaxRemoteAlias = 64
 
 // RemoteTintPresets are the colors a remote window can be tinted with
 // (#331). The first one is the default. Only these are accepted: the
@@ -435,10 +442,11 @@ func SessionViewOf(saved string) string {
 	return SessionViewTabs
 }
 
-// ValidRemoteAlias reports whether alias may name a remote: 1 to 64 letters,
-// digits, '.', '_' or '-', not starting with '-'.
+// ValidRemoteAlias reports whether alias may name a remote: 1 to 64 bytes of
+// letters, digits, '.', '_' or '-', with at most one '@' between a non-empty
+// user and host, and neither part starting with '-'.
 func ValidRemoteAlias(alias string) bool {
-	return remoteAliasRE.MatchString(alias) && !strings.HasPrefix(alias, "-")
+	return len(alias) <= MaxRemoteAlias && remoteAliasRE.MatchString(alias) && !strings.HasPrefix(alias, "-")
 }
 
 // remoteDriveRE matches the start of an absolute path on a Windows remote.
@@ -450,7 +458,7 @@ func ValidateRemotes(remotes []RemoteEntry) error {
 	seen := make(map[string]bool, len(remotes))
 	for i, r := range remotes {
 		if !ValidRemoteAlias(r.Alias) {
-			return fmt.Errorf("global.remotes[%d]: alias %q must be 1 to 64 letters, digits, '.', '_' or '-', and not start with '-'", i, r.Alias)
+			return fmt.Errorf("global.remotes[%d]: alias %q must be 1 to 64 letters, digits, '.', '_' or '-', optionally with one user@ before the host, and neither part may start with '-'", i, r.Alias)
 		}
 		if seen[r.Alias] {
 			return fmt.Errorf("global.remotes[%d]: duplicate alias %q", i, r.Alias)
