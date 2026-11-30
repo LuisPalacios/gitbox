@@ -815,3 +815,35 @@ func TestDaemonFreshnessFileFollowsMemory(t *testing.T) {
 		t.Fatalf("the file holds %+v, the session runs %+v", onDisk, s.freshness().Choices)
 	}
 }
+
+// Back after an away stretch, the sweep picks no clone that becomes due
+// again: the smoke of #436 aged every FETCH_HEAD while the window was in
+// use and saw them all swept.
+func TestIdleSweep_BackPicksNoNewlyDueClone(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a, _, d, l := sweepApp(t, 3)
+		defer a.stopRefresh()
+		setAway(a, true)
+		time.Sleep(10 * time.Second)
+		synctest.Wait()
+		if got := l.paths(); len(got) != 3 {
+			t.Fatalf("away: swept %v, want every clone", got)
+		}
+		setAway(a, false)
+		if a.localSession.viewers.isAway() {
+			t.Fatal("the back report did not reach the local session")
+		}
+		l.reset()
+		d.mu.Lock()
+		for _, path := range sweepPaths(a, 0, 1, 2) {
+			d.last[path] = time.Now().Add(-2 * time.Hour)
+		}
+		d.mu.Unlock()
+		a.localSession.kickSweep() // whatever wakes the sweep, it must stay idle
+		time.Sleep(3 * time.Hour)
+		synctest.Wait()
+		if got := l.paths(); len(got) != 0 {
+			t.Fatalf("back in the window: swept %v", got)
+		}
+	})
+}

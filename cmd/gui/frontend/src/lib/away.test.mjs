@@ -14,6 +14,8 @@ function target() {
   const listeners = new Map();
   return {
     hidden: false,
+    focused: true,
+    hasFocus() { return this.focused; },
     addEventListener(type, listener, { signal } = {}) {
       const group = listeners.get(type) ?? new Set();
       listeners.set(type, group);
@@ -26,7 +28,7 @@ function target() {
 }
 
 function watch(t) {
-  mock.timers.enable({ apis: ['setTimeout'] });
+  mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
   t.after(() => mock.timers.reset());
   const win = target();
   const doc = target();
@@ -80,7 +82,8 @@ test('five minutes without input make the window away, and any input brings it b
 });
 
 test('a pointer crossing a blurred window does not bring it back; focusing it does', (t) => {
-  const { win, reports } = watch(t);
+  const { win, doc, reports } = watch(t);
+  doc.focused = false;
   win.fire('blur');
   win.fire('pointermove');
   win.fire('wheel');
@@ -105,4 +108,44 @@ test('every report carries a strictly later time, also within one millisecond', 
   const clock = away.awayClock(() => 1000);
   const a = clock(), b = clock();
   assert.ok(b > a, 'a frozen clock still moves forward');
+});
+
+// The smoke on macOS (#436): clicking back into the window brought no
+// focus event, so the window stayed away while in use.
+test('blur, then a click with no focus event, is back', (t) => {
+  const { win, doc, reports } = watch(t);
+  doc.focused = false;
+  win.fire('blur');
+  win.fire('pointerdown');
+  assert.deepEqual(reports, [true, false]);
+});
+
+test('blur, then a key with no focus event, is back', (t) => {
+  const { win, doc, reports } = watch(t);
+  doc.focused = false;
+  win.fire('blur');
+  win.fire('keydown');
+  assert.deepEqual(reports, [true, false]);
+});
+
+test('blur, then only the pointer moving over the unfocused window, stays away', (t) => {
+  const { win, doc, reports } = watch(t);
+  doc.focused = false;
+  win.fire('blur');
+  for (let i = 0; i < 10; i++) { win.fire('pointermove'); win.fire('wheel'); mock.timers.tick(1000); }
+  assert.deepEqual(reports, [true]);
+});
+
+test('an away window whose document has the focus again comes back without an event', (t) => {
+  const { win, doc, reports } = watch(t);
+  doc.focused = false;
+  win.fire('blur');
+  mock.timers.tick(away.FOCUS_CHECK_MS * 3);
+  assert.deepEqual(reports, [true], 'no check finds the focus while the window is elsewhere');
+  doc.focused = true;
+  win.fire('pointermove');
+  assert.deepEqual(reports, [true, false], 'a pointer over the focused document is back');
+  win.fire('blur');
+  mock.timers.tick(away.FOCUS_CHECK_MS);
+  assert.deepEqual(reports, [true, false, true, false], 'the check finds the focus with no event at all');
 });
