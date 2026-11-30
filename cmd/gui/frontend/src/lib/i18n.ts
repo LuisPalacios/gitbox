@@ -1604,7 +1604,7 @@ const catalogs: Record<Language, Record<string, string>> = {
     'prefs.helpFor': 'Qué hace «{name}»',
     'prefs.noMatch': 'Ninguna preferencia coincide con «{query}».',
     'prefs.section.general': 'General',
-    'prefs.section.session': 'Este equipo',
+    'prefs.section.session': 'Este ordenador',
     'prefs.section.session.remote': 'Equipo {host}',
     'prefs.section.tools': 'Herramientas',
     'prefs.section.about': 'Acerca de',
