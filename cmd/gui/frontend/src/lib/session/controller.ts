@@ -79,9 +79,9 @@ export type SessionController = ReturnType<typeof createSessionController>;
 /** The update of the app a controller heard of, as a footer shows it (#389). */
 export type UpdateStores = Pick<SessionController, 'updateInfo' | 'updateApplying' | 'updateProgress' | 'updateDone' | 'updateDismissed'>;
 
-/** Whether a session's config turns the quick check off: its periodic_sync, resolved for the session, reads off or empty. */
-export function quickCheckOff(cfg: { global?: { periodic_sync?: string } } | null | undefined): boolean {
-  return (cfg?.global?.periodic_sync || 'off') === 'off';
+/** Whether a session's quick check is off, as Go resolved it for the session's config. */
+export function quickCheckOff(cfg: { freshness?: { off: boolean } } | null | undefined): boolean {
+  return cfg?.freshness?.off === true;
 }
 
 export function createSessionController({ bridge, subscribe, host, stores }: SessionDeps) {

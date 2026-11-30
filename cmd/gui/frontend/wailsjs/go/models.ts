@@ -815,6 +815,44 @@ export namespace main {
 	        this.size_bytes = source["size_bytes"];
 	    }
 	}
+	export class FreshnessDTO {
+	    choices: config.FreshnessPrefs;
+	    off: boolean;
+	    periodicSyncChoices: string[];
+	    maxFetchAgeChoices: string[];
+	    idleSweepChoices: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new FreshnessDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.choices = this.convertValues(source["choices"], config.FreshnessPrefs);
+	        this.off = source["off"];
+	        this.periodicSyncChoices = source["periodicSyncChoices"];
+	        this.maxFetchAgeChoices = source["maxFetchAgeChoices"];
+	        this.idleSweepChoices = source["idleSweepChoices"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class MirrorDTO {
 	    account_src: string;
 	    account_dst: string;
@@ -895,6 +933,7 @@ export namespace main {
 	    sources: Record<string, SourceDTO>;
 	    mirrors: Record<string, MirrorDTO>;
 	    pathConflicts?: config.PathConflict[];
+	    freshness?: FreshnessDTO;
 	
 	    static createFrom(source: any = {}) {
 	        return new ConfigDTO(source);
@@ -909,6 +948,7 @@ export namespace main {
 	        this.sources = this.convertValues(source["sources"], SourceDTO, true);
 	        this.mirrors = this.convertValues(source["mirrors"], MirrorDTO, true);
 	        this.pathConflicts = this.convertValues(source["pathConflicts"], config.PathConflict);
+	        this.freshness = this.convertValues(source["freshness"], FreshnessDTO);
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -1186,6 +1226,7 @@ export namespace main {
 	        this.url = source["url"];
 	    }
 	}
+	
 	export class IdentityProofDTO {
 	    account: string;
 	    server: string;

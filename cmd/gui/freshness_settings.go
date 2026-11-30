@@ -230,16 +230,33 @@ func (a *App) isWindowAway() bool {
 	return a.windowAway
 }
 
-// GetFreshness returns the freshness choices of the session the window
-// shows, each its own or the general or default one.
-func (a *App) GetFreshness() config.FreshnessPrefs {
+// FreshnessDTO is a session's freshness as the window shows it: the
+// choices it resolves to, whether the quick check is off, and the choices
+// Settings offers. Go owns all of it; the frontend decodes nothing.
+type FreshnessDTO struct {
+	Choices             config.FreshnessPrefs `json:"choices"`
+	Off                 bool                  `json:"off"`
+	PeriodicSyncChoices []string              `json:"periodicSyncChoices"`
+	MaxFetchAgeChoices  []string              `json:"maxFetchAgeChoices"`
+	IdleSweepChoices    []string              `json:"idleSweepChoices"`
+}
+
+func freshnessDTO(f config.Freshness) FreshnessDTO {
+	return FreshnessDTO{Choices: f.Choices, Off: f.Off(), PeriodicSyncChoices: config.PeriodicSyncChoices,
+		MaxFetchAgeChoices: config.MaxFetchAgeChoices, IdleSweepChoices: config.IdleSweepChoices}
+}
+
+// GetFreshness returns the freshness of the session the window shows,
+// each choice its own or the general or default one. Every ConfigDTO of a
+// session carries the same in its freshness field.
+func (a *App) GetFreshness() FreshnessDTO {
 	p := a.clientPrefs().Get()
-	return p.FreshnessChoicesFor(a.activeAlias())
+	return freshnessDTO(p.FreshnessFor(a.activeAlias()))
 }
 
 // GetPeriodicSync returns the quick check interval of the session the
 // window shows: its own, or the general one, or the default (#385, #436).
-func (a *App) GetPeriodicSync() string { return a.GetFreshness().PeriodicSync }
+func (a *App) GetPeriodicSync() string { return a.GetFreshness().Choices.PeriodicSync }
 
 // SetPeriodicSync saves the quick check interval of the session the window
 // shows. Other sessions and the general value keep theirs (#385).

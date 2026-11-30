@@ -141,6 +141,17 @@ export interface ConfigDTO {
   sources: Record<string, SourceDTO>;
   mirrors: Record<string, MirrorDTO>;
   pathConflicts?: { first: string; second: string }[];
+  /** The session's freshness, resolved by Go (mirror cmd/gui FreshnessDTO, #436). */
+  freshness?: FreshnessDTO;
+}
+
+/** A session's freshness choices, whether its quick check is off, and the choices Settings offers. Go owns every value. */
+export interface FreshnessDTO {
+  choices: { periodicSync: string; maxFetchAge: string; idleSweep: string };
+  off: boolean;
+  periodicSyncChoices: string[];
+  maxFetchAgeChoices: string[];
+  idleSweepChoices: string[];
 }
 
 // CollapsedState is the GUI's layout state: folded source keys and

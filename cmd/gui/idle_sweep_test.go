@@ -484,7 +484,7 @@ func TestDaemonKeepsFreshnessAcrossRestart(t *testing.T) {
 func TestFreshnessBindings(t *testing.T) {
 	path := seedConfig(t, "gitbox.json", func(c *config.Config) { c.Global.PeriodicSync = "30m" })
 	a := newPrefsApp(fileBackend(t, path), path)
-	if got := a.GetFreshness(); got != (config.FreshnessPrefs{PeriodicSync: "30m", MaxFetchAge: config.DefaultMaxFetchAge, IdleSweep: config.DefaultIdleSweep}) {
+	if got := a.GetFreshness(); got.Choices != (config.FreshnessPrefs{PeriodicSync: "30m", MaxFetchAge: config.DefaultMaxFetchAge, IdleSweep: config.DefaultIdleSweep}) || got.Off {
 		t.Fatalf("GetFreshness = %+v: an existing periodic_sync keeps its interval, the rest default", got)
 	}
 	for _, err := range []error{a.SetMaxFetchAge("6h"), a.SetIdleSweep("off"), a.SetPeriodicSync("1m")} {
@@ -506,21 +506,28 @@ func TestFreshnessBindings(t *testing.T) {
 	}
 }
 
-// The Settings panel offers exactly the choices pkg/config accepts.
-func TestSettingsChoicesMatchConfig(t *testing.T) {
-	panel, err := os.ReadFile(filepath.Join("frontend", "src", "lib", "components", "SettingsPanel.svelte"))
+// Every ConfigDTO a session's window gets carries that session's
+// freshness, resolved by Go: the frontend decodes no empty value.
+func TestConfigCarriesTheSessionFreshness(t *testing.T) {
+	path := seedConfig(t, "gitbox.json", func(c *config.Config) {
+		c.Global.Local = &config.SessionPrefs{PeriodicSync: "off", MaxFetchAge: "6h"}
+	})
+	a := newPrefsApp(fileBackend(t, path), path)
+	dto, err := a.GetConfig()
 	if err != nil {
 		t.Fatal(err)
 	}
-	quote := func(values []string) string { return "['" + strings.Join(values, "', '") + "']" }
-	for name, values := range map[string][]string{
-		"periodicSyncChoices": config.PeriodicSyncChoices,
-		"maxFetchAgeChoices":  config.MaxFetchAgeChoices,
-		"idleSweepChoices":    config.IdleSweepChoices,
-	} {
-		if want := "const " + name + " = " + quote(values) + ";"; !strings.Contains(string(panel), want) {
-			t.Errorf("SettingsPanel.svelte lacks %q", want)
-		}
+	f := dto.Freshness
+	if f == nil || !f.Off || f.Choices.PeriodicSync != "off" || f.Choices.MaxFetchAge != "6h" ||
+		!slices.Equal(f.PeriodicSyncChoices, config.PeriodicSyncChoices) || !slices.Equal(f.MaxFetchAgeChoices, config.MaxFetchAgeChoices) ||
+		!slices.Equal(f.IdleSweepChoices, config.IdleSweepChoices) {
+		t.Fatalf("the config's freshness = %+v", f)
+	}
+	if err := a.SetPeriodicSync("1m"); err != nil {
+		t.Fatal(err)
+	}
+	if dto, _ := a.GetConfig(); dto.Freshness == nil || dto.Freshness.Off || dto.Freshness.Choices.PeriodicSync != "1m" {
+		t.Fatalf("after SetPeriodicSync(1m) the config's freshness = %+v", dto.Freshness)
 	}
 }
 

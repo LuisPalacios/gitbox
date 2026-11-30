@@ -476,6 +476,9 @@ type ConfigDTO struct {
 
 	// PathConflicts lists configured entries that share a folder on this host.
 	PathConflicts []config.PathConflict `json:"pathConflicts,omitempty"`
+	// Freshness is the session's freshness, resolved by the window that
+	// shows it (overlayPrefs, #436); a host sends none.
+	Freshness *FreshnessDTO `json:"freshness,omitempty"`
 }
 
 // SourceDTO mirrors config.Source but exposes repos as a map.

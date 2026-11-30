@@ -110,7 +110,7 @@ export function GetConfigLoadError():Promise<string>;
 
 export function GetConfigPath():Promise<string>;
 
-export function GetFreshness():Promise<config.FreshnessPrefs>;
+export function GetFreshness():Promise<main.FreshnessDTO>;
 
 export function GetIdentityProof(arg1:string,arg2:string):Promise<main.IdentityProofDTO>;
 

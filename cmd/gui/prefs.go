@@ -158,6 +158,8 @@ func (a *sessionAPI) overlayPrefs(dto *ConfigDTO) {
 	p := a.clientPrefs().Get()
 	config.ApplyPrefs(&tmp, p.ForSession(a.alias()))
 	dto.Global = tmp.Global
+	freshness := freshnessDTO(p.FreshnessFor(a.alias()))
+	dto.Freshness = &freshness
 }
 
 // windowPerSession reports whether a window stores its geometry with the

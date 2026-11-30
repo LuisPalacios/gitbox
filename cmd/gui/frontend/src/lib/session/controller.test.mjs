@@ -128,7 +128,7 @@ async function until(ready, what) {
 function fixtureConfig(revision = 1) {
   return {
     version: 5, revision,
-    global: { roots: ['/fixture'], editors: [], periodic_sync: '5m' },
+    global: { roots: ['/fixture'], editors: [] },
     accounts: { demo: account },
     sources: { [source]: { account: 'demo', repos: { [one]: {}, [two]: {} } } },
     mirrors: { backup: { account_src: 'demo', account_dst: 'demo', repos: { [one]: { direction: 'push', origin: 'src' } } } },
@@ -410,8 +410,7 @@ test('start loads the dashboard, paints its status pass and reconciles after the
 
 test('with the quick check off the launch runs no Fetch all and still settles (#436)', async t => {
   const passes = []
-  const off = fixtureConfig()
-  delete off.global.periodic_sync // Go sends off as no value
+  const off = { ...fixtureConfig(), freshness: { off: true } } // as Go resolves the session's quick check
   const s = await session(t, { bridge: startBridge(passes, { getStartupSnapshot: async () => snapshot({ config: off }) }) })
   s.controller.listen()
   const started = s.controller.start(false)
