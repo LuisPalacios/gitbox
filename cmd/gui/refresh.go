@@ -739,6 +739,12 @@ func (s *localSession) fetchCycle(started func(fetchAllStartDTO)) (err error) {
 	begun := time.Now()
 	defer func() { s.shell.recordActivity(diag.FetchAll, begun, time.Now(), nil, "", err) }()
 	var errs []error
+	// announced holds the clones the run's fetch:allstart named, the
+	// fetched ones of a partial run or every clone of pass 0's config. The
+	// window builds the run from that event alone, so the second pass,
+	// after a config change, fetches only clones it named; anything else
+	// waits for the next cycle.
+	var announced map[string]bool
 	for pass := range 2 {
 		cfg, revision := s.refreshSnapshot()
 		clones := configuredClones(cfg)
@@ -756,15 +762,23 @@ func (s *localSession) fetchCycle(started func(fetchAllStartDTO)) (err error) {
 		var jobs []*fetchJob
 		fetched := make([]string, 0, len(clones))
 		for i, d := range decisions {
-			if d.Reason.Fetch() {
+			if d.Reason.Fetch() && (announced == nil || announced[d.ID]) {
 				jobs = append(jobs, s.roundJob(round, clones[i], d.Reason.Priority()))
 				fetched = append(fetched, d.ID)
 			}
 		}
 		if pass == 0 {
 			start := fetchAllStartDTO{}
+			announced = make(map[string]bool, len(clones))
 			if len(jobs) < len(clones) {
 				start.Partial, start.Repos = true, fetched
+				for _, id := range fetched {
+					announced[id] = true
+				}
+			} else {
+				for _, ref := range clones {
+					announced[cloneID(ref)] = true
+				}
 			}
 			started(start)
 		}

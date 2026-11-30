@@ -756,3 +756,51 @@ func TestAPITokenCacheKeepsNoTransientError(t *testing.T) {
 		t.Errorf("a credential file that gave no token: %d lookups in three calls, want 3", n)
 	}
 }
+
+// A config change during a cycle runs a second pass, which fetches only
+// clones the run's fetch:allstart named: a clone it did not name, new or
+// newly changed, waits for the next cycle.
+func TestFetchCycleSecondPassKeepsTheAnnouncedClones(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a, events, o, l := quickCheckApp(t, 3)
+		defer a.stopRefresh()
+		changed := repoRef{"source-a", "org/repo-1"}
+		o.heads[cloneID(changed)] = newHead
+		added := filepath.Join(t.TempDir(), "clone-new")
+		if err := os.MkdirAll(filepath.Join(added, ".git"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		var once sync.Once
+		fetch := a.refreshHooks.fetch
+		a.refreshHooks.fetch = func(ctx context.Context, path string) (string, error) {
+			once.Do(func() {
+				// Mid-cycle: a new clone appears and another one changes.
+				o.mu.Lock()
+				o.heads["source-a/org/repo-new"] = newHead
+				o.heads["source-a/org/repo-2"] = newHead
+				o.mu.Unlock()
+				a.mu.Lock()
+				src := a.cfg.Sources["source-a"]
+				src.Repos["org/repo-new"] = config.Repo{CloneFolder: added}
+				src.RepoOrder = append(src.RepoOrder, "org/repo-new")
+				a.cfg.Sources["source-a"] = src
+				a.configRevision++
+				a.mu.Unlock()
+			})
+			return fetch(ctx, path)
+		}
+		if err := a.fetchAllRepos(); err != nil {
+			t.Fatal(err)
+		}
+		want := clonePath(a, changed.Repo)
+		if got := l.paths(); len(got) != 2 || got[0] != want || got[1] != want {
+			t.Fatalf("fetched %v, want the announced clone in both passes and nothing else", got)
+		}
+		if start := startFetchEvent(t, events); start == nil || !slices.Equal(start.Repos, []string{cloneID(changed)}) {
+			t.Fatalf("fetch:allstart = %+v", start)
+		}
+		if n := len(events.named("fetch:allstart")); n != 1 {
+			t.Fatalf("%d fetch:allstart events, want 1", n)
+		}
+	})
+}
