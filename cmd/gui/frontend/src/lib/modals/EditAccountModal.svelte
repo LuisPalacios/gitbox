@@ -137,8 +137,8 @@
                 <option value={n}>{n}</option>
               {/each}
             </select>
-            <p class="form-hint">{$t('editAccount.fetchConcurrencyHint', { n: defaultFetchConcurrency })}</p>
           </div>
+          <p class="form-hint">{$t('editAccount.fetchConcurrencyHint', { n: defaultFetchConcurrency })}</p>
         {/if}
       </div>
       <div class="modal-foot">
