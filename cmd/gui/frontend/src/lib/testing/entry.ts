@@ -27,3 +27,5 @@ export { createSessionRegistry } from '../session/registry'
 export { createSessionController } from '../session/controller'
 export { bridgeFor, sessionEvents } from '../bridge'
 export { defaultBundle } from '../session/active'
+// The clone details panel and its Git configuration tab (#476).
+export { default as RepoDetail } from '../components/RepoDetail.svelte'
