@@ -69,12 +69,12 @@
       current: $tabActive === id,
       open: !!tab && !tab.closed,
       state: tab?.state ?? r.state,
-      status: !tab ? $t(pill ? 'switcher.notOpen' : 'switcher.noTab')
-        : tab.closed ? $t(pill ? 'switcher.closedAlive' : 'switcher.tabClosed')
+      status: !tab ? $t('switcher.notOpen')
+        : tab.closed ? $t('switcher.closedAlive')
         : $t(`remote.state.${tab.state || 'connecting'}`),
     };
   });
-  $: currentText = $t(pill ? 'switcher.currentPill' : tabs ? 'switcher.currentTab' : 'switcher.current');
+  $: currentText = $t(pill ? 'switcher.currentPill' : 'switcher.current');
 
   async function toggle() {
     if (open) { close(false); return; }
@@ -98,8 +98,8 @@
     } catch (e) { message = errorText(e); }
   }
 
-  // showTab shows session id in its tab; the window reports a tab that did
-  // not open.
+  // showTab shows session id in the window; the window reports a session
+  // that did not open.
   function showTab(id: string) {
     close(false);
     if (tabs) void tabs.open(id);
