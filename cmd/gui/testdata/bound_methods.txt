@@ -19,6 +19,7 @@ SetShowPullPlan - Save whether Pull all opens its plan.
 SetTheme - Save the light, dark or system theme preference.
 SetWindowAway - Report whether the window is hidden, unfocused or without input.
 ShowWindow - Reveal the window after the renderer applies its layout.
+TitleBarDoubleClick - Zoom, fill, minimise or keep the window as the macOS title bar setting says.
 
 # Configuration, onboarding and clone roots
 AcknowledgeConfigError - Dismiss the configuration load error for the session.

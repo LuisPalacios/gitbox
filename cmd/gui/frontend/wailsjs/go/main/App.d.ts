@@ -332,6 +332,8 @@ export function StopTrackingRepo(arg1:string,arg2:string):Promise<void>;
 
 export function SuggestAccountKey(arg1:string,arg2:string):Promise<string>;
 
+export function TitleBarDoubleClick():Promise<void>;
+
 export function UpdateAccount(arg1:main.UpdateAccountRequest):Promise<void>;
 
 export function ValidateRemotePath(arg1:string):Promise<main.RemotePathDTO>;
