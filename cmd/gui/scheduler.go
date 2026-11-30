@@ -210,17 +210,27 @@ func (r *taskRegistry) setFleetInterval(every time.Duration) {
 	r.signal()
 }
 
+// setFleetIntervalLocked gives the fleet checks the quick check interval
+// every. Mirror status and PR refresh keep their own cadence, never
+// shorter than fleetSideMinInterval (#435).
 func (r *taskRegistry) setFleetIntervalLocked(every time.Duration) {
 	for _, t := range r.tasks {
+		interval := every
 		switch t.name {
-		case taskFetch, taskMirrors, taskPRs:
-			if t.every == every {
-				continue
+		case taskFetch:
+		case taskMirrors, taskPRs:
+			if every > 0 {
+				interval = max(every, fleetSideMinInterval)
 			}
-			t.every, t.next = every, time.Time{}
-			if every > 0 && !t.busy {
-				t.next = time.Now().Add(every)
-			}
+		default:
+			continue
+		}
+		if t.every == interval {
+			continue
+		}
+		t.every, t.next = interval, time.Time{}
+		if interval > 0 && !t.busy {
+			t.next = time.Now().Add(interval)
 		}
 	}
 }

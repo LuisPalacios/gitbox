@@ -80,6 +80,7 @@ export namespace config {
 	    ssh?: SSHConfig;
 	    gcm?: GCMConfig;
 	    credential_transition?: CredentialTransition;
+	    fetch_concurrency?: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new Account(source);
@@ -96,6 +97,7 @@ export namespace config {
 	        this.ssh = this.convertValues(source["ssh"], SSHConfig);
 	        this.gcm = this.convertValues(source["gcm"], GCMConfig);
 	        this.credential_transition = this.convertValues(source["credential_transition"], CredentialTransition);
+	        this.fetch_concurrency = source["fetch_concurrency"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -2336,6 +2338,7 @@ export namespace main {
 	    username: string;
 	    name: string;
 	    email: string;
+	    fetchConcurrency?: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new UpdateAccountRequest(source);
@@ -2349,6 +2352,7 @@ export namespace main {
 	        this.username = source["username"];
 	        this.name = source["name"];
 	        this.email = source["email"];
+	        this.fetchConcurrency = source["fetchConcurrency"];
 	    }
 	}
 	export class ViewModeDTO {

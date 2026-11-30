@@ -295,8 +295,14 @@ func TestQueryOnePerCloneAndNoFetch(t *testing.T) {
 			t.Errorf("clone %s = %v, want unchanged", d.ID, d.Reason)
 		}
 	}
-	if strings.Join(commands, " ") != "ls-remote ls-remote ls-remote" {
-		t.Errorf("git commands = %v, want one ls-remote per clone and no fetch", commands)
+	// Each clone's first query also reads its settings once, locally, for
+	// SSH reuse (none on Windows); the later checks read nothing.
+	counts := map[string]int{}
+	for _, c := range commands {
+		counts[c]++
+	}
+	if counts["ls-remote"] != 3 || counts["config"] > 3 || len(counts) > 2 || len(counts) == 2 && counts["config"] == 0 {
+		t.Errorf("git commands = %v, want one ls-remote per clone, at most one config read each and no fetch", commands)
 	}
 	if runs := limiter.runs(); len(runs) != 3 || runs[0] != "forge" || runs[2] != "forge" {
 		t.Errorf("limiter runs = %v, want three for account forge", runs)

@@ -234,7 +234,7 @@ func IsUpstreamGoneError(err error) bool {
 // Its fetch prunes like FetchCapturedContext, so every FETCH_HEAD gitbox
 // writes comes from a pruning fetch (LastFetchTime).
 func PullQuietContext(ctx context.Context, repoPath string) error {
-	res, err := Default.Run(ctx, Request{Dir: repoPath, Args: []string{"pull", "--ff-only", "--no-autostash", "--prune"}, extraEnv: sshReuseEnv(repoPath)})
+	res, err := Default.Run(ctx, Request{Dir: repoPath, Args: []string{"pull", "--ff-only", "--no-autostash", "--prune"}, extraEnv: sshReuseEnv(ctx, repoPath)})
 	if err != nil {
 		return failure(ctx, "pull", err, res, res.Stderr)
 	}

@@ -2,12 +2,10 @@ package main
 
 import (
 	"context"
-	"os"
 	"strings"
 	"time"
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
-	"github.com/LuisPalacios/gitbox/pkg/credential"
 	"github.com/LuisPalacios/gitbox/pkg/provider"
 )
 
@@ -327,17 +325,16 @@ func (s *localSession) fetchPRsForAccount(ctx context.Context, key string, req p
 			return data, upd, true
 		}
 	}
-	path := credential.CredentialFilePath(key)
-	before, _ := os.Stat(path)
-	token, _, err := credential.ResolveAPITokenContext(ctx, acct, key)
+	before := credentialFileInfo(key)
+	token, err := s.apiToken(ctx, key, acct)
 	if err != nil {
 		upd.Error = userText("no API token")
 		return data, upd, true
 	}
 	ctx = provider.WithPRRetry(provider.WithAccountCache(ctx, key, req.credentialRevision))
 	data, err = lister.ListAccountPRs(ctx, acct.URL, token, acct.Username, req.includeDrafts)
-	after, _ := os.Stat(path)
-	if !samePRCredentialFile(before, after) {
+	// A credential file replaced during the request makes its answer stale.
+	if !sameCredentialFile(before, credentialFileInfo(key)) {
 		return data, upd, false
 	}
 	if err != nil {
@@ -348,16 +345,6 @@ func (s *localSession) fetchPRsForAccount(ctx context.Context, key string, req p
 		upd.ByRepo[strings.ToLower(repoFull)] = toPRSummaryDTO(sum, !data.Complete)
 	}
 	return data, upd, true
-}
-
-// samePRCredentialFile checks for updates from outside the App without
-// reading or retaining the token. Atomic writes may replace the file even
-// when its size and timestamp match.
-func samePRCredentialFile(before, after os.FileInfo) bool {
-	if before == nil || after == nil {
-		return before == nil && after == nil
-	}
-	return os.SameFile(before, after) && before.Size() == after.Size() && before.ModTime().Equal(after.ModTime())
 }
 
 // refreshPRConfigLocked applies changes loaded from disk to PR state before

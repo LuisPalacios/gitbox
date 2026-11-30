@@ -159,6 +159,10 @@ type Clone struct {
 	LastFetch time.Time
 }
 
+// DefaultMaxAge is the maximum fetch age when the user has not chosen one:
+// every clone gets a full fetch, with prune, at least once a day.
+const DefaultMaxAge = 24 * time.Hour
+
 // Settings are the user's freshness settings.
 type Settings struct {
 	// MaxAge is the longest a clone may go without a fetch; zero turns the

@@ -319,6 +319,10 @@ type Account struct {
 	SSH                   *SSHConfig            `json:"ssh,omitempty"`
 	GCM                   *GCMConfig            `json:"gcm,omitempty"`
 	CredentialTransition  *CredentialTransition `json:"credential_transition,omitempty"`
+	// FetchConcurrency is how many fetches may run at once against the
+	// account's server; 0 (absent) keeps gitbox's default. Accounts on the
+	// same server share its slots, and the smallest setting among them wins.
+	FetchConcurrency int `json:"fetch_concurrency,omitempty"`
 
 	extra extraJSON
 }

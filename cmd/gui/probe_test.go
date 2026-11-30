@@ -365,7 +365,7 @@ func TestUpstreamProbe_CredentialChangeRetainsThrottleInvalidation(t *testing.T)
 	if !owner || next == nil {
 		t.Fatal("old-token sweep overwrote the credential invalidation throttle")
 	}
-	app.finishUpstreamProbe(next)
+	app.finishUpstreamProbe(next, time.Time{})
 	if !app.upstreamGone["source-a/org/repo-0"] {
 		t.Fatal("replacement probe did not publish its confirmed result")
 	}

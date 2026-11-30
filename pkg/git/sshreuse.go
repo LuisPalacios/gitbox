@@ -1,6 +1,7 @@
 package git
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -25,8 +26,11 @@ import (
 // gitbox knows the clone sets neither that nor ssh.variant. What it knows
 // comes from the clone's last tracked config snapshot (ReadConfigSnapshotContext,
 // which heal reads right before every fetch and pull): git's own answer,
-// includes and includeIf evaluated, with no git process of its own. Without
-// a fresh snapshot the command runs exactly as before. A pkg/git function
+// includes and includeIf evaluated. A command whose clone has no fresh
+// snapshot, such as the lightweight query of a clone the quick check does
+// not heal (#435), reads the effective settings itself first, one git
+// process, and records them the same way; when that read fails the command
+// runs exactly as before. A pkg/git function
 // that writes the clone's config drops its entry; a change made from a
 // terminal can go unnoticed until the entry expires (sshMemoTTL).
 //
@@ -79,8 +83,8 @@ type sshFacts struct {
 	alias string
 }
 
-// sshMemo holds the latest facts by clone. readConfigSnapshot is its only
-// writer, the fetch and pull functions its only readers.
+// sshMemo holds the latest facts by clone. readConfigSnapshot and
+// recordSSHFacts write it, the fetch, pull and query functions read it.
 type sshMemo struct {
 	mu    sync.Mutex
 	facts map[string]sshFacts
@@ -278,17 +282,24 @@ func plainHost(host string) bool {
 	return true
 }
 
-// sshReuseEnv is the environment a fetch or pull of repoPath adds, or nil
-// to run as before.
-func sshReuseEnv(repoPath string) []string {
-	facts, found := sshSettings.lookup(repoPath, time.Now())
-	if !found {
+// sshReuseEnv is the environment a fetch, pull or lightweight query of
+// repoPath adds, or nil to run as before. On a miss it reads the clone's
+// settings first (recordSSHFacts); Windows never reuses, so it reads
+// nothing there.
+func sshReuseEnv(ctx context.Context, repoPath string) []string {
+	if runtime.GOOS == "windows" {
 		return nil
 	}
-	dir, ok := "", false
-	if runtime.GOOS != "windows" {
-		dir, ok = sshControlDir()
+	facts, found := sshSettings.lookup(repoPath, time.Now())
+	if !found {
+		if !recordSSHFacts(ctx, repoPath) {
+			return nil
+		}
+		if facts, found = sshSettings.lookup(repoPath, time.Now()); !found {
+			return nil
+		}
 	}
+	dir, ok := sshControlDir()
 	return sshReuseDecision(runtime.GOOS, os.Getenv, facts, dir, ok)
 }
 

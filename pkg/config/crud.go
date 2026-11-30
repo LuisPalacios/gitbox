@@ -200,6 +200,9 @@ func validateAccount(key string, acct Account) error {
 	if acct.Email == "" {
 		return fmt.Errorf("account %q: email is required", key)
 	}
+	if acct.FetchConcurrency < 0 {
+		return fmt.Errorf("account %q: fetch_concurrency cannot be negative", key)
+	}
 	return nil
 }
 

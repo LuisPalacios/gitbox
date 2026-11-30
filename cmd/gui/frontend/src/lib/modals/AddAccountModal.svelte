@@ -134,8 +134,8 @@
           <div class="form-row">
             <label class="form-label" for="aa-user">{$t('accountForm.username')}</label>
             <input class="form-input" id="aa-user" bind:value={addAcct.username} placeholder="MyUser" translate="no" />
-            <p class="form-hint">{$t('accountForm.usernameHint')}</p>
           </div>
+          <p class="form-hint">{$t('accountForm.usernameHint')}</p>
           <fieldset class="form-fieldset">
             <legend class="form-fieldset-legend">{$t('accountForm.identity')}</legend>
             <p class="form-fieldset-hint">{$t('accountForm.identityHint')}</p>

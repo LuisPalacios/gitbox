@@ -58,9 +58,8 @@ type OriginHeads struct {
 // the given branches (names without refs/heads/), with one lightweight
 // network request (git ls-remote) and no fetch. It transfers no objects and
 // changes nothing in the clone. Over SSH it reuses gitbox's connection to the
-// server as a fetch does (sshreuse.go), but only while heal's config
-// snapshot of the clone is fresh (sshMemoTTL, 5 minutes); otherwise it runs
-// with today's environment.
+// server as a fetch does (sshreuse.go): with the clone's fresh config
+// snapshot, or after reading its settings once when there is none.
 func QueryOriginHeads(ctx context.Context, repoPath string, branches []string) (OriginHeads, error) {
 	args := []string{"ls-remote", "--symref", "origin", "HEAD"}
 	want := map[string]bool{"HEAD": true}
@@ -72,7 +71,7 @@ func QueryOriginHeads(ctx context.Context, repoPath string, branches []string) (
 		want[ref] = true
 		args = append(args, ref)
 	}
-	out, err := outputRequest(ctx, Request{Dir: repoPath, Args: args, extraEnv: sshReuseEnv(repoPath)})
+	out, err := outputRequest(ctx, Request{Dir: repoPath, Args: args, extraEnv: sshReuseEnv(ctx, repoPath)})
 	if err != nil {
 		return OriginHeads{}, err
 	}

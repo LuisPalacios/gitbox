@@ -156,8 +156,31 @@ func TestParseOriginHeads(t *testing.T) {
 	}
 }
 
-// QueryOriginHeads reuses the SSH connection exactly as a fetch does: with
-// a fresh config snapshot of the clone, and never on a miss.
+// configRunner answers a clone's effective settings with config and
+// records every request; every other command prints nothing.
+type configRunner struct {
+	config string
+	reqs   []Request
+}
+
+func (c *configRunner) Run(_ context.Context, req Request) (Result, error) {
+	c.reqs = append(c.reqs, req)
+	if slices.Equal(req.Args, effectiveConfigArgs(nil)) {
+		return Result{Stdout: []byte(c.config)}, nil
+	}
+	return Result{}, nil
+}
+
+// configRecord is one entry of git config --null --show-scope
+// --show-origin --list.
+func configRecord(key, value string) string {
+	return "local\x00file:.git/config\x00" + key + "\n" + value + "\x00"
+}
+
+// QueryOriginHeads reuses the SSH connection as a fetch does. On a miss it
+// reads the clone's settings once, with one git process, and reuses from
+// then on; a hit reads nothing; settings that block reuse keep today's
+// environment.
 func TestQueryOriginHeadsSSHReuse(t *testing.T) {
 	isolateGit(t)
 	sshSettings.reset()
@@ -169,28 +192,64 @@ func TestQueryOriginHeadsSSHReuse(t *testing.T) {
 	sshControlDir = func() (string, bool) { return "/tmp/gbx-test", true }
 	t.Cleanup(func() { sshControlDir = previous })
 	clone, _ := initTestRepo(t)
+	real := Default
 	today := Request{}.environ()
-
-	query := func() Request {
-		c := &captureRunner{}
+	reused := func(req Request) bool {
+		env := req.environ()
+		return len(env) == len(today)+1 && strings.HasPrefix(env[len(env)-1], "GIT_SSH_COMMAND=ssh ")
+	}
+	query := func(config string) (reads int, lsRemote Request) {
+		c := &configRunner{config: config}
 		SetRunnerForTest(t, c)
 		if _, err := QueryOriginHeads(context.Background(), clone, []string{"master"}); err != nil {
 			t.Fatal(err)
 		}
-		if len(c.reqs) != 1 || c.reqs[0].Args[0] != "ls-remote" {
-			t.Fatalf("requests = %+v, want one ls-remote", c.reqs)
+		for _, req := range c.reqs {
+			switch req.Args[0] {
+			case "config":
+				reads++
+			case "ls-remote":
+				lsRemote = req
+			default:
+				t.Fatalf("unexpected git %v", req.Args)
+			}
 		}
-		return c.reqs[0]
+		return reads, lsRemote
 	}
-	if env := query().environ(); !slices.Equal(env, today) {
-		t.Fatal("a miss changed the environment of ls-remote")
-	}
+	ssh := configRecord("remote.origin.url", "git@gitbox-acct:o/r.git")
 	if runtime.GOOS == "windows" {
+		if reads, req := query(ssh); reads != 0 || !slices.Equal(req.environ(), today) {
+			t.Fatalf("Windows: %d config reads and env %v, want none and today's", reads, req.environ())
+		}
 		return
 	}
-	sshSettings.record(clone, map[string][]string{"remote.origin.url": {"git@gitbox-acct:o/r.git"}}, time.Now())
-	if env := query().environ(); len(env) != len(today)+1 || !strings.HasPrefix(env[len(env)-1], "GIT_SSH_COMMAND=ssh ") {
-		t.Fatal("a fresh snapshot left ls-remote without reuse")
+	if reads, req := query(ssh); reads != 1 || !reused(req) {
+		t.Fatalf("a miss: %d config reads, reuse %v; want one read, then reuse", reads, reused(req))
+	}
+	if reads, req := query(ssh); reads != 0 || !reused(req) {
+		t.Fatalf("a hit: %d config reads, reuse %v; want no read and reuse", reads, reused(req))
+	}
+	for name, config := range map[string]string{
+		"core.sshCommand": ssh + configRecord("core.sshCommand", "ssh -i key"),
+		"ssh.variant":     ssh + configRecord("ssh.variant", "plink"),
+		"submodule":       ssh + configRecord("submodule.lib.url", "../lib"),
+		"two aliases":     ssh + configRecord("remote.other.url", "git@gitbox-other:o/r.git"),
+		"https":           configRecord("remote.origin.url", "https://example.invalid/o/r.git"),
+	} {
+		sshSettings.reset()
+		if reads, req := query(config); reads != 1 || !slices.Equal(req.environ(), today) {
+			t.Errorf("%s: %d config reads, env %v; want one read and today's environment", name, reads, req.environ())
+		}
+	}
+	// A config write forgets the facts: the next query reads again.
+	sshSettings.reset()
+	query(ssh)
+	SetRunnerForTest(t, real)
+	if err := ConfigSet(clone, "gitbox.test", "1"); err != nil {
+		t.Fatal(err)
+	}
+	if reads, _ := query(ssh); reads != 1 {
+		t.Fatalf("after a config write: %d config reads, want the clone read again", reads)
 	}
 }
 

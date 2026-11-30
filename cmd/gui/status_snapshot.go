@@ -21,9 +21,9 @@ import (
 // interval (statusFreshnessOff when periodic sync is off) and was taken
 // for the same config revision, the domain hash of the file. A fresh
 // snapshot shows at once while the session reads every working tree again,
-// and the first fetch cycle after it fetches only the clones whose last
-// fetch is older than the window. Nothing else is trusted: credentials,
-// mirrors and PR lists are checked as on any launch.
+// and seeds the network checks the rows rest on. Whether a clone fetches is
+// the quick check's decision alone (#435), as on any launch, and so are
+// credentials, mirrors and PR lists.
 //
 // The file holds what the window showed and no secret: no error text, no
 // problem detail, no URL and nothing a provider returned. A row that ended
@@ -73,10 +73,6 @@ type statusResume struct {
 	// rows are shown at once by the first dashboard load; a completed
 	// status sweep drops them.
 	rows []StatusResult
-	// trusted are the clones whose last fetch is inside the window; the
-	// first fetch cycle skips them, and consumed marks that it ran.
-	trusted  map[statusRepoKey]bool
-	consumed bool
 }
 
 // StatusResumeDTO is the local session's status from its last run (#360),
@@ -198,8 +194,8 @@ func writeStatusSnapshot(path string, snap statusSnapshot) error {
 }
 
 // loadStatusSnapshot starts the session from the snapshot of its last run
-// when it is fresh: the rows to show at once, the network checks they rest
-// on, and the clones the first fetch cycle may skip. A row whose clone the
+// when it is fresh: the rows to show at once and the network checks they
+// rest on. A row whose clone the
 // config no longer describes the same way is left out. The caller loaded
 // the config; nothing else runs on the session yet.
 func (s *localSession) loadStatusSnapshot() {
@@ -223,7 +219,7 @@ func (s *localSession) loadStatusSnapshot() {
 	if !snapshotFresh(snap, current, now, window) {
 		return
 	}
-	resume := &statusResume{savedAt: snap.SavedAt, rows: []StatusResult{}, trusted: map[statusRepoKey]bool{}}
+	resume := &statusResume{savedAt: snap.SavedAt, rows: []StatusResult{}}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if domainKey(s.cfgBase) != current {
@@ -246,16 +242,11 @@ func (s *localSession) loadStatusSnapshot() {
 			check.existence = row.ExistenceAt
 		}
 		s.statusNetwork[key] = check
-		at := row.RefsAt
 		if row.Gone {
-			at = row.ExistenceAt
 			if s.upstreamGone == nil {
 				s.upstreamGone = make(map[string]bool)
 			}
 			s.upstreamGone[row.Source+"/"+row.Repo] = true
-		}
-		if withinWindow(at, now, window) {
-			resume.trusted[key] = true
 		}
 	}
 	s.resume = resume
@@ -278,17 +269,4 @@ func (s *localSession) dropResumeRows() {
 	if s.resume != nil {
 		s.resume.rows = nil
 	}
-}
-
-// takeResumeTrust hands the first fetch cycle after a fresh snapshot the
-// clones it may skip. Every later cycle, and every cycle without a fresh
-// snapshot, gets ok false and fetches every clone.
-func (s *localSession) takeResumeTrust() (trusted map[statusRepoKey]bool, ok bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.resume == nil || s.resume.consumed {
-		return nil, false
-	}
-	s.resume.consumed = true
-	return s.resume.trusted, true
 }

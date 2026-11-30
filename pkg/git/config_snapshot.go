@@ -38,8 +38,27 @@ func ReadConfigSnapshotContext(ctx context.Context, repoPath string) (ConfigSnap
 	return readConfigSnapshot(ctx, repoPath, nil)
 }
 
+// effectiveConfigArgs lists a clone's effective settings, includes and
+// includeIf evaluated.
+func effectiveConfigArgs(profile []string) []string {
+	return append(profile, "config", "--null", "--show-scope", "--show-origin", "--list", "--includes")
+}
+
+// recordSSHFacts reads repoPath's effective settings as a tracked snapshot
+// does, with one git process, and records what they say about SSH. It
+// reports whether it could read them.
+func recordSSHFacts(ctx context.Context, repoPath string) bool {
+	effective, err := outputContext(ctx, repoPath, effectiveConfigArgs(nil)...)
+	if err != nil {
+		return false
+	}
+	values, _ := parseScopedConfigList(effective, "")
+	sshSettings.record(repoPath, values, time.Now())
+	return true
+}
+
 func readConfigSnapshot(ctx context.Context, repoPath string, profile []string) (ConfigSnapshot, error) {
-	effective, err := outputContext(ctx, repoPath, append(profile, "config", "--null", "--show-scope", "--show-origin", "--list", "--includes")...)
+	effective, err := outputContext(ctx, repoPath, effectiveConfigArgs(profile)...)
 	if err != nil {
 		return ConfigSnapshot{}, err
 	}

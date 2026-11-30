@@ -360,8 +360,12 @@ func TestSSHReuse_ConnectionsWithinConcurrency(t *testing.T) {
 		clones = append(clones, fx.clone(t, "r"+strconv.Itoa(i), "gbx-a"))
 	}
 
-	// Positive control: without a snapshot every fetch logs in on its own.
+	// Positive control: without reuse (no usable socket folder) every fetch
+	// logs in on its own.
+	usable := sshControlDir
+	sshControlDir = func() (string, bool) { return "", false }
 	fetchAll(t, clones, 2, false)
+	sshControlDir = usable
 	if conns, _ := fx.srv.counts(); conns != len(clones) {
 		t.Fatalf("without reuse: %d connections, want %d", conns, len(clones))
 	}
@@ -390,6 +394,15 @@ func TestSSHReuse_ConnectionsWithinConcurrency(t *testing.T) {
 		t.Errorf("second round opened %d connections, want 0", conns)
 	}
 
+	// Without a snapshot, as the quick check's queries run, each command
+	// reads its clone's settings itself and rides the same master.
+	sshSettings.reset()
+	fx.srv.resetCounts()
+	fetchAll(t, clones, 2, false)
+	if conns, _ := fx.srv.counts(); conns != 0 {
+		t.Errorf("a round without snapshots opened %d connections, want 0", conns)
+	}
+
 	// Another alias to the same server and user gets its own master.
 	other := fx.clone(t, "other", "gbx-b")
 	fx.srv.resetCounts()
@@ -414,7 +427,7 @@ func TestSSHReuse_OwnSSHCommandUnchanged(t *testing.T) {
 	if _, err := ReadConfigSnapshotContext(t.Context(), clone); err != nil {
 		t.Fatal(err)
 	}
-	if env := sshReuseEnv(clone); env != nil {
+	if env := sshReuseEnv(t.Context(), clone); env != nil {
 		t.Fatalf("reuse env %q for a clone with core.sshCommand", env)
 	}
 	if out, err := FetchCapturedContext(t.Context(), clone, "origin"); err != nil {

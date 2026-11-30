@@ -1,6 +1,10 @@
 package main
 
-import "time"
+import (
+	"time"
+
+	"github.com/LuisPalacios/gitbox/pkg/freshness/probe"
+)
 
 // Background check and focus refresh intervals.
 const (
@@ -36,6 +40,33 @@ const (
 	fetchAllConcurrency     = 8
 	fetchPerHostConcurrency = 2
 )
+
+// The quick check (#435). freshnessReadConcurrency bounds the local ref
+// reads of a cycle, one git process per clone. headsQueryTimeout is the
+// bound of one lightweight query (probe.QueryTimeout, its only owner): the
+// limiter applies it to each git ls-remote from when it holds its transfer
+// slot, and a query that reaches it marks its server lost for the rest of
+// the cycle, as a fetch that times out does. A provider batch gets the same
+// bound per request from the probe, and a request that reaches it only
+// sends its clones to the fallback fetch, because the API host is not the
+// git host.
+const (
+	freshnessReadConcurrency = 8
+	headsQueryTimeout        = probe.QueryTimeout
+)
+
+// Cadences no fleet check runs faster than, whatever the quick check
+// interval: the credential sweep of the fetch cycle, and the mirror status
+// and PR refresh tasks.
+const (
+	credentialSweepMinInterval = 5 * time.Minute
+	fleetSideMinInterval       = 5 * time.Minute
+)
+
+// apiTokenTTL is how long the session reuses an account's resolved API
+// token while its credential revision and credential file stay the same.
+// It bounds a token that changed outside gitbox, such as a GCM refresh.
+const apiTokenTTL = 10 * time.Minute
 
 // A clone has no bound: its size is not known in advance. It is cancelled
 // when the app closes, and a remote clone when its connection ends.

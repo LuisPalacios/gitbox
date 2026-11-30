@@ -104,6 +104,12 @@ type localSession struct {
 	refreshHooks *refreshHooks
 	// fetches hands out the per-host transfer slots of fetches and pulls.
 	fetches fetchDispatcher
+	// planner queues every fetch of the session (planner.go).
+	planner fetchPlanner
+
+	// tokenMu guards apiTokens, the API token of each account (api_token.go).
+	tokenMu   sync.Mutex
+	apiTokens map[string]apiTokenEntry
 
 	// probeMu serializes upstream-existence probes so a burst of
 	// RefreshStatus calls from the frontend doesn't spawn N concurrent
@@ -112,6 +118,12 @@ type localSession struct {
 	probeMu     sync.Mutex
 	probeFlight *upstreamProbeFlight
 	lastProbeAt time.Time
+	// lastCredentialSweep is when the fetch cycle's credential sweep last
+	// completed with no account offline; credentialSweepGen counts the
+	// credential edits that make the next cycle check again. Guarded by
+	// probeMu.
+	lastCredentialSweep time.Time
+	credentialSweepGen  uint64
 
 	// network knows which servers this session reaches: see network.go.
 	network networkGuard

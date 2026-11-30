@@ -78,7 +78,17 @@ func (t closingTap) Close() error { return t.c.Close() }
 // RemoteBackend to it. extra adds handlers that only a test needs.
 func serveRemote(t *testing.T, path string, extra map[string]rpc.Handler) *remoteLink {
 	t.Helper()
+	return serveRemoteWith(t, path, extra, nil)
+}
+
+// serveRemoteWith is serveRemote with prepare run on the host before it
+// starts, to set its test hooks.
+func serveRemoteWith(t *testing.T, path string, extra map[string]rpc.Handler, prepare func(*headlessShell)) *remoteLink {
+	t.Helper()
 	host := newServerApp(path)
+	if prepare != nil {
+		prepare(host)
+	}
 	serverLog, clientLog := &wireTap{w: io.Discard}, &wireTap{w: io.Discard}
 	srv := newRPCServer(host, serverLog)
 	maps.Copy(srv.Handlers, extra)
@@ -295,8 +305,11 @@ func contractRows(clone string, revision uint64) []contractRow {
 		// The status pass and the upstream probe each publish the statuses.
 		{name: "RefreshStatus", call: func(b Backend) (any, error) { b.RefreshStatus(); return nil, nil }, until: []string{"status:updated"},
 			concurrent: []string{"status:updated"}},
-		// The fetch ends with a RefreshStatus: see that row.
-		{name: "FetchRepo", call: func(b Backend) (any, error) { b.FetchRepo("acct", "org/repo"); return nil, nil }, until: []string{"fetch:done"},
+		// The fetch ends with a RefreshStatus, whatever the fetch's result
+		// (fetchExplicit), so both sides always publish a status:updated
+		// after fetch:done: the row waits for it rather than for a quiet
+		// moment a loaded host may not give it. See the RefreshStatus row.
+		{name: "FetchRepo", call: func(b Backend) (any, error) { b.FetchRepo("acct", "org/repo"); return nil, nil }, until: []string{"fetch:done", "status:updated"},
 			concurrent: []string{"status:updated"}},
 		// The credential check and the upstream probe run beside the fetches
 		// (fetchCycle); everything ends before fetch:alldone.

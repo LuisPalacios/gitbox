@@ -1857,7 +1857,7 @@ func (s *localSession) cloneRepoForRun(ctx context.Context, sourceKey, repoKey, 
 	var release func()
 	if run != "" {
 		var depth int
-		release, depth, err = s.fetches.acquire(ctx, fetchHostname(account.URL))
+		release, depth, err = s.fetches.acquireFor(ctx, cfg, account)
 		queueDepth = &depth
 	}
 	if err == nil {
@@ -2027,12 +2027,8 @@ func (s *localSession) fetchRepoLocal(sourceKey, repoKey string) {
 		s.refreshMu.Unlock()
 		return
 	}
-	s.refreshWG.Go(func() {
-		cfg, revision := s.refreshSnapshot()
-		_ = s.fetchOne(cfg, revision, sourceKey, repoKey, nil)
-		s.refreshStatusLocal()
-	})
 	s.refreshMu.Unlock()
+	s.fetchExplicit(sourceKey, repoKey, s.refreshStatusLocal)
 }
 
 // ─── Account CRUD ─────────────────────────────────────────────
@@ -2110,7 +2106,13 @@ type UpdateAccountRequest struct {
 	Username string `json:"username"`
 	Name     string `json:"name"`
 	Email    string `json:"email"`
+	// FetchConcurrency is the account's fetch_concurrency: 0 keeps the
+	// default, otherwise 1 to fetchAllConcurrency.
+	FetchConcurrency int `json:"fetchConcurrency,omitempty"`
 }
+
+// errFetchConcurrency refuses a fetch limit outside 0..fetchAllConcurrency.
+var errFetchConcurrency = fmt.Errorf("fetch concurrency must be between 1 and %d", fetchAllConcurrency)
 
 // UpdateAccount updates the editable fields of an existing account and saves.
 func (a *sessionAPI) UpdateAccount(req UpdateAccountRequest) error { return a.be().UpdateAccount(req) }
@@ -2141,6 +2143,11 @@ func (s *localSession) updateAccountLocal(req UpdateAccountRequest) error {
 	acct.Username = req.Username
 	acct.Name = req.Name
 	acct.Email = req.Email
+	if req.FetchConcurrency < 0 || req.FetchConcurrency > fetchAllConcurrency {
+		s.mu.Unlock()
+		return errFetchConcurrency
+	}
+	acct.FetchConcurrency = req.FetchConcurrency
 
 	if err := s.cfg.UpdateAccount(req.Key, acct); err != nil {
 		s.mu.Unlock()

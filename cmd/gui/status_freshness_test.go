@@ -179,3 +179,33 @@ func TestStatusResult_DistinguishesLocalBranchFromUnknownDefault(t *testing.T) {
 		})
 	}
 }
+
+// A record never goes backwards: a quick check that began before a fetch
+// cannot undo what the fetch found, neither the upstream gone nor the time
+// of the check, while a newer one applies.
+func TestStatusFreshness_RecordNeverGoesBackwards(t *testing.T) {
+	app, _ := refreshTestApp(t, 1)
+	defer app.stopRefresh()
+	const source, repo = "source-a", "org/repo-0"
+	snapshot := app.snapshotRefreshConfig()
+	key := statusRepoKey{source, repo}
+	early := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	late := early.Add(time.Minute)
+
+	app.recordFetchStatus(snapshot, source, repo, true, late)
+	app.recordNetworkCheck(snapshot, source, repo, false, true, early)
+	app.mu.Lock()
+	gone, check := app.upstreamGone[source+"/"+repo], app.statusNetwork[key]
+	app.mu.Unlock()
+	if !gone || !check.existence.Equal(late) {
+		t.Fatalf("an older quick check overwrote the newer fetch: gone %v, existence %v", gone, check.existence)
+	}
+
+	app.recordNetworkCheck(snapshot, source, repo, false, true, late.Add(time.Minute))
+	app.mu.Lock()
+	gone, check = app.upstreamGone[source+"/"+repo], app.statusNetwork[key]
+	app.mu.Unlock()
+	if gone || !check.existence.Equal(late.Add(time.Minute)) || !check.refs.Equal(late.Add(time.Minute)) {
+		t.Fatalf("a newer check did not apply: gone %v, %+v", gone, check)
+	}
+}
