@@ -964,11 +964,19 @@ func (s *localSession) credentialStillCurrent(cfg *config.Config, key string, re
 	return sameRevision && reflect.DeepEqual(cfg.Accounts[key], current.Accounts[key]) && reflect.DeepEqual(cfg.Global.CredentialSSH, current.Global.CredentialSSH)
 }
 
+// bumpCredentialRevisionLocked marks a change of key's credentials. It is
+// the one place that does, so it also makes the fetch cycle's next
+// credential sweep run whatever its throttle says. Caller holds mu, which
+// comes before probeMu.
 func (s *localSession) bumpCredentialRevisionLocked(key string) {
 	if s.credentialRevision == nil {
 		s.credentialRevision = make(map[string]uint64)
 	}
 	s.credentialRevision[key]++
+	s.probeMu.Lock()
+	s.lastCredentialSweep = time.Time{}
+	s.credentialSweepGen++
+	s.probeMu.Unlock()
 }
 
 func (s *localSession) invalidateCredential(key string) {
@@ -977,8 +985,6 @@ func (s *localSession) invalidateCredential(key string) {
 	s.mu.Unlock()
 	s.probeMu.Lock()
 	s.lastProbeAt = time.Time{}
-	s.lastCredentialSweep = time.Time{}
-	s.credentialSweepGen++
 	s.probeMu.Unlock()
 }
 

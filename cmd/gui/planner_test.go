@@ -548,6 +548,15 @@ func TestFetchCycleCredentialSweepCadence(t *testing.T) {
 		if got := checks.Load(); got != 3 {
 			t.Fatalf("after an edit and after the interval: %d checks, want 3", got)
 		}
+		// Every bump of a credential revision resets the throttle, such
+		// as a discarded account or a reload from disk.
+		a.mu.Lock()
+		a.bumpCredentialRevisionLocked("account-a")
+		a.mu.Unlock()
+		_ = a.fetchAllRepos()
+		if got := checks.Load(); got != 4 {
+			t.Fatalf("after a revision bump outside invalidateCredential: %d checks, want 4", got)
+		}
 	})
 }
 
