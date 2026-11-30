@@ -162,8 +162,6 @@ func (a *App) GetOS() string { return a.defaultAPI().GetOS() }
 
 func (a *App) GetPRSettings() PRSettingsDTO { return a.defaultAPI().GetPRSettings() }
 
-func (a *App) GetPeriodicSync() string { return a.defaultAPI().GetPeriodicSync() }
-
 func (a *App) GetRepoDetail(sourceKey, repoKey string) RepoDetail {
 	return a.defaultAPI().GetRepoDetail(sourceKey, repoKey)
 }
@@ -303,8 +301,6 @@ func (a *App) SetPRBadgesEnabled(enabled bool) error {
 func (a *App) SetPRIncludeDrafts(enabled bool) error {
 	return a.defaultAPI().SetPRIncludeDrafts(enabled)
 }
-
-func (a *App) SetPeriodicSync(interval string) error { return a.defaultAPI().SetPeriodicSync(interval) }
 
 func (a *App) SetRepoContainer(sourceKey, repoKey string, container bool) error {
 	return a.defaultAPI().SetRepoContainer(sourceKey, repoKey, container)

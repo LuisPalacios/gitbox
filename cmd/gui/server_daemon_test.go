@@ -377,3 +377,39 @@ func TestParseRunArgs(t *testing.T) {
 		}
 	}
 }
+
+// A daemon that stops while a client is attached halts its sweep first:
+// the client's leaving during the shutdown starts no fetch the shutdown
+// would kill (#436).
+func TestDaemonShutdownStartsNoSweep(t *testing.T) {
+	h := newDaemonHost(t)
+	d := h.config(time.Hour)
+	var shell *headlessShell
+	d.prepare = func(s *headlessShell, _ *rpc.Server) { shell = s }
+	ready := make(chan struct{})
+	d.ready = ready
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	ended := make(chan struct{})
+	go func() { _ = runDaemon(ctx, d); close(ended) }()
+	select {
+	case <-ready:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the daemon did not start")
+	}
+	p := runProxied(t, h.env("client-a"), rpc.ClientOptions{})
+	var path string
+	call(t, p.client, "GetConfigPath", &path) // the client is attached
+	cancel()
+	select {
+	case <-ended:
+	case <-time.After(15 * time.Second):
+		t.Fatal("the daemon did not stop")
+	}
+	p.close(t)
+	shell.sweep.mu.Lock()
+	defer shell.sweep.mu.Unlock()
+	if shell.sweep.starts != 0 {
+		t.Fatalf("the shutdown started %d sweeps", shell.sweep.starts)
+	}
+}

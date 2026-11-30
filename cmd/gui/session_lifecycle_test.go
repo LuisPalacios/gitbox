@@ -235,7 +235,7 @@ func TestDaemonKeepsTheClientsFleetInterval(t *testing.T) {
 			h.be().Init(t.Context())
 			h.startTasks(true)
 			if run == 0 {
-				if err := h.be().SetFleetSchedule("5m"); err != nil {
+				if err := h.be().SetFreshness(config.FreshnessPrefs{PeriodicSync: "5m", MaxFetchAge: "24h", IdleSweep: "off"}); err != nil {
 					t.Fatal(err)
 				}
 			}

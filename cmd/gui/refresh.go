@@ -39,7 +39,10 @@ type repoFetchFlight struct {
 	done         chan struct{}
 	cfg          *config.Config
 	source, repo string
-	err          error
+	// background is set on a fetch of the idle sweep, whose events the
+	// window does not count in a run (#436).
+	background bool
+	err        error
 }
 type credentialFlight struct {
 	done   chan struct{}
@@ -66,6 +69,9 @@ type refreshHooks struct {
 	token func(ctx context.Context, account string) (string, error)
 	// planned sees every job submitted to the fetch planner.
 	planned func(ref repoRef, priority int)
+	// sweepRead replaces what the idle sweep reads of a clone on disk: its
+	// last fetch time and whether it holds a git lock (#436).
+	sweepRead func(path string) (lastFetch time.Time, locked bool)
 }
 
 // I detach only the inputs refresh workers read, preserving configured order.
@@ -399,18 +405,22 @@ func (s *localSession) sameRefreshRepoLocked(cfg *config.Config, source, repo st
 		reflect.DeepEqual(cfg.Global.CredentialToken, current.Global.CredentialToken)
 }
 
-func (s *localSession) fetchOne(cfg *config.Config, revision uint64, source, repo string, lost *sync.Map) error {
+// fetchOne fetches one clone: the one fetch path every trigger reaches
+// through the planner. A background fetch, the idle sweep's (#436), marks
+// its events so the window shows no spinner and no card for it, while its
+// result still updates the clone's row.
+func (s *localSession) fetchOne(cfg *config.Config, revision uint64, source, repo string, lost *sync.Map, background bool) error {
 	op := s.shell.newOperation().atRevision(revision)
 	src, ok := cfg.Sources[source]
 	if !ok {
 		err := fmt.Errorf("source %q not found", source)
-		emit(op, "fetch:done", fetchDoneDTO{fetchEventDTO: fetchEventDTO{Source: source, Repo: repo, Error: userMsg(err)}})
+		emit(op, "fetch:done", fetchDoneDTO{fetchEventDTO: fetchEventDTO{Source: source, Repo: repo, Error: userMsg(err), Background: background}})
 		return err
 	}
 	r, ok := src.Repos[repo]
 	if !ok {
 		err := fmt.Errorf("repo %q not found", repo)
-		emit(op, "fetch:done", fetchDoneDTO{fetchEventDTO: fetchEventDTO{Source: source, Repo: repo, Error: userMsg(err)}})
+		emit(op, "fetch:done", fetchDoneDTO{fetchEventDTO: fetchEventDTO{Source: source, Repo: repo, Error: userMsg(err), Background: background}})
 		return err
 	}
 	account := cfg.Accounts[src.Account]
@@ -438,11 +448,17 @@ func (s *localSession) fetchOne(cfg *config.Config, revision uint64, source, rep
 				if lost != nil && addr != "" && isConnectionFailure(active.err) {
 					lost.Store(addr, true)
 				}
+				if active.background && !background {
+					// The flight's events were background ones: a caller
+					// the window counts, a Fetch all run, reports the
+					// clone's result itself.
+					emit(s.currentRepoOperation(op, cfg, source, repo), "fetch:done", fetchDoneDTO{fetchEventDTO: fetchResult(source, repo, addr, active.err)})
+				}
 				return active.err
 			}
 			continue
 		}
-		call := &repoFetchFlight{done: make(chan struct{}), cfg: cfg, source: source, repo: repo}
+		call := &repoFetchFlight{done: make(chan struct{}), cfg: cfg, source: source, repo: repo, background: background}
 		s.repoFetches[key] = call
 		s.refreshMu.Unlock()
 		var err error
@@ -451,7 +467,7 @@ func (s *localSession) fetchOne(cfg *config.Config, revision uint64, source, rep
 			err = skipUnreachable(op, source, repo, addr)
 			s.shell.recordActivity(diag.Fetch, started, time.Now(), nil, path, err)
 		} else {
-			err = s.performFetch(op, cfg, source, repo, path, lost)
+			err = s.performFetch(op, cfg, source, repo, path, lost, background)
 			if lost != nil && addr != "" && isConnectionFailure(err) {
 				lost.Store(addr, true)
 			}
@@ -494,16 +510,16 @@ func retryWithBackoff(ctx context.Context, started time.Time, again func() bool)
 	}
 }
 
-func (s *localSession) performFetch(op eventOperation, cfg *config.Config, source, repo, path string, lost *sync.Map) (err error) {
+func (s *localSession) performFetch(op eventOperation, cfg *config.Config, source, repo, path string, lost *sync.Map, background bool) (err error) {
 	started := time.Now()
 	var queueDepth *int
 	defer func() { s.shell.recordActivity(diag.Fetch, started, time.Now(), queueDepth, path, err) }()
 	ctx := s.refreshContext()
 	report, unlock, err := s.prepareClone(ctx, cfg, repoRef{source, repo}, path, func() {
-		emit(op, "fetch:start", fetchEventDTO{Source: source, Repo: repo})
+		emit(op, "fetch:start", fetchEventDTO{Source: source, Repo: repo, Background: background})
 	}, nil)
 	if err != nil {
-		emit(op, "fetch:done", fetchDoneDTO{fetchEventDTO: fetchEventDTO{Source: source, Repo: repo, Error: userMsg(err)}})
+		emit(op, "fetch:done", fetchDoneDTO{fetchEventDTO: fetchEventDTO{Source: source, Repo: repo, Error: userMsg(err), Background: background}})
 		return err
 	}
 	defer unlock()
@@ -554,24 +570,30 @@ func (s *localSession) performFetch(op eventOperation, cfg *config.Config, sourc
 			return err
 		})
 	}
-	payload := fetchDoneDTO{fetchEventDTO: fetchEventDTO{Source: source, Repo: repo}}
+	payload := fetchDoneDTO{fetchEventDTO: fetchResult(source, repo, addr, err)}
+	payload.Background = background
 	if report.Skipped == "" && !s.shell.isReadOnly() {
 		payload.RepairWarnings = append([]string{}, report.OtherWarnings()...)
-	}
-	if errors.Is(err, errServerUnreachable) {
-		payload.Error, payload.Code, payload.Host = unreachableDetails(addr)
-		payload.Skipped = true
-	} else if err != nil {
-		describeFetchFailure(&payload.fetchEventDTO, err)
-		if git.IsUpstreamGoneError(err) {
-			payload.UpstreamGone = true
-		}
 	}
 	if (err == nil || git.IsUpstreamGoneError(err)) && s.sameRefreshRepo(cfg, source, repo) {
 		s.recordFetchStatus(cfg, source, repo, err != nil, time.Now())
 	}
 	emit(s.currentRepoOperation(op, cfg, source, repo), "fetch:done", payload)
 	return err
+}
+
+// fetchResult is what a fetch:done says of a fetch of source/repo against
+// the server at addr that ended with err.
+func fetchResult(source, repo, addr string, err error) fetchEventDTO {
+	out := fetchEventDTO{Source: source, Repo: repo}
+	if errors.Is(err, errServerUnreachable) {
+		out.Error, out.Code, out.Host = unreachableDetails(addr)
+		out.Skipped = true
+	} else if err != nil {
+		describeFetchFailure(&out, err)
+		out.UpstreamGone = git.IsUpstreamGoneError(err)
+	}
+	return out
 }
 
 // errServerUnreachable is the failure of network work that was not attempted,

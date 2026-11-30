@@ -2,7 +2,7 @@
   import { createSessionController } from './lib/session/controller';
   import { onDestroy, onMount, tick } from 'svelte';
   import { get } from 'svelte/store';
-  import { settingsSaveFailed, bridgeFor, events, sessionEvents } from './lib/bridge';
+  import { settingsSaveFailed, bridgeFor, events, sessionEvents, reloadFreshness } from './lib/bridge';
   import type { main } from '../wailsjs/go/models';
   import PullPlanModal from './lib/modals/PullPlanModal.svelte';
   import type { DoctorPrecheckDTO } from './lib/bridge';
@@ -811,7 +811,6 @@
   function applyReload(snapshot: StartupSnapshot) {
     const shown = viewAccount(view);
     if (shown && !snapshot.config.accounts?.[shown]) view = snapshot.config.global?.collapsed?.view || 'attention';
-    fetchInterval = snapshot.config.global.periodic_sync || 'off';
   }
 
   // ── Delete mode ──
@@ -1181,8 +1180,8 @@
     }
   }
 
-  // ── Periodic status check ──
-  let fetchInterval: string = 'off';
+  // ── Quick check ── The session's interval, as Go resolved it (#436).
+  $: fetchInterval = $configStore?.freshness?.choices.periodicSync ?? '';
 
   // ── PR badges (issue #29) ──
   async function loadPRSettings() {
@@ -1228,11 +1227,10 @@
   async function setFetchInterval(val: string) {
     try {
       await bridge.setPeriodicSync(val);
-      fetchInterval = val;
     } catch (e) {
-      fetchInterval = await bridge.getPeriodicSync();
       pushNotice('error', errorText(e));
     }
+    try { await reloadFreshness(sessionStores); } catch (e) { console.error(e); }
   }
 
   // runFetchAll fetches every clone through the session; a manual run
@@ -1287,7 +1285,6 @@
     loaded = true;
     appVersion = snapshot.appVersion;
     hostOS = snapshot.os;
-    fetchInterval = cfg.global?.periodic_sync || 'off';
     uiMode = cfg.global?.ui_mode === 'simple' ? 'simple' : 'advanced';
     if (uiMode === 'simple') enterSimple();
     observeFirstRow();

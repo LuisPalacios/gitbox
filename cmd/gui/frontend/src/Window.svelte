@@ -22,6 +22,7 @@
   import type { SessionTabs as Tabs } from './lib/session/tabs';
   import { t } from './lib/i18n';
   import { errorText } from './lib/notices';
+  import { watchAway } from './lib/away';
 
   const calls = bridgeFor(defaultBundle);
   const tabsContext = writable<Tabs | null>(null);
@@ -45,6 +46,7 @@
   let controllers: Record<string, SessionController> = {};
   let primaryController: SessionController | null = null;
   const offs: (() => void)[] = [];
+  let stopAway = () => {};
   let timer: ReturnType<typeof setInterval> | undefined;
   let destroyed = false;
   // pill is true when Go's view mode is the pill (#390): no tab bar, and
@@ -68,6 +70,9 @@
     : [];
 
   onMount(async () => {
+    // The window tells Go whether it is in use (#436): Go passes it to
+    // every session it holds, and the idle sweep runs while it is away.
+    stopAway = watchAway(window, document, (away, at) => { void calls.setWindowAway(away, at).catch(() => {}); });
     // Go asks for a tab's connection log right after it shows the tab
     // (#388), before the tab's shell is on screen to hear it: the window
     // keeps the request for the tab. It listens from the start, since a
@@ -118,6 +123,7 @@
 
   onDestroy(() => {
     destroyed = true;
+    stopAway();
     clearInterval(timer);
     for (const off of offs.splice(0)) off();
     registry?.stopAll();

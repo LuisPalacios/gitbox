@@ -79,6 +79,11 @@ export type SessionController = ReturnType<typeof createSessionController>;
 /** The update of the app a controller heard of, as a footer shows it (#389). */
 export type UpdateStores = Pick<SessionController, 'updateInfo' | 'updateApplying' | 'updateProgress' | 'updateDone' | 'updateDismissed'>;
 
+/** Whether a session's quick check is off, as Go resolved it for the session's config. */
+export function quickCheckOff(cfg: { freshness?: { off: boolean } } | null | undefined): boolean {
+  return cfg?.freshness?.off === true;
+}
+
 export function createSessionController({ bridge, subscribe, host, stores }: SessionDeps) {
   const {
     configStore, accounts, sources, repoStates, mirrors, workspacePlaceholders, workspaceMembers, workspaceUnknown,
@@ -707,7 +712,9 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     });
 
     onEvent('fetch:start', (data, meta) => {
-      if (!configuredRepo(data.source, data.repo)) return;
+      // A fetch of the idle sweep shows no spinner (#436); its fetch:done
+      // still updates the row.
+      if (data.background || !configuredRepo(data.source, data.repo)) return;
       const key = `${data.source}/${data.repo}`;
       fetchOperations.set(key, meta.operationID);
       fetchingRepos.update((f) => { f[key] = true; return f; });
@@ -723,7 +730,7 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
       if (get(fetchingRepos)[key]) {
         fetchingRepos.update((f) => { delete f[key]; return f; });
       }
-      if (get(fetchRun)) {
+      if (get(fetchRun) && !data.background) {
         fetchCompletions.push({ key, operationID: meta.operationID, error: data.error, failure: { code: data.code, host: data.host, fast: data.refusedFast, setting: data.unsafeConfig?.setting } });
         fetchProgressTimer ??= setTimeout(flushFetchProgress, 125);
       }
@@ -1072,12 +1079,19 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
 
     // Fetch all repos on startup to detect behind/ahead changes.
     // The run may already be going, started by another caller: the mark
-    // then waits for its end (fetchAllEnded), not for this call.
-    void runFetchAll().finally(() => {
-      if (!markAwaitsFetch || get(fetchingAll)) return;
+    // then waits for its end (fetchAllEnded), not for this call. With the
+    // quick check off nothing automatic runs, this one included (#436);
+    // the top bar's Fetch all still does.
+    if (quickCheckOff(cfg)) {
       markAwaitsFetch = false;
       settleRefreshing();
-    });
+    } else {
+      void runFetchAll().finally(() => {
+        if (!markAwaitsFetch || get(fetchingAll)) return;
+        markAwaitsFetch = false;
+        settleRefreshing();
+      });
+    }
 
     // Check mirror sync status on startup.
     checkAllMirrorStatus();

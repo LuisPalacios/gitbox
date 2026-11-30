@@ -418,8 +418,12 @@ func TestStatusSnapshot_FreshnessRule(t *testing.T) {
 			t.Errorf("%s: fresh = %v, want %v", name, got, tc.fresh)
 		}
 	}
-	for interval, want := range map[string]time.Duration{"off": statusFreshnessOff, "": statusFreshnessOff, "5m": 5 * time.Minute, "30m": 30 * time.Minute, "junk": statusFreshnessOff} {
-		if got := statusFreshness(interval); got != want {
+	// The window follows the quick check interval, never under the floor
+	// of five minutes (#436); off and unset take their own windows.
+	for interval, want := range map[string]time.Duration{"off": statusFreshnessOff, "": 5 * time.Minute, "1m": statusFreshnessFloor,
+		"5m": 5 * time.Minute, "30m": 30 * time.Minute, "junk": 5 * time.Minute} {
+		prefs := config.ClientPrefs{PeriodicSync: interval}
+		if got := statusFreshness(prefs.FreshnessFor("")); got != want {
 			t.Errorf("statusFreshness(%q) = %v, want %v", interval, got, want)
 		}
 	}

@@ -206,6 +206,10 @@ export function GetConfigPath() {
   return window['go']['main']['App']['GetConfigPath']();
 }
 
+export function GetFreshness() {
+  return window['go']['main']['App']['GetFreshness']();
+}
+
 export function GetIdentityProof(arg1, arg2) {
   return window['go']['main']['App']['GetIdentityProof'](arg1, arg2);
 }
@@ -558,8 +562,16 @@ export function SetDefaultRoot(arg1) {
   return window['go']['main']['App']['SetDefaultRoot'](arg1);
 }
 
+export function SetIdleSweep(arg1) {
+  return window['go']['main']['App']['SetIdleSweep'](arg1);
+}
+
 export function SetLanguage(arg1) {
   return window['go']['main']['App']['SetLanguage'](arg1);
+}
+
+export function SetMaxFetchAge(arg1) {
+  return window['go']['main']['App']['SetMaxFetchAge'](arg1);
 }
 
 export function SetNestedScanDepth(arg1) {
@@ -608,6 +620,10 @@ export function SetUIMode(arg1) {
 
 export function SetViewMode(arg1) {
   return window['go']['main']['App']['SetViewMode'](arg1);
+}
+
+export function SetWindowAway(arg1, arg2) {
+  return window['go']['main']['App']['SetWindowAway'](arg1, arg2);
 }
 
 export function SetupMirrorRepo(arg1, arg2) {

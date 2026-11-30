@@ -45,8 +45,9 @@
                 },
                 "periodic_sync": {
                     "type": "string",
-                    "enum": ["off", "5m", "15m", "30m"],
-                    "description": "Automatic periodic fetch interval. When set, the GUI will run 'git fetch' on all repos at this interval."
+                    "enum": ["off", "1m", "5m", "15m", "30m"],
+                    "default": "5m",
+                    "description": "General quick check interval of every session without its own value: how often gitbox checks each clone's watched branches and fetches the clones that changed. Absent means 5m. off turns off every automatic network check, the launch check included; manual fetches still work."
                 },
                 "check_global_gitignore": {
                     "type": "boolean",
@@ -119,8 +120,20 @@
                             },
                             "periodic_sync": {
                                 "type": "string",
-                                "enum": ["off", "5m", "15m", "30m"],
-                                "description": "This remote session's own periodic fetch interval. Absent means the general global.periodic_sync."
+                                "enum": ["off", "1m", "5m", "15m", "30m"],
+                                "description": "This remote session's own quick check interval. Absent means the general global.periodic_sync."
+                            },
+                            "max_fetch_age": {
+                                "type": "string",
+                                "enum": ["1h", "6h", "12h", "24h"],
+                                "default": "24h",
+                                "description": "This remote session's maximum full-fetch age: a clone whose last fetch is older gets a full fetch with prune. Absent means 24h."
+                            },
+                            "idle_sweep": {
+                                "type": "string",
+                                "enum": ["on", "off"],
+                                "default": "on",
+                                "description": "Whether this remote session's idle sweep fetches every clone, one at a time, while gitbox is not in use. Absent means on."
                             },
                             "show_pull_plan": {
                                 "type": "string",
@@ -152,8 +165,20 @@
                         },
                         "periodic_sync": {
                             "type": "string",
-                            "enum": ["off", "5m", "15m", "30m"],
-                            "description": "The local session's own periodic fetch interval. Absent means the general global.periodic_sync."
+                            "enum": ["off", "1m", "5m", "15m", "30m"],
+                            "description": "The local session's own quick check interval. Absent means the general global.periodic_sync."
+                        },
+                        "max_fetch_age": {
+                            "type": "string",
+                            "enum": ["1h", "6h", "12h", "24h"],
+                            "default": "24h",
+                            "description": "The local session's maximum full-fetch age: a clone whose last fetch is older gets a full fetch with prune. Absent means 24h."
+                        },
+                        "idle_sweep": {
+                            "type": "string",
+                            "enum": ["on", "off"],
+                            "default": "on",
+                            "description": "Whether the local session's idle sweep fetches every clone, one at a time, while gitbox is not in use. Absent means on."
                         },
                         "show_pull_plan": {
                             "type": "string",

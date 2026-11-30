@@ -530,6 +530,9 @@ type fetchEventDTO struct {
 	UpstreamGone bool   `json:"upstreamGone,omitempty"`
 	// UnsafeConfig names the setting that stopped the fetch (git.unsafe_config).
 	UnsafeConfig *UnsafeConfigDTO `json:"unsafeConfig,omitempty"`
+	// Background marks a fetch of the idle sweep (#436): the window shows
+	// no spinner, card or notification for it, only its result in the row.
+	Background bool `json:"background,omitempty"`
 }
 
 type fetchDoneDTO struct {

@@ -1,7 +1,7 @@
 <script lang="ts">
   // The Settings panel under the top bar (gear button).
   import { slide } from 'svelte/transition';
-  import { bridge, settingsSaveFailed, bridgeFor, SESSION_VIEWS } from '../bridge';
+  import { bridge, settingsSaveFailed, bridgeFor, SESSION_VIEWS, reloadFreshness } from '../bridge';
   import type { SessionView, ViewModeInfo } from '../bridge';
   import { activeSession, configStore, prSettings } from '../stores';
   import { get } from 'svelte/store';
@@ -14,8 +14,27 @@
   import { tooltip } from '../tooltip';
   import { openExternal } from '../external';
   import type { ThemeChoice } from '../theme';
+  import { AWAY_AFTER_NO_INPUT_MS } from '../away';
 
   const pullPlanChoices = ['auto', 'on', 'off'] as const;
+
+  // The freshness of the session on screen (#436), as Go resolved it into
+  // the session's config: its choices, whether the quick check is off, and
+  // the choices to offer. The quick check row shows in both modes; the
+  // maximum fetch age and the idle sweep in Advanced.
+  $: freshness = $configStore?.freshness;
+
+  async function setFreshnessChoice(save: () => Promise<void>, retry: () => void) {
+    const session = get(activeSession);
+    try {
+      await save();
+    } catch (error) {
+      settingsSaveFailed(error, retry);
+    }
+    try { await reloadFreshness(session); } catch (e) { console.error(e); }
+  }
+  const setMaxFetchAge = (choice: string) => setFreshnessChoice(() => bridge.setMaxFetchAge(choice), () => setMaxFetchAge(choice));
+  const setIdleSweep = (choice: string) => setFreshnessChoice(() => bridge.setIdleSweep(choice), () => setIdleSweep(choice));
   $: pullPlanChoice = $configStore?.global?.show_pull_plan === undefined
     ? 'auto'
     : $configStore.global.show_pull_plan ? 'on' : 'off';
@@ -167,15 +186,35 @@
       <div class="settings-row">
         <span class="settings-label" use:tooltip={$t('settings.periodicStatusTip')}>{simple ? $t('simple.checkChanges') : $t('settings.periodicStatus')}</span>
         <div class="theme-toggle">
-          <button class="theme-btn" class:theme-active={fetchInterval === 'off'} on:click={() => setFetchInterval('off')}>{$t('common.off')}</button>
-          <button class="theme-btn" class:theme-active={fetchInterval === '5m'} on:click={() => setFetchInterval('5m')}>5m</button>
-          <button class="theme-btn" class:theme-active={fetchInterval === '15m'} on:click={() => setFetchInterval('15m')}>15m</button>
-          <button class="theme-btn" class:theme-active={fetchInterval === '30m'} on:click={() => setFetchInterval('30m')}>30m</button>
+          {#each freshness?.periodicSyncChoices ?? [] as choice}
+            <button class="theme-btn" class:theme-active={fetchInterval === choice} aria-pressed={fetchInterval === choice}
+              on:click={() => setFetchInterval(choice)}>{#if choice === 'off'}{$t('common.off')}{:else}<span translate="no">{choice}</span>{/if}</button>
+          {/each}
         </div>
         {#if lastFetchTime}
           <span class="settings-value" style="font-size:10px; margin-left:4px">{$t('settings.lastFetch', { time: lastFetchTime })}</span>
         {/if}
       </div>
+      {#if !simple}
+      <div class="settings-row">
+        <span class="settings-label" use:tooltip={$t('settings.maxFetchAgeTip')}>{$t('settings.maxFetchAge')}</span>
+        <div class="theme-toggle">
+          {#each freshness?.maxFetchAgeChoices ?? [] as choice}
+            <button class="theme-btn" class:theme-active={freshness?.choices.maxFetchAge === choice} aria-pressed={freshness?.choices.maxFetchAge === choice}
+              disabled={freshness?.off} on:click={() => setMaxFetchAge(choice)}><span translate="no">{choice}</span></button>
+          {/each}
+        </div>
+      </div>
+      <div class="settings-row">
+        <span class="settings-label" use:tooltip={$t('settings.idleSweepTip', { n: AWAY_AFTER_NO_INPUT_MS / 60_000 })}>{$t('settings.idleSweep')}</span>
+        <div class="theme-toggle">
+          {#each freshness?.idleSweepChoices ?? [] as choice}
+            <button class="theme-btn" class:theme-active={freshness?.choices.idleSweep === choice} aria-pressed={freshness?.choices.idleSweep === choice}
+              disabled={freshness?.off} on:click={() => setIdleSweep(choice)}>{$t(choice === 'on' ? 'common.on' : 'common.off')}</button>
+          {/each}
+        </div>
+      </div>
+      {/if}
       <div class="settings-row">
         <span class="settings-label">{$t(simple ? 'settings.showUpdatePlan' : 'settings.showPullPlan')}</span>
         <div class="theme-toggle">

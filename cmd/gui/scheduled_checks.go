@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"slices"
 	"strings"
 	"time"
@@ -38,7 +37,7 @@ func (s *localSession) scheduler() *taskRegistry { return &s.sessionTasks }
 // checks (managedSession.startTasks). A remote session has no updater and
 // no session of this machine: its registry drives the fleet checks of the
 // host it shows, unless the host's daemon runs them
-// (managedSession.setFleetInterval). The registry's start does nothing
+// (managedSession.applyFreshness). The registry's start does nothing
 // while a run is active (#373), and nothing once the window shut down or
 // its session closed.
 func (a *App) ensureWindowTasks() {
@@ -64,7 +63,7 @@ func fleetTasks(run func(ctx context.Context, name string) error) []*scheduledTa
 	return tasks
 }
 
-// fleetTaskNames are the checks that follow the periodic_sync interval.
+// fleetTaskNames are the checks that follow the quick check interval.
 var fleetTaskNames = []string{taskFetch, taskMirrors, taskPRs}
 
 func (s *remoteSession) connected() bool {
@@ -73,16 +72,17 @@ func (s *remoteSession) connected() bool {
 	return s.state.State == remoteConnected
 }
 
-// syncTaskInterval applies each session's periodic_sync preference, its
-// own or the general one (#385), to that session's fleet checks. It reads
-// the latest stored intervals while holding the reschedule lock: a focus
-// reload racing a preference save always installs the newest value.
+// syncTaskInterval applies each session's freshness settings, its own or
+// the general and default ones (#385, #436), to that session: its fleet
+// checks' interval and the planner's tiers. It reads the latest stored
+// values while holding the reschedule lock: a focus reload racing a
+// preference save always installs the newest value.
 func (a *App) syncTaskInterval() {
 	a.taskPrefsMu.Lock()
 	defer a.taskPrefsMu.Unlock()
 	p := a.clientPrefs().Get()
 	for _, s := range a.sessions().list() {
-		s.setFleetInterval(p.PeriodicSyncFor(s.alias))
+		s.applyFreshness(p.FreshnessFor(s.alias))
 	}
 }
 
@@ -192,42 +192,6 @@ func (r *RemoteBackend) RunFleetCheck(ctx context.Context, name string) error {
 	return r.invokeAcross(context.WithoutCancel(ctx), "RunFleetCheck", nil, true, name)
 }
 
-// testFleetInterval, set only in the e2e_sentinel build of the server,
-// accepts the short intervals the sshd tests need (#247).
-var testFleetInterval func(string) (time.Duration, bool)
-
-// fleetInterval reads a periodic_sync value: off, or one of the intervals
-// a window offers.
-func fleetInterval(v string) (time.Duration, bool) {
-	switch {
-	case v == "" || v == "off":
-		return 0, true
-	case validPeriodicSync(v):
-		d, err := time.ParseDuration(v)
-		return d, err == nil
-	case testFleetInterval != nil:
-		return testFleetInterval(v)
-	}
-	return 0, false
-}
-
-// errFleetInterval refuses an interval no window offers.
-var errFleetInterval = errors.New("invalid periodic sync interval")
-
-// SetFleetSchedule sets the interval of the fleet checks that a host's
-// daemon runs on its own, connected client or not (#247). A window sends
-// its periodic_sync preference when it connects and whenever it changes;
-// with several windows, the last one wins. A server for one session has no
-// such checks, and the call changes nothing there.
-func (b localBackend) SetFleetSchedule(interval string) error {
-	every, ok := fleetInterval(interval)
-	if !ok {
-		return errFleetInterval
-	}
-	b.s.sessionTasks.setFleetInterval(every)
-	return nil
-}
-
 // FleetSchedule is the state of those checks.
 func (b localBackend) FleetSchedule() []ScheduledTaskDTO {
 	out := []ScheduledTaskDTO{}
@@ -237,10 +201,6 @@ func (b localBackend) FleetSchedule() []ScheduledTaskDTO {
 		}
 	}
 	return out
-}
-
-func (r *RemoteBackend) SetFleetSchedule(interval string) error {
-	return r.callErr("SetFleetSchedule", interval)
 }
 
 // FleetSchedule keeps only the fleet tasks, once each, with a result this

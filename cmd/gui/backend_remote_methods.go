@@ -166,9 +166,6 @@ func (r *RemoteBackend) GetPRSettings() PRSettingsDTO {
 func (r *RemoteBackend) GetPRsForRepo(sourceKey, repoKey string) PRSummaryDTO {
 	return remoteValue[PRSummaryDTO](r, "GetPRsForRepo", sourceKey, repoKey)
 }
-func (r *RemoteBackend) GetPeriodicSync() string {
-	return remoteValue[string](r, "GetPeriodicSync")
-}
 func (r *RemoteBackend) GetRepoDetail(sourceKey, repoKey string) RepoDetail {
 	return remoteValue[RepoDetail](r, "GetRepoDetail", sourceKey, repoKey)
 }
@@ -306,9 +303,6 @@ func (r *RemoteBackend) SetPRBadgesEnabled(enabled bool) error {
 }
 func (r *RemoteBackend) SetPRIncludeDrafts(enabled bool) error {
 	return r.callErr("SetPRIncludeDrafts", enabled)
-}
-func (r *RemoteBackend) SetPeriodicSync(interval string) error {
-	return r.callErr("SetPeriodicSync", interval)
 }
 func (r *RemoteBackend) SetRepoContainer(sourceKey, repoKey string, container bool) error {
 	return r.callErr("SetRepoContainer", sourceKey, repoKey, container)

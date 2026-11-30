@@ -60,67 +60,58 @@ func TestDecisions(t *testing.T) {
 	type tc struct {
 		name   string
 		mode   Mode
-		idle   bool
 		edit   func(*Clone, *Heads)
 		want   Reason
 		probes bool // the clone needed a remote query
 	}
 	cases := []tc{
-		{"unchanged batch", ModeBatch, false, nil, Unchanged, true},
-		{"unchanged query", ModeQuery, false, nil, Unchanged, true},
-		{"default branch moved", ModeBatch, false, func(_ *Clone, h *Heads) { h.Branches["main"] = c2 }, Changed, true},
-		{"upstream moved", ModeQuery, false, func(_ *Clone, h *Heads) { h.Branches["feature"] = c1 }, Changed, true},
-		{"upstream gone on origin", ModeBatch, false, func(_ *Clone, h *Heads) { delete(h.Branches, "feature") }, BranchMissing, true},
-		{"origin emptied", ModeBatch, false, func(_ *Clone, h *Heads) { *h = Heads{} }, BranchMissing, true},
-		{"gone on both sides", ModeBatch, false, func(c *Clone, h *Heads) {
+		{"unchanged batch", ModeBatch, nil, Unchanged, true},
+		{"unchanged query", ModeQuery, nil, Unchanged, true},
+		{"default branch moved", ModeBatch, func(_ *Clone, h *Heads) { h.Branches["main"] = c2 }, Changed, true},
+		{"upstream moved", ModeQuery, func(_ *Clone, h *Heads) { h.Branches["feature"] = c1 }, Changed, true},
+		{"upstream gone on origin", ModeBatch, func(_ *Clone, h *Heads) { delete(h.Branches, "feature") }, BranchMissing, true},
+		{"origin emptied", ModeBatch, func(_ *Clone, h *Heads) { *h = Heads{} }, BranchMissing, true},
+		{"gone on both sides", ModeBatch, func(c *Clone, h *Heads) {
 			delete(h.Branches, "feature")
 			delete(c.Local.Origin, "feature")
 		}, Unchanged, true},
-		{"missing local ref", ModeBatch, false, func(c *Clone, _ *Heads) { delete(c.Local.Origin, "main") }, MissingLocalRef, true},
-		{"default renamed upstream", ModeBatch, false, func(_ *Clone, h *Heads) {
+		{"missing local ref", ModeBatch, func(c *Clone, _ *Heads) { delete(c.Local.Origin, "main") }, MissingLocalRef, true},
+		{"default renamed upstream", ModeBatch, func(_ *Clone, h *Heads) {
 			h.Default = "trunk"
 			h.Branches["trunk"] = c1
 		}, MissingLocalRef, true},
-		{"unreadable refs", ModeBatch, false, func(c *Clone, _ *Heads) { c.Local = Local{} }, MissingLocalRef, false},
-		{"no upstream watches the default only", ModeBatch, false, func(c *Clone, h *Heads) {
+		{"unreadable refs", ModeBatch, func(c *Clone, _ *Heads) { c.Local = Local{} }, MissingLocalRef, false},
+		{"no upstream watches the default only", ModeBatch, func(c *Clone, h *Heads) {
 			c.Local.UpstreamRemote, c.Local.UpstreamBranch = "", ""
 			delete(h.Branches, "feature")
 		}, Unchanged, true},
-		{"empty repository on both sides", ModeQuery, false, func(c *Clone, h *Heads) {
+		{"empty repository on both sides", ModeQuery, func(c *Clone, h *Heads) {
 			c.Local = Local{OK: true, Branch: "main", Origin: map[string]string{}}
 			*h = Heads{}
 		}, Unchanged, true},
-		{"heads without a default branch", ModeQuery, false, func(_ *Clone, h *Heads) { h.Default = "" }, QueryFailed, true},
+		{"heads without a default branch", ModeQuery, func(_ *Clone, h *Heads) { h.Default = "" }, QueryFailed, true},
 
 		// The fallbacks of #428 AC5, plus detached HEAD.
-		{"no token", ModeFetch, false, nil, NoToken, false},
-		{"account unknown", Mode(255), false, func(c *Clone, _ *Heads) { c.Account = "other" }, NoToken, false},
-		{"provider error", ModeBatch, false, func(_ *Clone, h *Heads) { h.Failure = Failed }, ProviderFailed, true},
-		{"provider timeout", ModeBatch, false, func(_ *Clone, h *Heads) { h.Failure = TimedOut }, Timeout, true},
-		{"rate limit", ModeBatch, false, func(_ *Clone, h *Heads) { h.Failure = Limited }, RateLimited, true},
-		{"repository not visible", ModeBatch, false, func(_ *Clone, h *Heads) { h.Failure = Invisible }, NotVisible, true},
-		{"lightweight query failed", ModeQuery, false, func(_ *Clone, h *Heads) { h.Failure = Failed }, QueryFailed, true},
-		{"fetch_all_remotes", ModeBatch, false, func(c *Clone, _ *Heads) { c.FetchAllRemotes = true }, FetchAllRemotes, false},
-		{"upstream on another remote", ModeBatch, false, func(c *Clone, _ *Heads) { c.Local.UpstreamRemote = "upstream" }, OtherRemote, false},
-		{"detached HEAD", ModeBatch, false, func(c *Clone, _ *Heads) {
+		{"no token", ModeFetch, nil, NoToken, false},
+		{"account unknown", Mode(255), func(c *Clone, _ *Heads) { c.Account = "other" }, NoToken, false},
+		{"provider error", ModeBatch, func(_ *Clone, h *Heads) { h.Failure = Failed }, ProviderFailed, true},
+		{"provider timeout", ModeBatch, func(_ *Clone, h *Heads) { h.Failure = TimedOut }, Timeout, true},
+		{"rate limit", ModeBatch, func(_ *Clone, h *Heads) { h.Failure = Limited }, RateLimited, true},
+		{"repository not visible", ModeBatch, func(_ *Clone, h *Heads) { h.Failure = Invisible }, NotVisible, true},
+		{"lightweight query failed", ModeQuery, func(_ *Clone, h *Heads) { h.Failure = Failed }, QueryFailed, true},
+		{"fetch_all_remotes", ModeBatch, func(c *Clone, _ *Heads) { c.FetchAllRemotes = true }, FetchAllRemotes, false},
+		{"upstream on another remote", ModeBatch, func(c *Clone, _ *Heads) { c.Local.UpstreamRemote = "upstream" }, OtherRemote, false},
+		{"detached HEAD", ModeBatch, func(c *Clone, _ *Heads) {
 			c.Local.Branch, c.Local.Detached = "", true
 			c.Local.UpstreamRemote, c.Local.UpstreamBranch = "", ""
 		}, Detached, false},
 
 		// The maximum age of #428 AC10, MaxAge = 24 h.
-		{"just under max age", ModeBatch, false, func(c *Clone, _ *Heads) { c.LastFetch = now.Add(-24*time.Hour + time.Second) }, Unchanged, true},
-		{"exactly max age", ModeBatch, false, func(c *Clone, _ *Heads) { c.LastFetch = now.Add(-24 * time.Hour) }, MaxAge, false},
-		{"past max age", ModeBatch, false, func(c *Clone, _ *Heads) { c.LastFetch = now.Add(-48 * time.Hour) }, MaxAge, false},
-		{"never fetched", ModeQuery, false, func(c *Clone, _ *Heads) { c.LastFetch = time.Time{} }, MaxAge, false},
-		{"past max age without a token", ModeFetch, false, func(c *Clone, _ *Heads) { c.LastFetch = now.Add(-25 * time.Hour) }, MaxAge, false},
-
-		// The idle sweep, IdleAge = 2 h.
-		{"idle and old enough", ModeBatch, true, func(c *Clone, _ *Heads) { c.LastFetch = now.Add(-3 * time.Hour) }, IdleSweep, true},
-		{"idle but fetched recently", ModeBatch, true, nil, Unchanged, true},
-		{"idle and changed", ModeBatch, true, func(c *Clone, h *Heads) {
-			c.LastFetch = now.Add(-3 * time.Hour)
-			h.Branches["main"] = c2
-		}, Changed, true},
+		{"just under max age", ModeBatch, func(c *Clone, _ *Heads) { c.LastFetch = now.Add(-24*time.Hour + time.Second) }, Unchanged, true},
+		{"exactly max age", ModeBatch, func(c *Clone, _ *Heads) { c.LastFetch = now.Add(-24 * time.Hour) }, MaxAge, false},
+		{"past max age", ModeBatch, func(c *Clone, _ *Heads) { c.LastFetch = now.Add(-48 * time.Hour) }, MaxAge, false},
+		{"never fetched", ModeQuery, func(c *Clone, _ *Heads) { c.LastFetch = time.Time{} }, MaxAge, false},
+		{"past max age without a token", ModeFetch, func(c *Clone, _ *Heads) { c.LastFetch = now.Add(-25 * time.Hour) }, MaxAge, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -129,7 +120,7 @@ func TestDecisions(t *testing.T) {
 				tc.edit(&clone, &heads)
 			}
 			in := Input{
-				Now: now, Idle: tc.idle,
+				Now:      now,
 				Settings: Settings{MaxAge: 24 * time.Hour, IdleSweep: true, IdleAge: 2 * time.Hour},
 				Accounts: map[string]Mode{"acct": tc.mode},
 				Clones:   []Clone{clone},
@@ -158,7 +149,8 @@ func TestDecisions(t *testing.T) {
 		seen[tc.want.String()] = true
 	}
 	for r := Unchanged; r <= Detached; r++ {
-		if !seen[r.String()] {
+		// The idle sweep decides its clones itself (NextSweep).
+		if r != IdleSweep && !seen[r.String()] {
 			t.Errorf("no case covers %v", r)
 		}
 	}
@@ -255,6 +247,64 @@ func TestPolicyImportsNoMechanism(t *testing.T) {
 	for _, f := range forbidden {
 		if !slices.Contains(adapter, f) {
 			t.Errorf("positive control: probe should depend on %s", f)
+		}
+	}
+}
+
+// TestNextSweep: the idle sweep takes one clone at a time in fleet order,
+// resumes after the last one, skips clones fetched within the idle age and
+// clones with a lock file, and says how long to wait when none is due.
+func TestNextSweep(t *testing.T) {
+	on := Settings{MaxAge: 24 * time.Hour, IdleSweep: true, IdleAge: time.Hour}
+	old, fresh := now.Add(-2*time.Hour), now.Add(-20*time.Minute)
+	fleet := []SweepClone{{ID: "a", LastFetch: old}, {ID: "b", LastFetch: fresh}, {ID: "c", LastFetch: old, Locked: true}, {ID: "d"}}
+	cases := []struct {
+		name   string
+		s      Settings
+		clones []SweepClone
+		after  string
+		want   Sweep
+	}{
+		{"from the start", on, fleet, "", Sweep{ID: "a"}},
+		{"resumes after the cursor, skipping fresh and locked", on, fleet, "a", Sweep{ID: "d"}},
+		{"wraps around", on, fleet, "d", Sweep{ID: "a"}},
+		{"an unknown cursor starts over", on, fleet, "gone", Sweep{ID: "a"}},
+		{"nothing due waits for the first one", on, []SweepClone{{ID: "b", LastFetch: fresh}, {ID: "e", LastFetch: now.Add(-50 * time.Minute)}}, "", Sweep{Wait: 10 * time.Minute}},
+		{"a locked clone is retried later", on, []SweepClone{{ID: "c", LastFetch: old, Locked: true}, {ID: "b", LastFetch: fresh}}, "", Sweep{Wait: SweepRetry}},
+		{"a clone skipped a moment ago waits out the retry", on, []SweepClone{{ID: "a", LastFetch: old, Skipped: now.Add(-10 * time.Second)}, {ID: "b", LastFetch: fresh}}, "", Sweep{Wait: SweepRetry - 10*time.Second}},
+		{"a skip older than the retry no longer holds the clone", on, []SweepClone{{ID: "a", LastFetch: old, Skipped: now.Add(-SweepRetry)}}, "a", Sweep{ID: "a"}},
+		{"a skip does not make a fresh clone due early", on, []SweepClone{{ID: "e", LastFetch: now.Add(-50 * time.Minute), Skipped: now.Add(-SweepRetry)}}, "", Sweep{Wait: 10 * time.Minute}},
+		{"sweep off", Settings{MaxAge: 24 * time.Hour, IdleAge: time.Hour}, fleet, "", Sweep{}},
+		{"no clone", on, nil, "", Sweep{}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := NextSweep(now, tc.s, tc.clones, tc.after); got != tc.want {
+				t.Errorf("NextSweep = %+v, want %+v", got, tc.want)
+			}
+		})
+	}
+}
+
+// The quick check never decides IdleSweep, even with the sweep on and a
+// clone past the idle age: only NextSweep picks those, one at a time.
+func TestQuickCheckLeavesTheSweepToNextSweep(t *testing.T) {
+	clone, heads := synced()
+	clone.LastFetch = now.Add(-3 * time.Hour)
+	in := Input{Now: now, Settings: Settings{MaxAge: 24 * time.Hour, IdleSweep: true, IdleAge: time.Hour},
+		Accounts: map[string]Mode{"acct": ModeBatch}, Clones: []Clone{clone}}
+	got := Check(context.Background(), in, &fakeSources{heads: map[string]Heads{clone.ID: heads}, batches: map[string]int{}})
+	if got[0].Reason != Unchanged {
+		t.Errorf("quick check = %v, want unchanged", got[0].Reason)
+	}
+}
+
+func TestIdleAgeFor(t *testing.T) {
+	for maxAge, want := range map[time.Duration]time.Duration{
+		0: DefaultIdleAge, time.Hour: 30 * time.Minute, 6 * time.Hour: DefaultIdleAge, 24 * time.Hour: DefaultIdleAge,
+	} {
+		if got := IdleAgeFor(maxAge); got != want {
+			t.Errorf("IdleAgeFor(%v) = %v, want %v", maxAge, got, want)
 		}
 	}
 }

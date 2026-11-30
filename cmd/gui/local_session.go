@@ -106,6 +106,13 @@ type localSession struct {
 	fetches fetchDispatcher
 	// planner queues every fetch of the session (planner.go).
 	planner fetchPlanner
+	// fresh is what the session's freshness choices resolved to, viewers
+	// who looks at the session and whether they are away, and sweep the
+	// idle sweep that runs while they are (#436, freshness_settings.go,
+	// idle_sweep.go).
+	fresh   sessionFreshness
+	viewers awayTracker
+	sweep   idleSweep
 
 	// tokenMu guards apiTokens, the API token of each account (api_token.go).
 	tokenMu   sync.Mutex

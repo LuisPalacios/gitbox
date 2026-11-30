@@ -245,9 +245,15 @@ When a clone or pull finishes, the row shows **Checking…** while Gitbox checks
 
 Other actions report their errors the same way, for example a tool that doesn't open or a mirror that can't be added.
 
-#### Periodic fetch
+#### Automatic checks
 
-**Settings → Periodic status check** (Simple: **Check for changes**) checks every remote every 5, 15 or 30 minutes, as Fetch all does, and re-checks credential health in the background at most every 5 minutes. Mirror status and pull requests follow the same interval, never more often than every 5 minutes.
+Gitbox keeps clones fresh in three tiers, each set per session in **Settings → Session**:
+
+- **Quick check** (Simple: **Check for changes**) — every 1, 5, 15 or 30 minutes, 5 by default, Gitbox compares each clone's default branch and checked-out upstream with origin and fetches only the clones that changed, or that it can't prove unchanged. It also re-checks credential health in the background at most every 5 minutes. Mirror status and pull requests follow the same interval, never more often than every 5 minutes.
+- **Maximum fetch age** — a clone whose last fetch is older than 1, 6, 12 or 24 hours (24 by default) gets a full fetch with prune at the next quick check, so a branch deleted upstream disappears.
+- **Idle sweep** — while I am not using Gitbox, it fetches every clone in full, one at a time, in fleet order, and picks up where it stopped. Gitbox counts as not in use when its window is hidden, minimized or unfocused, or gets no input for 5 minutes; a remote host's daemon with no window connected counts too. The sweep skips clones fetched in the last hour (30 minutes with a 1-hour maximum age) and clones where git holds a lock file, which it retries later. It shows no spinner, card or notification: rows update as states change, and a failure shows only as the clone's state and in diagnostics. When I come back, it starts no further fetch; a fetch already running finishes in the background without blocking what I ask for.
+
+**Off** on the quick check turns off every automatic network check: no check at launch, no check when a server comes back, no maximum-age fetch and no idle sweep. **Fetch all** and **Fetch** still work. A config without the setting uses 5 minutes, and an existing value keeps its interval. Older builds could save Off as no value at all, which now reads as 5 minutes: if you had chosen Off, choose it again.
 
 Startup, periodic and manual checks share one refresh cycle. Local status shows as soon as the Git checks finish; the fetch indicator stays on until the credential and provider checks finish too. A slow or unreachable provider never turns a known clone into a missing upstream. If Gitbox can't restore a clone's configured identity, origin or credential isolation, it shows a warning and skips that clone's fetch.
 
@@ -255,7 +261,7 @@ When there is no network, Gitbox stops instead of trying every clone. Before any
 
 #### Opening Gitbox again
 
-When you quit Gitbox and open it again soon after, the window shows the status it had at once, with **Refreshing…** in the top bar. The last status counts as recent for the periodic status check interval, or 15 minutes when the periodic check is off, and only while the config is the same as when Gitbox quit. Gitbox still reads every working tree again, and the startup check fetches only the clones that changed, as any check does. Credentials, mirrors and pull requests are checked as on any start. An older status, or one from before a config change, isn't shown, and **Refreshing…** stays on until the check ends. Gitbox keeps the last status in `status-snapshot.json` next to `gitbox.json`, readable only by you and with no error text, URL or token. Remote hosts keep their own status on the host.
+When you quit Gitbox and open it again soon after, the window shows the status it had at once, with **Refreshing…** in the top bar. The last status counts as recent for the quick check interval, never less than 5 minutes, or 15 minutes when the quick check is off, and only while the config is the same as when Gitbox quit. Gitbox still reads every working tree again, and the startup check fetches only the clones that changed, as any check does. Credentials, mirrors and pull requests are checked as on any start. An older status, or one from before a config change, isn't shown, and **Refreshing…** stays on until the check ends. Gitbox keeps the last status in `status-snapshot.json` next to `gitbox.json`, readable only by you and with no error text, URL or token. Remote hosts keep their own status on the host.
 
 #### Viewing details
 
@@ -516,12 +522,14 @@ Click the **gear icon** to open the settings panel. It groups its rows under two
 - **Version** — the current app version.
 - **Author** — the project author and a link to the GitHub repository.
 
-**Session** holds the preferences of the config the window manages. **Periodic status check** and **Show plan before Pull all** belong to the session the window shows: changing them leaves the other sessions alone, and a session that never changed them uses the general value.
+**Session** holds the preferences of the config the window manages. **Quick check**, **Maximum fetch age**, **Idle sweep** and **Show plan before Pull all** belong to the session the window shows: changing them leaves the other sessions alone, and a session that never changed them uses the general value or the default.
 
 - **Config** — the path to your config file, with an **Open in Editor** button.
 - **Fleet recipe** — **Export recipe** and **Import recipe** move accounts and projects between computers (see [Portable fleet recipes](#portable-fleet-recipes)).
 - **Clone roots** — the folders where projects live, the default first, with a **Change** button (see [Clone roots](#clone-roots)).
-- **Periodic status check** (Simple: **Check for changes**) — choose Off, 5m, 15m or 30m for fetch, mirror status and pull request checks; mirror status and pull requests never run more often than every 5 minutes. Each check starts its next interval when it finishes. In Advanced, **System check → Run** shows the last result, whether a check is running and its next scheduled time. **Re-check** refreshes that snapshot.
+- **Quick check** (Simple: **Check for changes**) — choose Off, 1m, 5m, 15m or 30m for fetch, mirror status and pull request checks (see [Automatic checks](#automatic-checks)); mirror status and pull requests never run more often than every 5 minutes. Each check starts its next interval when it finishes. In Advanced, **System check → Run** shows the last result, whether a check is running and its next scheduled time. **Re-check** refreshes that snapshot.
+- **Maximum fetch age** (Advanced) — 1h, 6h, 12h or 24h: the longest a clone goes without a full fetch.
+- **Idle sweep** (Advanced) — On or Off for the full fetch of every clone while I am not using Gitbox.
 - **Show plan before Pull all** (Simple: **Show plan before Update all**) — By mode, On or Off for the plan before the bulk pull (see [Pull all](#pull-all)).
 - **PR / reviews** — show review requests in Simple and badges with counts for your open PRs and review requests in Advanced. Use **Include drafts** to include draft PRs.
 - **Global gitignore** — the automatic startup check of `~/.gitignore_global` (see [Global gitignore warning](#global-gitignore-warning)).

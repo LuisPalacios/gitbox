@@ -17,7 +17,8 @@ const REMOTE = { fileManager: false, localEditor: false, folderPicker: false, gc
 // answers a call the same way whichever session it runs on; the call is
 // recorded under that binding's name, with its session. As in Go, the main
 // window shows its sessions as tabs (#389) and the other windows do not:
-// GetViewMode reports tabs in the main window and no view elsewhere (#391).
+// GetViewMode reports tabs in the main window and no view elsewhere (#391),
+// and SetWindowAway takes the away state.
 function sessionDefaults(responses: Partial<Calls>, run: (name: Call, args: unknown[], session: string) => Promise<unknown>): Partial<Calls> {
   return {
     MultiSessionEnabled: (async () => {
@@ -35,6 +36,8 @@ function sessionDefaults(responses: Partial<Calls>, run: (name: Call, args: unkn
       const mode = await responses.GetWindowMode?.()
       return { mode: mode === undefined || mode === 'main' ? 'tabs' : '', saved: 'tabs' }
     }) as unknown as Calls['GetViewMode'],
+    // Every window reports at once that it starts in use (#436).
+    SetWindowAway: (async () => {}) as Calls['SetWindowAway'],
   }
 }
 

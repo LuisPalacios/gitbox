@@ -32,8 +32,9 @@ func init() {
 	fmt.Fprintf(f, "%d %s\n", os.Getpid(), strings.Join(os.Args[1:], " "))
 }
 
-// The sshd tests set the daemon's fleet interval to a minute (#247); a
-// production server takes only the intervals a window offers.
+// The sshd tests set the daemon's fleet interval to seconds with
+// SetFreshness (#247, resolveHostFreshness); a production server takes only
+// the intervals a window offers.
 func init() {
 	testFleetInterval = func(v string) (time.Duration, bool) {
 		d, err := time.ParseDuration(v)

@@ -188,7 +188,7 @@ func (s *localSession) roundJob(r *fetchRound, ref repoRef, priority int) *fetch
 			if fetchEndpointLost(&r.lost, addr) || !s.reachable(s.refreshContext(), addr) {
 				err = skipUnreachable(s.shell.newOperation().atRevision(r.revision), ref.Source, ref.Repo, addr)
 			} else {
-				err = s.fetchOne(r.cfg, r.revision, ref.Source, ref.Repo, &r.lost)
+				err = s.fetchOne(r.cfg, r.revision, ref.Source, ref.Repo, &r.lost, false)
 			}
 		}
 		if err != nil {
@@ -207,14 +207,9 @@ func (s *localSession) fetchExplicit(source, repo string, then func()) {
 		if cancelled {
 			return
 		}
-		_ = s.fetchOne(cfg, revision, source, repo, nil)
+		_ = s.fetchOne(cfg, revision, source, repo, nil, false)
 		then()
 	}}})
-}
-
-// freshnessSettings are the session's freshness settings.
-func (s *localSession) freshnessSettings() freshness.Settings {
-	return freshness.Settings{MaxAge: freshness.DefaultMaxAge}
 }
 
 // cloneID is a clone's key in the quick check.
@@ -312,16 +307,22 @@ type cloneRead struct {
 	lastFetch time.Time
 }
 
+// cloneReader reads a clone's refs and last fetch time: probe.ReadClone,
+// or the test's hook.
+func (s *localSession) cloneReader() func(context.Context, string) (freshness.Local, time.Time) {
+	if s.refreshHooks == nil {
+		return probe.ReadClone
+	}
+	if read := s.refreshHooks.local; read != nil {
+		return read
+	}
+	// Tests without refs: every clone fetches (MissingLocalRef).
+	return func(context.Context, string) (freshness.Local, time.Time) { return freshness.Local{}, time.Time{} }
+}
+
 // readClones reads each clone's refs and last fetch time, a few at a time.
 func (s *localSession) readClones(ctx context.Context, cfg *config.Config, clones []repoRef) []cloneRead {
-	read := probe.ReadClone
-	if s.refreshHooks != nil {
-		read = s.refreshHooks.local
-		if read == nil {
-			// Tests without refs: every clone fetches (MissingLocalRef).
-			read = func(context.Context, string) (freshness.Local, time.Time) { return freshness.Local{}, time.Time{} }
-		}
-	}
+	read := s.cloneReader()
 	out := make([]cloneRead, len(clones))
 	sem := make(chan struct{}, freshnessReadConcurrency)
 	var wg sync.WaitGroup

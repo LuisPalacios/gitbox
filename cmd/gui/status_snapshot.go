@@ -17,8 +17,8 @@ import (
 // The status of the local session between launches (#360). When the
 // session closes, it writes the last status it showed to a file next to
 // gitbox.json. The next cold start reuses it under rule D4 of #353: the
-// snapshot is fresh when it is younger than the session's periodic sync
-// interval (statusFreshnessOff when periodic sync is off) and was taken
+// snapshot is fresh when it is younger than the session's quick check
+// interval (statusFreshness) and was taken
 // for the same config revision, the domain hash of the file. A fresh
 // snapshot shows at once while the session reads every working tree again,
 // and seeds the network checks the rows rest on. Whether a clone fetches is
@@ -32,8 +32,12 @@ import (
 const (
 	statusSnapshotName    = "status-snapshot.json"
 	statusSnapshotVersion = 1
-	// statusFreshnessOff is the freshness window when periodic sync is off.
-	statusFreshnessOff = 15 * time.Minute
+	// statusFreshnessOff is the freshness window when the quick check is
+	// off, and statusFreshnessFloor the shortest one: a 1-minute interval
+	// still shows a snapshot of the last five minutes at once, and the
+	// launch's quick check corrects it within the minute (#436).
+	statusFreshnessOff   = 15 * time.Minute
+	statusFreshnessFloor = 5 * time.Minute
 )
 
 type statusSnapshot struct {
@@ -95,12 +99,14 @@ func withinWindow(at, now time.Time, window time.Duration) bool {
 	return !at.IsZero() && age >= 0 && age < window
 }
 
-// statusFreshness is the window of a periodic_sync value.
-func statusFreshness(periodicSync string) time.Duration {
-	if every, ok := fleetInterval(periodicSync); ok && every > 0 {
-		return every
+// statusFreshness is the snapshot window of a session's freshness: its
+// quick check interval, never shorter than statusFreshnessFloor, or
+// statusFreshnessOff when the quick check is off.
+func statusFreshness(f config.Freshness) time.Duration {
+	if f.Off() {
+		return statusFreshnessOff
 	}
-	return statusFreshnessOff
+	return max(f.Interval, statusFreshnessFloor)
 }
 
 func statusSnapshotPath(cfgPath string) string {
@@ -170,14 +176,20 @@ func (s *localSession) saveStatusSnapshot() {
 	}
 }
 
-// writeStatusSnapshot replaces the file in one step, readable by its owner
-// only.
+// writeStatusSnapshot replaces the snapshot file in one step.
 func writeStatusSnapshot(path string, snap statusSnapshot) error {
 	data, err := json.Marshal(snap)
 	if err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), statusSnapshotName+".*")
+	return writeFileAtomic(path, data)
+}
+
+// writeFileAtomic replaces the file at path with data in one step, readable
+// by its owner only: a reader sees the old file or the new one, never a
+// part.
+func writeFileAtomic(path string, data []byte) error {
+	tmp, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*")
 	if err != nil {
 		return err
 	}

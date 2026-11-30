@@ -31,10 +31,13 @@ type RemoteEntry struct {
 	Window *WindowState `json:"window,omitempty"`
 	// PeriodicSync, ShowPullPlan and SidebarCollapsed are this remote
 	// session's own preferences (#385), as in SessionPrefs; unset falls
-	// back to the general value. Builds from before #385 drop them on save.
+	// back to the general value. Builds from before #385 drop them on save,
+	// and builds from before #436 drop MaxFetchAge and IdleSweep.
 	PeriodicSync     string `json:"periodic_sync,omitempty"`
 	ShowPullPlan     string `json:"show_pull_plan,omitempty"`
 	SidebarCollapsed *bool  `json:"sidebar_collapsed,omitempty"`
+	MaxFetchAge      string `json:"max_fetch_age,omitempty"`
+	IdleSweep        string `json:"idle_sweep,omitempty"`
 }
 
 // SessionPrefs are the preferences one session keeps for itself (#385):
@@ -43,11 +46,17 @@ type RemoteEntry struct {
 // ClientPrefs. The values are the Settings choices, so "off" and "auto"
 // are stored as such and only the empty value means unset.
 type SessionPrefs struct {
-	// PeriodicSync is "off", "5m", "15m" or "30m".
+	// PeriodicSync is the quick check interval, one of
+	// PeriodicSyncChoices.
 	PeriodicSync string `json:"periodic_sync,omitempty"`
 	// ShowPullPlan is "auto" (follow the UI mode), "on" or "off".
 	ShowPullPlan     string `json:"show_pull_plan,omitempty"`
 	SidebarCollapsed *bool  `json:"sidebar_collapsed,omitempty"`
+	// MaxFetchAge is the maximum full-fetch age, one of
+	// MaxFetchAgeChoices, and IdleSweep "on" or "off" (#436). They have no
+	// general key: unset means the default (FreshnessChoicesFor).
+	MaxFetchAge string `json:"max_fetch_age,omitempty"`
+	IdleSweep   string `json:"idle_sweep,omitempty"`
 	// Window is the geometry of the window whose default session this is:
 	// the main window, in every view of its sessions, for the local
 	// session; a remote window for its remote (see WindowFor).
@@ -64,15 +73,18 @@ func (s SessionPrefs) clone() SessionPrefs {
 }
 
 func (s SessionPrefs) empty() bool {
-	return s.PeriodicSync == "" && s.ShowPullPlan == "" && s.SidebarCollapsed == nil && s.Window == nil
+	return s.PeriodicSync == "" && s.ShowPullPlan == "" && s.SidebarCollapsed == nil && s.Window == nil &&
+		s.MaxFetchAge == "" && s.IdleSweep == ""
 }
 
 func (r *RemoteEntry) sessionPrefs() SessionPrefs {
-	return SessionPrefs{PeriodicSync: r.PeriodicSync, ShowPullPlan: r.ShowPullPlan, SidebarCollapsed: r.SidebarCollapsed, Window: r.Window}
+	return SessionPrefs{PeriodicSync: r.PeriodicSync, ShowPullPlan: r.ShowPullPlan, SidebarCollapsed: r.SidebarCollapsed, Window: r.Window,
+		MaxFetchAge: r.MaxFetchAge, IdleSweep: r.IdleSweep}
 }
 
 func (r *RemoteEntry) setSessionPrefs(s SessionPrefs) {
 	r.PeriodicSync, r.ShowPullPlan, r.SidebarCollapsed, r.Window = s.PeriodicSync, s.ShowPullPlan, s.SidebarCollapsed, s.Window
+	r.MaxFetchAge, r.IdleSweep = s.MaxFetchAge, s.IdleSweep
 }
 
 // ClientPrefs are the global keys that belong to the machine showing the
@@ -214,8 +226,9 @@ func (p *ClientPrefs) UpdateSession(alias string, change func(*SessionPrefs)) bo
 	return true
 }
 
-// PeriodicSyncFor is the periodic sync interval of a session: its own when
-// set to a valid choice, otherwise the general one. "off" when neither is.
+// PeriodicSyncFor is the quick check interval of a session: its own when
+// set to a valid choice, otherwise the general one, otherwise
+// DefaultPeriodicSync.
 func (p *ClientPrefs) PeriodicSyncFor(alias string) string {
 	s, _ := p.Session(alias)
 	if ValidPeriodicSync(s.PeriodicSync) {
@@ -224,7 +237,7 @@ func (p *ClientPrefs) PeriodicSyncFor(alias string) string {
 	if ValidPeriodicSync(p.PeriodicSync) {
 		return p.PeriodicSync
 	}
-	return "off"
+	return DefaultPeriodicSync
 }
 
 // ShowPullPlanFor is whether a session shows the plan before Pull all: its
@@ -269,14 +282,8 @@ func (p *ClientPrefs) ForSession(alias string) ClientPrefs {
 	return out
 }
 
-// ValidPeriodicSync reports whether v is a periodic sync choice.
-func ValidPeriodicSync(v string) bool {
-	switch v {
-	case "off", "5m", "15m", "30m":
-		return true
-	}
-	return false
-}
+// ValidPeriodicSync reports whether v is a quick check interval choice.
+func ValidPeriodicSync(v string) bool { return slices.Contains(PeriodicSyncChoices, v) }
 
 // WindowFor returns the saved geometry of the window for a destination.
 // With a window per session (perSession), that is the session's own: the

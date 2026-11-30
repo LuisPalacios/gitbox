@@ -59,6 +59,19 @@
         // (on in Simple, off in Advanced).
         // "show_pull_plan": true,
 
+        // Quick check interval of every session without its own value:
+        // "off", "1m", "5m", "15m" or "30m". Absent means "5m". "off" stops
+        // every automatic network check, the launch check included.
+        // "periodic_sync": "15m",
+
+        // The local session's own preferences, each falling back to the
+        // general key or default when absent. max_fetch_age ("1h", "6h",
+        // "12h", "24h"; default "24h") forces a full fetch of any clone not
+        // fetched for that long, and idle_sweep ("on" or "off"; default
+        // "on") fetches every clone, one at a time, while I am not using
+        // gitbox. Each remotes entry takes the same keys for its session.
+        // "local": { "periodic_sync": "1m", "max_fetch_age": "6h", "idle_sweep": "on" },
+
         // GUI colour theme: "light" or "dark". Absent means the app follows
         // the operating system.
         // "theme": "dark",

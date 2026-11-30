@@ -155,8 +155,10 @@ func TestSessionCallKeepsItsSessionWhenTheWindowSwitches(t *testing.T) {
 	if got := a.GetPeriodicSync(); got != "30m" {
 		t.Errorf("GetPeriodicSync = %q, want the local session's 30m", got)
 	}
-	if got, err := a.SessionCall(localSessionID, "GetPeriodicSync", []any{}); err != nil || got != "30m" {
-		t.Errorf("SessionCall(local, GetPeriodicSync) = %v, %v; want 30m", got, err)
+	// The freshness choices are window bindings on the session on screen
+	// (#436), as the pull plan choice is: SessionCall does not run them.
+	if _, err := a.SessionCall(localSessionID, "GetPeriodicSync", []any{}); codeOf(err) != "session.not_dispatched" {
+		t.Errorf("SessionCall(local, GetPeriodicSync) = %v, want session.not_dispatched", err)
 	}
 }
 
@@ -190,8 +192,8 @@ func TestSessionCallArgumentsAndErrors(t *testing.T) {
 	if _, plain := a.formatError(err).(string); !plain || isWindowJSON(a.formatError(err)) {
 		t.Errorf("a local call's error = %v, want the local session's plain message", a.formatError(err))
 	}
-	if _, err := a.SessionCall(localSessionID, "SetPeriodicSync", []any{5}); err == nil {
-		t.Error("SetPeriodicSync with a number ran")
+	if _, err := a.SessionCall(localSessionID, "SetNestedScanDepth", []any{"deep"}); err == nil || codeOf(err) == "session.not_dispatched" {
+		t.Errorf("SetNestedScanDepth with a string = %v, want a decoding error", err)
 	}
 
 	// A call on the remote session carries its code, though the window

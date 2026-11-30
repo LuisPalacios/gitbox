@@ -99,7 +99,8 @@ var methodClass = map[string]methodInfo{
 	"GetNestedScanDepth":         {classRemote, "P4", false},
 	"GetOS":                      {classMixed, "P4", false},
 	"GetPRSettings":              {classRemote, "P4", false},
-	"GetPeriodicSync":            {classMixed, "P1b", false},
+	"GetPeriodicSync":            {classLocal, "P1b", false},
+	"GetFreshness":               {classLocal, "freshness", false},
 	"GetRepoDetail":              {classRemote, "P4", false},
 	"GetScheduledTasks":          {classLocal, "scheduler", false},
 	"GetStartupSnapshot":         {classMixed, "P1b", false},
@@ -179,7 +180,10 @@ var methodClass = map[string]methodInfo{
 	"SetNestedScanDepth":         {classRemote, "P5", true},
 	"SetPRBadgesEnabled":         {classRemote, "P5", true},
 	"SetPRIncludeDrafts":         {classRemote, "P5", true},
-	"SetPeriodicSync":            {classMixed, "P1b", false},
+	"SetPeriodicSync":            {classLocal, "P1b", false},
+	"SetMaxFetchAge":             {classLocal, "freshness", false},
+	"SetIdleSweep":               {classLocal, "freshness", false},
+	"SetWindowAway":              {classLocal, "freshness", false},
 	"SetRemoteEditor":            {classLocal, "P6", false},
 	"SetRepoContainer":           {classRemote, "P5", true},
 	"SetRepoWorkspace":           {classRemote, "P5", true},
@@ -221,11 +225,15 @@ var backendOnlyClass = map[string]methodInfo{
 	// window: the host resolves the folder, this computer opens it (#243).
 	"AccountFolder": {classRemote, "P6", false},
 	"RunFleetCheck": {classRemote, "scheduler", false},
-	// The interval and state of the fleet checks a host's daemon runs
-	// while no window is connected (#247). Setting the interval changes
-	// only the daemon's memory, and the same value twice changes nothing.
-	"SetFleetSchedule": {classRemote, "P10", false},
-	"FleetSchedule":    {classRemote, "P10", false},
+	// The state of the fleet checks a host's daemon runs while no window
+	// is connected (#247); SetFreshness sets their interval.
+	"FleetSchedule": {classRemote, "P10", false},
+	// The freshness settings a window sends its host's session, and whether
+	// that window is in use (#436). Both change only the host's memory (a
+	// daemon also keeps the last settings in its state folder), and the
+	// same call twice changes nothing.
+	"SetFreshness":  {classRemote, "freshness", false},
+	"SetClientAway": {classRemote, "freshness", false},
 }
 
 // rememberedMethod reports whether a host remembers a call of method by

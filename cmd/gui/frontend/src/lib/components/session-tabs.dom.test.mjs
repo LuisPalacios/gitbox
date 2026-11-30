@@ -37,7 +37,12 @@ function snapshot({ account, name, source, rows, mirrors, periodic }) {
     eventWatermark: 10,
     config: {
       version: 5, revision: 1,
-      global: { roots: ['/fixture'], language: 'en', collapsed: { view: 'all' }, periodic_sync: periodic },
+      global: { roots: ['/fixture'], language: 'en', collapsed: { view: 'all' } },
+      // The session's freshness as Go resolves it (#436).
+      freshness: {
+        choices: { periodicSync: periodic, maxFetchAge: '24h', idleSweep: 'on' }, off: periodic === 'off',
+        periodicSyncChoices: ['off', '1m', '5m', '15m', '30m'], maxFetchAgeChoices: ['1h', '6h', '12h', '24h'], idleSweepChoices: ['on', 'off'],
+      },
       accounts: { [account]: {
         provider: 'github', url: 'https://example.invalid', username: account,
         name, email: `${account}@example.invalid`, default_credential_type: 'token',

@@ -85,3 +85,44 @@ func isObjectID(s string) bool {
 	}
 	return true
 }
+
+// Lock files git creates while it changes a clone (#436): in the git
+// directory of the worktree, its index and HEAD; in the common directory,
+// the config, the packed refs and the shallow file every worktree shares.
+var (
+	worktreeLocks = []string{"index.lock", "HEAD.lock"}
+	commonLocks   = []string{"config.lock", "packed-refs.lock", "shallow.lock"}
+)
+
+// HasLockFile reports whether git holds a lock on the clone at repoPath: a
+// git command is changing it now, or one that died left its lock behind.
+// Either way a background fetch leaves the clone for later. It reads files
+// only; loose ref locks under refs/ are not looked for.
+func HasLockFile(repoPath string) (bool, error) {
+	dir, err := gitDir(repoPath)
+	if err != nil {
+		return false, err
+	}
+	common, err := commonDir(dir)
+	if err != nil {
+		return false, err
+	}
+	for _, lock := range append(joinAll(dir, worktreeLocks), joinAll(common, commonLocks)...) {
+		_, err := os.Lstat(lock)
+		if err == nil {
+			return true, nil
+		}
+		if !errors.Is(err, fs.ErrNotExist) {
+			return false, err
+		}
+	}
+	return false, nil
+}
+
+func joinAll(dir string, names []string) []string {
+	out := make([]string, len(names))
+	for i, name := range names {
+		out[i] = filepath.Join(dir, name)
+	}
+	return out
+}
