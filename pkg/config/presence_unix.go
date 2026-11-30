@@ -20,3 +20,7 @@ func tryLock(f *os.File) error {
 }
 
 func unlock(f *os.File) { _ = unix.Flock(int(f.Fd()), unix.LOCK_UN) }
+
+// renameBusy is never true here: a rename replaces a file other processes
+// have open.
+func renameBusy(error) bool { return false }

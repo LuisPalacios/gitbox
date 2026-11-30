@@ -147,11 +147,26 @@ func (p *WindowPresence) SetState(st PresenceState) error {
 	if err := os.WriteFile(tmp, data, 0o600); err != nil {
 		return fmt.Errorf("presence state cannot be written")
 	}
-	if err := os.Rename(tmp, p.statePath); err != nil {
+	if err := replaceState(tmp, p.statePath); err != nil {
 		_ = os.Remove(tmp)
 		return fmt.Errorf("presence state cannot be written")
 	}
 	return nil
+}
+
+// replaceState renames tmp over the state file at path. On Windows the
+// rename fails while a reader has the state file open (probe, #389), so it
+// retries for a moment, the same way taking the lock and reading the state
+// do; elsewhere renameBusy is never true and the first error returns (#463).
+func replaceState(tmp, path string) error {
+	deadline := time.Now().Add(presenceRetry)
+	for {
+		err := os.Rename(tmp, path)
+		if err == nil || !renameBusy(err) || !time.Now().Before(deadline) {
+			return err
+		}
+		time.Sleep(presenceRetryStep)
+	}
 }
 
 // Release gives the presence up. The lock file stays, so a window that takes

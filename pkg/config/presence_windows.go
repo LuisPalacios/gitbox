@@ -18,6 +18,13 @@ func tryLock(f *os.File) error {
 	return err
 }
 
+// renameBusy reports whether a rename failed because another handle has the
+// target open without FILE_SHARE_DELETE, as every os.Open does: the rename
+// succeeds once that handle closes.
+func renameBusy(err error) bool {
+	return errors.Is(err, windows.ERROR_ACCESS_DENIED) || errors.Is(err, windows.ERROR_SHARING_VIOLATION)
+}
+
 func unlock(f *os.File) {
 	_ = windows.UnlockFileEx(windows.Handle(f.Fd()), 0, 1, 0, &windows.Overlapped{})
 }
