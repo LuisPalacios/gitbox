@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/screenshot-gui.png" alt="Gitbox: one account's projects, each with its state and buttons to open it in an AI harness, an editor, or a terminal" width="640">
+  <img src="assets/screenshot-gui.png" alt="Gitbox: the logo bar, the This computer tab, and a content card with one account's clones, each with its state and buttons to open it in an AI harness, an editor, or a terminal" width="640">
 </p>
 
 ## What it is
@@ -72,7 +72,7 @@ Discovery, cloning and repo creation work on all five providers. Mirroring is au
 Gitbox shows every Git detail and tool on one screen: ahead, behind and changed counts, branch badges, a fetch button per row, the Mirrors view and delete mode.
 
 <p align="center">
-  <img src="assets/screenshot-advanced.png" alt="The account sidebar and the Needs attention view, grouped into credentials, needs attention, local work, behind, and not cloned" width="820">
+  <img src="assets/screenshot-advanced.png" alt="Gitbox with the This computer tab, the account sidebar, and the Needs attention view, grouped into credentials, needs attention, local work, behind, and not cloned" width="820">
 </p>
 
 See the [GUI guide](docs/gui-guide.md) for the details.
