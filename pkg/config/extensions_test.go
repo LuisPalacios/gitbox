@@ -208,6 +208,54 @@ func TestRetiredCompactViewKeys(t *testing.T) {
 	}
 }
 
+// Simple mode is gone (#473): a file that still names an interface mode
+// loads without error, keeps every other key, and the next save drops
+// ui_mode. A stored show_pull_plan "auto" stays as it is and reads as off.
+func TestRetiredUIModeKey(t *testing.T) {
+	for _, mode := range []string{"simple", "advanced"} {
+		t.Run(mode, func(t *testing.T) {
+			fixture := `{
+				"version": 5,
+				"global": {
+					"roots": ["~/fleet"], "ui_mode": "` + mode + `", "theme": "dark", "language": "es",
+					"show_pull_plan": true, "local": {"show_pull_plan": "auto"}
+				},
+				"accounts": {}, "sources": {}
+			}`
+			path := filepath.Join(t.TempDir(), "gitbox.json")
+			if err := os.WriteFile(path, []byte(fixture), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			cfg, err := Load(path)
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			prefs := ExtractPrefs(cfg)
+			if prefs.Theme != "dark" || prefs.Language != "es" {
+				t.Errorf("prefs = %+v, want the other keys kept", prefs)
+			}
+			if got := prefs.ShowPullPlanFor(""); got != nil && *got {
+				t.Errorf("ShowPullPlanFor(auto) = %v, want off", *got)
+			}
+			if err := Save(cfg, path); err != nil {
+				t.Fatalf("Save: %v", err)
+			}
+			data, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if bytes.Contains(data, []byte(`"ui_mode"`)) {
+				t.Errorf("ui_mode survived the save:\n%s", data)
+			}
+			for _, kept := range []string{`"theme": "dark"`, `"language": "es"`, `"show_pull_plan": "auto"`} {
+				if !bytes.Contains(data, []byte(kept)) {
+					t.Errorf("the save lost %s:\n%s", kept, data)
+				}
+			}
+		})
+	}
+}
+
 // The view of the main window's sessions (#391) is global.session_view: a
 // save keeps it and every other key, and still drops the retired view_mode
 // of the compact view, even beside the new key.

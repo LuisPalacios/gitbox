@@ -452,9 +452,6 @@ func TestRemoteWindowReadOnly(t *testing.T) {
 	if err := a.SetLanguage("es"); err != nil {
 		t.Errorf("SetLanguage: %v", err)
 	}
-	if err := a.SetUIMode("simple"); err != nil {
-		t.Errorf("SetUIMode: %v", err)
-	}
 	if err := a.SetCollapsed(config.CollapsedState{Sidebar: true, Sources: []string{"acct"}}); err != nil {
 		t.Errorf("SetCollapsed: %v", err)
 	}
@@ -464,8 +461,8 @@ func TestRemoteWindowReadOnly(t *testing.T) {
 	saved := loadConfig(t, local).Global
 	// The rail is this remote session's own (#385).
 	savedPrefs := config.ExtractPrefs(&config.Config{Global: saved})
-	if saved.Theme != "light" || saved.Language != "es" || saved.UIMode != "simple" || !savedPrefs.SidebarCollapsedFor(a.activeAlias()) {
-		t.Errorf("the client preferences were not saved locally: theme %q, language %q, ui %q, remotes %+v", saved.Theme, saved.Language, saved.UIMode, saved.Remotes)
+	if saved.Theme != "light" || saved.Language != "es" || !savedPrefs.SidebarCollapsedFor(a.activeAlias()) {
+		t.Errorf("the client preferences were not saved locally: theme %q, language %q, remotes %+v", saved.Theme, saved.Language, saved.Remotes)
 	}
 
 	// A read still goes to the host, the harness refresh too, with no

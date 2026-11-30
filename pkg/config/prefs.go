@@ -49,7 +49,7 @@ type SessionPrefs struct {
 	// PeriodicSync is the quick check interval, one of
 	// PeriodicSyncChoices.
 	PeriodicSync string `json:"periodic_sync,omitempty"`
-	// ShowPullPlan is "auto" (follow the UI mode), "on" or "off".
+	// ShowPullPlan is "on", "off" or "auto", which reads as off (#473).
 	ShowPullPlan     string `json:"show_pull_plan,omitempty"`
 	SidebarCollapsed *bool  `json:"sidebar_collapsed,omitempty"`
 	// MaxFetchAge is the maximum full-fetch age, one of
@@ -97,7 +97,6 @@ func (r *RemoteEntry) setSessionPrefs(s SessionPrefs) {
 type ClientPrefs struct {
 	Theme            string
 	Language         string
-	UIMode           string
 	ShowPullPlan     *bool
 	Window           *WindowState
 	SidebarCollapsed bool
@@ -123,7 +122,6 @@ func ExtractPrefs(c *Config) ClientPrefs {
 	p := ClientPrefs{
 		Theme:            g.Theme,
 		Language:         g.Language,
-		UIMode:           g.UIMode,
 		ShowPullPlan:     g.ShowPullPlan,
 		Window:           g.Window,
 		SidebarCollapsed: g.Collapsed != nil && g.Collapsed.Sidebar,
@@ -148,7 +146,6 @@ func ApplyPrefs(c *Config, p ClientPrefs) {
 	g := &c.Global
 	g.Theme = p.Theme
 	g.Language = p.Language
-	g.UIMode = p.UIMode
 	g.ShowPullPlan = p.ShowPullPlan
 	g.Window = p.Window
 	g.Editors = p.Editors
@@ -241,7 +238,7 @@ func (p *ClientPrefs) PeriodicSyncFor(alias string) string {
 }
 
 // ShowPullPlanFor is whether a session shows the plan before Pull all: its
-// own choice when set, otherwise the general one. nil follows the UI mode.
+// own choice when set, otherwise the general one. nil, and "auto", mean off.
 func (p *ClientPrefs) ShowPullPlanFor(alias string) *bool {
 	s, _ := p.Session(alias)
 	switch s.ShowPullPlan {

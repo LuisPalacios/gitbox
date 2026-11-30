@@ -53,11 +53,10 @@ type GlobalConfig struct {
 	Language     string       `json:"language,omitempty"`
 	PeriodicSync string       `json:"periodic_sync,omitempty"`
 	Window       *WindowState `json:"window,omitempty"`
-	// UIMode is the GUI experience: "simple" (plain words, fewer controls) or
-	// "advanced" (everything). Empty means advanced, so configs written before
-	// the setting existed keep today's screen; onboarding writes "simple".
-	UIMode       string `json:"ui_mode,omitempty"`
-	ShowPullPlan *bool  `json:"show_pull_plan,omitempty"` // nil follows the UI mode
+	// ShowPullPlan is whether Pull all shows its plan first; nil means off.
+	// The retired ui_mode key of Simple mode is read and dropped (#473,
+	// extensions.go).
+	ShowPullPlan *bool `json:"show_pull_plan,omitempty"`
 	// Theme is the GUI colour theme: "light" or "dark". Empty follows the
 	// operating system.
 	Theme string `json:"theme,omitempty"`

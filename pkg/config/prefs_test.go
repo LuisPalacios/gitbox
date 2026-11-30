@@ -19,7 +19,6 @@ var globalKeyClass = map[string]string{
 	"language":               "client",
 	"periodic_sync":          "client",
 	"window":                 "client",
-	"ui_mode":                "client",
 	"show_pull_plan":         "client",
 	"theme":                  "client",
 	"collapsed":              "split", // sidebar is client, the rest is domain
@@ -45,7 +44,6 @@ func fullPrefs() ClientPrefs {
 	return ClientPrefs{
 		Theme:            "dark",
 		Language:         "es",
-		UIMode:           "simple",
 		ShowPullPlan:     new(false),
 		Window:           &WindowState{X: 1, Y: 2, Width: 900, Height: 700},
 		SidebarCollapsed: true,
