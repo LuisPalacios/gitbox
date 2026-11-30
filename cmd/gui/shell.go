@@ -229,7 +229,9 @@ func (a *App) domReady(_ context.Context) {
 
 	wailsrt.WindowShow(a.ctx)
 
-	// A launch with --open-session <id> shows that session (#388).
+	// A launch with --open-session <id> shows that session (#388). A new
+	// page listens to nothing yet: its log requests wait for it (#461).
+	a.logs.reset()
 	go a.openRequested(a.launchArgs, dialSSH)
 }
 

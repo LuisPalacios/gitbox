@@ -6,6 +6,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
 )
@@ -129,7 +130,8 @@ func (a *App) opensHere(id string) bool {
 // focusSession shows the session id in this process: it opens it, or
 // reopens its closed tab, and makes it the active session. It then tells
 // the window to show it (session:focus) and, with showLog, asks the
-// session's view for its connection log (remote:show-log). A session this
+// session's view for its connection log (remote:show-log), which a window
+// with tabs also keeps until it is heard (heldLogs). A session this
 // process does not hold opens only in a window with tabs; a main window in
 // separate windows passes a remote one on (windowOfItsOwn). One another
 // process owns goes to that owner: it took the session after the request
@@ -148,9 +150,73 @@ func (a *App) focusSession(id string, showLog bool, dial remoteDialer) error {
 	}
 	emit(a.newOperation(), "session:focus", dto)
 	if s, ok := a.sessions().session(id); ok && showLog {
+		if a.multiSession() {
+			a.logs.hold(id)
+		}
 		emit(s.newOperation(), "remote:show-log", any(nil))
 	}
 	return nil
+}
+
+// heldLogs keeps the connection-log requests of a window with tabs until
+// the window is heard (#461). A launch of the main window opens its
+// requested session from domReady, and its remote:show-log can reach the
+// page before the page listens, which loses it. The window calls
+// ReplayLogRequests once it listens: the requests held so far go out
+// again, and from then on the live event is enough. domReady resets it,
+// since a new page listens to nothing yet.
+type heldLogs struct {
+	mu    sync.Mutex
+	heard bool
+	ids   []string
+}
+
+// hold keeps the request for the log of session id while the window has
+// not been heard.
+func (h *heldLogs) hold(id string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if !h.heard && !slices.Contains(h.ids, id) {
+		h.ids = append(h.ids, id)
+	}
+}
+
+// release marks the window heard and returns the requests held until now.
+func (h *heldLogs) release() []string {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	ids := h.ids
+	h.heard, h.ids = true, nil
+	return ids
+}
+
+// reset forgets the requests and waits for the window again.
+func (h *heldLogs) reset() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.heard, h.ids = false, nil
+}
+
+// holdLaunchLog keeps the log request of a remote window's own launch
+// (--show-log) until the window is heard (#461): the request comes before
+// the window does, and its connection card mounts late. A remote window's
+// domReady leaves it alone; only the main window's resets the hold.
+func (a *App) holdLaunchLog(f remoteFlags) {
+	if f.showLog && f.alias != "" {
+		a.logs.hold(remoteSessionID(f.alias))
+	}
+}
+
+// ReplayLogRequests tells Go that the window hears remote:show-log (#461).
+// It asks again for the connection log of each session a request asked
+// for before then, on that session's stream; a session gone since asks
+// for nothing. Later requests reach the window live.
+func (a *App) ReplayLogRequests() {
+	for _, id := range a.logs.release() {
+		if s, ok := a.sessions().session(id); ok {
+			emit(s.newOperation(), "remote:show-log", any(nil))
+		}
+	}
 }
 
 // windowOfItsOwn passes a request for a remote session this process does

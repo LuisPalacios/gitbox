@@ -264,6 +264,8 @@ export function RepairConfig():Promise<main.ConfigRepairResult>;
 
 export function RepairRepoIdentity(arg1:string,arg2:string):Promise<void>;
 
+export function ReplayLogRequests():Promise<void>;
+
 export function RepoNesting():Promise<Record<string, string>>;
 
 export function RepoWorkspaceFiles(arg1:string,arg2:string):Promise<Array<string>>;

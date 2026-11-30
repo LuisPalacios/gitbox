@@ -38,6 +38,9 @@ const callsOf = (app: Bindings) => ({
   // lifetime: the ✕ of a host's tab (#474).
   endSession: (id: string): Promise<void> => app.EndSession(id),
   multiSessionEnabled: (): Promise<boolean> => app.MultiSessionEnabled(),
+  // Tells Go the window hears remote:show-log (#461): Go sends again the
+  // connection-log requests a launch made before the window listened.
+  replayLogRequests: (): Promise<void> => app.ReplayLogRequests(),
   // How the main window shows its sessions: tabs (the default), the pill
   // (#390) or separate windows (#391). mode is the view on screen, empty
   // outside the main window, and saved the preference. Tabs and pill switch

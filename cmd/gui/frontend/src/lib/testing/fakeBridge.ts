@@ -38,6 +38,8 @@ function sessionDefaults(responses: Partial<Calls>, run: (name: Call, args: unkn
     }) as unknown as Calls['GetViewMode'],
     // Every window reports at once that it starts in use (#436).
     SetWindowAway: (async () => {}) as Calls['SetWindowAway'],
+    // The main window asks Go for the log requests it missed (#461).
+    ReplayLogRequests: (async () => {}) as Calls['ReplayLogRequests'],
   }
 }
 

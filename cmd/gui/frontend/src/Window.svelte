@@ -139,7 +139,7 @@
       });
       // A session Go opened before the window listened, from a launch with
       // --open-session (#388), gets its tab.
-      void showHeldSessions({ open: r.open, listSessions: calls.listSessions });
+      void showHeldSessions({ open: r.open, listSessions: calls.listSessions, replayLogRequests: calls.replayLogRequests });
       // A closed tab ends in Go after its lifetime: following Go's list now
       // and then unmounts its shell, which stops its controller.
       timer = setInterval(() => { void r.sync().catch(() => {}); }, 30_000);

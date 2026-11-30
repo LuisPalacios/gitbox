@@ -204,6 +204,7 @@ var methodClass = map[string]methodInfo{
 	"SetViewMode":         {classLocal, "sessions", false},
 	"GetViewMode":         {classLocal, "sessions", false},
 	"MultiSessionEnabled": {classLocal, "sessions", false},
+	"ReplayLogRequests":   {classLocal, "sessions", false},
 	"ShowWindow":          {classLocal, "P1a", false},
 	"SuggestAccountKey":   {classRemote, "P4", false},
 	"UpdateAccount":       {classRemote, "P5", true},

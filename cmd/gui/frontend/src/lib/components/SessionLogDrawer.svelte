@@ -4,7 +4,9 @@
   // (#474) open it, and both keep listening for a request to show it: the
   // Remote hosts window asks an open remote window for its log, and in a
   // window with tabs the window keeps the request until this tab shows
-  // (#388). remote is false in a local session, which has no log.
+  // (#388). remote is false in a local session, which has no log, and in a
+  // tab whose shell has not learned yet that its session is remote: the
+  // drawer takes a request only while it can show the log (#461).
   import { onDestroy } from 'svelte';
   import { get } from 'svelte/store';
   import { fade, fly } from 'svelte/transition';
@@ -20,9 +22,16 @@
   let offLog: (() => void) | null = null;
 
   const tabs = get(sessionTabs());
-  const offShowLog = tabs
-    ? onLogRequest(tabs, get(activeSession).id, () => { if (remote) void show(); })
-    : events.on('remote:show-log', () => { if (remote) void show(); });
+  // The session this drawer belongs to: the one on screen when it mounts.
+  const id = get(activeSession).id;
+  let offShowLog = () => {};
+  function listen(on: boolean) {
+    offShowLog();
+    offShowLog = !on ? () => {}
+      : tabs ? onLogRequest(tabs, id, () => { void show(); })
+      : events.on('remote:show-log', () => { void show(); });
+  }
+  $: listen(remote);
 
   /** Opens the drawer with the log so far, and follows the new lines. */
   export async function show() {

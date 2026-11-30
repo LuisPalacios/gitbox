@@ -45,8 +45,14 @@
   $: pillStore = $tabsContext?.pill;
   $: tabbed = !!$tabsContext && !$pillStore;
   let HostSwitcher: typeof import('./HostSwitcher.svelte').default | null = null;
+  // In pill view the bare bar over the connection card has no switcher:
+  // this drawer shows a log request Go made for the host while it is not
+  // connected (#461). Once connected, the switcher's own drawer takes it.
+  let CardLog: typeof import('./SessionLogDrawer.svelte').default | null = null;
+  $: cardLog = bare && !!$pillStore && !!remote && remote.state !== 'connected';
   onMount(() => {
     import('./HostSwitcher.svelte').then((m) => (HostSwitcher = m.default)).catch((e) => console.error(e));
+    import('./SessionLogDrawer.svelte').then((m) => (CardLog = m.default)).catch((e) => console.error(e));
   });
 
   $: sideTip = $t(rail ? 'nav.expand' : 'nav.collapse', { key: sidebarShortcut });
@@ -62,6 +68,7 @@
     {/if}
     <span class="title" translate="no">GitBox</span>
     {#if HostSwitcher && !bare && !tabbed}<svelte:component this={HostSwitcher} state={remote} />{/if}
+    {#if CardLog && cardLog}<svelte:component this={CardLog} remote />{/if}
   </div>
   {#if !bare}
   <div class="topbar-actions">

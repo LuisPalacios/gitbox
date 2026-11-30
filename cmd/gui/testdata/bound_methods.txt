@@ -168,6 +168,7 @@ GetViewMode - Report the view of the window's sessions and the one saved for the
 ListSessions - List the window's open sessions with their state and capabilities.
 MultiSessionEnabled - Tell whether the window may open sessions beside its default one.
 OpenSession - Open a session, or show it when it is already open.
+ReplayLogRequests - Show the connection logs a launch asked for before the window listened.
 SessionCall - Run a host or mixed binding on one open session.
 SetViewMode - Save whether the main window shows its sessions as tabs, a pill or windows.
 

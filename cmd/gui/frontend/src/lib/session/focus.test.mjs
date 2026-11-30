@@ -6,9 +6,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { build } from 'vite'
 
 // Sessions Go shows in this window (#388): at start the shell opens each
-// session Go already holds beside the default one, closed tabs aside, and a
-// refused open or a failed list breaks nothing. focus.ts is bundled with
-// vite, as in registry.test.mjs. No host, no account, no token.
+// session Go already holds beside the default one, closed tabs aside, and
+// asks Go once to replay the log requests it missed (#461). A refused open,
+// a failed list or a failed replay breaks nothing else. focus.ts is
+// bundled with vite, as in registry.test.mjs. No host, no account, no token.
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 const lib = fileURLToPath(new URL('../', import.meta.url))
 const scratch = await mkdtemp(join(root, 'node_modules', '.focus-test-'))
@@ -25,7 +26,9 @@ const { showHeldSessions } = await import(pathToFileURL(out).href)
 
 test('the sessions Go holds at start open in the registry, but the default one and closed tabs', async () => {
   const opened = []
+  let replays = 0
   await showHeldSessions({
+    replayLogRequests: async () => { replays++ },
     open: async (id) => { opened.push(id) },
     listSessions: async () => [
       { id: 'local', kind: 'local', state: 'connected' },
@@ -35,22 +38,32 @@ test('the sessions Go holds at start open in the registry, but the default one a
     ],
   })
   assert.deepEqual(opened, ['remote:box', 'remote:nas'])
+  assert.equal(replays, 1, 'the window asks Go once for the log requests it missed')
 })
 
-test('a refused open or a failed list breaks nothing', async () => {
+test('a refused open, a failed list or a failed replay breaks nothing else', async () => {
   const opened = []
   const errors = []
+  let replays = 0
+  const replay = async () => { replays++ }
   const prev = console.error
   console.error = (e) => errors.push(e)
   try {
     await showHeldSessions({
       open: async (id) => { if (id === 'remote:full') throw new Error('session.limit'); opened.push(id) },
       listSessions: async () => [{ id: 'local' }, { id: 'remote:full' }, { id: 'remote:box' }],
+      replayLogRequests: replay,
     })
-    await showHeldSessions({ open: async () => {}, listSessions: async () => { throw new Error('no sessions') } })
+    await showHeldSessions({ open: async () => {}, listSessions: async () => { throw new Error('no sessions') }, replayLogRequests: replay })
+    await showHeldSessions({
+      open: async (id) => { opened.push(id) },
+      listSessions: async () => [{ id: 'local' }, { id: 'remote:nas' }],
+      replayLogRequests: async () => { throw new Error('no replay') },
+    })
   } finally {
     console.error = prev
   }
-  assert.deepEqual(opened, ['remote:box'])
-  assert.equal(errors.length, 2)
+  assert.deepEqual(opened, ['remote:box', 'remote:nas'])
+  assert.equal(replays, 2, 'a failed list still asks for the missed log requests')
+  assert.deepEqual(errors.map((e) => e.message), ['session.limit', 'no sessions', 'no replay'])
 })
