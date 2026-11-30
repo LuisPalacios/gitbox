@@ -112,13 +112,13 @@ If another window or an editor changes the settings file while I work, Gitbox pr
 
 With PR indicators enabled, rows show badges with counts for your open PRs (📝) and the PRs awaiting your review (👀). Click a badge to see the PRs.
 
-### Why this account?
+### Git configuration
 
-I click a cloned project, including one with a clean working tree, and select **Why this account?**. The panel shows the configured account, server and username, the source of the expected commit name and email, the resolved fetch URL, and the credential helpers Git applies. It names conflicting settings and hides their values.
+I click a cloned project, including one with a clean working tree, and select the **Git configuration** tab. A file-style box titled **Explained contents of .git/config** lists each value Git uses for the clone with a plain-language name, its Git key and its source: the repository config, the global config, the Gitbox account, or another Git scope such as an included file. It covers the commit author name and email, the fetch URL, the credential helpers and, for token and GCM accounts, the sign-in username. The box shows a value only when it matches the account and hides any other value. The panel reads the configuration on the host that owns the clone.
 
-**Safe** means the inspected Git settings match and the current session verified the credential within 24 hours. **Warning** means Gitbox has no recent successful check, the latest check failed, or the token expires within 14 days. **Unsafe** means the inspected settings conflict or Gitbox could not read them. The panel reads the configuration on the host that owns the clone.
+When every value matches the account, the panel shows a confirmation and a **Check again** link. A note says when Gitbox has no recent successful credential check. If the latest check failed or the token expires within 14 days, the panel also offers **Fix credential**.
 
-I use **Repair** to apply the existing clone maintenance, **Fix credential** to open the account's credential settings, or **Open Git config** to edit the local clone's shared Git configuration. In a remote window I edit the file on the clone's host. I select **Refresh proof** after making a manual edit.
+When a value doesn't match, the panel highlights its row and says why, for example an `author.email` in the repository config that overrides the account's email. I use **Repair** to apply the existing clone maintenance, **Fix credential** to open the account's credential settings, or **Open .git/config** to edit the local clone's shared Git configuration. In a remote window I edit the file on the clone's host. I select **Check again** after making a manual edit.
 
 ### Full view
 
@@ -246,7 +246,7 @@ When you quit Gitbox and open it again soon after, the window shows the status i
 
 #### Viewing details
 
-Click the name of a repo that shows available updates, local changes, conflicts or other issues. A panel opens directly below its row; click the name again to close it. I can inspect:
+Click the name of a repo that shows available updates, local changes, conflicts or other issues. A panel opens directly below its row; click the name again to close it. Its **Changes** tab is the default for a clone that needs attention, and its **Git configuration** tab explains the clone's [Git configuration](#git-configuration). Under **Changes** I can inspect:
 
 - The current branch and how many commits I am ahead or behind.
 - Every incoming commit, newest first, with its author and message. These are the commits from the current branch's upstream that my local branch does not contain.
@@ -407,7 +407,9 @@ Use the provider’s transfer feature when available. To copy refs to a new repo
 
 Open the project's ⋯ menu and choose **Stop showing this project**. Gitbox removes the project from its list and leaves the folder and its contents on disk. To make the clone available to track again, open **Unmatched clones**, select **Show ignored**, and stop ignoring it.
 
-The same menu offers **Delete clone folder…**. Confirm permanent deletion to remove both the folder and the project entry. Gitbox keeps the entry and shows the failure if it cannot verify or remove the folder. A clone that contains another Git repo or has linked worktrees requires separate handling. The top bar's **trash icon** also reveals removal controls for projects, accounts and mirrors.
+The same menu offers **Delete clone folder…**. Confirm permanent deletion to remove both the folder and the project entry. Gitbox keeps the entry and shows the failure if it cannot verify or remove the folder. A clone that contains another Git repo or has linked worktrees requires separate handling.
+
+The top bar's **trash icon** turns on delete mode. A banner at the top of the content explains the mode and offers **Exit**. Every account, project and mirror row then ends with the same small ✕, and its status dot stays visible. Hovering a ✕ fills it red. On a project the ✕ starts **Stop showing this project**, on an account it starts **Delete account**, and on a mirror it removes the mirror group or project. Each ✕ asks for confirmation first.
 
 In the account's ⋯ menu, choose **Delete account** and type the account name. The confirmation lists the affected sources, projects and mirrors. Gitbox removes the account, its stored token and its SSH key with its `Host` entry, and keeps its clone folders on disk by default. Select **Also delete the tracked clone folders on disk** and confirm to remove those folders too. If any folder cannot be removed, Gitbox lists the failures and keeps the account so you can resolve them and retry. Some folders may already have been removed.
 

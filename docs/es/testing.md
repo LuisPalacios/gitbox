@@ -316,7 +316,7 @@ fixture=$(scripts/demo-fleet/identity-proof.sh)
 (cd "$fixture" && env HOME="$fixture/home" XDG_CONFIG_HOME="$fixture/xdg"   GIT_CONFIG_GLOBAL="$fixture/global.gitconfig" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_COUNT=0   "$binary" --test-mode)
 ```
 
-Abro **¿Por qué esta cuenta?** para un clon de referencia y espero un aviso porque los servidores del fixture están desconectados. Compruebo que **wrong-host**, **include-helper** y **scoped-helper** muestran **Inseguro**, y que **other-host-helper** y **scoped-reset** muestran un aviso sin conflicto entre gestores. Comparo los bytes de la configuración del clon antes y después de abrir el panel y compruebo que los secretos sintéticos siguen ocultos. Uso **Reparar** en **wrong-host** y compruebo que la prueba muestra la URL de descarga prevista.
+Abro **Configuración git** para un clon de referencia y espero que todos los valores coincidan, con una nota de que Gitbox no tiene ninguna verificación de credenciales reciente porque los servidores del fixture están desconectados. Compruebo que **wrong-host**, **include-helper** y **scoped-helper** resaltan la fila que no coincide y muestran **Reparar**, y que **other-host-helper** y **scoped-reset** coinciden sin conflicto entre gestores. Comparo los bytes de la configuración del clon antes y después de abrir el panel y compruebo que los secretos sintéticos siguen ocultos. Uso **Reparar** en **wrong-host** y compruebo que la prueba muestra la URL de descarga prevista.
 
 ## Pruebas nativas
 
