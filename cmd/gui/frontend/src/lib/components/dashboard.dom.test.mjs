@@ -359,6 +359,39 @@ test('Spanish previews one pending commit and reports one omitted project', asyn
   await finish()
 })
 
+test("an account's Pull plans and runs only that account, names it, and hides in delete mode (#392)", async t => {
+  const { hydrate, screen, within, fireEvent, completed, native, emit, finish } = await dashboard(t,
+    { show_pull_plan: true, collapsed: { view: `account:${account}` } },
+    { responses: {
+      PreviewPullAll: async scope => ({
+        planID: 'account-plan', account: scope, configRevision: 1, stale: false,
+        willClone: [], willUpdate: [{ ...row, behind: 1 }], skipped: [], offline: [], repairsPending: [],
+      }),
+    } })
+  await hydrate()
+  const pull = screen.getByRole('button', { name: 'Pull' })
+  assert.equal(pull.disabled, false)
+  await fireEvent.click(pull)
+  assert.deepEqual(completed('PreviewPullAll').args, [account])
+  const dialog = await screen.findByRole('dialog', { name: `Pull plan for ${account}` })
+  await fireEvent.click(within(dialog).getByRole('button', { name: 'Go' }))
+  const [run, planID, scope] = completed('PullAll').args
+  assert.deepEqual([planID, scope], ['account-plan', account])
+
+  // One pull at a time: neither Pull all nor the account's Pull starts another.
+  assert.equal(screen.getByRole('button', { name: 'Pull' }).disabled, true)
+  emit('pull:allstart', 15, '9', { run, planID, account, pulls: [row], clones: [] })
+  assert.ok(await screen.findByText(`${account}: Checking 1 for fast-forward updates`))
+  emit('pull:done', 16, '10', { ...row, run, behindBefore: 2, state: 'clean' })
+  emit('pull:alldone', 17, '9', { run, planID })
+  assert.ok(await screen.findByText(`Pull of ${account} finished`))
+  assert.equal(native.calls.filter(call => call.name === 'PullAll').length, 1)
+
+  await fireEvent.click(screen.getByTitle('Delete mode'))
+  assert.equal(screen.queryByRole('button', { name: 'Pull' }), null)
+  await finish()
+})
+
 test('delete mode ends every account, clone and mirror row with the same small ✕ (#476)', async t => {
   const mirrored = 'example/mirrored'
   const { hydrate, screen, within, fireEvent, waitFor, window, finish } = await dashboard(t, {}, {

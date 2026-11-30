@@ -303,8 +303,8 @@ func requestBoundHandlers(s *localSession) map[string]rpc.Handler {
 		"CloneRepo": rpc.Func(func(ctx context.Context, sourceKey, repoKey, root string) error {
 			return s.inRequest(ctx, func(ctx context.Context) { s.cloneRepoRun(ctx, sourceKey, repoKey, root) })
 		}),
-		"PullAll": rpc.Func(func(ctx context.Context, run, planID string) error {
-			return s.inRequest(ctx, func(ctx context.Context) { s.pullAllRun(ctx, run, planID) })
+		"PullAll": rpc.Func(func(ctx context.Context, run, planID, account string) error {
+			return s.inRequest(ctx, func(ctx context.Context) { s.pullAllRun(ctx, run, planID, account) })
 		}),
 		"PullRepo": rpc.Func(func(ctx context.Context, sourceKey, repoKey string) error {
 			return s.inRequest(ctx, func(ctx context.Context) { s.pullRepoRun(ctx, sourceKey, repoKey) })

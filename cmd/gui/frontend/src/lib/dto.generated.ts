@@ -213,6 +213,7 @@ export interface repoRef {
 export interface pullAllStartDTO {
   run: string;
   planID?: string;
+  account?: string;
   pulls: repoRef[];
   clones: repoRef[];
 }

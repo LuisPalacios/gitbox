@@ -295,7 +295,7 @@ func contractRows(clone string, revision uint64) []contractRow {
 		{name: "GetIdentityProof", call: func(b Backend) (any, error) { return b.GetIdentityProof("acct", "org/repo") }},
 		{name: "GetAllStatus", call: func(b Backend) (any, error) { return b.GetAllStatus(), nil }},
 		{name: "PreviewPullAll", call: func(b Backend) (any, error) {
-			plan, err := b.PreviewPullAll()
+			plan, err := b.PreviewPullAll("")
 			if err == nil && (len(plan.PlanID) != 32 || plan.ConfigRevision != revision || len(plan.Skipped) == 0 || plan.Stale) {
 				err = fmt.Errorf("missing cached preview scope: %+v", plan)
 			}

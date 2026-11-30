@@ -21,7 +21,7 @@
 <div class="overlay" use:dismiss={onCancel}>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pull-plan-title">
     <div class="modal-head">
-      <h3 id="pull-plan-title">{$t('pullPlan.title')}</h3>
+      <h3 id="pull-plan-title">{plan.account ? $t('pullPlan.accountTitle', { account: plan.account }) : $t('pullPlan.title')}</h3>
     </div>
     <div class="modal-body">
       <p>{$t(count === 1 ? 'pullPlan.project' : 'pullPlan.projects', { n: count })}</p>

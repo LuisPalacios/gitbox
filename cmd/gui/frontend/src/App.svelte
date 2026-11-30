@@ -406,15 +406,25 @@
   let loadingPullPlan = false;
   $: if (remoteOffline) pullPlan = null;
 
-  async function syncAll() {
+  // One pull run at a time: Pull all and every account's Pull wait for it.
+  $: pullBusy = $syncing || loadingPullPlan || !!pullPlan || remoteOffline;
+
+  const syncAll = () => startPull('');
+  const pullAccount = (accountKey: string) => startPull(accountKey);
+
+  // startPull runs Pull all, or the pull of one account's clones when account
+  // is not empty, after its plan when Preferences asks for one.
+  async function startPull(account: string) {
+    // Live values, not pullBusy: a second click can land before Svelte
+    // recomputes it.
     if ($syncing || loadingPullPlan || pullPlan || remoteOffline) return;
     if (!$configStore?.global?.show_pull_plan) {
-      await executePullAll('');
+      await executePullAll('', account);
       return;
     }
     loadingPullPlan = true;
     try {
-      const plan = await bridge.previewPullAll();
+      const plan = await bridge.previewPullAll(account);
       if (!lifetime.signal.aborted && !remoteOffline) pullPlan = plan;
     } catch (error) {
       failPullAll(String(error));
@@ -425,9 +435,9 @@
 
   function confirmPullPlan() {
     if (!pullPlan) return;
-    const { planID } = pullPlan;
+    const { planID, account } = pullPlan;
     pullPlan = null;
-    if (planID && !remoteOffline) void executePullAll(planID);
+    if (planID && !remoteOffline) void executePullAll(planID, account || '');
   }
 
   function syncRepo(sourceKey: string, repoKey: string) {
@@ -1656,7 +1666,8 @@
     {:else}
       <!-- ── ONE ACCOUNT ── -->
       <AccountView accountKey={viewAcct} repoNesting={$repoNesting} {rankOf} credStatuses={$credStatuses} {actionMenuAccount} {rowProps}
-        {toggleAccountMenu} {closeAccountMenu} {askDeleteAccount} {openEditAccount} {openCredChange} {openDiscover} {openCreateRepo} {fixCredential} />
+        {toggleAccountMenu} {closeAccountMenu} {askDeleteAccount} {openEditAccount} {openCredChange} {openDiscover} {openCreateRepo} {fixCredential}
+        {pullBusy} {pullAccount} />
     {/if}
     </main>
   </div>

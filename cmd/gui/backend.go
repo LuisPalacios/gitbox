@@ -112,8 +112,8 @@ type Backend interface {
 	OpenAccountProfile(accountKey, profileID string) error
 	OpenRepoInBrowser(sourceKey, repoKey string) (string, error)
 	PreviewSweep(sourceKey, repoKey string) SweepPreviewDTO
-	PreviewPullAll() (PullPlanDTO, error)
-	PullAll(run, planID string)
+	PreviewPullAll(account string) (PullPlanDTO, error)
+	PullAll(run, planID, account string)
 	PullRepo(sourceKey, repoKey string)
 	RecommendedGlobalGitignoreBody() string
 	Reconcile() ReconcileDTO
@@ -321,11 +321,11 @@ func (b localBackend) OpenRepoInBrowser(sourceKey, repoKey string) (string, erro
 func (b localBackend) PreviewSweep(sourceKey, repoKey string) SweepPreviewDTO {
 	return b.s.previewSweepLocal(sourceKey, repoKey)
 }
-func (b localBackend) PreviewPullAll() (PullPlanDTO, error) {
-	return b.s.previewPullAllLocal(), nil
+func (b localBackend) PreviewPullAll(account string) (PullPlanDTO, error) {
+	return b.s.previewPullAllLocal(account), nil
 }
-func (b localBackend) PullAll(run, planID string)         { b.s.pullAllLocal(run, planID) }
-func (b localBackend) PullRepo(sourceKey, repoKey string) { b.s.pullRepoLocal(sourceKey, repoKey) }
+func (b localBackend) PullAll(run, planID, account string) { b.s.pullAllLocal(run, planID, account) }
+func (b localBackend) PullRepo(sourceKey, repoKey string)  { b.s.pullRepoLocal(sourceKey, repoKey) }
 func (b localBackend) RecommendedGlobalGitignoreBody() string {
 	return b.s.recommendedGlobalGitignoreBodyLocal()
 }

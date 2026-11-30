@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -281,7 +282,7 @@ func TestPullAll_UpdatesOnlyEligibleClonesThenDownloadsMissing(t *testing.T) {
 	a.mu.Unlock()
 	batch := func() PullPlanDTO {
 		t.Helper()
-		plan, err := a.PreviewPullAll()
+		plan, err := a.PreviewPullAll("")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -320,7 +321,7 @@ func TestPullAll_UpdatesOnlyEligibleClonesThenDownloadsMissing(t *testing.T) {
 	linked := paths["org/repo-3"]
 	pullFixtureGit(t, linked, "switch", "-c", "changed-branch", "--track", "origin/main")
 
-	a.PullAll("confirmed", plan.PlanID)
+	a.PullAll("confirmed", plan.PlanID, "")
 	a.refreshWG.Wait()
 	completedPlan := events.named("pull:alldone")
 	if len(completedPlan) != 1 {
@@ -340,7 +341,7 @@ func TestPullAll_UpdatesOnlyEligibleClonesThenDownloadsMissing(t *testing.T) {
 	if head := pullFixtureGit(t, paths["org/repo-1"], "rev-parse", "HEAD"); head != beforeHeads["org/repo-1"] {
 		t.Error("confirmed run updated a project outside its plan")
 	}
-	a.PullAll("repeat-confirm", plan.PlanID)
+	a.PullAll("repeat-confirm", plan.PlanID, "")
 	a.refreshWG.Wait()
 	replay := events.named("pull:alldone")
 	if len(replay) != 2 || !replay[1].args[0].(pullAllDoneDTO).PlanExpired || len(events.named("pull:allstart")) != 1 {
@@ -361,7 +362,7 @@ func TestPullAll_UpdatesOnlyEligibleClonesThenDownloadsMissing(t *testing.T) {
 	events.events = nil
 	events.mu.Unlock()
 
-	a.PullAll("fixture", "")
+	a.PullAll("fixture", "", "")
 	a.refreshWG.Wait()
 	results := events.named("pull:done")
 	if len(results) != 10 {
@@ -488,13 +489,13 @@ func TestPullAll_SerializesTransferWithFetchAll(t *testing.T) {
 				}
 				startFetch := func() { go func() { _ = a.fetchAllRepos() }() }
 				if first == "pull" {
-					a.PullAll("serialized", "")
+					a.PullAll("serialized", "", "")
 					synctest.Wait()
 					startFetch()
 				} else {
 					startFetch()
 					synctest.Wait()
-					a.PullAll("serialized", "")
+					a.PullAll("serialized", "", "")
 				}
 				synctest.Wait()
 				earlyPull, earlyFetch := pullEntered, fetchEntered
@@ -511,6 +512,92 @@ func TestPullAll_SerializesTransferWithFetchAll(t *testing.T) {
 				}
 			})
 		})
+	}
+}
+
+// An account's pull plans and runs only that account's clones, and a plan
+// made for one scope never runs under another (#392).
+func TestPullAll_AccountScopeLeavesOtherAccountsAlone(t *testing.T) {
+	a, events := refreshTestApp(t, 2)
+	t.Cleanup(a.stopRefresh)
+	other := t.TempDir()
+	reposB := make(map[string]config.Repo)
+	var orderB []string
+	for i := range 2 {
+		name := fmt.Sprintf("org/other-%d", i)
+		path := filepath.Join(other, fmt.Sprintf("clone-%d", i))
+		if err := os.MkdirAll(filepath.Join(path, ".git"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		reposB[name] = config.Repo{CloneFolder: path}
+		orderB = append(orderB, name)
+	}
+	reposB["org/missing"] = config.Repo{CloneFolder: filepath.Join(other, "missing")}
+	orderB = append(orderB, "org/missing")
+	a.cfg.Accounts["account-b"] = config.Account{DefaultCredentialType: "token", URL: "https://example.invalid"}
+	a.cfg.Sources["source-b"] = config.Source{Account: "account-b", Repos: reposB, RepoOrder: orderB}
+	a.cfg.SourceOrder = append(a.cfg.SourceOrder, "source-b")
+	var mu sync.Mutex
+	pulled := make(map[string]bool)
+	a.refreshHooks.pull = func(_ context.Context, path string) error {
+		mu.Lock()
+		defer mu.Unlock()
+		pulled[path] = true
+		return nil
+	}
+
+	_ = a.GetAllStatus()
+	plan, err := a.PreviewPullAll("account-a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var planned []repoRef
+	planned = append(planned, plan.WillClone...)
+	planned = append(planned, plan.Offline...)
+	planned = append(planned, plan.RepairsPending...)
+	for _, item := range append(plan.WillUpdate, plan.Skipped...) {
+		planned = append(planned, item.repoRef)
+	}
+	if plan.Account != "account-a" || len(planned) != 2 {
+		t.Fatalf("account plan = %+v, want the 2 clones of account-a", plan)
+	}
+	for _, ref := range planned {
+		if ref.Source != "source-a" {
+			t.Errorf("account plan lists %s/%s of another account", ref.Source, ref.Repo)
+		}
+	}
+
+	a.PullAll("wrong-scope", plan.PlanID, "account-b")
+	a.refreshWG.Wait()
+	if done := events.named("pull:alldone"); len(done) != 1 || !done[0].args[0].(pullAllDoneDTO).PlanExpired ||
+		len(events.named("pull:allstart")) != 0 {
+		t.Fatalf("a plan of account-a ran as account-b: %v", done)
+	}
+
+	a.PullAll("account-run", "", "account-a")
+	a.refreshWG.Wait()
+	started := events.named("pull:allstart")
+	if len(started) != 1 {
+		t.Fatalf("pull:allstart = %v, want one", started)
+	}
+	scope := started[0].args[0].(pullAllStartDTO)
+	if scope.Account != "account-a" || len(scope.Pulls) != 2 || len(scope.Clones) != 0 {
+		t.Fatalf("account run scope = %+v, want 2 pulls of account-a and no clones", scope)
+	}
+	for _, event := range events.named("pull:done") {
+		if result := event.args[0].(pullDoneDTO); result.Source != "source-a" || result.Error != "" {
+			t.Errorf("account run reported %+v", result)
+		}
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(pulled) != 2 {
+		t.Errorf("pulled %d clones, want the 2 of account-a", len(pulled))
+	}
+	for path := range pulled {
+		if strings.HasPrefix(path, other) {
+			t.Errorf("account run pulled %s of account-b", path)
+		}
 	}
 }
 

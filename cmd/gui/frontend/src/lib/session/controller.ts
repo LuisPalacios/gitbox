@@ -402,8 +402,11 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     const stoppedByNetwork = sum.failed > 0 && sum.failures.every((f) => run.failures[f.key]?.code === 'git.offline');
     if (get(networkDown).length > 0 && stoppedByNetwork && sum.pulled === 0 && sum.cloned === 0 && sum.skipped === 0 && unsafeCount === 0 && skippedSincePreview === 0) return;
     const first = sum.failures[0];
-    const localWork = localWorkCount(Object.keys(get(repoStates)), statusOfKey) > 0;
-    pushNotice(sum.failed > 0 || unsafeCount > 0 ? 'error' : 'success', $t('result.pullTitle'), [
+    // An account pull speaks only of that account's clones.
+    const keys = Object.keys(get(repoStates)).filter((key) => !run.account || accountOfKey(key) === run.account);
+    const localWork = localWorkCount(keys, statusOfKey) > 0;
+    const title = run.account ? $t('result.pullAccountTitle', { account: run.account }) : $t('result.pullTitle');
+    pushNotice(sum.failed > 0 || unsafeCount > 0 ? 'error' : 'success', title, [
       sum.pulled > 0 && $t('result.pulled', { n: sum.pulled }),
       sum.cloned > 0 && $t('result.cloned', { n: sum.cloned }),
       !run.planID && sum.skipped > 0 && $t('result.pullSkipped', { n: sum.skipped }),
@@ -414,13 +417,16 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     ]);
   }
 
-  async function executePullAll(planID: string) {
+  // executePullAll starts Pull all, or the pull of one account's clones when
+  // account is not empty. One run at a time: the window disables every pull
+  // button while syncing is true.
+  async function executePullAll(planID: string, account = '') {
     syncing.set(true);
     const run = crypto.getRandomValues(new Uint32Array(4)).join('-');
     pullRunID = run;
     pullRunPlanID = planID;
     try {
-      await bridge.pullAll(run, planID);
+      await bridge.pullAll(run, planID, account);
     } catch (error) {
       if (pullRunID === run) failPullAll(String(error));
     }
@@ -558,7 +564,7 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     const startPullRun = (data: EventPayloads['pull:allstart'], meta: EventMetadata) => {
       if (data.run !== pullRunID || (data.planID || '') !== pullRunPlanID || pullRunOperation) return;
       pullRunOperation = meta.operationID;
-      pullRun.set(startPull(data.pulls.map(repoKey), data.clones.map(repoKey), accountOfKey, statusOfKey, data.planID));
+      pullRun.set(startPull(data.pulls.map(repoKey), data.clones.map(repoKey), accountOfKey, statusOfKey, data.planID, data.account));
     };
     const finishPullRun = (data: EventPayloads['pull:alldone'], meta: EventMetadata) => {
       if (data.run !== pullRunID || (data.planID || '') !== pullRunPlanID || (!meta.client && pullRunOperation && pullRunOperation !== meta.operationID)) return;

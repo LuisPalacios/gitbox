@@ -1890,10 +1890,14 @@ func failedCloneError(dest string, cloneErr error) error {
 func (a *sessionAPI) PullRepo(sourceKey, repoKey string) { a.be().PullRepo(sourceKey, repoKey) }
 
 // PullAll updates eligible clones, then downloads configured missing clones.
-func (a *sessionAPI) PullAll(run, planID string) { a.be().PullAll(run, planID) }
+// A non-empty account limits the run to that account's clones.
+func (a *sessionAPI) PullAll(run, planID, account string) { a.be().PullAll(run, planID, account) }
 
 // PreviewPullAll summarizes the cached status without touching the checkouts.
-func (a *sessionAPI) PreviewPullAll() (PullPlanDTO, error) { return a.be().PreviewPullAll() }
+// A non-empty account limits the plan to that account's clones.
+func (a *sessionAPI) PreviewPullAll(account string) (PullPlanDTO, error) {
+	return a.be().PreviewPullAll(account)
+}
 
 // RepoDetail holds human-readable status information for a single repo.
 type RepoDetail struct {

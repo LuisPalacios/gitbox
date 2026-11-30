@@ -48,10 +48,12 @@ func (s *localSession) checkPullEligibility(ctx context.Context, path string) (P
 }
 
 type pullAllStartDTO struct {
-	Run    string    `json:"run"`
-	PlanID string    `json:"planID,omitempty"`
-	Pulls  []repoRef `json:"pulls"`
-	Clones []repoRef `json:"clones"`
+	Run    string `json:"run"`
+	PlanID string `json:"planID,omitempty"`
+	// Account names the one account the run covers; empty means Pull all.
+	Account string    `json:"account,omitempty"`
+	Pulls   []repoRef `json:"pulls"`
+	Clones  []repoRef `json:"clones"`
 }
 
 type pullAllDoneDTO struct {
@@ -227,24 +229,26 @@ func (s *localSession) pullUnderGate(ctx context.Context, cfg *config.Config, so
 	})
 }
 
-func (s *localSession) pullAllLocal(run, planID string) {
-	s.goTracked(func() { s.pullAllRun(s.refreshContext(), run, planID) })
+func (s *localSession) pullAllLocal(run, planID, account string) {
+	s.goTracked(func() { s.pullAllRun(s.refreshContext(), run, planID, account) })
 }
 
-func (s *localSession) pullAllRun(ctx context.Context, run, planID string) {
+// pullAllRun runs Pull all, or the pull of one account's clones when account
+// is not empty. A plan made for another scope counts as expired.
+func (s *localSession) pullAllRun(ctx context.Context, run, planID, account string) {
 	cfg, revision := s.refreshSnapshot()
 	op := s.shell.newOperation().atRevision(revision)
 	if run == "" || identifier(run) != run {
 		emit(op.currentRevision(), "pull:alldone", pullAllDoneDTO{Run: run, PlanID: planID, Error: "Invalid pull run identifier"})
 		return
 	}
-	scope := pullAllStartDTO{Run: run, PlanID: planID, Pulls: []repoRef{}, Clones: []repoRef{}}
+	scope := pullAllStartDTO{Run: run, PlanID: planID, Account: account, Pulls: []repoRef{}, Clones: []repoRef{}}
 	var targets map[repoRef]pullTarget
 	if planID == "" {
-		scope.Pulls, scope.Clones = livePullScope(cfg)
+		scope.Pulls, scope.Clones = livePullScope(cfg, account)
 	} else {
 		plan, ok := s.takePullPlan(planID)
-		if !ok {
+		if !ok || plan.account != account {
 			emit(op.currentRevision(), "pull:alldone", pullAllDoneDTO{Run: run, PlanID: planID, PlanExpired: true})
 			return
 		}
@@ -272,10 +276,15 @@ func (s *localSession) pullAllRun(ctx context.Context, run, planID string) {
 	emit(op.currentRevision(), "pull:alldone", done)
 }
 
-func livePullScope(cfg *config.Config) (pulls, clones []repoRef) {
+// livePullScope lists the clones a run without a plan updates and the
+// missing ones it downloads, limited to one account when account is not empty.
+func livePullScope(cfg *config.Config, account string) (pulls, clones []repoRef) {
 	pulls, clones = []repoRef{}, []repoRef{}
 	for _, source := range cfg.OrderedSourceKeys() {
 		src := cfg.Sources[source]
+		if account != "" && src.Account != account {
+			continue
+		}
 		for _, repo := range src.OrderedRepoKeys() {
 			item := src.Repos[repo]
 			if status.RepoRootOffline(cfg, source, item) {

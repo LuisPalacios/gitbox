@@ -68,8 +68,9 @@ const callsOf = (app: Bindings) => ({
   refreshStatus: (): Promise<void> => app.RefreshStatus(),
   // root: the root picked for this clone, or '' for the account's own.
   cloneRepo: (sourceKey: string, repoKey: string, root = ''): Promise<void> => app.CloneRepo(sourceKey, repoKey, root),
-  previewPullAll: app.PreviewPullAll,
-  pullAll: (run: string, planID: string): Promise<void> => app.PullAll(run, planID),
+  // account: '' for Pull all, or the one account whose clones the pull covers.
+  previewPullAll: (account = '') => app.PreviewPullAll(account),
+  pullAll: (run: string, planID: string, account = ''): Promise<void> => app.PullAll(run, planID, account),
   pullRepo: (sourceKey: string, repoKey: string): Promise<void> => app.PullRepo(sourceKey, repoKey),
   discover: (accountKey: string): Promise<void> => app.Discover(accountKey),
   addDiscoveredRepos: (sourceKey: string, repos: string[]): Promise<void> => app.AddDiscoveredRepos(sourceKey, repos),

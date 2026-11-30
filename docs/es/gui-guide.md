@@ -150,7 +150,7 @@ La vista de una cuenta empieza con una tarjeta de tres líneas:
 
 1. **Marca de salud y nombre** a la izquierda; haz clic en el nombre para editar la cuenta. El proveedor y el menú ⋯ de la cuenta están a la derecha.
 2. **Salud en palabras**: La credencial funciona, Funciona, con un aviso, Sin conexión · no se llega al servidor, La credencial ha fallado o Sin credencial configurada. Cuando algo necesita arreglo, el botón de la derecha lo hace: **Reintentar** vuelve a comprobar una cuenta sin conexión, y **Arreglar credencial** o **Configurar credencial** abren la pantalla de credenciales. Al pasar el ratón sobre las palabras se ven el tipo de credencial y sus mensajes.
-3. **Conteos**: cuántos repos tiene la cuenta y cuántos te necesitan. **Buscar** descubre repos y **+ Crear** crea uno. Ambos se deshabilitan, con el motivo al pasar el ratón, cuando la credencial no llega a la API del proveedor.
+3. **Conteos**: cuántos repos tiene la cuenta y cuántos te necesitan. **Buscar** descubre repos y **+ Crear** crea uno. Ambos se deshabilitan, con el motivo al pasar el ratón, cuando la credencial no llega a la API del proveedor. **Pull** actualiza solo los clones de esta cuenta (consulta [Pull de todo](#pull-de-todo)).
 
 Cuando a un token de GitHub o GitLab que funciona le quedan 14 días o menos para caducar, la salud en palabras pasa a **El token caduca en N días** en naranja, y **Cambiar token** abre la pantalla de credenciales. La entrada de la barra lateral y su tooltip dicen lo mismo. Al pasar el ratón sobre las palabras también se ve la fecha de caducidad de cualquier token que la tenga. Las APIs de Gitea, Forgejo y Bitbucket no informan de la caducidad de los tokens, así que esas cuentas nunca muestran este aviso.
 
@@ -188,6 +188,8 @@ Un repo con checkout en una rama no predeterminada muestra una pequeña insignia
 #### Pull de todo
 
 Haz clic en **Pull de todo** (icono de flecha hacia abajo) en la barra del logo para comprobar si hay actualizaciones para los clones configurados. Gitbox actualiza los clones limpios que están por detrás de su upstream conocido con `git pull --ff-only --no-autostash --prune` y luego clona los repositorios cuyo destino no existe. El botón **Pull · solo FF** de una fila por detrás comprueba las mismas condiciones locales y puede descubrir commits más recientes en el upstream al pulsarlo.
+
+**Pull** en la tarjeta de una cuenta hace lo mismo solo con los clones de esa cuenta y no toca ninguna otra cuenta. Sigue la misma preferencia de plan y las mismas reglas de seguridad, y la tira de actividad y la tarjeta de resultado nombran la cuenta. Mientras se ejecuta cualquier pull, Gitbox deshabilita Pull de todo y el **Pull** de todas las cuentas. El **Pull** de una cuenta se deshabilita cuando ninguno de sus clones está por detrás o falta, se oculta en el modo de borrado y no está disponible mientras un equipo remoto está desconectado.
 
 **Pull de todo** solo abre primero un plan si lo activo. El plan indica cada repositorio, la acción prevista y el motivo para omitirlo, si lo hay. En Preferencias, **Mostrar plan antes de Pull de todo** es Sí o No, y No por defecto; un valor `auto` que guardaron versiones anteriores se lee como No. Gitbox guarda la elección de la sesión que muestra la ventana, en `global.local.show_pull_plan` para este ordenador o en la entrada del remoto para un equipo remoto; una sesión sin elección propia usa `global.show_pull_plan`.
 

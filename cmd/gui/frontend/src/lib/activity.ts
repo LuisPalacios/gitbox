@@ -9,6 +9,8 @@ import type { PullSkipReason } from './types';
 export interface Run {
   kind: 'fetch' | 'pull';
   planID?: string;
+  // Pull: the one account the run covers, or absent for Pull all.
+  account?: string;
   // Repo keys ("source/repo") the run covers, without duplicates.
   keys: string[];
   // Distinct accounts among those keys, for "across N accounts".
@@ -81,10 +83,11 @@ export function startFetch(keys: string[], accountOf: (key: string) => string, s
   return start('fetch', keys, accountOf, statusOf);
 }
 
-export function startPull(pulls: string[], clones: string[], accountOf: (key: string) => string, statusOf: (key: string) => string, planID?: string): Run {
+export function startPull(pulls: string[], clones: string[], accountOf: (key: string) => string, statusOf: (key: string) => string, planID?: string, account?: string): Run {
   const run = start('pull', [...pulls, ...clones], accountOf, statusOf);
   run.clones = new Set(clones);
   run.planID = planID;
+  if (account) run.account = account;
   return run;
 }
 

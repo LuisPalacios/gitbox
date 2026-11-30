@@ -25,6 +25,8 @@
   export let openDiscover: (accountKey: string) => void;
   export let openCreateRepo: (accountKey: string) => Promise<void>;
   export let fixCredential: (accountKey: string, fix: HealthFix) => void;
+  export let pullBusy: boolean;
+  export let pullAccount: (accountKey: string) => void;
 
   $: own = Object.fromEntries(Object.entries($sources).filter(([, s]) => s.account === accountKey));
   $: tree = repoTreeRows(own, repoNesting, rowProps.collapsedRepos, $workspacePlaceholders);
@@ -34,11 +36,15 @@
   $: keys = Object.entries(own).flatMap(([sk, s]) => Object.keys(s.repos).map((r) => `${sk}/${r}`));
   $: needYou = keys.filter((k) => rankOf(k) < CALM_RANK).length;
   $: checking = keys.some((k) => derivePresentation($repoStates[k]).stale);
+  // The account's Pull has work when a clone is behind or not cloned yet,
+  // the same rows that enable Pull all.
+  $: pullable = keys.some((k) => ['update', 'online'].includes(derivePresentation($repoStates[k]).kind));
 </script>
 
 <section class="view-scroll">
   <AccountHeader {accountKey} {credStatuses} total={keys.length} {needYou} {checking} {actionMenuAccount} {rowProps}
-    {toggleAccountMenu} {closeAccountMenu} {askDeleteAccount} {openEditAccount} {openCredChange} {openDiscover} {openCreateRepo} {fixCredential} />
+    {toggleAccountMenu} {closeAccountMenu} {askDeleteAccount} {openEditAccount} {openCredChange} {openDiscover} {openCreateRepo} {fixCredential}
+    {pullable} {pullBusy} {pullAccount} />
   <div class="rows">
     <RepoTree {rows} {rowProps} {parentLabels} fadeHealthy={needYou > 0} />
   </div>

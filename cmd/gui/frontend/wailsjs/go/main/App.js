@@ -414,8 +414,8 @@ export function PreviewDiagnostics() {
   return window['go']['main']['App']['PreviewDiagnostics']();
 }
 
-export function PreviewPullAll() {
-  return window['go']['main']['App']['PreviewPullAll']();
+export function PreviewPullAll(arg1) {
+  return window['go']['main']['App']['PreviewPullAll'](arg1);
 }
 
 export function PreviewRecipeExport() {
@@ -434,8 +434,8 @@ export function PreviewSweep(arg1, arg2) {
   return window['go']['main']['App']['PreviewSweep'](arg1, arg2);
 }
 
-export function PullAll(arg1, arg2) {
-  return window['go']['main']['App']['PullAll'](arg1, arg2);
+export function PullAll(arg1, arg2, arg3) {
+  return window['go']['main']['App']['PullAll'](arg1, arg2, arg3);
 }
 
 export function PullRepo(arg1, arg2) {

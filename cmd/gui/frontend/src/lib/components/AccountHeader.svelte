@@ -3,7 +3,7 @@
   //   1. health mark and name (opens Edit account) |
   //      provider, the account ⋯ menu and, in delete mode, its ✕
   //   2. health in words | the fix action, when one is needed
-  //   3. repo counts | Find and + New
+  //   3. repo counts | Pull, Find and + New
   import { accounts, themeStore } from '../stores';
   import { statusColor, accountHealth, canDiscoverWith, canCreateWith, DISCOVER_DISABLED, CREATE_DISABLED } from '../status';
   import type { HealthFix } from '../status';
@@ -31,6 +31,11 @@
   export let openDiscover: (accountKey: string) => void;
   export let openCreateRepo: (accountKey: string) => Promise<void>;
   export let fixCredential: (accountKey: string, fix: HealthFix) => void;
+  // Pull covers only this account's clones. pullable: a clone is behind or
+  // missing; pullBusy: a pull runs, a plan is open or the host is away.
+  export let pullable: boolean;
+  export let pullBusy: boolean;
+  export let pullAccount: (accountKey: string) => void;
 
   $: ({ deleteMode } = rowProps);
   $: acct = $accounts[accountKey];
@@ -81,6 +86,10 @@
       {/if}
     </span>
     <span class="right">
+      {#if !deleteMode}
+        <button use:ro={'pullAll'} class="text-btn" on:click={() => pullAccount(accountKey)} disabled={pullBusy || !pullable}
+          title={pullable ? $t('account.pullTip') : $t('account.pullNothing')}>{$t('account.pull')}</button>
+      {/if}
       <button class="text-btn" on:click={() => openDiscover(accountKey)} disabled={!canDiscover}
         title={canDiscover ? $t('account.findProjects') : $t(DISCOVER_DISABLED)}>{$t('account.find')}</button>
       <button use:ro={'createNewRepo'} class="text-btn" on:click={() => openCreateRepo(accountKey)} disabled={!canCreate}
