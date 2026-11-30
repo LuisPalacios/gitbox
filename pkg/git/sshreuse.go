@@ -299,10 +299,7 @@ func sshReuseEnv(ctx context.Context, repoPath string) []string {
 			return nil
 		}
 	}
-	dir, ok := "", false
-	if runtime.GOOS != "windows" {
-		dir, ok = sshControlDir()
-	}
+	dir, ok := sshControlDir()
 	return sshReuseDecision(runtime.GOOS, os.Getenv, facts, dir, ok)
 }
 
