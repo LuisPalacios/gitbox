@@ -8,8 +8,9 @@ import { mount } from '../testing/mount.mjs'
 // The request reaches the window before the host's tab is on screen, so
 // the window keeps it until a view that can show the log takes it. The
 // host is either connected, and its dashboard replaces the connection
-// card, or still connecting, with the card on screen. Every case ends
-// with the host's connection log open. The hosts and accounts are
+// card, or still connecting, with the card on screen, in tabs view or in
+// pill view (#390), where the bar over the card has no switcher. Every
+// case ends with the host's connection log open, once. The hosts and accounts are
 // fixtures: no host, no server, no token.
 const alias = 'alpha'
 const remoteID = `remote:${alias}`
@@ -51,7 +52,8 @@ async function openWindow(t, { view = 'tabs', held = false, connecting = false }
   const go = [{ id: 'local', kind: 'local', state: 'connected', capabilities: { ...LOCAL } }, ...(held ? [alpha] : [])]
   let sequence = 100
   const emit = (name, payload, session) => native.emit(name, { schema: 1, sequence: ++sequence, operationID: String(sequence), configRevision: 1, payload, ...(session ? { session } : {}) })
-  const remoteInfo = connecting ? { state, alias } : { state, alias, serverOS: 'linux', serverArch: 'amd64', remoteEditors: [] }
+  const connectedInfo = { state: 'connected', alias, serverOS: 'linux', serverArch: 'amd64', remoteEditors: [] }
+  let remoteInfo = connecting ? { state, alias } : connectedInfo
   const native = fakeBridge(window, {
     MarkStartup: async () => {},
     GetWindowMode: async () => 'main',
@@ -105,7 +107,7 @@ async function openWindow(t, { view = 'tabs', held = false, connecting = false }
   // alphaShows waits for alpha on screen: its dashboard once its first
   // load ends, or its connection card while it connects.
   const alphaShows = async () => {
-    if (connecting) {
+    if (remoteInfo.state === 'connecting') {
       await waitFor(() => assert.match(ui.screen.getByRole('heading', { level: 1 }).textContent, /Connecting to alpha/))
       return
     }
@@ -114,31 +116,54 @@ async function openWindow(t, { view = 'tabs', held = false, connecting = false }
     await waitFor(() => assert.ok(native.calls.some((c) => c.name === 'RefreshStatus' && c.session === remoteID)))
     await waitFor(() => assert.equal(window.document.querySelector('.remote-offline-banner'), null))
   }
-  return { ...ui, native, emit, logs, alphaShows }
+  // connect is Go's remote:state when alpha's connection comes up: an
+  // event of this computer's client, as the connection's events are.
+  const connect = () => {
+    remoteInfo = connectedInfo
+    native.emit('remote:state', { schema: 1, sequence: ++sequence, operationID: String(sequence), configRevision: 1, payload: connectedInfo, session: remoteID, client: true })
+  }
+  return { ...ui, native, emit, logs, alphaShows, connect }
 }
 
-for (const connecting of [false, true]) {
-  const host = connecting ? 'a connecting host' : 'a connected host'
+for (const view of ['tabs', 'pill']) {
+  for (const connecting of [false, true]) {
+    const host = `${connecting ? 'a connecting host' : 'a connected host'} in ${view} view`
 
-  test(`a hand-off with its log opens the log of ${host} in a new tab`, async (t) => {
-    const ui = await openWindow(t, { connecting })
-    // Another process hands alpha over with its log (#388): Go opens it,
-    // tells the window to show it, then asks for its log, all before
-    // alpha's tab exists.
-    ui.emit('session:focus', { id: remoteID, kind: 'remote', alias, state: connecting ? 'connecting' : 'connected', capabilities: { sshLaunch: true } })
-    ui.emit('remote:show-log', null, remoteID)
-    await ui.alphaShows()
-    await ui.waitFor(() => assert.equal(ui.logs().length, 1, 'alpha\'s connection log is open'))
-    assert.deepEqual(ui.native.unexpected, [])
-  })
+    test(`a hand-off with its log opens the log of ${host}`, async (t) => {
+      const ui = await openWindow(t, { view, connecting })
+      // Another process hands alpha over with its log (#388): Go opens it,
+      // tells the window to show it, then asks for its log, all before
+      // alpha's shell exists.
+      ui.emit('session:focus', { id: remoteID, kind: 'remote', alias, state: connecting ? 'connecting' : 'connected', capabilities: { sshLaunch: true } })
+      ui.emit('remote:show-log', null, remoteID)
+      await ui.alphaShows()
+      await ui.waitFor(() => assert.equal(ui.logs().length, 1, 'alpha\'s connection log is open'))
+      assert.deepEqual(ui.native.unexpected, [])
+    })
 
-  test(`a launch's log request opens the log of ${host} the window holds at start`, async (t) => {
-    // The window's own launch (#461): Go opened alpha and asked for its log
-    // before the window listened, and sends the request again when asked.
-    const ui = await openWindow(t, { held: true, connecting })
-    await ui.alphaShows()
-    await ui.waitFor(() => assert.equal(ui.logs().length, 1, 'alpha\'s connection log is open'))
-    assert.ok(ui.native.calls.some((c) => c.name === 'ReplayLogRequests'))
-    assert.deepEqual(ui.native.unexpected, [])
-  })
+    test(`a launch's log request opens the log of ${host} the window holds at start`, async (t) => {
+      // The window's own launch (#461): Go opened alpha and asked for its
+      // log before the window listened, and sends the request again when
+      // asked.
+      const ui = await openWindow(t, { view, held: true, connecting })
+      await ui.alphaShows()
+      await ui.waitFor(() => assert.equal(ui.logs().length, 1, 'alpha\'s connection log is open'))
+      assert.ok(ui.native.calls.some((c) => c.name === 'ReplayLogRequests'))
+      assert.deepEqual(ui.native.unexpected, [])
+    })
+  }
 }
+
+test('in pill view a host that connects after its log opened shows no second log', async (t) => {
+  // The drawer over the card took the request; once alpha connects, its
+  // dashboard and switcher replace the card, and nothing opens the log
+  // again.
+  const ui = await openWindow(t, { view: 'pill', held: true, connecting: true })
+  await ui.alphaShows()
+  await ui.waitFor(() => assert.equal(ui.logs().length, 1, 'alpha\'s connection log is open'))
+  ui.connect()
+  await ui.alphaShows()
+  await ui.waitFor(() => assert.ok(ui.screen.getByRole('button', { name: /Click to (open|switch)/ })))
+  assert.ok(ui.logs().length <= 1, `${ui.logs().length} connection logs are open`)
+  assert.deepEqual(ui.native.unexpected, [])
+})
