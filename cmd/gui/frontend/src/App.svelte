@@ -1586,7 +1586,7 @@
 <!-- ── ONBOARDING ── -->
 {:else if $firstRun}
 <div class="session-layer" class:inactive={!active}>
-<Onboarding mode="first-run" onDone={finishOnboarding} />
+<Onboarding onDone={finishOnboarding} />
 </div>
 {:else}
 

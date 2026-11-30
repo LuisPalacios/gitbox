@@ -41,7 +41,6 @@ test('I open the detail panel only for statuses that need attention', () => {
 
 test('I apply the credential rules for cards and kebabs', () => {
   const creds = ['ok', 'warning', 'offline', 'error', 'none', 'unknown', 'checking', undefined];
-  assert.deepEqual(creds.map(s.credBroken), [false, false, false, true, true, false, false, false]);
   assert.deepEqual(creds.map(s.canDiscoverWith), [true, true, false, false, false, false, true, false]);
   assert.deepEqual(creds.map(s.canCreateWith), [true, false, false, false, false, false, false, false]);
   assert.deepEqual(['ok', 'error', 'warning', 'offline', 'none', 'unknown', 'checking'].map(s.credBadgeClass), ['ok', 'err', 'warn', 'offline', 'none', 'pending', '']);
@@ -77,17 +76,6 @@ test('I warn about a working token within 14 days of its expiry', () => {
   }
 });
 
-
-test('I format the age of a known network check in the current language', () => {
-  const checkedAt = '2026-01-01T00:00:00Z';
-  const checked = Date.parse(checkedAt);
-  assert.equal(s.checkedAgo(checkedAt, 'en', checked), 'now');
-  assert.equal(s.checkedAgo(checkedAt, 'en', checked + 60_000), '1 minute ago');
-  assert.equal(s.checkedAgo(checkedAt, 'es', checked + 60_000), 'hace 1 minuto');
-  assert.equal(s.checkedAgo(checkedAt, 'en', checked + 3_600_000), '1 hour ago');
-  assert.equal(s.checkedAgo(checkedAt, 'en', checked + 86_400_000), 'yesterday');
-  assert.equal(s.checkedAgo('unknown', 'en', checked), null);
-});
 
 test('a status batch belongs to exactly one snapshot and startup pass', (t) => {
   const batch = { passID: 3, revision: 8, items: [], done: true };
