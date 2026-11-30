@@ -151,7 +151,7 @@ The local session keeps its status between launches (#360, `cmd/gui/status_snaps
 - When the account changes or a re-check is requested during a credential check, the check runs again against the current config. Offline results retry with backoff; authentication errors don't.
 - A Fetch all cycle publishes local status before waiting for provider work. `fetch:alldone` follows its final status and remote checks.
 
-`cmd/gui/safepull.go` uses the same gate per physical path for fetch, repair and pull. Account changes can save during an existing transfer. The follow-up repair waits for that path, and Gitbox discards a fetch result whose account settings changed. A pull rechecks repository settings, repairs the clone and inspects the working tree and operation markers before calling `git pull --ff-only --no-autostash`. Pull all takes a configuration snapshot, uses the same safety check for clones that are known to be behind and queues missing downloads after the pull phase. The frontend reads the scope and per-clone outcomes from backend events. The batch has its own operation ID. Each successful pull or download reports authoritative `status:one` for its repository using the same operation ID as that row’s completion. Other processes can still write after the final check. When Git refuses an update and the checkout now has local work, Gitbox reports the skip with the observed status.
+`cmd/gui/safepull.go` uses the same gate per physical path for fetch, repair and pull. Account changes can save during an existing transfer. The follow-up repair waits for that path, and Gitbox discards a fetch result whose account settings changed. A pull rechecks repository settings, repairs the clone and inspects the working tree and operation markers before calling `git pull --ff-only --no-autostash --prune`. Pull all takes a configuration snapshot, uses the same safety check for clones that are known to be behind and queues missing downloads after the pull phase. The frontend reads the scope and per-clone outcomes from backend events. The batch has its own operation ID. Each successful pull or download reports authoritative `status:one` for its repository using the same operation ID as that row’s completion. Other processes can still write after the final check. When Git refuses an update and the checkout now has local work, Gitbox reports the skip with the observed status.
 
 The Pull all preview reads the latest in-memory status check that matches the configuration, including the local-work checks that decide whether a pull can run. It creates an in-memory plan ID tied to the proposed actions. On confirmation, it checks the configuration, the working tree and the destination again and reports how many planned actions were skipped since the preview. Each plan ID can be used once. The preview runs no Git commands and makes no repairs.
 
@@ -311,12 +311,15 @@ The shared HTTP client uses context deadlines of 10 seconds for a resource and 2
 - `PushMirrorProvider`: server-side push mirrors (Gitea/Forgejo, GitLab).
 - `PullMirrorProvider`: pull mirrors via the migrate API (Gitea/Forgejo).
 - `RepoInfoProvider`: fetch the HEAD commit and visibility for sync comparison (GitHub, GitLab, Gitea/Forgejo).
+- `BranchHeadsProvider`: report the default branch and named branch heads of many repositories through GraphQL, 50 repositories per GitHub request and 20 per GitLab request (GitHub, GitLab). A missing or invisible repository fails alone; a rate limit or a rejected token stops the remaining requests.
 
 ### pkg/git — Git operations
 
 Thin wrapper around `os/exec` for all Git operations, with no libgit2 dependency. Provides `Clone`, `CloneWithProgress`, `Pull`, `Status`, `Fetch`, `ConfigSet`, `ConfigAdd`, `ConfigUnsetAll` and more (see `pkg/git/git.go`). Multi-value git config keys such as `credential.helper` are managed with `ConfigUnsetAll` + `ConfigAdd`.
 
 I run `Status` and `DetailedStatus` with `git --no-optional-locks status` so background checks and repo details do not refresh the index or take its optional write lock. An existing `index.lock` does not block these reads.
+
+I use `QueryOriginHeads` in `pkg/git/remote_heads.go` to ask origin for its default branch and a few branch heads with one `git ls-remote`, without a fetch. `ReadTracking` reads the checked-out branch, its upstream and origin's remote-tracking refs with one local `for-each-ref`, and `LastFetchTime` reads the `FETCH_HEAD` modification time from disk.
 
 I use `IncomingCommits` in `pkg/git/incoming.go` to read `HEAD..@{upstream}` from local refs, returning each incoming commit's hash, author and subject without fetching or modifying the clone. `GetRepoDetail` includes this history when the branch is behind and reports history errors separately from local-file details. The frontend's `repo-detail.ts` loader discards superseded reads so switching clones or refreshing an open panel cannot display an older response.
 
@@ -333,6 +336,16 @@ Fetch and pull reuse SSH connections on macOS and Linux (`sshreuse.go`). They ad
 ### pkg/status — Sync status checking
 
 Determines the sync state of local clones relative to their upstream. States: Clean, Dirty, Behind, Ahead, Diverged, Conflict, NotCloned, NoUpstream, Error, UpstreamGone, RootOffline. A repo whose clone root is missing reads RootOffline instead of NotCloned (`RepoRootOffline`), so an unplugged drive doesn't look like deleted clones. Priority: Conflict > Dirty > Diverged > Behind > Ahead > NoUpstream > Clean. `ComputeNesting` derives parent → child relationships between container clones and the clones nested inside them. See `pkg/status/status.go`.
+
+### pkg/freshness — Fetch decisions
+
+`pkg/freshness` decides which clones need a fetch and why. It is pure policy: it takes the fleet, origin's heads, a clock, the idle flag and the settings, starts no git process and sends no HTTP request. A test fails if it ever depends on `os/exec`, `net/http`, `pkg/git` or `pkg/provider`.
+
+The quick check watches two branches per clone: origin's default branch and the checked-out branch's upstream. A clone whose remote-tracking refs match origin is skipped. A changed head, a branch gone upstream or a missing local ref fetches that clone only. Each account has a mode. GitHub and GitLab accounts with a token answer in batches; providers without a batch API (Gitea, Forgejo, Bitbucket) use one `ls-remote` per clone, token or not, because it authenticates with git's own credentials. A batch-capable account without a token fetches.
+
+Whenever the check cannot prove a clone unchanged, the clone fetches as before, with a typed reason: no token, provider failure, timeout, rate limit, repository not visible, failed query, `fetch_all_remotes`, an upstream on another remote, or a detached HEAD. A clone whose last fetch is older than the maximum age, or that was never fetched, fetches too. While gitbox is idle, an unchanged clone whose last fetch is at least the idle age old becomes an idle sweep candidate. Each decision carries a priority: changes first, then fallbacks, then the maximum age, then the idle sweep.
+
+`pkg/freshness/probe` supplies the facts. It calls `BranchHeadsProvider` for batched heads and runs each `QueryOriginHeads` through a required `Limiter`, keyed by account, so the session applies its network guard and per-host fetch bound to the queries too. Over SSH the query reuses gitbox's connection to the server, as a fetch does. The probe also reads each clone's refs and `FETCH_HEAD` time from disk. `FETCH_HEAD` is the single clock for the maximum age: gitbox's fetch and pull both prune, and a fetch from a terminal also rewrites it and may not prune. The check assumes the default fetch refspec, so a clone that maps origin's branches elsewhere fetches on every check.
 
 ### pkg/identity — Git identity management
 

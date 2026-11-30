@@ -246,3 +246,39 @@ func IsAlreadyExists(err error) bool {
 	}
 	return e.Status >= 400 && e.Status < 500 && strings.Contains(strings.ToLower(e.body), "already exist")
 }
+
+// ErrorClass returns why a provider request failed, or ClassUnknown for an
+// error that did not come from one.
+func ErrorClass(err error) ProviderClass {
+	if e, ok := errors.AsType[*ProviderError](err); ok {
+		return e.Class
+	}
+	return ClassUnknown
+}
+
+// graphQLError is a GraphQL request that got a 200 response reporting a
+// failure instead of data. The response's messages are untrusted text and
+// stay out of the error.
+func graphQLError(rawURL string, class ProviderClass, headers http.Header) *ProviderError {
+	e := &ProviderError{Status: http.StatusOK, Class: class}
+	if class == ClassRateLimited {
+		e.RetryAfter = retryAfter(headers, time.Now())
+		e.Detail = fmt.Sprintf("rate limited by %s (POST)", hostOf(rawURL))
+		return e
+	}
+	e.Detail = fmt.Sprintf("GraphQL error from %s (POST)", hostOf(rawURL))
+	return e
+}
+
+// repoError is one repository of a batched request that the provider did
+// not answer: missing, invisible to the token, or failed on its own.
+func repoError(rawURL string, class ProviderClass) *ProviderError {
+	what := "repository not answered by"
+	switch class {
+	case ClassNotFound:
+		what = "repository not found or not visible on"
+	case ClassForbidden:
+		what = "repository access denied on"
+	}
+	return &ProviderError{Status: http.StatusOK, Class: class, Detail: fmt.Sprintf("%s %s", what, hostOf(rawURL))}
+}

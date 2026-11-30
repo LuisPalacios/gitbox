@@ -227,12 +227,14 @@ func IsUpstreamGoneError(err error) bool {
 	return upstreamGoneText(strings.ToLower(diagnosticText(err)))
 }
 
-// PullQuietContext runs git pull --ff-only --no-autostash, capturing output instead of
-// forwarding it, and stops when ctx is cancelled: the runner asks git to stop
-// with an interrupt, so git removes its lock files. Over SSH it reuses a
-// connection to the server when it can (sshreuse.go).
+// PullQuietContext runs git pull --ff-only --no-autostash --prune, capturing
+// output instead of forwarding it, and stops when ctx is cancelled: the
+// runner asks git to stop with an interrupt, so git removes its lock files.
+// Over SSH it reuses a connection to the server when it can (sshreuse.go).
+// Its fetch prunes like FetchCapturedContext, so every FETCH_HEAD gitbox
+// writes comes from a pruning fetch (LastFetchTime).
 func PullQuietContext(ctx context.Context, repoPath string) error {
-	res, err := Default.Run(ctx, Request{Dir: repoPath, Args: []string{"pull", "--ff-only", "--no-autostash"}, extraEnv: sshReuseEnv(repoPath)})
+	res, err := Default.Run(ctx, Request{Dir: repoPath, Args: []string{"pull", "--ff-only", "--no-autostash", "--prune"}, extraEnv: sshReuseEnv(repoPath)})
 	if err != nil {
 		return failure(ctx, "pull", err, res, res.Stderr)
 	}

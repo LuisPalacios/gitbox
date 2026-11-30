@@ -206,7 +206,7 @@ A repo checked out on a non-default branch shows a small branch badge next to it
 
 #### Pull all
 
-Click **Pull all** (down-arrow icon) in the top bar to check the configured clones for updates. Gitbox pulls clean clones that are behind their known upstream with `git pull --ff-only --no-autostash`, then clones repositories whose destination is missing. A behind row's **Pull · FF only** button checks the same local conditions and can discover newer upstream commits on demand. In Simple, the button is **Update all**.
+Click **Pull all** (down-arrow icon) in the top bar to check the configured clones for updates. Gitbox pulls clean clones that are behind their known upstream with `git pull --ff-only --no-autostash --prune`, then clones repositories whose destination is missing. A behind row's **Pull · FF only** button checks the same local conditions and can discover newer upstream commits on demand. In Simple, the button is **Update all**.
 
 In Simple, **Update all** opens a plan by default. It shows how many projects Gitbox reviewed, what it can download or update, and which projects it will leave alone. Advanced opens the plan only if I enable it, and lists each repository, its proposed action and any reason to skip it. In Settings, **Show plan before Pull all** (Simple: **Show plan before Update all**) can follow the mode or stay on or off in both modes. Gitbox saves the choice for the session the window shows, in `global.local.show_pull_plan` for this computer or in the remote's entry for a remote host; a session without a choice of its own uses `global.show_pull_plan`.
 

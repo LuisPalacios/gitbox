@@ -12,25 +12,26 @@ Application business logic lives in `pkg/`, so its tests live there too: plain `
 
 After any code change, always run the relevant tests:
 
-| What changed                                | Command                                            |
-| ------------------------------------------- | -------------------------------------------------- |
-| `pkg/` (shared library)                     | `go test ./pkg/...`                                |
-| Account/credential/clone flows (`pkg/ops/`) | `go test ./pkg/ops/`                               |
-| Credential logic (`pkg/credential/`)        | `go test ./pkg/credential/ ./pkg/ops/ ./cmd/gui/`  |
-| Path identity (`pkg/pathkey/`)              | `go test ./pkg/pathkey/ ./pkg/config/`             |
-| Config logic (`pkg/config/`)                | `go test ./pkg/config/ ./pkg/ops/ ./cmd/gui/`      |
-| Fleet recipes (`pkg/recipe/`)               | `go test ./pkg/recipe/ ./cmd/gui/`                 |
-| Diagnostics export (`pkg/diag/`)            | `go test -short ./pkg/diag/ ./cmd/gui/`            |
-| Disk reconcile (`pkg/reconcile/`)           | `go test ./pkg/reconcile/ ./pkg/adopt/ ./cmd/gui/` |
-| GUI bindings (`cmd/gui/`)                   | `go test ./cmd/gui/`                               |
-| Svelte components                           | `npm run test:dom` in `cmd/gui/frontend`           |
-| Update logic (`pkg/update/`)                | `go test ./pkg/update/`                            |
-| Doctor / tool detection (`pkg/doctor/`)     | `go test ./pkg/doctor/`                            |
-| Server protocol (`pkg/rpc/`)                | `go test -race ./pkg/rpc/ ./cmd/gui/`              |
-| Embedded server (`cmd/gui/serverbin/`)      | `go test ./cmd/gui/...`                            |
-| SSH bootstrap (`pkg/remote/`)               | `go test -race ./pkg/remote/ ./cmd/gui/`           |
-| Server-side code (`gitboxserver` files)     | `go test -race -tags gitboxserver ./cmd/gui/`      |
-| Unsure what's affected                      | `go test ./...`                                    |
+| What changed                                | Command                                                        |
+| ------------------------------------------- | -------------------------------------------------------------- |
+| `pkg/` (shared library)                     | `go test ./pkg/...`                                            |
+| Account/credential/clone flows (`pkg/ops/`) | `go test ./pkg/ops/`                                           |
+| Credential logic (`pkg/credential/`)        | `go test ./pkg/credential/ ./pkg/ops/ ./cmd/gui/`              |
+| Path identity (`pkg/pathkey/`)              | `go test ./pkg/pathkey/ ./pkg/config/`                         |
+| Config logic (`pkg/config/`)                | `go test ./pkg/config/ ./pkg/ops/ ./cmd/gui/`                  |
+| Fleet recipes (`pkg/recipe/`)               | `go test ./pkg/recipe/ ./cmd/gui/`                             |
+| Diagnostics export (`pkg/diag/`)            | `go test -short ./pkg/diag/ ./cmd/gui/`                        |
+| Disk reconcile (`pkg/reconcile/`)           | `go test ./pkg/reconcile/ ./pkg/adopt/ ./cmd/gui/`             |
+| GUI bindings (`cmd/gui/`)                   | `go test ./cmd/gui/`                                           |
+| Svelte components                           | `npm run test:dom` in `cmd/gui/frontend`                       |
+| Update logic (`pkg/update/`)                | `go test ./pkg/update/`                                        |
+| Doctor / tool detection (`pkg/doctor/`)     | `go test ./pkg/doctor/`                                        |
+| Server protocol (`pkg/rpc/`)                | `go test -race ./pkg/rpc/ ./cmd/gui/`                          |
+| Fetch decisions (`pkg/freshness/...`)       | `go test -race ./pkg/freshness/... ./pkg/provider/ ./pkg/git/` |
+| Embedded server (`cmd/gui/serverbin/`)      | `go test ./cmd/gui/...`                                        |
+| SSH bootstrap (`pkg/remote/`)               | `go test -race ./pkg/remote/ ./cmd/gui/`                       |
+| Server-side code (`gitboxserver` files)     | `go test -race -tags gitboxserver ./cmd/gui/`                  |
+| Unsure what's affected                      | `go test ./...`                                                |
 
 `cmd/gui` tests (and `./...`) need `cmd/gui/frontend/dist` — build the frontend once if it is missing.
 
@@ -76,9 +77,9 @@ I run `bash scripts/test-githooks.sh` or `./scripts/health.sh selftest` after ch
 
 ## Fuzz tests
 
-I keep Go fuzz targets in `pkg/<package>/fuzz_test.go` and small checked-in corpora in `pkg/<package>/testdata/fuzz/<target>/`. Ordinary tests run the seeds; `HEALTH_FUZZ=1 ./scripts/health.sh fuzz` generates mutations for a fixed number of executions per target, about 10 seconds each, with two workers, all five targets at the same time; an exec count instead of `-fuzztime=10s` avoids the spurious `context deadline exceeded` of Go before 1.26.12 and 1.27.5 (#409). The Linux PR health job opts in. A longer pass selects exactly one target, for example `go test ./pkg/config/ -run='^$' -fuzz='^FuzzDecodeRoundTrip$' -fuzztime=1m -parallel=2`.
+I keep Go fuzz targets in `pkg/<package>/fuzz_test.go` and small checked-in corpora in `pkg/<package>/testdata/fuzz/<target>/`. Ordinary tests run the seeds; `HEALTH_FUZZ=1 ./scripts/health.sh fuzz` generates mutations for a fixed number of executions per target, about 10 seconds each, with two workers, all eight targets at the same time; an exec count instead of `-fuzztime=10s` avoids the spurious `context deadline exceeded` of Go before 1.26.12 and 1.27.5 (#409). The Linux PR health job opts in. A longer pass selects exactly one target, for example `go test ./pkg/config/ -run='^$' -fuzz='^FuzzDecodeRoundTrip$' -fuzztime=1m -parallel=2`.
 
-`FuzzDecodeRoundTrip` uses external `config_test` to compare repository intent through `status.RepoPath` without an import cycle, and checks migration to `CurrentVersion`. `FuzzStripJSONC` checks no panic, no growth and exact preservation of valid JSON. `FuzzDecodeFrame` in `pkg/rpc` checks that the frame reader never panics or returns a body over its cap, and that an accepted frame survives a write and a second read. I keep a minimized failure in the target's corpus after fixing the cause, retain example tests with distinct assertions, and leave the generated fuzz cache untracked.
+`FuzzDecodeRoundTrip` uses external `config_test` to compare repository intent through `status.RepoPath` without an import cycle, and checks migration to `CurrentVersion`. `FuzzStripJSONC` checks no panic, no growth and exact preservation of valid JSON. `FuzzDecodeFrame` in `pkg/rpc` checks that the frame reader never panics or returns a body over its cap, and that an accepted frame survives a write and a second read. `FuzzBranchHeadsResponse` in `pkg/provider` feeds any GraphQL answer to the GitHub and GitLab readers: every query gets an answer or an error, and only valid commit names of requested or default branches come back. `FuzzParseOriginHeads` and `FuzzParseTracking` in `pkg/git` do the same for `ls-remote --symref` and `for-each-ref` output. I keep a minimized failure in the target's corpus after fixing the cause, retain example tests with distinct assertions, and leave the generated fuzz cache untracked.
 
 `FuzzRepoPath` checks absolute results and lexical containment within the selected default/source/repo root for absolute roots and safe relative components. The relative-path domain allows empty and nested paths but excludes parent segments, backslashes, NUL and leading tildes. Separate branches check absolute clone overrides and one leading `../` followed by a safe relative path. Native temporary-root seeds keep the property active on Windows and POSIX. This is a test boundary, not config validation or a symlink guarantee; arbitrary accepted configs can still escape roots or resolve relatively.
 

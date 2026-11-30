@@ -20,14 +20,16 @@ pkg/                      Shared Go library
   credential/             Credential verification (GCM, SSH, token); global GCM helper check accepts any helper resolving to git-credential-manager (short name or absolute path)
   rpc/                    The JSON-RPC protocol between GitboxApp and gitbox-server: frames, handshake, server, client
   remote/                 SSH bootstrap of remote mode: probe, install, verify, start, garbage collection, uninstall; system ssh only, user config untouched
-  git/                    Git subprocess operations (os/exec); global config get/get-all/set/unset; incoming.go reads incoming commit history from local upstream refs
-  provider/               Provider API clients + mirror interfaces (GitHub, GitLab, Gitea, Forgejo)
+  git/                    Git subprocess operations (os/exec); global config get/get-all/set/unset; incoming.go reads incoming commit history from local upstream refs; remote_heads.go queries origin heads (ls-remote) and reads tracking refs and the last fetch time
+  provider/               Provider API clients + mirror interfaces (GitHub, GitLab, Gitea, Forgejo); branch_heads.go batches branch heads through GraphQL
   mirror/                 Push/pull mirror setup, status, guides
   workspace/              Container .code-workspace files: Sync (flag containers, record repo.workspace), Members, Placeholders; never writes them
   adopt/                  Orphan repo discovery + account scoring (multi-root scan, container nested-clone discovery, confident matches)
   recipe/                 Portable v1 fleet recipe, local export and add-only import planning
   reconcile/              Disk reconcile: adopt recognised clones in place, re-link moved ones, list the rest (Unmatched clones)
   status/                 Clone status checking
+  freshness/              Fetch decisions: pure policy (no git process, no HTTP) over a fleet's refs, remote heads, clock, idle flag and settings
+    probe/                The policy's facts: batched branch heads (pkg/provider), one ls-remote per clone and refs + FETCH_HEAD time (pkg/git)
   update/                 Auto-update: version check, signature + checksum verified download, self-replace (AppImage build is notify-only); release-signing-key.pub is the pinned release key
   diag/                   Local support bundle schema, allowlist and bounded operation history
   doctor/                 External-tool detection (git, GCM, ssh, …): point-of-use precheck + the GUI's tool check; `LookupIn` is the Setenv-free resolver (extra dirs, ~/.local/bin, Windows shims) shared by harness detection
