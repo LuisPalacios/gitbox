@@ -18,6 +18,7 @@ import (
 	"github.com/LuisPalacios/gitbox/pkg/config"
 	"github.com/LuisPalacios/gitbox/pkg/credential"
 	"github.com/LuisPalacios/gitbox/pkg/freshness"
+	"github.com/LuisPalacios/gitbox/pkg/git"
 	"github.com/LuisPalacios/gitbox/pkg/heal"
 	"github.com/LuisPalacios/gitbox/pkg/status"
 )
@@ -188,7 +189,7 @@ func TestIdleSweep_SkipsALockedCloneAndRetriesIt(t *testing.T) {
 			t.Fatalf("swept %v, want every clone but the locked one", got)
 		}
 		d.setLocked(locked, false)
-		time.Sleep(freshness.SweepLockRetry + 5*time.Second)
+		time.Sleep(freshness.SweepRetry + 5*time.Second)
 		synctest.Wait()
 		if got, want := l.paths(), sweepPaths(a, 0, 2, 1); !slices.Equal(got, want) {
 			t.Fatalf("after the lock went: swept %v, want the clone retried", got)
@@ -351,13 +352,20 @@ func TestIdleSweep_RemoteHostSession(t *testing.T) {
 	f := newSnapshotFixture(t, 2)
 	var mu sync.Mutex
 	var fetched []string
+	last := map[string]time.Time{}
 	var host *headlessShell
 	link := serveRemoteWith(t, f.path, nil, func(h *headlessShell) {
 		host = h
 		h.refreshHooks = &refreshHooks{
-			status:    func(cfg *config.Config) []status.RepoStatus { return nil },
-			heal:      func(*config.Config, string, string) heal.Report { return heal.Report{} },
-			sweepRead: func(string) (time.Time, bool) { return time.Time{}, false },
+			status: func(cfg *config.Config) []status.RepoStatus { return nil },
+			heal:   func(*config.Config, string, string) heal.Report { return heal.Report{} },
+			// A fetch writes FETCH_HEAD: a clone fetched now is not due
+			// again within the idle age.
+			sweepRead: func(path string) (time.Time, bool) {
+				mu.Lock()
+				defer mu.Unlock()
+				return last[path], false
+			},
 			credential: func(context.Context, config.Account, string, *config.Config) credential.StatusResult {
 				return refreshCredentialOK()
 			},
@@ -365,6 +373,7 @@ func TestIdleSweep_RemoteHostSession(t *testing.T) {
 				mu.Lock()
 				defer mu.Unlock()
 				fetched = append(fetched, path)
+				last[path] = time.Now()
 				return "", nil
 			},
 		}
@@ -405,12 +414,23 @@ func TestIdleSweep_RemoteHostSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitFor("the sweep while the client is away", func() bool { return count() > 0 })
-	// The client leaves: with no window attached the host keeps sweeping.
+	waitFor("both clones swept", func() bool { return count() >= 2 })
+	// Swept clones are fresh: the sweep goes quiet instead of fetching them
+	// again, or spinning on them.
+	time.Sleep(300 * time.Millisecond)
+	if n := count(); n != 2 {
+		t.Fatalf("the host fetched %d times, want each clone once within the idle age", n)
+	}
+	// The client leaves: with no window attached the host still counts as
+	// away, and a clone that becomes old again is swept.
 	detach()
 	mu.Lock()
-	fetched = nil
+	for path := range last {
+		last[path] = time.Now().Add(-2 * time.Hour)
+	}
 	mu.Unlock()
-	waitFor("the sweep with no client", func() bool { return count() >= 2 })
+	host.kickSweep()
+	waitFor("the sweep with no client", func() bool { return count() >= 4 })
 }
 
 // A daemon keeps the last settings a window sent across a restart, and
@@ -514,4 +534,67 @@ func TestWindowAwayOnlyFromWorkerWindows(t *testing.T) {
 	if !a.localSession.viewers.isAway() {
 		t.Error("positive control: the main window's away state reaches its local session")
 	}
+}
+
+// With every due clone's server down, the sweep runs no fetch and waits
+// out the retry instead of asking for the next clone again at once.
+func TestIdleSweep_UnreachableServersDoNotSpin(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a, events, d, l := sweepApp(t, 3)
+		defer a.stopRefresh()
+		a.refreshHooks.dial = func(context.Context, string) error { return errors.New("network is unreachable") }
+		var reads atomic.Int32
+		read := d.read
+		stuck := make(chan struct{})
+		defer close(stuck)
+		a.refreshHooks.sweepRead = func(path string) (time.Time, bool) {
+			if reads.Add(1) > 1000 {
+				<-stuck // a spinning sweep stops here, and the test fails below
+			}
+			return read(path)
+		}
+		a.SetWindowAway(true)
+		time.Sleep(10 * time.Minute)
+		synctest.Wait()
+		// Each round reads every clone once, and the job reads its clone
+		// once more: about four reads per clone and retry.
+		if n := reads.Load(); n > 200 {
+			t.Fatalf("%d clone reads in ten minutes with every server down: the sweep spins", n)
+		}
+		if got := l.paths(); len(got) != 0 {
+			t.Fatalf("fetched %v with every server down", got)
+		}
+		if n := len(events.named("fetch:done")) + len(events.named("fetch:start")); n != 0 {
+			t.Fatalf("%d fetch events for clones skipped before git ran, want none", n)
+		}
+	})
+}
+
+// A clone the fetch path refuses before git runs (an unsafe setting in its
+// config) costs at most one background event per retry period.
+func TestIdleSweep_RefusedCloneEmitsOncePerRetry(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a, events, _, l := sweepApp(t, 1)
+		defer a.stopRefresh()
+		finding := git.TrustFinding{Key: git.TrustHooksPath, Scope: git.ScopeLocal}
+		var heals atomic.Int32
+		stuck := make(chan struct{})
+		defer close(stuck)
+		a.refreshHooks.heal = func(*config.Config, string, string) heal.Report {
+			if heals.Add(1) > 1000 {
+				<-stuck // a spinning sweep stops here, and the test fails below
+			}
+			return heal.Report{Warnings: []string{finding.Warning()}, Trust: []git.TrustFinding{finding}}
+		}
+		a.SetWindowAway(true)
+		time.Sleep(5*freshness.SweepRetry + 30*time.Second)
+		synctest.Wait()
+		if got := l.paths(); len(got) != 0 {
+			t.Fatalf("git fetched %v for a refused clone", got)
+		}
+		done := events.named("fetch:done")
+		if len(done) == 0 || len(done) > 6 {
+			t.Fatalf("%d fetch:done events in five retry periods, want one per period", len(done))
+		}
+	})
 }

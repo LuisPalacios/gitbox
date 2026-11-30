@@ -30,6 +30,10 @@ type idleSweep struct {
 	wake chan struct{}
 	// cursor is the clone it fetched last: the next round starts after it.
 	cursor string
+	// skipped holds when the sweep last took each clone and no fetch ran,
+	// so pkg/freshness holds it back for SweepRetry instead of the sweep
+	// taking it again at once.
+	skipped map[string]time.Time
 }
 
 // sweepWanted reports whether the sweep should run: it is on and nobody
@@ -104,9 +108,20 @@ func (s *localSession) runSweep() {
 		w.mu.Unlock()
 		for _, ref := range clones {
 			if cloneID(ref) == next.ID {
+				var fetched bool
 				done := make(chan struct{})
-				s.submitFetches(cfg, []*fetchJob{s.sweepJob(ctx, cfg, revision, ref, done)})
+				s.submitFetches(cfg, []*fetchJob{s.sweepJob(ctx, cfg, revision, ref, &fetched, done)})
 				<-done // one fetch at a time; a job that does not run closes it too
+				w.mu.Lock()
+				if w.skipped == nil {
+					w.skipped = map[string]time.Time{}
+				}
+				if fetched {
+					delete(w.skipped, next.ID)
+				} else {
+					w.skipped[next.ID] = time.Now()
+				}
+				w.mu.Unlock()
 				break
 			}
 		}
@@ -136,15 +151,23 @@ func (s *localSession) readSweepClones(cfg *config.Config, clones []repoRef) []f
 		out[i].ID = cloneID(ref)
 		out[i].LastFetch, out[i].Locked = s.sweepRead(path)
 	}
+	s.sweep.mu.Lock()
+	defer s.sweep.mu.Unlock()
+	for i := range out {
+		out[i].Skipped = s.sweep.skipped[out[i].ID]
+	}
 	return out
 }
 
 // sweepJob is the planner request that fetches ref for the sweep. It does
-// nothing once somebody is back, while the clone holds a lock, or while its
-// server is down: the sweep shows nothing, and the next round looks again.
-// When the fetch changed the clone's remote-tracking refs, the list gets a
-// fresh status; an unchanged clone costs no status sweep.
-func (s *localSession) sweepJob(ctx context.Context, cfg *config.Config, revision uint64, ref repoRef, done chan<- struct{}) *fetchJob {
+// nothing, and emits nothing, once somebody is back, while the clone holds a
+// lock, or while its server is down. It sets *fetched when a fetch wrote
+// the clone's FETCH_HEAD; otherwise, as when the fetch path refused the
+// clone before git ran or git failed, the sweep holds the clone back for
+// freshness.SweepRetry. When the fetch changed the clone's remote-tracking
+// refs, the list gets a fresh status; an unchanged clone costs no status
+// sweep.
+func (s *localSession) sweepJob(ctx context.Context, cfg *config.Config, revision uint64, ref repoRef, fetched *bool, done chan<- struct{}) *fetchJob {
 	return &fetchJob{ref: ref, priority: freshness.IdleSweep.Priority(), run: func(cancelled bool) {
 		defer close(done)
 		if cancelled || !s.sweepWanted() {
@@ -153,12 +176,15 @@ func (s *localSession) sweepJob(ctx context.Context, cfg *config.Config, revisio
 		src := cfg.Sources[ref.Source]
 		repo := src.Repos[ref.Repo]
 		path := status.RepoPath(cfg, ref.Source, ref.Repo, repo)
-		if _, locked := s.sweepRead(path); locked || !s.reachable(ctx, serverAddr(cfg.Accounts[src.Account])) {
+		last, locked := s.sweepRead(path)
+		if locked || !s.reachable(ctx, serverAddr(cfg.Accounts[src.Account])) {
 			return
 		}
 		read := s.cloneReader()
 		before, _ := read(ctx, path)
 		_ = s.fetchOne(cfg, revision, ref.Source, ref.Repo, nil, true)
+		now, _ := s.sweepRead(path)
+		*fetched = now.After(last)
 		after, _ := read(ctx, path)
 		if repo.FetchAllRemotes || before.OK != after.OK || !maps.Equal(before.Origin, after.Origin) {
 			s.requestStatus(true, true)

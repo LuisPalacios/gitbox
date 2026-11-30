@@ -270,7 +270,10 @@ func TestNextSweep(t *testing.T) {
 		{"wraps around", on, fleet, "d", Sweep{ID: "a"}},
 		{"an unknown cursor starts over", on, fleet, "gone", Sweep{ID: "a"}},
 		{"nothing due waits for the first one", on, []SweepClone{{ID: "b", LastFetch: fresh}, {ID: "e", LastFetch: now.Add(-50 * time.Minute)}}, "", Sweep{Wait: 10 * time.Minute}},
-		{"a locked clone is retried later", on, []SweepClone{{ID: "c", LastFetch: old, Locked: true}, {ID: "b", LastFetch: fresh}}, "", Sweep{Wait: SweepLockRetry}},
+		{"a locked clone is retried later", on, []SweepClone{{ID: "c", LastFetch: old, Locked: true}, {ID: "b", LastFetch: fresh}}, "", Sweep{Wait: SweepRetry}},
+		{"a clone skipped a moment ago waits out the retry", on, []SweepClone{{ID: "a", LastFetch: old, Skipped: now.Add(-10 * time.Second)}, {ID: "b", LastFetch: fresh}}, "", Sweep{Wait: SweepRetry - 10*time.Second}},
+		{"a skip older than the retry no longer holds the clone", on, []SweepClone{{ID: "a", LastFetch: old, Skipped: now.Add(-SweepRetry)}}, "a", Sweep{ID: "a"}},
+		{"a skip does not make a fresh clone due early", on, []SweepClone{{ID: "e", LastFetch: now.Add(-50 * time.Minute), Skipped: now.Add(-SweepRetry)}}, "", Sweep{Wait: 10 * time.Minute}},
 		{"sweep off", Settings{MaxAge: 24 * time.Hour, IdleAge: time.Hour}, fleet, "", Sweep{}},
 		{"no clone", on, nil, "", Sweep{}},
 	}

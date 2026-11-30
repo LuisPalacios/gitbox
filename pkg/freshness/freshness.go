@@ -181,9 +181,12 @@ func IdleAgeFor(maxAge time.Duration) time.Duration {
 	return DefaultIdleAge
 }
 
-// SweepLockRetry is how long the idle sweep leaves a clone with a git lock
-// file before it looks at it again.
-const SweepLockRetry = time.Minute
+// SweepRetry is how long the idle sweep leaves a clone it could not fetch
+// before it looks at it again: one with a git lock file, or one whose last
+// sweep ran no fetch (its server was down, or the fetch path refused it
+// before git ran). The sweep never tries a clone again at once, so it
+// cannot spin on a clone it cannot fetch.
+const SweepRetry = time.Minute
 
 // Settings are the user's freshness settings.
 type Settings struct {
@@ -405,6 +408,9 @@ type SweepClone struct {
 	// Locked is set while a git lock file is present: git is working in
 	// the clone, so the sweep leaves it for later.
 	Locked bool
+	// Skipped is when the sweep last took the clone and no fetch ran; zero
+	// when it never did. The clone waits SweepRetry from then.
+	Skipped time.Time
 }
 
 // Sweep is the idle sweep's next step: the clone to fetch, or, when ID is
@@ -420,7 +426,7 @@ type Sweep struct {
 // none), whose last fetch is at least the idle age old and that holds no
 // lock. It fetches one clone per call, so the sweep never runs two fetches
 // at once and resumes where it stopped. A locked clone is retried after
-// SweepLockRetry.
+// SweepRetry, and so is a clone whose last sweep ran no fetch.
 func NextSweep(now time.Time, s Settings, clones []SweepClone, after string) Sweep {
 	if !s.IdleSweep || len(clones) == 0 {
 		return Sweep{}
@@ -436,10 +442,13 @@ func NextSweep(now time.Time, s Settings, clones []SweepClone, after string) Swe
 		if c.LastFetch.IsZero() {
 			due = 0
 		}
+		if !c.Skipped.IsZero() {
+			due = max(due, c.Skipped.Add(SweepRetry).Sub(now))
+		}
 		switch {
 		case due > 0:
 		case c.Locked:
-			due = SweepLockRetry
+			due = SweepRetry
 		default:
 			return Sweep{ID: c.ID}
 		}
