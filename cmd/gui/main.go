@@ -72,6 +72,7 @@ func main() {
 	//                         own OS window so the editor can scroll on its
 	//                         own and the parent window stays interactive).
 	parentPID := 0
+	testLaunch := false
 	// --remote <alias> runs this process as the window of one remote
 	// (#239); see runRemoteWindow.
 	remoteArgs, remoteErr := parseRemoteFlags(os.Args[1:])
@@ -103,18 +104,8 @@ func main() {
 			fmt.Fprintf(os.Stderr, "error: %s\n", remoteErr)
 			os.Exit(2)
 		}
-		// A remote window in test mode reads the remotes of the test
-		// window that started it (--prefs-file) instead of a fixture.
-		if arg == "--test-mode" && remoteArgs.alias == "" && !remoteArgs.remotesWindow {
-			cfgPath, firstRun, cleanup, err := config.PrepareTestFixture()
-			if err != nil {
-				fmt.Fprintf(os.Stderr, "error: %v\n", err)
-				os.Exit(1)
-			}
-			app.cfgPath = cfgPath
-			app.testMode = true
-			app.testFirstRun = firstRun
-			app.testCleanup = cleanup
+		if arg == "--test-mode" {
+			testLaunch = true
 		}
 		if arg == "--print-timing" {
 			app.timing.print = true
@@ -144,6 +135,25 @@ func main() {
 	if remoteArgs.remotesWindow {
 		runRemotesWindow(app, remoteArgs)
 		return
+	}
+	// A remote window in test mode reads the remotes of the test window
+	// that started it (--prefs-file) instead of a fixture; the main and
+	// Terminals windows prepare their own, unless a running test window of
+	// the same kind is going to receive this launch (#462).
+	if testLaunch {
+		kind, lockID := config.TestWindowMain, mainLockID(true)
+		if app.windowMode == "terminals" {
+			kind, lockID = config.TestWindowTerminals, terminalsLock
+		}
+		forward, err := app.prepareTestLaunch(kind)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "error: %v\n", err)
+			os.Exit(1)
+		}
+		if forward {
+			forwardLaunch(lockID)
+			return
+		}
 	}
 
 	if app.windowMode == "terminals" {
@@ -285,7 +295,7 @@ func runTerminalsWindow(app *App) {
 		},
 		BackgroundColour: &options.RGBA{R: 9, G: 9, B: 11, A: 255},
 		SingleInstanceLock: &options.SingleInstanceLock{
-			UniqueId: "com.luispalacios.gitbox.terminals",
+			UniqueId: terminalsLock,
 			OnSecondInstanceLaunch: func(_ options.SecondInstanceData) {
 				if app.ctx == nil {
 					return

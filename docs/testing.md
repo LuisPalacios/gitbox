@@ -272,7 +272,7 @@ I run them in this order, from fastest to slowest.
    GitboxApp --test-mode
    ```
 
-   `--test-mode` finds `test-gitbox.json` by walking up from the current directory, writes a throwaway config to a temp directory, overrides `global.roots`, applies the same safety checks and injects the fixture tokens as environment variables. My real `~/.config/gitbox/` and clones stay untouched, and the temp directory goes away when the app exits. `./scripts/test-commands.sh` prints the launch command for each platform.
+   `--test-mode` finds `test-gitbox.json` by walking up from the current directory, writes a throwaway config to a temp directory, overrides `global.roots`, applies the same safety checks and injects the fixture tokens as environment variables. My real `~/.config/gitbox/` and clones stay untouched, and the temp directory goes away when the app exits. A test-mode launch that an open test window of the same kind receives, such as a hand-off to the main window, creates no temp directory. `./scripts/test-commands.sh` prints the launch command for each platform.
 
 ### Frontend component tests
 

@@ -85,6 +85,9 @@ type App struct {
 	windowGeom  func() (x, y, w, h int, ok bool)
 	testMode    bool   // true when launched with --test-mode
 	testCleanup func() // cleanup function for test-mode temp dir
+	// testWindow is the test window lock a test-mode window holds until it
+	// exits (prepareTestLaunch).
+	testWindow *config.TestWindowLock
 	// windowMode selects which UI the frontend should render. Empty (or
 	// "main") = the full gitbox app. "terminals" = the standalone Profile
 	// editor sub-process spawned by OpenTerminalsManagerWindow (issue #69
