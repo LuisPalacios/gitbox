@@ -14,7 +14,7 @@ The spike also found six things the issues got wrong or left out. They are liste
 - **Linux remote:** a Debian 13 amd64 VM on the same workstation (OpenSSH 10.0p2, git 2.47.3). Its latency numbers prove the mechanism, not the network.
 - **Windows remote:** a Windows 11 amd64 machine on the LAN with Win32-OpenSSH, Git for Windows 2.56 and Git Bash configured as the OpenSSH `DefaultShell`. It is the realistic network data point.
 - **No macOS remote** was available. P8 covers that case.
-- **Spike code:** a throwaway client and server, about 600 lines of Go, at commit `9b8324e` on the branch `spike/234-remote-p0`. That branch is published for reference and never merged. The server links the real `pkg/` libraries, so its size is representative of the future `gitbox-server`.
+- **Spike code:** a throwaway client and server, about 600 lines of Go, discarded after the measurements. The server linked the real `pkg/` libraries, so its size was representative of the future `gitbox-server`.
 
 Each run uploads the server over the SSH transport, verifies its SHA-256, starts it, and performs the handshake: four magic bytes `00 FE 67 62`, then a framed hello. After that it makes 1000 `ping` calls and 50 `status` calls, each returning 300 synthetic repositories shaped exactly like the GUI's `StatusResult` DTO. The baseline is a plain `cat` echo inside an established SSH channel, so the RPC overhead is measured against the transport alone.
 
@@ -107,16 +107,3 @@ Today's macOS arm64 GitboxApp executable is 11.7 MB. Embedding all six targets w
 - **Windows with `cmd` or PowerShell as `DefaultShell`.** The spike did not change the host's `HKLM\SOFTWARE\OpenSSH` key. It ran the PowerShell and `scp` steps explicitly instead. P9 tests both shells on a CI runner.
 - **WAN latency.** The overhead above the channel RTT is within noise on both hosts. Over a slower link the RPC adds the same small constant on top of the link's own RTT, so I don't expect a different verdict.
 - **The GCM error text on a headless Linux host.** It is quoted from upstream, not reproduced.
-
-## Reproducing
-
-The spike branch is published but never merged. With that branch checked out in its own worktree:
-
-```bash
-go run ./spike/remote/client -size-report -baseline <path to an existing GitboxApp executable>
-go run ./spike/remote/client -host <alias> -n 1000 -status 50 -gcm
-go run ./spike/remote/client -host <alias> -banner 65536
-go run ./spike/remote/client -host <alias> -noexec <a writable noexec mount>
-```
-
-Each command prints a JSON summary. On a `noexec` mount the binary fails with exit code 126 and `Permission denied`, which is the signature P3b uses to report `noexec`.
