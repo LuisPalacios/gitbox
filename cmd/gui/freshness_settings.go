@@ -61,16 +61,18 @@ func (s *localSession) freshness() config.Freshness {
 func (s *localSession) freshnessSettings() freshness.Settings { return s.freshness().Settings }
 
 // setFreshness installs f: the planner's tiers, the idle sweep and the
-// interval of the session's own fleet checks.
+// interval of the session's own fleet checks. A daemon keeps the choices
+// under the same lock, so its file always matches what it runs, and writes
+// it only when they changed.
 func (s *localSession) setFreshness(f config.Freshness) {
 	s.fresh.mu.Lock()
+	changed := !s.fresh.set || s.fresh.f.Choices != f.Choices
 	s.fresh.f, s.fresh.set = f, true
-	persist := s.fresh.persist
-	s.fresh.mu.Unlock()
 	s.sessionTasks.setFleetInterval(f.Interval)
-	if persist != nil {
-		persist(f.Choices)
+	if changed && s.fresh.persist != nil {
+		s.fresh.persist(f.Choices)
 	}
+	s.fresh.mu.Unlock()
 	s.kickSweep()
 }
 
@@ -319,6 +321,7 @@ func keepDaemonFreshness(s *localSession, stateDir string, log io.Writer) {
 		}
 	}
 	s.fresh.mu.Lock()
+	// persist runs under s.fresh.mu (setFreshness).
 	s.fresh.persist = func(prefs config.FreshnessPrefs) {
 		data, err := json.Marshal(prefs)
 		if err == nil {

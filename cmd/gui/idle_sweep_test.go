@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -764,5 +765,53 @@ func TestServeSessionEndStartsNoSweep(t *testing.T) {
 	}
 	if !h.sweep.halted {
 		t.Fatal("the session ended with its sweep not halted")
+	}
+}
+
+// A daemon writes its file only when the choices change, and under the
+// same lock as the session's own copy: after concurrent changes the file
+// holds what the session runs.
+func TestDaemonFreshnessFileFollowsMemory(t *testing.T) {
+	dir := t.TempDir()
+	s := &localSession{}
+	keepDaemonFreshness(s, dir, io.Discard)
+	path := filepath.Join(dir, daemonFreshnessName)
+	prefs := config.FreshnessPrefs{PeriodicSync: "5m", MaxFetchAge: "12h", IdleSweep: "off"}
+	if err := (localBackend{s}).SetFreshness(prefs); err != nil {
+		t.Fatal(err)
+	}
+	first, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(path, first.ModTime().Add(-time.Hour), first.ModTime().Add(-time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if err := (localBackend{s}).SetFreshness(prefs); err != nil {
+		t.Fatal(err)
+	}
+	if again, _ := os.Stat(path); !again.ModTime().Equal(first.ModTime().Add(-time.Hour)) {
+		t.Error("the same choices were written again")
+	}
+
+	var wg sync.WaitGroup
+	for i := range 40 {
+		wg.Go(func() {
+			choice := config.FreshnessPrefs{PeriodicSync: config.PeriodicSyncChoices[i%len(config.PeriodicSyncChoices)],
+				MaxFetchAge: config.MaxFetchAgeChoices[i%len(config.MaxFetchAgeChoices)], IdleSweep: "off"}
+			_ = (localBackend{s}).SetFreshness(choice)
+		})
+	}
+	wg.Wait()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var onDisk config.FreshnessPrefs
+	if err := json.Unmarshal(data, &onDisk); err != nil {
+		t.Fatal(err)
+	}
+	if onDisk != s.freshness().Choices {
+		t.Fatalf("the file holds %+v, the session runs %+v", onDisk, s.freshness().Choices)
 	}
 }
