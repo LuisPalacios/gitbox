@@ -2027,12 +2027,8 @@ func (s *localSession) fetchRepoLocal(sourceKey, repoKey string) {
 		s.refreshMu.Unlock()
 		return
 	}
-	s.refreshWG.Go(func() {
-		cfg, revision := s.refreshSnapshot()
-		_ = s.fetchOne(cfg, revision, sourceKey, repoKey, nil)
-		s.refreshStatusLocal()
-	})
 	s.refreshMu.Unlock()
+	s.fetchExplicit(sourceKey, repoKey, s.refreshStatusLocal)
 }
 
 // ─── Account CRUD ─────────────────────────────────────────────

@@ -16,6 +16,8 @@ import (
 	"github.com/LuisPalacios/gitbox/pkg/config"
 	"github.com/LuisPalacios/gitbox/pkg/credential"
 	"github.com/LuisPalacios/gitbox/pkg/diag"
+	"github.com/LuisPalacios/gitbox/pkg/freshness"
+	"github.com/LuisPalacios/gitbox/pkg/freshness/probe"
 	"github.com/LuisPalacios/gitbox/pkg/git"
 	"github.com/LuisPalacios/gitbox/pkg/heal"
 	"github.com/LuisPalacios/gitbox/pkg/pathkey"
@@ -55,6 +57,15 @@ type refreshHooks struct {
 	// dial replaces the connect that decides whether a server is reachable.
 	// With hooks set and dial nil, every server counts as reachable.
 	dial func(ctx context.Context, addr string) error
+	// local replaces probe.ReadClone, heads probe.New (the quick check's
+	// remote answers, which must run their queries through the limiter) and
+	// token the API token resolution. With hooks set and local nil, no
+	// clone's refs can be read, so every clone fetches.
+	local func(ctx context.Context, path string) (freshness.Local, time.Time)
+	heads func(accounts map[string]probe.Account, limiter probe.Limiter) freshness.Sources
+	token func(ctx context.Context, account string) (string, error)
+	// planned sees every job submitted to the fetch planner.
+	planned func(ref repoRef, priority int)
 }
 
 // I detach only the inputs refresh workers read, preserving configured order.
@@ -662,7 +673,7 @@ func describeFetchFailure(payload *fetchEventDTO, err error) {
 }
 
 // fetchAllStartDTO is the payload of a fetch:allstart that fetches only
-// some clones: the first cycle after a fresh status snapshot (#360). A run
+// some clones: a quick check that found the rest unchanged (#435). A run
 // of every clone sends no payload.
 type fetchAllStartDTO struct {
 	Partial bool     `json:"partial,omitempty"`
@@ -720,11 +731,10 @@ func (s *localSession) fetchAllReposContext(ctx context.Context) error {
 	}
 }
 
-// fetchCycle fetches the clones and checks the servers, the credentials and
-// whether each upstream still exists. It calls started once, with the
-// clones it fetches when that is not every clone: the first cycle after a
-// fresh status snapshot (#360) skips the clones the snapshot trusts and
-// the existence probe, whose results the snapshot carries.
+// fetchCycle runs the quick check and fetches what it decided, through the
+// planner, and checks the servers, the credentials and whether each
+// upstream still exists. It calls started once, before any fetch, with the
+// clones it fetches when that is not every clone.
 func (s *localSession) fetchCycle(started func(fetchAllStartDTO)) (err error) {
 	begun := time.Now()
 	defer func() { s.shell.recordActivity(diag.FetchAll, begun, time.Now(), nil, "", err) }()
@@ -732,20 +742,6 @@ func (s *localSession) fetchCycle(started func(fetchAllStartDTO)) (err error) {
 	for pass := range 2 {
 		cfg, revision := s.refreshSnapshot()
 		clones := configuredClones(cfg)
-		var trusted map[statusRepoKey]bool
-		resumed := false
-		if pass == 0 {
-			trusted, resumed = s.takeResumeTrust()
-			start := fetchAllStartDTO{}
-			if resumed {
-				clones = slices.DeleteFunc(clones, func(ref repoRef) bool { return trusted[statusRepoKey{ref.Source, ref.Repo}] })
-				start.Partial, start.Repos = true, make([]string, 0, len(clones))
-				for _, ref := range clones {
-					start.Repos = append(start.Repos, ref.Source+"/"+ref.Repo)
-				}
-			}
-			started(start)
-		}
 		// One short connect per server decides, before anything is queued,
 		// which servers are there. Nothing goes out to one that is not.
 		ctx := s.refreshContext()
@@ -754,13 +750,36 @@ func (s *localSession) fetchCycle(started func(fetchAllStartDTO)) (err error) {
 		if wasDown && len(s.downServers()) == 0 {
 			s.publishNetworkState() // the network is back
 		}
-		var network sync.WaitGroup
 		reachable := s.anyServerReachable(ctx, cfg)
-		if reachable && !resumed {
-			network.Go(func() { s.probeUpstreamExistence() })
+		round := &fetchRound{cfg: cfg, revision: revision}
+		decisions := s.quickCheck(ctx, round, clones)
+		var jobs []*fetchJob
+		fetched := make([]string, 0, len(clones))
+		for i, d := range decisions {
+			if d.Reason.Fetch() {
+				jobs = append(jobs, s.roundJob(round, clones[i], d.Reason.Priority()))
+				fetched = append(fetched, d.ID)
+			}
 		}
-		network.Go(func() { s.verifyRefreshCredentials(cfg) })
-		errs = s.fetchClones(ctx, cfg, revision, clones)
+		if pass == 0 {
+			start := fetchAllStartDTO{}
+			if len(jobs) < len(clones) {
+				start.Partial, start.Repos = true, fetched
+			}
+			started(start)
+		}
+		// The remote checks run beside the fetches: the credentials, and,
+		// after the quick check settled what origin answered, existence.
+		var network sync.WaitGroup
+		if s.credentialSweepDue() {
+			network.Go(func() { s.verifyRefreshCredentials(cfg) })
+		}
+		if reachable {
+			network.Go(func() { s.probeUpstreamExistenceSince(begun) })
+		}
+		s.submitFetches(cfg, jobs)
+		round.wg.Wait()
+		errs = round.errs
 		// I publish local changes before waiting for remote checks.
 		local := s.requestStatus(true, reachable)
 		<-local.done
@@ -799,31 +818,20 @@ func configuredClones(cfg *config.Config) []repoRef {
 	return clones
 }
 
-// fetchClones fetches clones, which belong to cfg.
-func (s *localSession) fetchClones(ctx context.Context, cfg *config.Config, revision uint64, clones []repoRef) []error {
-	var mu sync.Mutex
-	var errs []error
-	// A connection can fail after the reachability check. Skip the
-	// remaining jobs for that endpoint this cycle.
-	var lost sync.Map
-	dispatchByHost(ctx, cfg, clones, func(ref repoRef) {
-		addr := serverAddr(cfg.Accounts[cfg.Sources[ref.Source].Account])
-		var err error
-		if fetchEndpointLost(&lost, addr) || !s.reachable(ctx, addr) {
-			err = skipUnreachable(s.shell.newOperation().atRevision(revision), ref.Source, ref.Repo, addr)
-		} else {
-			err = s.fetchOne(cfg, revision, ref.Source, ref.Repo, &lost)
-		}
-		if err != nil {
-			mu.Lock()
-			errs = append(errs, err)
-			mu.Unlock()
-		}
-	})
-	return errs
+// credentialSweepDue reports whether the fetch cycle checks the
+// credentials: at most every credentialSweepMinInterval, unless the last
+// sweep found an account offline or a credential changed since.
+func (s *localSession) credentialSweepDue() bool {
+	s.probeMu.Lock()
+	defer s.probeMu.Unlock()
+	return s.lastCredentialSweep.IsZero() || time.Since(s.lastCredentialSweep) >= credentialSweepMinInterval
 }
 
 func (s *localSession) verifyRefreshCredentials(cfg *config.Config) {
+	started := time.Now()
+	s.probeMu.Lock()
+	generation := s.credentialSweepGen
+	s.probeMu.Unlock()
 	results := make(map[string]CredentialStatus, len(cfg.Accounts))
 	var mu sync.Mutex
 	var wg sync.WaitGroup
@@ -847,6 +855,15 @@ func (s *localSession) verifyRefreshCredentials(cfg *config.Config) {
 		})
 	}
 	wg.Wait()
+	offline := ctx.Err() != nil
+	for _, result := range results {
+		offline = offline || result.Status == credential.StatusOffline.String()
+	}
+	s.probeMu.Lock()
+	if !offline && generation == s.credentialSweepGen {
+		s.lastCredentialSweep = started
+	}
+	s.probeMu.Unlock()
 	current := s.snapshotRefreshConfig()
 	for key, result := range results {
 		if !s.credentialStillCurrent(cfg, key, result.revision) {
@@ -960,6 +977,8 @@ func (s *localSession) invalidateCredential(key string) {
 	s.mu.Unlock()
 	s.probeMu.Lock()
 	s.lastProbeAt = time.Time{}
+	s.lastCredentialSweep = time.Time{}
+	s.credentialSweepGen++
 	s.probeMu.Unlock()
 }
 

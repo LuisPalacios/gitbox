@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
-	"github.com/LuisPalacios/gitbox/pkg/credential"
 	"github.com/LuisPalacios/gitbox/pkg/diag"
 	"github.com/LuisPalacios/gitbox/pkg/provider"
 	"github.com/LuisPalacios/gitbox/pkg/status"
@@ -61,7 +60,10 @@ func (s *localSession) shareUpstreamProbe() (*upstreamProbeFlight, bool) {
 	return flight, true
 }
 
-func (s *localSession) finishUpstreamProbe(flight *upstreamProbeFlight) {
+// finishUpstreamProbe runs the sweep of flight. A repo whose existence the
+// network settled after since, such as a quick check's batch answer, is
+// left out; a zero since probes every repo.
+func (s *localSession) finishUpstreamProbe(flight *upstreamProbeFlight, since time.Time) {
 	ctx, cancel := context.WithTimeout(s.refreshContext(), probeSweepTimeout)
 	defer cancel()
 	cfg := s.snapshotRefreshConfig()
@@ -72,9 +74,10 @@ func (s *localSession) finishUpstreamProbe(flight *upstreamProbeFlight) {
 		if !s.reachable(ctx, serverAddr(acct)) {
 			return "", "", errServerUnreachable
 		}
-		return credential.ResolveAPITokenContext(ctx, acct, key)
+		token, err := s.apiToken(ctx, key, acct)
+		return token, "", err
 	}
-	results := s.runUpstreamProbe(ctx, cfg, resolve, probeRequestTimeout)
+	results := s.runUpstreamProbe(ctx, s.unsettledRepos(cfg, since), resolve, probeRequestTimeout)
 	flight.changed = s.applyUpstreamProbe(cfg, results, &revisions)
 	active := s.refreshContext().Err() == nil
 	// Credential edits clear the throttle. I retain that invalidation if an
@@ -90,14 +93,39 @@ func (s *localSession) finishUpstreamProbe(flight *upstreamProbeFlight) {
 	s.mu.Unlock()
 }
 
-// probeUpstreamExistence joins an existing sweep instead of bypassing its guard.
-func (s *localSession) probeUpstreamExistence() bool {
+// unsettledRepos is cfg without the repos whose existence was checked
+// after since, for every source that lists them.
+func (s *localSession) unsettledRepos(cfg *config.Config, since time.Time) *config.Config {
+	if since.IsZero() {
+		return cfg
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := *cfg
+	out.Sources = make(map[string]config.Source, len(cfg.Sources))
+	for key, src := range cfg.Sources {
+		repos := make(map[string]config.Repo, len(src.Repos))
+		for repoKey, repo := range src.Repos {
+			check := s.statusNetwork[statusRepoKey{key, repoKey}]
+			if identity, ok := statusRepoIdentity(cfg, statusRepoKey{key, repoKey}); !ok || check.identity != identity || !check.existence.After(since) {
+				repos[repoKey] = repo
+			}
+		}
+		src.Repos = repos
+		out.Sources[key] = src
+	}
+	return &out
+}
+
+// probeUpstreamExistenceSince joins an existing sweep instead of bypassing
+// its guard. A sweep it starts leaves out what was settled after since.
+func (s *localSession) probeUpstreamExistenceSince(since time.Time) bool {
 	flight, owner := s.beginUpstreamProbe()
 	if flight == nil {
 		return false
 	}
 	if owner {
-		s.finishUpstreamProbe(flight)
+		s.finishUpstreamProbe(flight, since)
 	} else {
 		select {
 		case <-flight.done:
@@ -121,7 +149,7 @@ func (s *localSession) probeUpstreamExistenceAsync() {
 		return
 	}
 	s.refreshWG.Go(func() {
-		s.finishUpstreamProbe(flight)
+		s.finishUpstreamProbe(flight, time.Time{})
 		if flight.changed {
 			s.emitCachedStatus()
 		}

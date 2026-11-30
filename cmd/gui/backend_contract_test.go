@@ -78,7 +78,17 @@ func (t closingTap) Close() error { return t.c.Close() }
 // RemoteBackend to it. extra adds handlers that only a test needs.
 func serveRemote(t *testing.T, path string, extra map[string]rpc.Handler) *remoteLink {
 	t.Helper()
+	return serveRemoteWith(t, path, extra, nil)
+}
+
+// serveRemoteWith is serveRemote with prepare run on the host before it
+// starts, to set its test hooks.
+func serveRemoteWith(t *testing.T, path string, extra map[string]rpc.Handler, prepare func(*headlessShell)) *remoteLink {
+	t.Helper()
 	host := newServerApp(path)
+	if prepare != nil {
+		prepare(host)
+	}
 	serverLog, clientLog := &wireTap{w: io.Discard}, &wireTap{w: io.Discard}
 	srv := newRPCServer(host, serverLog)
 	maps.Copy(srv.Handlers, extra)

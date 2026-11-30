@@ -59,6 +59,14 @@ func (s *localSession) networkChecksFor(key statusRepoKey, identity statusIdenti
 
 // recordFetchStatus records a definitive result for the checked clone.
 func (s *localSession) recordFetchStatus(snapshot *config.Config, source, repo string, gone bool, checkedAt time.Time) {
+	s.recordNetworkCheck(snapshot, source, repo, gone, !gone, checkedAt)
+}
+
+// recordNetworkCheck records what the network said about a clone at
+// checkedAt: that its upstream exists, or is gone, and with refs that its
+// remote-tracking refs match origin (a fetch, or a quick check that proved
+// the clone unchanged).
+func (s *localSession) recordNetworkCheck(snapshot *config.Config, source, repo string, gone, refs bool, checkedAt time.Time) {
 	key := statusRepoKey{source, repo}
 	expected, ok := statusRepoIdentity(snapshot, key)
 	if !ok {
@@ -73,7 +81,7 @@ func (s *localSession) recordFetchStatus(snapshot *config.Config, source, repo s
 	s.markUpstreamGoneLocked(source, repo, gone)
 	check := s.networkChecksFor(key, expected)
 	check.existence = checkedAt
-	if !gone {
+	if refs {
 		check.refs = checkedAt
 	}
 	s.statusNetwork[key] = check
