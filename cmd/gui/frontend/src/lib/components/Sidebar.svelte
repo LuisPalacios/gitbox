@@ -159,6 +159,9 @@
   }
   /* ── Rail ── */
   .side.rail { width: 52px; padding: 10px 6px; align-items: center; gap: 4px; }
+  /* In the card, the first entry keeps some air under the session's band
+     (#474), the same as the view next to it (App.svelte). */
+  :global(html[data-frame]) .side { padding-top: 20px; }
   .rail-btn {
     position: relative; width: 40px; height: 40px; flex: none; padding: 0;
     display: inline-flex; align-items: center; justify-content: center;

@@ -1783,5 +1783,8 @@
   /* Sidebar next to the view; each view scrolls on its own. */
   .body { flex: 1; min-height: 0; display: flex; position: relative; }
   .content { flex: 1; min-width: 0; display: flex; flex-direction: column; container: content / inline-size; }
+  /* In the card, the first item of every view keeps some air under the
+     session's band (#474), like the sidebar (Sidebar.svelte). */
+  :global(html[data-frame]) .content { padding-top: 10px; }
   /* Holds the rail's place while the full sidebar opens over the content. */
 </style>
