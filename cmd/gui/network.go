@@ -408,8 +408,8 @@ func (s *localSession) watchNetwork() {
 			if recovered {
 				s.publishNetworkState()
 				// Pick the work up where the outage stopped it, as part of
-				// this run.
-				s.goTracked(func() { _ = s.shell.fetchAllRepos() })
+				// this run, on this session whatever the window shows.
+				s.goTracked(func() { _ = s.fetchAllReposLocal() })
 			}
 			if remaining == 0 {
 				return

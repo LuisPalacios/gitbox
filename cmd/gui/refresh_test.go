@@ -24,6 +24,10 @@ import (
 
 type refreshTestEvents = recordingSink
 
+// fetchAllRepos is a Fetch all on the session the window shows, joining
+// the active cycle as the top bar does.
+func (a *App) fetchAllRepos() error { return a.be().FetchAllRepos() }
+
 func refreshTestApp(t *testing.T, count int) (*App, *refreshTestEvents) {
 	t.Helper()
 	root := t.TempDir()

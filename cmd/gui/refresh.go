@@ -669,9 +669,6 @@ type fetchAllStartDTO struct {
 	Repos   []string `json:"repos,omitempty"`
 }
 
-// FetchAllRepos joins the active cycle, including its final status and provider work.
-func (a *App) fetchAllRepos() error { return a.be().FetchAllRepos() }
-
 // fetchAllReposLocal is the local backend's FetchAllRepos.
 func (s *localSession) fetchAllReposLocal() error {
 	return s.fetchAllReposContext(s.refreshContext())
