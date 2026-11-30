@@ -657,6 +657,32 @@ test('the window watchers follow the tint and the profiles', async t => {
   assert.equal(reloads, 1)
 })
 
+test('each host tab of the main window follows the tint Go sends on its own session (#466)', async t => {
+  const m = await load()
+  const wails = runtime()
+  const sessions = m.createSessionSubscriptions(wails.subscribe)
+  const tab = id => controllerFor(m, sessions.forSession(id), m.createStoreBundle(), { bridge: { getRemoteTint: async () => '#8b5cf6' } }).controller
+  const r1 = tab('remote:r1')
+  const r2 = tab('remote:r2')
+  t.after(() => { r1.stop(); r2.stop() })
+  await r1.loadRemoteTint()
+  await r2.loadRemoteTint()
+  const tint = c => m.get(c.remoteTint)
+  assert.equal(tint(r1), '#8b5cf6', 'positive control: each tab starts with the saved color')
+  assert.equal(tint(r2), '#8b5cf6')
+  // Go emits a LOCAL event, stamped client, on the stream of each host's session.
+  const send = (session, sequence, color) =>
+    wails.deliver('remote:tint', { schema: 1, sequence, operationID: String(sequence), configRevision: 0, client: true, session, payload: color })
+  send('remote:r1', 1, '#22c55e')
+  assert.equal(tint(r1), '#22c55e', 'the tab of its session repaints')
+  assert.equal(tint(r2), '#8b5cf6', 'a tint for another session leaves this tab alone')
+  send('remote:r2', 1, '#f59e0b')
+  assert.equal(tint(r2), '#f59e0b')
+  assert.equal(tint(r1), '#22c55e')
+  send('', 5, '#f43f5e')
+  assert.deepEqual([tint(r1), tint(r2)], ['#22c55e', '#f59e0b'], 'the default session\'s event reaches no host tab')
+})
+
 test('forgetRuns and forgetOperations drop what a lost connection leaves unknown', async t => {
   const s = await session(t, { bridge: { pullAll: async () => {} } })
   s.controller.listen()
