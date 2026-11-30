@@ -10,9 +10,14 @@
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* A dialog belongs to its session (#465): the backdrop dims the session's
+   card and sits just under the window frame (.frame-head, z-index 20 in
+   App.svelte), so the pill, the tabs and their menus stay above it and
+   switch sessions with the dialog left open. style.css keeps the other
+   logo bar buttons blocked meanwhile. */
 .app .overlay {
-  position: fixed; inset: 0; background: var(--overlay);
-  display: flex; align-items: center; justify-content: center; z-index: 100;
+  position: fixed; inset: var(--frame-top, 0px) 0 0; background: var(--overlay);
+  display: flex; align-items: center; justify-content: center; z-index: 19;
 }
 .app .modal {
   background: var(--bg-card); border: 1px solid var(--border);

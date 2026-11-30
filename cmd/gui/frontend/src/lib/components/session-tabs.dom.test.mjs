@@ -445,6 +445,59 @@ test('in pill view the pill switches the window in place, one session at a time'
   assert.deepEqual(native.unexpected, [])
 })
 
+// landing is where a click on el lands (#465). jsdom has no layout, so it
+// asks the stylesheets: an open dialog's backdrop that stacks over the
+// window frame catches a click meant for the pill, the tabs or the logo
+// bar, as it does in the app.
+function landing(window, el) {
+  const overlay = window.document.querySelector('.app:not(.inactive) .overlay')
+  const frame = el.closest('.frame-head')
+  if (!overlay || !frame) return el
+  const z = (node) => Number(window.getComputedStyle(node).zIndex) || 0
+  return z(overlay) >= z(frame) ? overlay : el
+}
+
+test('in pill view a dialog stays with its session when the pill switches', async (t) => {
+  const ui = await pillWindow(t)
+  const { screen, fireEvent, waitFor, within, window, pill } = ui
+  const shows = (needle) => text(window).includes(needle)
+  const blocked = (el) => window.getComputedStyle(el).pointerEvents === 'none'
+  // click clicks el where the pointer would land.
+  const click = (el) => fireEvent.click(landing(window, el))
+
+  // A dialog on alpha, with something typed in it.
+  await fireEvent.click(screen.getAllByRole('button', { name: /Add account/ })[0])
+  const dialog = await waitFor(() => screen.getByRole('dialog'))
+  await fireEvent.input(within(dialog).getAllByRole('textbox')[0], { target: { value: 'typed-on-alpha' } })
+
+  // Above its backdrop only the pill stays live: the bar's buttons wait.
+  assert.ok(!blocked(pill()), 'the pill stays live over the dialog')
+  for (const title of ['Pull all', 'Fetch all', 'Preferences']) assert.ok(blocked(screen.getByTitle(title)), `${title} waits for the dialog`)
+  assert.ok(blocked(window.document.querySelector('.topbar .logo-btn')), 'the sidebar button waits for the dialog')
+
+  // The pill switches to this computer and leaves alpha's dialog open, out of sight.
+  await click(pill())
+  const menu = await waitFor(() => screen.getByRole('menu'))
+  assert.ok(screen.queryByRole('dialog'), 'opening the pill keeps the dialog')
+  await click(within(menu).getByRole('menuitem', { name: /This computer/ }))
+  await waitFor(() => assert.match(pill().getAttribute('aria-label'), /^This computer/))
+  await waitFor(() => assert.ok(shows('homesrc')))
+  assert.equal(screen.queryByRole('dialog'), null, 'alpha\'s dialog does not follow the switch')
+  assert.ok(!blocked(screen.getByTitle('Preferences')), 'this computer has no dialog: its bar is live')
+
+  // Escape here belongs to this computer: alpha's hidden dialog waits.
+  await fireEvent.keyDown(window, { key: 'Escape' })
+
+  // Back to alpha through the pill: the dialog as I left it.
+  await click(pill())
+  const back = await waitFor(() => screen.getByRole('menu'))
+  await click(within(back).getByRole('menuitem', { name: /alpha/ }))
+  await waitFor(() => assert.match(pill().getAttribute('aria-label'), /^alpha /))
+  const again = await waitFor(() => screen.getByRole('dialog'))
+  assert.equal(within(again).getAllByRole('textbox')[0].value, 'typed-on-alpha')
+  assert.deepEqual(ui.native.unexpected, [])
+})
+
 test('the pill closes the session on screen, and the session reopens at once', async (t) => {
   const ui = await pillWindow(t)
   const { screen, fireEvent, waitFor, window, native, go, pill } = ui

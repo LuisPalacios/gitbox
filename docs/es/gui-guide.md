@@ -106,7 +106,7 @@ Discovery solo añade repos a tu config; nunca los elimina.
 
 ## Día a día
 
-Cierra cualquier diálogo con **Escape** o haciendo clic fuera de él. Los diálogos ocupados o que necesitan una decisión explícita (un clon en curso, una confirmación en marcha) siguen abiertos hasta que terminan. Los nombres de cuenta, las filas de repo y las insignias de organización también responden a **Enter** y **Espacio** cuando llegas a ellos con **Tab**.
+Cierra cualquier diálogo con **Escape** o haciendo clic fuera de él, sobre la ventana atenuada. Los diálogos ocupados o que necesitan una decisión explícita (un clon en curso, una confirmación en marcha) siguen abiertos hasta que terminan. Los nombres de cuenta, las filas de repo y las insignias de organización también responden a **Enter** y **Espacio** cuando llegas a ellos con **Tab**.
 
 Si otra ventana o un editor cambia el archivo de configuración mientras trabajo, Gitbox conserva la edición externa. El aviso ofrece **Reintentar** para ajustes como los indicadores de pull requests, la comprobación del gitignore global y la profundidad del escaneo anidado.
 
@@ -600,7 +600,7 @@ La ventana principal muestra cada ordenador que gestiona en una pestaña propia,
 
 - **Abrir un equipo** — elegir un equipo en el menú **+** tras las pestañas, o **Conectar** en la ventana Equipos remotos, abre el equipo como pestaña, o muestra su pestaña si ya está abierta. La pestaña de un equipo funciona como la ventana remota de arriba: su tinte, lo que funciona y lo que está desactivado.
 - **El menú +** — el campo de arriba busca entre los equipos, o acepta un alias SSH o un nombre de equipo: **Conectar a** lo guarda con ese alias y conecta. Gitbox se conecta mediante alias SSH, así que un valor `user@host` me pide añadir una entrada `Host` para él en `~/.ssh/config` y escribir su alias. El menú lista los equipos abiertos en esta ventana y los equipos guardados, cada uno con su estado. **Conectar a un equipo SSH…** lista las entradas `Host` de mi configuración SSH aún no añadidas, **Ver el registro de conexión** abre el registro del equipo en pantalla, y **Gestionar equipos remotos…** abre la ventana Equipos remotos.
-- **Cada pestaña por su cuenta** — cada pestaña guarda sus propias cuentas, repositorios, avisos, diálogos y estado. Un diálogo que dejo abierto en una pestaña espera allí mientras trabajo en otra. Una pestaña oculta sigue con sus comprobaciones, así que está al día cuando vuelvo.
+- **Cada pestaña por su cuenta** — cada pestaña guarda sus propias cuentas, repositorios, avisos, diálogos y estado. Un diálogo que dejo abierto en una pestaña espera allí mientras trabajo en otra, porque la barra de pestañas queda por encima de él. Una pestaña oculta sigue con sus comprobaciones, así que está al día cuando vuelvo.
 - **Preferencias por pestaña** — la sección **Este ordenador** o **Equipo** de Preferencias pertenece a la pestaña en pantalla; la sección **General** pertenece a la app y vale para todas las pestañas (consulta [Preferencias](#preferencias)).
 - **Cerrar una pestaña** — la ✕ de la pestaña de un equipo desconecta el equipo y cierra su pestaña; abrir de nuevo el equipo vuelve a conectar. La pestaña **Este ordenador** no tiene ✕.
 - **Hasta ocho sesiones** — la ventana tiene hasta ocho sesiones, incluidas las que la píldora cerró y siguen conectadas. En el límite, abrir un equipo termina la más antigua de ellas para hacer sitio; sin ninguna, el equipo no se abre y Gitbox me pide cerrar una antes.
@@ -611,7 +611,7 @@ La ventana principal muestra cada ordenador que gestiona en una pestaña propia,
 
 Con **Píldora** elegida en **Preferencias → General → Apariencia → Sesiones**, la ventana muestra las mismas sesiones sin la barra de pestañas. El selector de equipo junto al título, la píldora de sesión, nombra la sesión en pantalla y cuenta las otras sesiones que la ventana mantiene abiertas a su lado, por ejemplo **+2**.
 
-- **Cambiar de sesión** — elegir un equipo o **Este ordenador** en el menú de la píldora cambia la ventana en el sitio. Cada sesión sigue por su cuenta, como con pestañas: sus cuentas, repositorios, avisos, diálogos y estado. Una sesión oculta sigue con sus comprobaciones.
+- **Cambiar de sesión** — elegir un equipo o **Este ordenador** en el menú de la píldora cambia la ventana en el sitio. Cada sesión sigue por su cuenta, como con pestañas: sus cuentas, repositorios, avisos, diálogos y estado. Un diálogo que dejo abierto en una sesión espera allí: la píldora queda por encima de él, así que cambiar de sesión nunca lo cierra, y al volver lo encuentro como lo dejé. Los demás botones de la barra del logo esperan hasta que el diálogo se cierra. Una sesión oculta sigue con sus comprobaciones.
 - **Lo que dice el menú** — la sesión en pantalla dice **En pantalla**, un equipo sin sesión dice **Sin abrir**, y una cerrada aún conectada dice **Cerrada, aún conectada**.
 - **Cerrar** — **Cerrar esta sesión** en el menú cierra la sesión en pantalla, y se muestra **Este ordenador**. El equipo sigue conectado durante 10 minutos: elegirlo de nuevo dentro de ese tiempo lo devuelve tal como lo dejé, sin una carga nueva. Pasados 10 minutos la conexión termina. **Este ordenador** nunca se cierra.
 - **Cambiar la vista** — pasar de pestañas a la píldora de sesión y al revés se aplica al momento, mantiene la sesión en pantalla y no recarga nada.

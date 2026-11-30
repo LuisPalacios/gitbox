@@ -106,7 +106,7 @@ Discovery only adds repos to your config; it never removes them.
 
 ## Day-to-day
 
-Close any dialog with **Escape** or by clicking outside it. Dialogs that are busy or that need an explicit choice (a running clone, a confirmation in progress) stay open until they finish. Account names, repo rows and organization badges also respond to **Enter** and **Space** when you reach them with **Tab**.
+Close any dialog with **Escape** or by clicking outside it, on the dimmed window. Dialogs that are busy or that need an explicit choice (a running clone, a confirmation in progress) stay open until they finish. Account names, repo rows and organization badges also respond to **Enter** and **Space** when you reach them with **Tab**.
 
 If another window or an editor changes the settings file while I work, Gitbox preserves the external edit. The notice offers **Retry** for settings such as pull request badges, the global gitignore check and nested scan depth.
 
@@ -600,7 +600,7 @@ The main window shows each computer it manages in a tab of its own, a session. I
 
 - **Opening a host** — choosing a host in the **+** menu after the tabs, or **Connect** in the Remote hosts window, opens the host as a tab, or shows its tab when it is already open. A host's tab works as the remote window above: its tint, what works and what is disabled.
 - **The + menu** — the field at its top searches the hosts, or takes an SSH alias or host name: **Connect to** saves it under that alias and connects. Gitbox connects through SSH aliases, so a `user@host` value asks me to add a `Host` entry for it to `~/.ssh/config` and type its alias. The menu lists the hosts open in this window and the saved hosts, each with its state. **Connect to an SSH host…** lists the `Host` entries of my SSH configuration not added yet, **Show connection log** opens the log of the host on screen, and **Manage remote hosts…** opens the Remote hosts window.
-- **Each tab on its own** — each tab keeps its own accounts, repositories, banners, dialogs and status. A dialog I leave open in one tab waits there while I work in another. A hidden tab keeps running its checks, so it is current when I come back.
+- **Each tab on its own** — each tab keeps its own accounts, repositories, banners, dialogs and status. A dialog I leave open in one tab waits there while I work in another, since the tab bar stays above it. A hidden tab keeps running its checks, so it is current when I come back.
 - **Preferences per tab** — the **This computer** or **Host** section of Preferences belongs to the tab on screen; the **General** section belongs to the app and applies to every tab (see [Preferences](#preferences)).
 - **Closing a tab** — the ✕ of a host's tab disconnects the host and closes its tab; opening the host again connects anew. The **This computer** tab has no ✕.
 - **Up to eight sessions** — the window holds up to eight sessions, sessions the pill closed that are still connected included. At the limit, opening a host ends the oldest of those to make room; with none, the host does not open and Gitbox asks me to close one first.
@@ -611,7 +611,7 @@ The main window shows each computer it manages in a tab of its own, a session. I
 
 With **Pill** chosen in **Preferences → General → Appearance → Sessions**, the window shows the same sessions without the tab bar. The host switcher next to the title, the session pill, names the session on screen and counts the other sessions the window keeps open beside it, for example **+2**.
 
-- **Switching** — choosing a host or **This computer** in the pill's menu switches the window in place. Each session stays on its own, as with tabs: its accounts, repositories, banners, dialogs and status. A hidden session keeps running its checks.
+- **Switching** — choosing a host or **This computer** in the pill's menu switches the window in place. Each session stays on its own, as with tabs: its accounts, repositories, banners, dialogs and status. A dialog I leave open in one session waits there: the pill stays above it, so switching never closes it, and coming back shows it as I left it. The other buttons of the logo bar wait until the dialog closes. A hidden session keeps running its checks.
 - **What the menu says** — the session on screen says **On screen**, a host with no session says **Not open**, and a closed one still connected says **Closed, still connected**.
 - **Closing** — **Close this session** in the menu closes the session on screen, and **This computer** shows. The host stays connected for 10 minutes: choosing it again within that time brings it back as I left it, with no new load. After 10 minutes the connection ends. **This computer** never closes.
 - **Changing the view** — switching between tabs and the session pill applies at once, keeps the session on screen and reloads nothing.

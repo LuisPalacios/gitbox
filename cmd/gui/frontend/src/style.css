@@ -199,6 +199,10 @@ html[data-remote-tint] .side { background: var(--tint-side); border-right-color:
 html[data-frame][data-mac-inset] .topbar { padding-left: 84px; }
 html[data-frame][data-mac-inset] .frame-head { --wails-draggable: drag; }
 html[data-frame][data-mac-inset] .frame-head :is(button, input, a, [role="tab"], [role="menu"], .tab) { --wails-draggable: no-drag; }
+/* A dialog open in the session on screen (#465) leaves only the pill, the
+   tabs and the + live above its backdrop (modals.css): the sidebar button
+   and the actions of the logo bar wait, dimmed, until it closes. */
+html:has(.app:not(.inactive) .overlay) .frame-head .topbar :is(button.logo-btn, .topbar-actions) { opacity: 0.45; pointer-events: none; }
 body {
   margin: 0; background: var(--bg-base);
   font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;

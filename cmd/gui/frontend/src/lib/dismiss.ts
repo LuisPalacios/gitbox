@@ -15,7 +15,8 @@
 //
 // Pass `undefined` (or update to it) to make a modal non-dismissable, e.g.
 // while it is busy. With modals stacked, only the most recently mounted
-// one reacts to Escape.
+// one on screen reacts to Escape: a session in the background (#465)
+// keeps its modals mounted inside an `.inactive` shell, and they wait.
 
 type DismissHandler = (() => void) | undefined;
 
@@ -30,7 +31,9 @@ export function dismiss(node: HTMLElement, handler: DismissHandler) {
   }
 
   function onKeydown(e: KeyboardEvent) {
-    if (e.key !== 'Escape' || stack[stack.length - 1] !== node || !current) return;
+    if (e.key !== 'Escape' || !current) return;
+    const shown = stack.filter((n) => !n.closest('.inactive'));
+    if (shown[shown.length - 1] !== node) return;
     e.preventDefault();
     current();
   }
