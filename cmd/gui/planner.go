@@ -28,7 +28,10 @@ import (
 // remote window has no planner: its host's session runs this one.
 
 // priorityExplicit ranks a fetch the user asked for above every fetch the
-// quick check decides.
+// quick check decides on the same host. Priority orders one host's queue
+// only: the global cap is shared by every host, so when more hosts are busy
+// than it allows, an explicit fetch can wait for another host's
+// lower-priority fetch to give back its global slot.
 var priorityExplicit = freshness.Changed.Priority() + 1
 
 // fetchJob is one queued fetch.
