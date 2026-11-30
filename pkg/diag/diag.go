@@ -11,7 +11,9 @@ import (
 	"github.com/LuisPalacios/gitbox/pkg/config"
 )
 
-const SchemaVersion = 1
+// SchemaVersion 2 replaced the configuration counts with its anonymised
+// structure (#475) and dropped the path digests of operations.
+const SchemaVersion = 2
 
 type Bundle struct {
 	SchemaVersion int              `json:"schemaVersion"`
@@ -20,18 +22,10 @@ type Bundle struct {
 	OS            string           `json:"os"`
 	Arch          string           `json:"arch"`
 	GitVersion    string           `json:"gitVersion"`
-	Counts        Counts           `json:"counts"`
+	Config        Structure        `json:"config"`
 	Operations    []Operation      `json:"operations"`
 	Scheduler     []Task           `json:"scheduler"`
 	StartupMS     map[string]int64 `json:"startupMs"`
-}
-
-type Counts struct {
-	AccountsByProvider map[string]int `json:"accountsByProvider"`
-	Credentials        map[string]int `json:"credentials"`
-	Sources            int            `json:"sources"`
-	Repos              int            `json:"repos"`
-	Roots              int            `json:"roots"`
 }
 
 // State is input to Collect. Only the fields explicitly projected below may
@@ -41,9 +35,13 @@ type State struct {
 	Commit     string
 	GitVersion string
 	Config     *config.Config
-	Activity   *Activity
-	Scheduler  []Task
-	StartupMS  map[string]int64
+	// Clones are the last status of each clone the window shows, and
+	// Credentials the last credential check of each account, by key.
+	Clones      []CloneState
+	Credentials map[string]string
+	Activity    *Activity
+	Scheduler   []Task
+	StartupMS   map[string]int64
 }
 
 type Task struct {
@@ -68,10 +66,18 @@ func Collect(state State, now time.Time) Bundle {
 		OS:            runtime.GOOS,
 		Arch:          runtime.GOARCH,
 		GitVersion:    "unknown",
-		Counts:        countConfig(state.Config),
-		Operations:    state.Activity.recent(now),
+		Operations:    make([]Operation, 0),
 		Scheduler:     make([]Task, 0, len(state.Scheduler)),
 		StartupMS:     make(map[string]int64),
+	}
+	structure, clonesByPath := project(state)
+	b.Config = structure
+	for _, entry := range state.Activity.recent(now) {
+		op := entry.Operation
+		if entry.pathKey != "" {
+			op.RepoID = clonesByPath[entry.pathKey]
+		}
+		b.Operations = append(b.Operations, op)
 	}
 	if appVersionRE.MatchString(state.AppVersion) {
 		b.AppVersion = state.AppVersion
@@ -110,42 +116,6 @@ func taskResult(result string) string {
 		return result
 	default:
 		return ""
-	}
-}
-
-func countConfig(cfg *config.Config) Counts {
-	c := Counts{AccountsByProvider: make(map[string]int), Credentials: make(map[string]int)}
-	if cfg == nil {
-		return c
-	}
-	c.Sources = len(cfg.Sources)
-	c.Roots = len(cfg.Global.Roots)
-	for _, account := range cfg.Accounts {
-		switch account.Provider {
-		case "github", "gitlab", "gitea", "forgejo", "bitbucket":
-			c.AccountsByProvider[account.Provider]++
-		default:
-			c.AccountsByProvider["other"]++
-		}
-		countCredential(c.Credentials, account.DefaultCredentialType)
-	}
-	for _, source := range cfg.Sources {
-		c.Repos += len(source.Repos)
-		for _, repo := range source.Repos {
-			// The account default is already counted. Count explicit overrides separately.
-			countCredential(c.Credentials, repo.CredentialType)
-		}
-	}
-	return c
-}
-
-func countCredential(counts map[string]int, credentialType string) {
-	switch credentialType {
-	case "":
-	case "gcm", "ssh", "token":
-		counts[credentialType]++
-	default:
-		counts["other"]++
 	}
 }
 

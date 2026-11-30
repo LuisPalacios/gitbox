@@ -985,6 +985,9 @@ func (s *localSession) credentialVerify(cfg *config.Config, key string) Credenti
 		delete(s.credentialRuns, identity)
 		close(call.done)
 		s.refreshMu.Unlock()
+		if completed {
+			s.rememberCredentialStatus(key, revision, r.Overall.String())
+		}
 		if s.credentialStillCurrent(cfg, key, revision) || s.refreshContext().Err() != nil {
 			return result
 		}
@@ -1009,10 +1012,25 @@ func (s *localSession) bumpCredentialRevisionLocked(key string) {
 		s.credentialRevision = make(map[string]uint64)
 	}
 	s.credentialRevision[key]++
+	delete(s.credentialStatus, key)
 	s.probeMu.Lock()
 	s.lastCredentialSweep = time.Time{}
 	s.credentialSweepGen++
 	s.probeMu.Unlock()
+}
+
+// rememberCredentialStatus keeps the status of key's completed check
+// unless its credentials changed since the check began.
+func (s *localSession) rememberCredentialStatus(key string, revision uint64, status string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.credentialRevision[key] != revision {
+		return
+	}
+	if s.credentialStatus == nil {
+		s.credentialStatus = make(map[string]string)
+	}
+	s.credentialStatus[key] = status
 }
 
 func (s *localSession) invalidateCredential(key string) {

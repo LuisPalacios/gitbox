@@ -53,9 +53,13 @@ type localSession struct {
 	upstreamGone       map[string]bool
 	upstreamRevision   map[string]uint64
 	credentialRevision map[string]uint64
-	statusNetwork      map[statusRepoKey]statusNetworkChecks
-	pullRepairs        map[statusRepoKey]statusIdentity
-	prs                prRefreshState
+	// credentialStatus is the status enum of each account's last completed
+	// credential check, while its credentials stay as checked; diagnostics
+	// report it (#475). It never holds a message.
+	credentialStatus map[string]string
+	statusNetwork    map[statusRepoKey]statusNetworkChecks
+	pullRepairs      map[statusRepoKey]statusIdentity
+	prs              prRefreshState
 	// resume is the fresh status snapshot this run started from (#360).
 	resume *statusResume
 	// statusFreshnessWindow, set by the local window before the session
