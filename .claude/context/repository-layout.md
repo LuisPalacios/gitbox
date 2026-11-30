@@ -9,7 +9,7 @@ cmd/
   gui/                    Wails v2 + Svelte GUI (GitboxApp), the only binary
     frontend/src/         Svelte frontend: App.svelte composes the shell; style.css holds the theme tokens
       lib/                Shared modules (bridge, stores, status, views, activity, notices, theme, i18n, rich, repo-tree, repo-detail + *.test.mjs) and shared pieces (Card, Logo, Rich, LauncherMenu, CredentialResult, PrecheckBanner, …)
-      lib/components/     Dashboard parts (top bar, activity strip, banners, Preferences page and System check under prefs/, sidebar, Needs attention / All / account / Mirrors views, account card and menu, repo tree/row/detail, footer, notices)
+      lib/components/     Dashboard parts (logo bar, activity strip, banners, Preferences page and System check under prefs/, sidebar, Needs attention / All / account / Mirrors views, account card and menu, repo tree/row/detail, footer, notices)
       lib/modals/         One component per modal + modals.css (the shared dialog kit)
       lib/session/        SessionController (a window's event listeners, run bookkeeping and session lifecycle), the per-session store bundle and activeSession, the methods SessionCall dispatches (+ controller.test.mjs, bundle.test.mjs, bridge.test.mjs)
     serverbin/            The gitbox-server binaries GitboxApp embeds with -tags serverbin, pinned by SHA-256; gen/ is the build tool that compresses them and writes the pins
@@ -54,7 +54,7 @@ docs/
   es/                     Spanish counterparts of every doc above
   diagrams/               Architecture diagrams
 assets/                   Icons, logo, README screenshots (captured with scripts/demo-fleet)
-  svg/                    Tool-logo (brand/) and top-bar (ui/) SVG originals; vite-plugin-icons.ts turns them into the app's icons at build time
+  svg/                    Tool-logo (brand/) and UI-icon (ui/) SVG originals; vite-plugin-icons.ts turns them into the app's icons at build time
 scripts/
   bootstrap.sh             Cross-platform installer (verifies release signature/digest, places GitboxApp, registers the bundled Linux desktop helper; --cli-only requires a signed 1.x release)
   test-bootstrap.sh        Isolated signed-release installer fixtures (throwaway key, tampering, tag replay, quarantine policy)

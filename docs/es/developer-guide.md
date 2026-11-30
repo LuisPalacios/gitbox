@@ -387,15 +387,15 @@ El build de Wails lee los iconos desde `cmd/gui/build/`:
 
 Estos **no se versionan** (gitignored bajo `cmd/gui/build/`). El workflow de CI y los builds locales los copian desde `assets/` antes de ejecutar `wails build`.
 
-### Logos de herramientas e iconos de la barra superior
+### Logos de herramientas e iconos de la interfaz
 
-Los logos de herramientas de cada fila de repo y los iconos de la barra superior salen de originales SVG en `assets/svg/`, no del código. Sustituyo un archivo ahí y vuelvo a compilar, y la app lo adopta. Con `wails dev` la ventana se recarga sola.
+Los logos de herramientas de cada fila de repo y los iconos de la interfaz salen de originales SVG en `assets/svg/`, no del código. Sustituyo un archivo ahí y vuelvo a compilar, y la app lo adopta. Con `wails dev` la ventana se recarga sola.
 
 - `assets/svg/brand/logo-<name>.svg` — original en color, se muestra tal cual en el tema claro
 - `assets/svg/brand/logo-<name>-dark.svg` — versión de un solo color para el tema oscuro, repintada con el color de texto del tema
-- `assets/svg/ui/<name>.svg` — icono de un solo color de la barra superior, repintado igual
+- `assets/svg/ui/<name>.svg` — icono de un solo color de la interfaz, repintado igual
 
-El plugin de Vite `cmd/gui/frontend/vite-plugin-icons.ts` hace la conversión en cada build del frontend. Limpia cada archivo con svgo (quita el recuadro guía oculto de los iconos de la barra superior y los metadatos del editor, elimina los tamaños fijos) y expone el resultado como el módulo `virtual:icons` que leen `BrandIcon.svelte` y `UIIcon.svelte`. Un archivo de un solo color con un degradado, filtro, máscara, patrón o imagen hace fallar el build con su nombre de archivo. [`assets/svg/README.md`](../../assets/svg/README.md) tiene las reglas de nombres y de dibujo.
+El plugin de Vite `cmd/gui/frontend/vite-plugin-icons.ts` hace la conversión en cada build del frontend. Limpia cada archivo con svgo (quita el recuadro guía oculto de los iconos de la interfaz y los metadatos del editor, elimina los tamaños fijos) y expone el resultado como el módulo `virtual:icons` que leen `BrandIcon.svelte` y `UIIcon.svelte`. Un archivo de un solo color con un degradado, filtro, máscara, patrón o imagen hace fallar el build con su nombre de archivo. [`assets/svg/README.md`](../../assets/svg/README.md) tiene las reglas de nombres y de dibujo.
 
 Para añadir un logo de herramienta nuevo uso la skill `preparing-brand-logos`. Descarga fuentes candidatas en la carpeta `tmp/` (ignorada por git), ajusta cada una a la plantilla de 150×150 con `scripts/fit_logo.py` y escribe `tmp/preview.html` con todos los logos sobre fondo claro y oscuro a tamaño real. Reviso y edito los archivos ahí, y solo después los muevo a `assets/svg/brand/`.
 
