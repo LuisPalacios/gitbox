@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import ts from 'typescript';
 
 const source = await readFile(new URL('./tint.ts', import.meta.url), 'utf8');
@@ -32,34 +32,32 @@ test('the theme tokens the tint starts from match style.css', async () => {
   }
 });
 
-test('every preset tints both surfaces and keeps text readable in both themes', () => {
+test('every preset tints the sidebar and keeps its text readable in both themes', () => {
   for (const theme of themes) {
     const tk = tint.THEME_TOKENS[theme];
     for (const { color } of tint.TINT_PRESETS) {
       const s = tint.tintSurfaces(color, theme);
       const where = `${color} in ${theme}`;
-      assert.notEqual(s.top, tk.base, `${where}: the top bar shows the tint`);
       assert.notEqual(s.side, tk.card, `${where}: the sidebar shows the tint`);
-      for (const bg of [s.top, s.side]) {
-        // Text and icons: primary, secondary (nav labels) and muted (icons,
-        // counts and the second lines) keep 4.5:1.
-        for (const fg of ['primary', 'secondary', 'muted']) {
-          const c = tint.contrast(s[fg], bg);
-          assert.ok(c >= 4.5, `${where}: ${fg} ${s[fg]} on ${bg} is ${c.toFixed(2)}:1`);
-        }
-        // The section labels were under 4.5:1 untinted; they never get worse.
-        const before = Math.min(tint.contrast(tk.dim, tk.base), tint.contrast(tk.dim, tk.card));
-        assert.ok(tint.contrast(s.dim, bg) >= before - 1e-9, `${where}: dim lost contrast`);
+      assert.notEqual(s.border, tk.border, `${where}: the sidebar's border shows the tint`);
+      // Text and icons: primary, secondary (nav labels) and muted (icons,
+      // counts and the second lines) keep 4.5:1.
+      for (const fg of ['primary', 'secondary', 'muted']) {
+        const c = tint.contrast(s[fg], s.side);
+        assert.ok(c >= 4.5, `${where}: ${fg} ${s[fg]} on ${s.side} is ${c.toFixed(2)}:1`);
       }
-      // The tint stays subtle: the surfaces move little.
-      assert.ok(tint.contrast(s.top, tk.base) < 1.25, `${where}: top bar tint too strong`);
+      // The section labels were under 4.5:1 untinted; they never get worse.
+      const before = Math.min(tint.contrast(tk.dim, tk.base), tint.contrast(tk.dim, tk.card));
+      assert.ok(tint.contrast(s.dim, s.side) >= before - 1e-9, `${where}: dim lost contrast`);
+      // The tint stays subtle: the sidebar moves little.
       assert.ok(tint.contrast(s.side, tk.card) < 1.25, `${where}: sidebar tint too strong`);
     }
   }
 });
 
-// The stripe and the alias badge make a remote window stand out (#338):
-// the badge is a solid shade of the color whose text reads at 4.5:1.
+// The band over the content, the selected tab and the alias badge make a
+// remote window stand out (#338, #474): a solid shade of the color whose
+// text reads at 4.5:1.
 const SOLID = {
   light: {
     '#3b82f6': ['#3472d8', '#ffffff'], '#14b8a6': ['#0e8478', '#ffffff'], '#8b5cf6': ['#8558ec', '#ffffff'],
@@ -71,12 +69,11 @@ const SOLID = {
   },
 };
 
-test('every preset gets a stripe and a readable solid badge in both themes', () => {
+test('every preset gets a readable solid band, selected tab and badge in both themes', () => {
   for (const theme of themes) {
     for (const { color } of tint.TINT_PRESETS) {
       const s = tint.tintSurfaces(color, theme);
       const where = `${color} in ${theme}`;
-      assert.equal(s.stripe, color, `${where}: the stripe is the color itself`);
       assert.deepEqual([s.chipBg, s.chipFg], SOLID[theme][color], `${where}: badge shade`);
       for (const fg of ['chipFg', 'chipFg2']) {
         const c = tint.contrast(s[fg], s.chipBg);
@@ -92,7 +89,7 @@ test('every preset gets a stripe and a readable solid badge in both themes', () 
 });
 
 test('the tint is published as kebab-case CSS variables', () => {
-  assert.equal(tint.tintVar('top'), '--tint-top');
+  assert.equal(tint.tintVar('side'), '--tint-side');
   assert.equal(tint.tintVar('chipBg'), '--tint-chip-bg');
   assert.equal(tint.tintVar('chipFg2'), '--tint-chip-fg2');
 });
@@ -107,4 +104,43 @@ test('the mix and the contrast follow their definitions', () => {
 test('a saved value reads as its preset, anything else as blue', () => {
   assert.equal(tint.tintOf(' #8B5CF6 '), '#8b5cf6');
   for (const v of ['', null, undefined, '#123456', 'red']) assert.equal(tint.tintOf(v), '#3b82f6');
+});
+
+// The window draws the band and the selected tab with --session-band, the
+// sidebar with --tint-side and --tint-border (style.css), and the Remote
+// hosts window previews the same surfaces (#487).
+test('the band, the selected tab and the sidebar take the surfaces the preview draws', async () => {
+  const css = await readFile(new URL('../style.css', import.meta.url), 'utf8');
+  assert.match(css, /html\[data-remote-tint\] \{ --session-band: var\(--tint-chip-bg\); --session-band-fg: var\(--tint-chip-fg\); \}/);
+  assert.match(css, /html\[data-remote-tint\] \.side \{ background: var\(--tint-side\); border-right-color: var\(--tint-border\); \}/);
+  const win = await readFile(new URL('./components/RemoteHostsWindow.svelte', import.meta.url), 'utf8');
+  assert.match(win, /--pv-band: \{preview\.chipBg\}; --pv-band-fg: \{preview\.chipFg\}; --pv-side: \{preview\.side\}; --pv-border: \{preview\.border\}/);
+});
+
+// Every --tint-* color applyTint publishes is drawn somewhere, and every
+// one the window draws is published, so a dead color (the old top bar and
+// stripe) cannot come back and a drawn one cannot go missing.
+async function sources(dir) {
+  const out = [];
+  for (const e of await readdir(dir, { withFileTypes: true })) {
+    if (e.isDirectory()) {
+      if (e.name !== 'node_modules' && e.name !== 'dist') out.push(...(await sources(new URL(`${e.name}/`, dir))));
+    } else if (/\.(svelte|css|ts)$/.test(e.name) && !/\.test\./.test(e.name)) {
+      out.push(new URL(e.name, dir));
+    }
+  }
+  return out;
+}
+
+test('applyTint publishes exactly the --tint-* colors the window draws', async () => {
+  const drawn = new Set();
+  for (const file of await sources(new URL('../', import.meta.url))) {
+    for (const m of (await readFile(file, 'utf8')).matchAll(/var\((--tint-[a-z0-9-]+)\)/g)) drawn.add(m[1]);
+  }
+  const published = new Set();
+  const root = { dataset: {}, style: { setProperty: (k) => published.add(k), removeProperty: () => {} } };
+  tint.applyTint(root, '#8b5cf6', 'dark');
+  assert.ok(drawn.size > 0, 'the scan finds the drawn colors');
+  for (const v of published) assert.ok(drawn.has(v), `${v} is published but nothing draws it`);
+  for (const v of drawn) assert.ok(published.has(v), `${v} is drawn but applyTint never publishes it`);
 });

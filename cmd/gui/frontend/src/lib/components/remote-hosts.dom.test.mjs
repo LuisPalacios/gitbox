@@ -288,18 +288,27 @@ test('the Remote hosts window chooses the color of remote windows', async (t) =>
   await waitFor(() => assert.equal(group.getByRole('radio', { name: 'Blue' }).getAttribute('aria-checked'), 'true'))
   assert.equal(screen.getByRole('button', { name: 'Reset to blue' }).disabled, true)
   const preview = screen.getByRole('img', { name: 'Preview of a remote window with this color' })
-  const top = () => preview.querySelector('.pv-top').getAttribute('style')
-  const blueTop = top()
+  // The preview is a remote session's window (#474, #487): a neutral logo
+  // bar, this computer's tab, the host's selected tab joined to the band of
+  // the card, and the tinted sidebar. Only the band, the selected tab and
+  // the sidebar take the color.
+  assert.equal(preview.querySelector('.pv-logo').getAttribute('style'), null, 'the logo bar is never tinted')
+  assert.equal(preview.querySelector('.pv-tab:not(.selected)').textContent, 'This computer')
+  assert.ok(preview.querySelector('.pv-tab.selected'), 'the host has the selected tab')
+  assert.ok(preview.querySelector('.pv-card .pv-side'), 'the sidebar sits in the card')
+  assert.equal(preview.querySelector('.pv-stripe, .pv-top, .pv-chip'), null, 'no stripe or tinted top bar')
+  const band = () => preview.style.getPropertyValue('--pv-band')
+  const side = () => preview.style.getPropertyValue('--pv-side')
+  const blueSide = side()
+  assert.match(band(), /^(#3472d8|#3573da)$/, 'blue band')
 
   await fireEvent.click(group.getByRole('radio', { name: 'Violet' }))
   await waitFor(() => assert.deepEqual(called(native, 'SetRemoteTint'), [['#8b5cf6']]))
   assert.equal(group.getByRole('radio', { name: 'Violet' }).getAttribute('aria-checked'), 'true')
-  assert.notEqual(top(), blueTop, 'the preview follows the choice')
-  // The preview shows the stripe and the alias badge in the color (#338).
-  // The DOM writes the colors back as rgb(): violet, and its badge shade in
-  // light (#8558ec) or dark (#8659ed).
-  assert.match(preview.querySelector('.pv-stripe').getAttribute('style'), /background: rgb\(139, 92, 246\)/)
-  assert.match(preview.querySelector('.pv-chip').getAttribute('style'), /background: rgb\((133, 88, 236|134, 89, 237)\)/)
+  assert.notEqual(side(), blueSide, 'the sidebar follows the choice')
+  // The band and the selected tab take violet's solid shade in light
+  // (#8558ec) or dark (#8659ed), as in the window (#338, #474).
+  assert.match(band(), /^(#8558ec|#8659ed)$/)
   assert.equal(screen.getByRole('button', { name: 'Reset to blue' }).disabled, false)
 
   // A refused color puts the saved one back and says why.
@@ -309,7 +318,7 @@ test('the Remote hosts window chooses the color of remote windows', async (t) =>
 
   await fireEvent.click(screen.getByRole('button', { name: 'Reset to blue' }))
   await waitFor(() => assert.deepEqual(called(native, 'SetRemoteTint').at(-1), ['#3b82f6']))
-  assert.equal(top(), blueTop)
+  assert.equal(side(), blueSide)
   assert.deepEqual(native.unexpected, [])
 })
 

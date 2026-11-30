@@ -2,11 +2,11 @@
 // weight into the sidebar, and a solid shade of it in the band over the
 // content, the selected tab and the alias badge (#338, #474), so I tell a
 // remote session from the local one at a glance. The window's chrome is
-// shared by every session and never tinted; top is what the preview of the
-// Remote hosts window still paints. It is computed here, not
-// with CSS color-mix(), which older WebKitGTK builds lack. The text of the
-// tinted areas is nudged away from the background where the tint would
-// bring it under 4.5:1.
+// shared by every session and never tinted. The Remote hosts window
+// previews these same values (#487). It is computed here, not with CSS
+// color-mix(), which older WebKitGTK builds lack. The text of the sidebar
+// is nudged away from its background where the tint would bring it under
+// 4.5:1.
 
 // The presets, in the order the Remote hosts window shows them; the first
 // is the default. They mirror config.RemoteTintPresets.
@@ -45,15 +45,14 @@ const WEIGHT: Record<ThemeName, { surface: number; border: number }> = {
 export const MIN_CONTRAST = 4.5;
 
 export interface TintSurfaces {
-  top: string;
   side: string;
   border: string;
   primary: string;
   secondary: string;
   muted: string;
   dim: string;
-  // The stripe along the top edge, and the host switcher's alias badge.
-  stripe: string;
+  // The solid shade of the band over the content, the selected tab and
+  // the host switcher's alias badge.
   chipBg: string;
   chipFg: string;
   chipFg2: string;
@@ -62,8 +61,8 @@ export interface TintSurfaces {
 
 // The keys applyTint publishes as --tint-<kebab-case key>.
 const TINT_KEYS: (keyof TintSurfaces)[] = [
-  'top', 'side', 'border', 'primary', 'secondary', 'muted', 'dim',
-  'stripe', 'chipBg', 'chipFg', 'chipFg2', 'chipHover',
+  'side', 'border', 'primary', 'secondary', 'muted', 'dim',
+  'chipBg', 'chipFg', 'chipFg2', 'chipHover',
 ];
 export const tintVar = (k: string): string => `--tint-${k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())}`;
 
@@ -140,24 +139,23 @@ export function solid(color: string, theme: ThemeName): Solid {
   return { bg, fg, fg2 };
 }
 
-// tintSurfaces is what a remote window paints with the color in a theme.
-// The section labels (dim) were under 4.5:1 before any tint; they only keep
-// the contrast they had.
+// tintSurfaces is what a remote window paints with the color in a theme:
+// the sidebar with its border and text, and the solid shade (chip) of the
+// band, the selected tab and the alias badge. The section labels (dim)
+// were under 4.5:1 before any tint; they only keep the contrast they had.
 export function tintSurfaces(color: string, theme: ThemeName): TintSurfaces {
   const tk = THEME_TOKENS[theme];
   const w = WEIGHT[theme];
-  const top = mix(tk.base, color, w.surface);
   const side = mix(tk.card, color, w.surface);
-  const bgs = [top, side];
+  const bgs = [side];
   const chip = solid(color, theme);
   return {
-    top, side,
+    side,
     border: mix(tk.border, color, w.border),
     primary: ensure(tk.primary, bgs, MIN_CONTRAST, theme),
     secondary: ensure(tk.secondary, bgs, MIN_CONTRAST, theme),
     muted: ensure(tk.muted, bgs, MIN_CONTRAST, theme),
     dim: ensure(tk.dim, bgs, Math.min(contrast(tk.dim, tk.base), contrast(tk.dim, tk.card)), theme),
-    stripe: color,
     chipBg: chip.bg,
     chipFg: chip.fg,
     chipFg2: chip.fg2,
