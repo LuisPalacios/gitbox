@@ -514,7 +514,7 @@ func (s *localSession) performFetch(op eventOperation, cfg *config.Config, sourc
 			fetch = s.refreshHooks.fetch
 		}
 		err = s.onServer(addr, func(ctx context.Context) error {
-			release, depth, err := s.fetches.acquire(ctx, fetchHostname(account.URL))
+			release, depth, err := s.fetches.acquireFor(ctx, cfg, account)
 			queueDepth = &depth
 			if err != nil {
 				return err

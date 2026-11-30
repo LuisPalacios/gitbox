@@ -181,6 +181,10 @@
             "name": "My Name",
             "email": "myuser@example.com",
             "default_credential_type": "gcm",
+            // Optional: fetches that may run at once against this server
+            // (1-8). Absent keeps the default of 2; accounts on one server
+            // share its slots and the smallest setting wins.
+            "fetch_concurrency": 1,
             "ssh": {
                 "host": "gt-myuser",
                 "hostname": "git.example.org",

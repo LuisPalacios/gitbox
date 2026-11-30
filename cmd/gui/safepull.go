@@ -201,7 +201,7 @@ func (s *localSession) pullUnderGate(ctx context.Context, cfg *config.Config, so
 	}
 	addr := serverAddr(account)
 	return addr, s.onServerCtx(ctx, addr, func(ctx context.Context) error {
-		release, depth, err := s.fetches.acquire(ctx, fetchHostname(account.URL))
+		release, depth, err := s.fetches.acquireFor(ctx, cfg, account)
 		queueDepth = &depth
 		if err != nil {
 			return err
