@@ -93,8 +93,9 @@ func (s *localSession) finishUpstreamProbe(flight *upstreamProbeFlight, since ti
 	s.mu.Unlock()
 }
 
-// unsettledRepos is cfg without the repos whose existence was checked
-// after since, for every source that lists them.
+// unsettledRepos is cfg without the repos whose existence was checked at
+// or after since, for every source that lists them. A check in the same
+// clock tick as since counts: Windows clocks are coarse enough for that.
 func (s *localSession) unsettledRepos(cfg *config.Config, since time.Time) *config.Config {
 	if since.IsZero() {
 		return cfg
@@ -107,7 +108,7 @@ func (s *localSession) unsettledRepos(cfg *config.Config, since time.Time) *conf
 		repos := make(map[string]config.Repo, len(src.Repos))
 		for repoKey, repo := range src.Repos {
 			check := s.statusNetwork[statusRepoKey{key, repoKey}]
-			if identity, ok := statusRepoIdentity(cfg, statusRepoKey{key, repoKey}); !ok || check.identity != identity || !check.existence.After(since) {
+			if identity, ok := statusRepoIdentity(cfg, statusRepoKey{key, repoKey}); !ok || check.identity != identity || check.existence.Before(since) {
 				repos[repoKey] = repo
 			}
 		}
