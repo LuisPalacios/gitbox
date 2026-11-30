@@ -14,7 +14,7 @@
   import { t } from '../i18n';
   import { errorText } from '../notices';
   import ConnectionLog from './ConnectionLog.svelte';
-  import { onLogRequest, sessionTabs } from '../session/tabs';
+  import { sessionTabs } from '../session/tabs';
 
   let st: RemoteState = { state: 'connecting', alias: '' };
   let lines: string[] = [];
@@ -41,11 +41,11 @@
     const api = bridgeFor(get(activeSession));
     offs.push(events.on('remote:state', (s) => { st = s as RemoteState; if (s.state === 'failed') showLog = true; }));
     offs.push(events.on('remote:log', (line: string) => { lines = [...lines.slice(-1999), line]; }));
-    // The Remote hosts window asks for the log (#330); in a window with
-    // tabs the window keeps the request until this tab shows (#388).
-    offs.push(tabs
-      ? onLogRequest(tabs, get(activeSession).id, () => { showLog = true; })
-      : events.on('remote:show-log', () => { showLog = true; }));
+    // The Remote hosts window asks a remote window for the log (#330). In
+    // a window with tabs the drawer of the window frame takes the request
+    // instead (#388, #461): it stays when this card gives way to the
+    // host's dashboard.
+    if (!tabs) offs.push(events.on('remote:show-log', () => { showLog = true; }));
     try {
       st = await api.remoteInfo();
       lines = await api.remoteLog();
