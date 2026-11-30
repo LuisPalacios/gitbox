@@ -57,9 +57,19 @@ body {
 .icon-btn:hover:not(:disabled) { color: var(--text-primary); background: var(--bg-hover); }
 .icon-btn:disabled { opacity: 0.3; cursor: default; }
 .icon-btn:focus-visible { outline: 1px solid var(--border-hover); outline-offset: 1px; }
-/* Delete mode's ✕ buttons. */
+/* Delete mode's ✕ buttons (#476): one small button at the end of every
+   account, clone and mirror row, the same size everywhere. The status dot
+   stays; hover fills the ✕ red. */
 .icon-btn-danger { color: var(--alert); border-color: rgba(var(--alert-rgb), 0.45); }
 .icon-btn-danger:hover:not(:disabled) { color: var(--alert); background: rgba(var(--alert-rgb), 0.14); border-color: var(--alert); }
+.icon-btn.icon-btn-danger.btn-delete-x {
+  width: 22px; height: 22px; border-radius: 5px; border-color: transparent;
+  background: rgba(var(--alert-rgb), 0.08);
+}
+.icon-btn.icon-btn-danger.btn-delete-x .ui-icon { width: 14px !important; height: 14px !important; }
+.icon-btn.icon-btn-danger.btn-delete-x:hover:not(:disabled) { background: var(--alert); border-color: var(--alert); color: #fff; }
+.icon-btn.icon-btn-danger.btn-delete-x:focus-visible { outline: 1px solid var(--alert); outline-offset: 1px; }
+.acct-group-h > .btn-delete-x, .acct-row > .btn-delete-x { margin-left: auto; }
 
 /* ── Text buttons ──
    Small outlined buttons with words: the account card, the view headers

@@ -24,6 +24,7 @@
   import ConfigErrorScreen from './lib/components/ConfigErrorScreen.svelte';
   import ReloadErrorBanner from './lib/components/ReloadErrorBanner.svelte';
   import OfflineBanner from './lib/components/OfflineBanner.svelte';
+  import DeleteModeBanner from './lib/components/DeleteModeBanner.svelte';
   import TopBar from './lib/components/TopBar.svelte';
   import SessionTabs from './lib/components/SessionTabs.svelte';
   import Banners from './lib/components/Banners.svelte';
@@ -1607,6 +1608,7 @@
   {/if}
   <ReloadErrorBanner bind:reloadError={$reloadError} remote={windowMode === 'remote'} />
   <OfflineBanner hosts={$networkDown} retrying={$fetchingAll} onRetry={() => runFetchAll(true)} />
+  <DeleteModeBanner {deleteMode} onExit={() => deleteMode = false} />
   <CredentialWarning findings={$credentialFindings} onReview={openDoctorModal} />
 
   <!-- ── ACTIVITY STRIP (Fetch all / Pull all) ── -->
@@ -1630,7 +1632,7 @@
     <main class="content">
     {#if currentView === 'attention'}
       <!-- ── NEEDS ATTENTION ── -->
-      <AttentionView {rankOf} repoNesting={$repoNesting} credStatuses={$credStatuses} {rowProps} {setView} {fixCredential} onAddAccount={addAccount} />
+      <AttentionView {rankOf} repoNesting={$repoNesting} credStatuses={$credStatuses} {rowProps} {setView} {fixCredential} onAddAccount={addAccount} {askDeleteAccount} />
     {:else if currentView === 'all'}
       <!-- ── ALL REPOS ── -->
       <RepoList {treeRows} {collapsedSources} credStatuses={$credStatuses} {actionMenuAccount} {rowProps}

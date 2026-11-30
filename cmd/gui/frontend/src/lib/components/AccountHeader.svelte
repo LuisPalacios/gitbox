@@ -1,7 +1,7 @@
 <script lang="ts">
   // The account card at the top of an account view, three lines:
-  //   1. health mark (✕ in delete mode) and name (opens Edit account) |
-  //      provider and the account ⋯ menu
+  //   1. health mark and name (opens Edit account) |
+  //      provider, the account ⋯ menu and, in delete mode, its ✕
   //   2. health in words | the fix action, when one is needed
   //   3. repo counts | Find and + New
   import { accounts, themeStore } from '../stores';
@@ -46,17 +46,16 @@
 {#if acct}
 <div class="acct-card" class:bad={health.level === 'bad' || health.level === 'none'} class:warn={health.level === 'warn'}>
   <div class="line">
-    {#if deleteMode}
-      <button use:ro={'deleteAccount'} class="icon-btn icon-btn-danger" on:click={() => askDeleteAccount(accountKey)}
-        title="{$t('account.delete')} {accountKey}" aria-label="{$t('account.delete')} {accountKey}"><UIIcon name="x" /></button>
-    {:else}
-      <span class="mark" style="color: {sc(health.color)}" aria-hidden="true">{health.mark}</span>
-    {/if}
+    <span class="mark" style="color: {sc(health.color)}" aria-hidden="true">{health.mark}</span>
     <button use:ro={['updateAccount', 'renameAccount']} class="name" title={$t('account.edit')} on:click={() => openEditAccount(accountKey)}>{accountKey}</button>
     <span class="right">
       <span class="provider">{providerLabel(acct.provider)}</span>
       <AccountMenu {accountKey} credStatus={cred.status} {actionMenuAccount} {rowProps}
         {toggleAccountMenu} {closeAccountMenu} {askDeleteAccount} {openDiscover} {openCreateRepo} {openEditAccount} {openCredChange} />
+      {#if deleteMode}
+        <button use:ro={'deleteAccount'} class="icon-btn icon-btn-danger btn-delete-x" on:click={() => askDeleteAccount(accountKey)}
+          title="{$t('account.delete')} {accountKey}" aria-label="{$t('account.delete')} {accountKey}"><UIIcon name="x" /></button>
+      {/if}
     </span>
   </div>
   {#if health.attention || cred.problem}

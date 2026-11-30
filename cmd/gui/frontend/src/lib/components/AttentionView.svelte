@@ -27,6 +27,7 @@
   export let setView: (view: string) => void;
   export let fixCredential: (accountKey: string, fix: HealthFix) => void;
   export let onAddAccount: () => void;
+  export let askDeleteAccount: (accountKey: string) => Promise<void>;
 
   $: sc = (s: string) => statusColor(s, $themeStore);
 
@@ -86,6 +87,10 @@
           <span class="mark" style="color: {sc(h.color)}" aria-hidden="true">{h.mark}</span>
           <button class="acct-name" on:click={() => setView(accountView(key))}>{key}</button>
           <AccountIssue accountKey={key} credential={credStatuses[key]} {fixCredential} />
+          {#if rowProps.deleteMode}
+            <button use:ro={'deleteAccount'} class="icon-btn icon-btn-danger btn-delete-x" on:click|stopPropagation={() => askDeleteAccount(key)} on:keydown|stopPropagation
+              title="{$t('account.delete')} {key}" aria-label="{$t('account.delete')} {key}"><UIIcon name="x" /></button>
+          {/if}
         </div>
       {/each}
     {/if}
@@ -94,6 +99,7 @@
       {#each g.accounts as a (a.sourceKey)}
         {@const fold = `${g.name}|${a.sourceKey}`}
         {@const isFolded = folded.has(fold)}
+        {@const ownerKey = $sources[a.sourceKey]?.account ?? a.sourceKey}
         <div class="acct-group">
           <div class="acct-group-h" role="button" tabindex="0" aria-expanded={!isFolded}
             title={isFolded ? $t('collapse.expand') : $t('collapse.collapse')}
@@ -101,6 +107,10 @@
             <span class="acct-caret" class:collapsed={isFolded} aria-hidden="true"><UIIcon name="caret" size={14} /></span>
             <span class="acct-h-name" style:color={providerColor($accounts[$sources[a.sourceKey]?.account]?.provider, $themeStore) || null}>{a.sourceKey}</span>
             <span class="group-n">· {a.count}</span>
+            {#if rowProps.deleteMode}
+              <button use:ro={'deleteAccount'} class="icon-btn icon-btn-danger btn-delete-x" on:click|stopPropagation={() => askDeleteAccount(ownerKey)} on:keydown|stopPropagation
+                title="{$t('account.delete')} {ownerKey}" aria-label="{$t('account.delete')} {ownerKey}"><UIIcon name="x" /></button>
+            {/if}
           </div>
           {#if !isFolded}
             <RepoTree rows={a.rows} groupSource={a.sourceKey} {rowProps} {parentLabels} showIssues fadeHealthy={items.length > 0} />

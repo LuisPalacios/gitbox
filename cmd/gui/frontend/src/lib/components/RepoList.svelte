@@ -8,6 +8,7 @@
   import { providerColor } from '../theme';
   import { t } from '../i18n';
   import { onActivateKey } from '../keyboard';
+  import { ro } from '../ro';
   import UIIcon from '../UIIcon.svelte';
   import RepoTree from './RepoTree.svelte';
   import AccountMenu from './AccountMenu.svelte';
@@ -71,6 +72,10 @@
             <span style="color:{sc('behind')}">{$t(sourceIssues === 1 ? 'account.needYouOne' : 'account.needYou', { n: sourceIssues })}</span>
           {/if}
         </span>
+        {#if rowProps.deleteMode}
+          <button use:ro={'deleteAccount'} class="icon-btn icon-btn-danger btn-delete-x" on:click|stopPropagation={() => askDeleteAccount(accountKey)} on:keydown|stopPropagation
+            title="{$t('account.delete')} {accountKey}" aria-label="{$t('account.delete')} {accountKey}"><UIIcon name="x" /></button>
+        {/if}
       </div>
       {#if !sourceCollapsed}
       <RepoTree rows={treeRows[sourceKey] || []} groupSource={sourceKey} {rowProps} fadeHealthy={anyNeedsMe} />

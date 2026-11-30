@@ -16,7 +16,8 @@ function status(repo, state) {
   }
 }
 
-async function dashboard(t, global = {}) {
+// extra adds mirror groups and bridge answers a test needs (#476).
+async function dashboard(t, global = {}, extra = {}) {
   const ui = await mount(t)
   const { App, render, fakeBridge, waitFor, window } = ui
   let rows = [status(target, 'behind'), status(saved, 'clean')]
@@ -34,7 +35,7 @@ async function dashboard(t, global = {}) {
         account, repos: Object.fromEntries(rows.map(({ repo }) => [repo, {}])),
         repoOrder: rows.map(({ repo }) => repo),
       } },
-      mirrors: {},
+      mirrors: extra.mirrors ?? {},
     },
     nesting: {}, credentialFindings: [], configPath: '/fixture/config.json',
     appVersion: 'test', os: 'darwin', serverOS: 'darwin',
@@ -53,6 +54,7 @@ async function dashboard(t, global = {}) {
     GetStartupSnapshot: async () => revision === 1 ? initial.promise : snapshot(),
     BeginStatus: async () => {},
     RunTask: async task => {
+      if (extra.mirrors && task === 'mirror-status') return 'started'
       assert.equal(task, 'fetch-all')
       emit('fetch:allstart', 12, '8', null)
       emit('fetch:alldone', 13, '8', {})
@@ -94,6 +96,7 @@ async function dashboard(t, global = {}) {
       tokenStored = result.ok
       return result
     },
+    ...extra.responses,
   })
   function emit(name, sequence, operationID, payload, configRevision = revision) {
     native.emit(name, { schema: 1, sequence, operationID, configRevision, payload })
@@ -353,5 +356,73 @@ test('Spanish previews one pending commit and reports one omitted project', asyn
   emit('pull:done', 16, '10', { ...row, run, behindBefore: 1, skipped: 'dirty', state: 'dirty' })
   emit('pull:alldone', 17, '9', { run, planID, skippedSincePreview: 1 })
   assert.ok(await screen.findByText('Proyectos omitidos desde la vista previa: 1'))
+  await finish()
+})
+
+test('delete mode ends every account, clone and mirror row with the same small ✕ (#476)', async t => {
+  const mirrored = 'example/mirrored'
+  const { hydrate, screen, within, fireEvent, waitFor, window, finish } = await dashboard(t, {}, {
+    mirrors: { 'mirror-a': { account_src: account, account_dst: account, repos: { [mirrored]: { direction: 'push', origin: 'src' } }, repoOrder: [mirrored] } },
+    responses: {
+      AccountDeletionImpact: async () => ({ sources: [source], mirrors: ['mirror-a'], repo_count: 2, clone_count: 2 }),
+    },
+  })
+  await hydrate()
+  const main = within(screen.getByRole('main'))
+  assert.equal(screen.queryByText(/select ✕ to remove an account, a project or a mirror/), null)
+  await fireEvent.click(screen.getByTitle('Delete mode'))
+  const banner = screen.getByText(/select ✕ to remove an account, a project or a mirror\. Gitbox asks before deleting anything\./).closest('[role="status"]')
+  assert.ok(within(banner).getByText('Delete mode:'))
+
+  // Each ✕ is the last control of its row, and the status mark stays.
+  const atEnd = (button, row) => {
+    assert.ok(row, button.getAttribute('aria-label'))
+    let last = row.lastElementChild
+    while (last && last !== button && last.lastElementChild) last = last.lastElementChild
+    assert.equal(last, button, `${button.getAttribute('aria-label')} ends its row`)
+  }
+  // One look: the same classes (Svelte's scoping hash aside) and size.
+  const look = button => {
+    const style = window.getComputedStyle(button)
+    return [[...button.classList].filter(c => !c.startsWith('svelte-')).sort().join(' '), style.width, style.height].join(' | ')
+  }
+  const deleteAccount = `Delete account ${account}`
+  const cloneX = main.getByRole('button', { name: `Stop showing ${target}` })
+  atEnd(cloneX, cloneX.closest('.repo-row'))
+  assert.equal(look(cloneX), 'btn-delete-x icon-btn icon-btn-danger | 22px | 22px')
+  assert.ok(cloneX.closest('.repo-row').querySelector('.dot'))
+  const attentionHeaderX = main.getByRole('button', { name: deleteAccount })
+  atEnd(attentionHeaderX, attentionHeaderX.closest('.acct-group-h'))
+  assert.equal(look(attentionHeaderX), look(cloneX))
+
+  // All repos: the account group header.
+  await fireEvent.click(screen.getByRole('button', { name: /All repos/ }))
+  const allHeaderX = await waitFor(() => within(screen.getByRole('main')).getByRole('button', { name: deleteAccount }))
+  atEnd(allHeaderX, allHeaderX.closest('.acct-group-h'))
+  assert.equal(look(allHeaderX), look(cloneX))
+
+  // The account card: the health mark stays and its ✕ opens the confirmation.
+  await fireEvent.click(screen.getAllByRole('button', { name: new RegExp(`^${account}`) }).find(b => b.closest('.side, nav, aside')))
+  const cardX = await waitFor(() => within(screen.getByRole('main')).getByRole('button', { name: deleteAccount }))
+  const card = cardX.closest('.acct-card')
+  atEnd(cardX, cardX.closest('.line'))
+  assert.ok(card.querySelector('.mark'))
+  assert.equal(look(cardX), look(cloneX))
+  await fireEvent.click(cardX)
+  const dialog = await waitFor(() => screen.getByRole('dialog'))
+  assert.ok(within(dialog).getByText(/Type the account name to confirm/))
+  await fireEvent.keyDown(window, { key: 'Escape' })
+  await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
+
+  // Mirrors take the same ✕ through the shared class.
+  await fireEvent.click(screen.getByRole('button', { name: /Mirrors/ }))
+  const mirrorX = await waitFor(() => screen.getByRole('button', { name: `Delete ${mirrored} from mirror-a` }))
+  assert.equal(look(mirrorX), look(cloneX))
+  atEnd(mirrorX, mirrorX.closest('.mirror-row'))
+
+  // Exit leaves delete mode.
+  await fireEvent.click(within(banner).getByRole('button', { name: 'Exit' }))
+  await waitFor(() => assert.equal(screen.queryByText(/select ✕ to remove an account/), null))
+  assert.equal(screen.queryByRole('button', { name: `Delete ${mirrored} from mirror-a` }), null)
   await finish()
 })
