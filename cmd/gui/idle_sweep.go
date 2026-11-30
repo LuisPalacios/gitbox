@@ -34,6 +34,20 @@ type idleSweep struct {
 	// so pkg/freshness holds it back for SweepRetry instead of the sweep
 	// taking it again at once.
 	skipped map[string]time.Time
+	// halted is set for good when the host's session is ending
+	// (haltSweep), and starts counts the sweeps begun, for tests.
+	halted bool
+	starts int
+}
+
+// haltSweep stops the sweep for good, before a host's session ends: a
+// viewer that leaves then starts no fetch the shutdown would kill, which
+// could leave a git lock behind.
+func (s *localSession) haltSweep() {
+	s.sweep.mu.Lock()
+	s.sweep.halted = true
+	s.sweep.mu.Unlock()
+	s.kickSweep() // a sweep waiting for its next clone sees it and returns
 }
 
 // sweepWanted reports whether the sweep should run: it is on and nobody
@@ -54,11 +68,12 @@ func (s *localSession) kickSweep() {
 	case w.wake <- struct{}{}:
 	default:
 	}
-	if w.running || !s.sweepWanted() {
+	if w.running || w.halted || !s.sweepWanted() {
 		w.mu.Unlock()
 		return
 	}
 	w.running = true
+	w.starts++
 	w.mu.Unlock()
 	if !s.goTracked(s.runSweep) {
 		w.mu.Lock()
@@ -80,7 +95,7 @@ func (s *localSession) runSweep() {
 		case <-wake: // this round sees every change made before it
 		default:
 		}
-		if ctx.Err() != nil || !s.sweepWanted() {
+		if ctx.Err() != nil || w.halted || !s.sweepWanted() {
 			w.running = false
 			w.mu.Unlock()
 			return
@@ -170,7 +185,10 @@ func (s *localSession) readSweepClones(cfg *config.Config, clones []repoRef) []f
 func (s *localSession) sweepJob(ctx context.Context, cfg *config.Config, revision uint64, ref repoRef, fetched *bool, done chan<- struct{}) *fetchJob {
 	return &fetchJob{ref: ref, priority: freshness.IdleSweep.Priority(), run: func(cancelled bool) {
 		defer close(done)
-		if cancelled || !s.sweepWanted() {
+		s.sweep.mu.Lock()
+		halted := s.sweep.halted
+		s.sweep.mu.Unlock()
+		if cancelled || halted || !s.sweepWanted() {
 			return
 		}
 		src := cfg.Sources[ref.Source]

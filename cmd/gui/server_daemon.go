@@ -141,6 +141,9 @@ func runDaemon(ctx context.Context, d daemonConfig) error {
 			}
 		}
 	}
+	// The sweep stops before the clients leave, so their leaving starts no
+	// fetch that the shutdown would kill (#436).
+	h.haltSweep()
 	cancel()
 	// The fleet checks stop with the daemon, before its requests drain.
 	h.sessionTasks.stop()
@@ -192,7 +195,14 @@ func acceptLoop(ctx context.Context, l net.Listener, srv *rpc.Server, s *localSe
 			_ = c.SetReadDeadline(time.Time{})
 			logf("daemon: serving client %s", clientID)
 			detach := s.attachViewer(clientID)
-			defer detach()
+			defer func() {
+				// A client cut by the daemon's shutdown leaves a session
+				// that is ending: its sweep stops first (#436).
+				if ctx.Err() != nil {
+					s.haltSweep()
+				}
+				detach()
+			}()
 			_ = srv.ServeConn(ctx, c, c, rpc.Peer{ClientID: clientID, Started: started})
 			logf("daemon: client %s detached", clientID)
 		})

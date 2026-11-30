@@ -477,7 +477,13 @@ func serveSession(h *headlessShell, clientID, fallback string, stdin io.Reader, 
 		fmt.Fprintf(log, "gitbox-server: serving client %s\n", clientID)
 	}
 	// The one client is the session's viewer while it is connected (#436).
-	defer h.attachViewer(clientID)()
+	// The session ends with it: the sweep stops before the client leaves,
+	// so its leaving starts no fetch that Close would kill.
+	detach := h.attachViewer(clientID)
+	defer func() {
+		h.haltSweep()
+		detach()
+	}()
 	switch err := srv.Serve(ctx, stdin, stdout); {
 	case err == nil:
 		return serverExitOK

@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -736,4 +737,25 @@ func TestFetchAllJoiningASweepFetchReportsTheClone(t *testing.T) {
 			t.Fatalf("clone 0: %d background and %d visible fetch:done, want one of each", background, visible)
 		}
 	})
+}
+
+// A per-session server halts its sweep before its one client leaves: the
+// end of the connection starts no fetch that Close would kill.
+func TestServeSessionEndStartsNoSweep(t *testing.T) {
+	f := newSnapshotFixture(t, 2)
+	h := newServerApp(f.path)
+	h.refreshHooks = &refreshHooks{
+		status:    func(cfg *config.Config) []status.RepoStatus { return nil },
+		sweepRead: func(string) (time.Time, bool) { return time.Time{}, false },
+		fetch:     func(context.Context, string) (string, error) { return "", nil },
+	}
+	serveSession(h, "client-a", "", strings.NewReader(""), io.Discard, io.Discard)
+	h.sweep.mu.Lock()
+	defer h.sweep.mu.Unlock()
+	if h.sweep.starts != 0 {
+		t.Fatalf("the end of the session started %d sweeps", h.sweep.starts)
+	}
+	if !h.sweep.halted {
+		t.Fatal("the session ended with its sweep not halted")
+	}
 }
