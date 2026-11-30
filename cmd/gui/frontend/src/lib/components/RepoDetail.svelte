@@ -12,7 +12,6 @@
   import type { ErrorActions } from '../explain';
   import type { CredentialStatus, RepoState, RepoDetailView } from '../types';
 
-  export let simple: boolean;
   export let state: RepoState;
   export let repoDetail: RepoDetailView | null;
   export let detailLoading: boolean;
@@ -40,27 +39,24 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (I make the scrollable region reachable by keyboard.) -->
-<div class="repo-detail" class:proof-panel={!simple && tab === 'identity'} role="region" aria-label={$t('detail.title')} tabindex="0" aria-busy={detailLoading} transition:slide={{ duration: 150 }}>
-  {#if !simple}
-    <div class="detail-tabs" aria-label={$t('detail.title')}>
-      <button type="button" aria-pressed={tab === 'changes'} on:click={() => selected = 'changes'}>{$t('proof.changes')}</button>
-      <button type="button" aria-pressed={tab === 'identity'} on:click={() => selected = 'identity'}>{$t('proof.tab')}</button>
-    </div>
+<div class="repo-detail" class:proof-panel={tab === 'identity'} role="region" aria-label={$t('detail.title')} tabindex="0" aria-busy={detailLoading} transition:slide={{ duration: 150 }}>
+  <div class="detail-tabs" aria-label={$t('detail.title')}>
+    <button type="button" aria-pressed={tab === 'changes'} on:click={() => selected = 'changes'}>{$t('proof.changes')}</button>
+    <button type="button" aria-pressed={tab === 'identity'} on:click={() => selected = 'identity'}>{$t('proof.tab')}</button>
+  </div>
+  {#if tab === 'identity'}
+    <IdentityProof {source} {repo} {credentialStatus} {onFixCredential} />
   {/if}
-  {#if simple || tab === 'identity'}
-    <IdentityProof {simple} {source} {repo} {credentialStatus} {onFixCredential} />
+  {#if tab === 'changes' && issue}
+    <ErrorExplanation info={issue} {accountKey} path={state.path || ''} actions={issueActions} />
   {/if}
-  {#if (simple || tab === 'changes') && issue}
-    <ErrorExplanation info={issue} {simple} {accountKey} path={state.path || ''} actions={issueActions} />
-  {/if}
-  {#if !simple && tab === 'identity'}
+  {#if tab === 'identity'}
     <!-- The identity read is independent of commit and file details. -->
   {:else if detailLoading}
     <span class="detail-loading">{$t('detail.loading')}</span>
   {:else if repoDetail?.problem || repoDetail?.error}
-    {#if !issue}<ErrorExplanation info={errorInfo(repoDetail.problem, repoDetail.error)} {simple} {accountKey} {actions} />{/if}
+    {#if !issue}<ErrorExplanation info={errorInfo(repoDetail.problem, repoDetail.error)} {accountKey} {actions} />{/if}
   {:else if repoDetail}
-    {#if !simple}
     <div class="detail-header">
       <span class="detail-branch"><Rich key="detail.branch" vars={{ branch: repoDetail.branch }} /></span>
       {#if repoDetail.ahead > 0}
@@ -70,12 +66,11 @@
         <span class="detail-badge" style="color:{sc(countBadge('behind').color)}">{repoDetail.behind} {$t(countBadge('behind').word)}</span>
       {/if}
     </div>
-    {/if}
     {#if repoDetail.behind > 0 || repoDetail.incoming.length > 0 || repoDetail.incomingError || repoDetail.incomingProblem}
-      <div class="detail-section-title">{$t(simple ? 'detail.incomingSimple' : 'detail.incoming')} <span class="sbadge" style="color:{sc('behind')}">{repoDetail.incoming.length}</span></div>
+      <div class="detail-section-title">{$t('detail.incoming')} <span class="sbadge" style="color:{sc('behind')}">{repoDetail.incoming.length}</span></div>
       <p class="detail-freshness">{$t('detail.incomingFreshness')}</p>
       {#if repoDetail.incomingError || repoDetail.incomingProblem}
-        <ErrorExplanation info={errorInfo(repoDetail.incomingProblem, repoDetail.incomingError)} {simple} {accountKey} {actions} />
+        <ErrorExplanation info={errorInfo(repoDetail.incomingProblem, repoDetail.incomingError)} {accountKey} {actions} />
       {:else if repoDetail.incoming.length === 0}
         <p class="detail-clean">{$t('detail.noIncoming')}</p>
       {:else}
@@ -90,7 +85,7 @@
       {/if}
     {/if}
     {#if repoDetail.changed.length > 0}
-      <div class="detail-section-title">{$t('simple.changedFiles')} <span class="sbadge" style="color:{sc(countBadge('modified').color)}">{countBadge('modified').glyph}{repoDetail.changed.length}</span></div>
+      <div class="detail-section-title">{$t('detail.changedFiles')} <span class="sbadge" style="color:{sc(countBadge('modified').color)}">{countBadge('modified').glyph}{repoDetail.changed.length}</span></div>
       {#each repoDetail.changed as file}
         <div class="detail-file">
           <span class="detail-kind" class:kind-added={file.kind === 'added'} class:kind-deleted={file.kind === 'deleted'} class:kind-conflict={file.kind === 'conflict'} title={kindLabel(file.kind)}>{kindIcon(file.kind)}</span>
@@ -99,7 +94,7 @@
       {/each}
     {/if}
     {#if repoDetail.untracked.length > 0}
-      <div class="detail-section-title">{simple ? $t('simple.newFiles') : $t('detail.newFilesUntracked')} <span class="sbadge" style="color:{sc(countBadge('untracked').color)}">{countBadge('untracked').glyph}{repoDetail.untracked.length}</span></div>
+      <div class="detail-section-title">{$t('detail.newFilesUntracked')} <span class="sbadge" style="color:{sc(countBadge('untracked').color)}">{countBadge('untracked').glyph}{repoDetail.untracked.length}</span></div>
       {#each repoDetail.untracked as file}
         <div class="detail-file">
           <span class="detail-kind kind-untracked" title={$t('detail.untracked')}>?</span>
@@ -110,13 +105,13 @@
     {#if repoDetail.changed.length === 0 && repoDetail.untracked.length === 0 && repoDetail.ahead === 0 && repoDetail.behind === 0}
       <!-- A quiet working tree alone cannot establish an upstream. -->
       {#if state.status === 'no upstream'}
-        {@const row = derivePresentation(state, simple ? 'simple' : 'advanced')}
+        {@const row = derivePresentation(state)}
         <span class="detail-clean">{$t(row.labelKey)}</span>
       {:else}
         <span class="detail-clean">{$t('detail.upToDate')}</span>
       {/if}
     {/if}
-  {:else if state.status === 'clean' && !simple}
+  {:else if state.status === 'clean'}
     <span class="detail-clean">{$t('detail.upToDate')}</span>
   {/if}
 </div>

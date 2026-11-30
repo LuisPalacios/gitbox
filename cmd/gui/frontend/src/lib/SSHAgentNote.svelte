@@ -10,7 +10,6 @@
   import { agentNote, agentNoteKey, type AgentReport } from './sshAgent';
 
   export let accountKey = '';
-  export let simple = false;
   // tag changes when the key may have changed (a new public key, a re-check),
   // so the report is asked again; '' asks nothing.
   export let tag = '';
@@ -37,7 +36,7 @@
 </script>
 
 {#if note}
-  <p class="ssh-agent-note" class:ssh-agent-warn={note === 'unpinned'}>{$t(agentNoteKey(note, simple), vars)}</p>
+  <p class="ssh-agent-note" class:ssh-agent-warn={note === 'unpinned'}>{$t(agentNoteKey(note), vars)}</p>
 {/if}
 
 <style>

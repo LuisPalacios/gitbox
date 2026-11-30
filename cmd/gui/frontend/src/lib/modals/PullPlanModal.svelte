@@ -4,15 +4,10 @@
   import type { main } from '../../../wailsjs/go/models';
 
   export let plan: main.PullPlanDTO;
-  export let simple: boolean;
   export let onCancel: () => void;
   export let onConfirm: () => void;
 
-  const localWork = new Set(['dirty', 'conflict', 'inProgress', 'ahead', 'diverged']);
   $: count = plan.willClone.length + plan.willUpdate.length + plan.skipped.length + plan.offline.length + plan.repairsPending.length;
-  $: local = plan.skipped.filter(project => localWork.has(project.reason || '')).length;
-  $: unknown = plan.skipped.filter(project => project.reason === 'unknown').length;
-  $: other = plan.skipped.length - local - unknown;
   let groups: { action: string; projects: (Pick<main.PullPlanItem, 'source' | 'repo' | 'behind' | 'reason'>)[] }[];
   $: groups = [
     { action: 'clone', projects: plan.willClone },
@@ -26,36 +21,14 @@
 <div class="overlay" use:dismiss={onCancel}>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pull-plan-title">
     <div class="modal-head">
-      <h3 id="pull-plan-title">{$t(simple ? 'pullPlan.simpleTitle' : 'pullPlan.title')}</h3>
+      <h3 id="pull-plan-title">{$t('pullPlan.title')}</h3>
     </div>
     <div class="modal-body">
       <p>{$t(count === 1 ? 'pullPlan.project' : 'pullPlan.projects', { n: count })}</p>
       {#if plan.stale}
         <p role="status">{$t('pullPlan.stale')}</p>
       {/if}
-      {#if simple}
-        {#if plan.willClone.length > 0}
-          <p>{$t(plan.willClone.length === 1 ? 'pullPlan.downloadOne' : 'pullPlan.download', { n: plan.willClone.length })}</p>
-        {/if}
-        {#if plan.willUpdate.length > 0}
-          <p>{$t(plan.willUpdate.length === 1 ? 'pullPlan.updateOne' : 'pullPlan.update', { n: plan.willUpdate.length })}</p>
-        {/if}
-        {#if local}
-          <p>{$t(local === 1 ? 'pullPlan.localOne' : 'pullPlan.local', { n: local })}</p>
-        {/if}
-        {#if unknown}
-          <p>{$t(unknown === 1 ? 'pullPlan.unknownOne' : 'pullPlan.unknown', { n: unknown })}</p>
-        {/if}
-        {#if other}
-          <p>{$t(other === 1 ? 'pullPlan.otherOne' : 'pullPlan.other', { n: other })}</p>
-        {/if}
-        {#if plan.offline.length > 0}
-          <p>{$t(plan.offline.length === 1 ? 'pullPlan.offlineOne' : 'pullPlan.offline', { n: plan.offline.length })}</p>
-        {/if}
-        {#if plan.repairsPending.length > 0}
-          <p>{$t(plan.repairsPending.length === 1 ? 'pullPlan.repairOne' : 'pullPlan.repair', { n: plan.repairsPending.length })}</p>
-        {/if}
-      {:else if count > 0}
+      {#if count > 0}
         <table>
           <thead>
             <tr><th scope="col">{$t('pullPlan.repository')}</th><th scope="col">{$t('pullPlan.action')}</th></tr>

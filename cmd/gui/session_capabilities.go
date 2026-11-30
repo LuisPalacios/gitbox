@@ -51,7 +51,7 @@ type SessionCapabilities struct {
 	// session (ensureWindowTasks, RunTask).
 	UpdateCheck bool `json:"updateCheck"`
 	// SharedPrefs: the window's preferences are client keys of the
-	// session's own config, so the session sets them itself (InitRoot).
+	// session's own config, so the session sets them itself.
 	SharedPrefs bool `json:"sharedPrefs"`
 	// SavesLayout: the session saves the folded account groups and
 	// parent clones (SetCollapsed).

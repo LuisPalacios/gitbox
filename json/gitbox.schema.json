@@ -138,7 +138,7 @@
                             "show_pull_plan": {
                                 "type": "string",
                                 "enum": ["auto", "on", "off"],
-                                "description": "This remote session's own choice for the plan before Pull all: auto follows the UI mode. Absent means the general global.show_pull_plan."
+                                "description": "This remote session's own choice for the plan before Pull all: auto, kept from older builds, reads as off. Absent means the general global.show_pull_plan."
                             },
                             "sidebar_collapsed": {
                                 "type": "boolean",
@@ -183,7 +183,7 @@
                         "show_pull_plan": {
                             "type": "string",
                             "enum": ["auto", "on", "off"],
-                            "description": "The local session's own choice for the plan before Pull all: auto follows the UI mode. Absent means the general global.show_pull_plan."
+                            "description": "The local session's own choice for the plan before Pull all: auto, kept from older builds, reads as off. Absent means the general global.show_pull_plan."
                         },
                         "sidebar_collapsed": {
                             "type": "boolean",
@@ -216,14 +216,9 @@
                         }
                     }
                 },
-                "ui_mode": {
-                    "type": "string",
-                    "enum": ["simple", "advanced"],
-                    "description": "GUI experience: simple (plain words, fewer controls) or advanced (everything). Absent means advanced; onboarding writes simple on a new install."
-                },
                 "show_pull_plan": {
                     "type": "boolean",
-                    "description": "Show the plan before Pull all. If omitted, it is on in Simple and off in Advanced."
+                    "description": "Show the plan before Pull all. If omitted, it is off."
                 },
                 "theme": {
                     "type": "string",

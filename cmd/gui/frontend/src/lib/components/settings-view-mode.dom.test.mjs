@@ -10,7 +10,7 @@ function settingsProps() {
   const noop = () => {}
   const later = async () => {}
   return {
-    showSettings: true, onRecipeImported: noop, simple: false, configPath: '/fixture/gitbox.json', languageChoice: 'en',
+    showSettings: true, onRecipeImported: noop, configPath: '/fixture/gitbox.json', languageChoice: 'en',
     themeChoice: 'system', fetchInterval: 'off', lastFetchTime: '', autostartSupported: false, autostartOn: false,
     checkGitignorePref: false, doctorSummary: '', terminalsManagerOpening: false, appVersion: 'test',
     openRoots: noop, setLanguage: later, setTheme: noop, setFetchInterval: noop, toggleAutostart: later,
@@ -98,4 +98,31 @@ test('Only the main window shows the view of the sessions', async (t) => {
   assert.equal(screen.queryByText('Sessions', { exact: true }), null)
   assert.ok(native.calls.some((c) => c.name === 'GetViewMode'))
   assert.deepEqual(native.unexpected, [])
+})
+
+// The plan before Pull all is On or Off (#473). Unset, and the 'auto' that
+// older builds saved, read as Off; pressing Off then saves nothing, so a
+// stored 'auto' stays until I choose On.
+test('Settings shows the plan before Pull all as On or Off', async (t) => {
+  const ui = await mount(t)
+  const { SettingsPanel, render, screen, defaultBundle } = ui
+  const native = ui.fakeBridge(ui.window, { GetWindowMode: async () => 'main', SetShowPullPlan: async () => {} })
+  defaultBundle.configStore.set({ version: 5, global: { roots: ['/fixture/root'] }, accounts: {}, sources: {}, mirrors: {} })
+  render(SettingsPanel, { props: settingsProps() })
+  await settled(ui)
+
+  const row = () => screen.getByText('Show plan before Pull all', { exact: true }).closest('.settings-row')
+  const buttons = () => [...row().querySelectorAll('button')]
+  const pressed = () => buttons().filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent.trim())
+  assert.deepEqual(buttons().map((b) => b.textContent.trim()), ['On', 'Off'])
+  assert.deepEqual(pressed(), ['Off'])
+
+  buttons()[1].click()
+  await settled(ui)
+  assert.deepEqual(native.calls.filter((c) => c.name === 'SetShowPullPlan'), [], 'Off over an unset value saved something')
+
+  buttons()[0].click()
+  await settled(ui)
+  assert.deepEqual(native.calls.filter((c) => c.name === 'SetShowPullPlan').map((c) => c.args[0]), ['on'])
+  assert.deepEqual(pressed(), ['On'])
 })

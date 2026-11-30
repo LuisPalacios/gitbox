@@ -6,7 +6,6 @@ GetFreshness - Read the shown session's quick check, maximum fetch age and idle 
 GetPeriodicSync - Read the shown session's quick check interval.
 GetStartupSnapshot - Load the initial config, nesting and event watermark together.
 GetStartupTiming - Read timing marks for the current startup.
-GetUIMode - Read the preference for simple or advanced controls.
 GetWindowMode - Select the main, remote, terminal or host-management view.
 IsFirstRun - Decide whether to show onboarding.
 MarkStartup - Record a renderer startup milestone.
@@ -18,7 +17,6 @@ SetMaxFetchAge - Change the shown session's maximum full-fetch age.
 SetPeriodicSync - Change the shown session's quick check interval.
 SetShowPullPlan - Save whether Pull all opens its plan.
 SetTheme - Save the light, dark or system theme preference.
-SetUIMode - Change which controls the interface shows.
 SetWindowAway - Report whether the window is hidden, unfocused or without input.
 ShowWindow - Reveal the window after the renderer applies its layout.
 

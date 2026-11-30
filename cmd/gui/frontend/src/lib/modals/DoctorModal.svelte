@@ -54,7 +54,6 @@
   }
 
   // One-line result shown next to the Run button in Settings.
-  export let advanced = false;
   let tasks: Awaited<ReturnType<typeof bridge.getScheduledTasks>> = [];
   let timing: Record<string, number> = {};
   const stages = ['decode', 'mount', 'snapshot', 'firstRow', 'firstStatus', 'fullStatus', 'firstRemote'];
@@ -76,8 +75,8 @@
     try {
       const [report, snapshot, marks] = await Promise.all([
         bridge.doctorRun(),
-        advanced ? bridge.getScheduledTasks() : [],
-        advanced ? bridge.getStartupTiming() : {},
+        bridge.getScheduledTasks(),
+        bridge.getStartupTiming(),
       ]);
       if (generation !== doctorGeneration) return;
       doctorReport = report;
@@ -144,7 +143,7 @@
               {/each}
             </div>
           {/if}
-          {#if advanced && Object.keys(timing).length}
+          {#if Object.keys(timing).length}
             <h4>{$t('doctor.startup')}</h4>
             <dl>
               {#each stages.filter(stage => stage in timing) as stage}
@@ -152,7 +151,7 @@
               {/each}
             </dl>
           {/if}
-          {#if advanced && tasks.length}
+          {#if tasks.length}
             <h4>{$t('schedule.heading')}</h4>
             <div class="doctor-list">
               {#each tasks as task (task.name)}

@@ -88,7 +88,7 @@ export function createStoreBundle(id = '') {
       counts[row.kind]++;
       counts.total++;
       if (row.attention < CALM_RANK) counts.attention++;
-      // The Advanced footer reports measured commits ahead and transfers in progress.
+      // The footer reports measured commits ahead and transfers in progress.
       if (state.status === 'ahead') counts.ahead++;
       if (state.status === 'syncing' || state.status === 'cloning') counts.syncing++;
     }

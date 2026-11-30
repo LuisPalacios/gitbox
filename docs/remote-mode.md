@@ -82,7 +82,7 @@ Autostart is disabled, with the tooltip "Not available in a remote window": a re
 
 These have no remote equivalent, so they are disabled with the tooltip "Not available for remote hosts": **Reveal in Finder** or **Reveal in Explorer**, opening the account folder, and **Open in Editor** of the config file in Settings.
 
-My own preferences, such as language, theme, Simple or Advanced, the sidebar and the window size, still work and stay on this computer.
+My own preferences, such as language, theme, the sidebar and the window size, still work and stay on this computer.
 
 ### Typing a folder of the host
 
@@ -114,7 +114,7 @@ The window then marks the action as failed with the connection error, so nothing
 
 A remote window tints its top bar and its sidebar with the color chosen in the Remote hosts window, blue by default, draws a stripe of it along the top edge and shows the alias in a solid badge of it, so it never looks like the local window.
 
-In a remote window or a remote's tab, the host switcher next to the title shows the alias, the system of the host in Advanced mode, and the connection state. Its menu opens the connection log, another remote host already added, this computer (its tab, or the main window from a remote window), and the Remote hosts window. The **Connection log** button of the Remote hosts window brings the host's open tab or window to the front with its log, and each window records its connection state so the switcher of every other window can show it.
+In a remote window or a remote's tab, the host switcher next to the title shows the alias, the system of the host, and the connection state. Its menu opens the connection log, another remote host already added, this computer (its tab, or the main window from a remote window), and the Remote hosts window. The **Connection log** button of the Remote hosts window brings the host's open tab or window to the front with its log, and each window records its connection state so the switcher of every other window can show it.
 
 When the link to the daemon drops, from a dead `ssh`, a closed laptop lid or three missed heartbeats 10 seconds apart, the window connects again by itself. From the moment the link drops it says **The link dropped; the host keeps running its work. Connecting again, attempt 1 of 3…**, and its actions stay off until the next connection. It makes three attempts, after 2, 5 and 10 seconds. A new connection must reach the same build of the server, as a first one does. When every attempt fails, or when the host serves the session without the daemon, the window shows the failure as follows.
 
@@ -245,7 +245,7 @@ The log never holds a token or a password: GitboxApp scrubs every line before it
 
 ## Error codes
 
-Simple mode shows a plain sentence; the code itself appears in the log.
+The window shows a plain sentence and opens the log, where the code itself appears.
 
 - `ssh_missing`: no `ssh` command on this computer. Install OpenSSH.
 - `ssh_auth`: `ssh` could not log in without a prompt. Load the key in an agent or use a key without a passphrase, then run `ssh <alias>` once.

@@ -115,7 +115,6 @@ async function openWindow(t, { held = [], ownedElsewhere = [], view = 'tabs' } =
     GetMirrorStatus: async () => {},
     CheckAllMirrorStatus: async () => {},
     GetLanguage: async () => 'en',
-    GetUIMode: async () => 'advanced',
     GetOS: async () => 'darwin',
     GetRemoteTint: async () => '#8b5cf6',
     RemoteLog: async () => [],

@@ -62,7 +62,6 @@ async function remoteWindow(t) {
     SetCollapsed: async () => {},
     CredentialVerify: async () => ({ primary: 'ok', pat: 'none', status: 'ok' }),
     GetLanguage: async () => 'en',
-    GetUIMode: async () => 'advanced',
     GetOS: async () => 'linux',
     RemoteLog: async () => [],
     GetRemoteTint: async () => '#8b5cf6',

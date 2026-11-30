@@ -236,7 +236,7 @@ var mutationIdempotence = map[string]string{
 	"DiscardAccount":             "a missing account returns config.not_found",
 	"FixGlobalGCMConfig":         "writes only what is missing; a second call finds nothing to fix",
 	"IgnoreClone":                "setting the same ignore state again changes nothing",
-	"InitRoot":                   "an existing root is kept and becomes the default; the mode is kept",
+	"InitRoot":                   "an existing root is kept and becomes the default",
 	"InstallGlobalGitignore":     "the managed block is written once; a second call finds it in place",
 	"PullAll":                    "clones already updated or downloaded need no further changes",
 	"PullRepo":                   "a second fast-forward pull finds nothing to pull",

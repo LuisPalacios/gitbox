@@ -116,8 +116,8 @@ func TestRemoteWindowSessionPrefs(t *testing.T) {
 	if g.Local == nil || g.Local.PeriodicSync != "5m" || g.Local.ShowPullPlan != "" || g.PeriodicSync != "" || g.ShowPullPlan == nil || *g.ShowPullPlan {
 		t.Errorf("local %+v, general sync %q, plan %v: want them unchanged", g.Local, g.PeriodicSync, g.ShowPullPlan)
 	}
-	// "auto" is the session's own choice: it follows the mode even though
-	// the general value is off.
+	// "auto" is the session's own choice: it reaches the window as unset,
+	// which reads as off (#473).
 	dto, err := a.GetConfig()
 	if err != nil {
 		t.Fatal(err)

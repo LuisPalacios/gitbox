@@ -1562,30 +1562,9 @@ func (s *localSession) saveReplacement(cfg *config.Config, base config.FileRevis
 	return nil
 }
 
-const (
-	uiModeSimple   = "simple"
-	uiModeAdvanced = "advanced"
-)
-
-// GetUIMode returns the GUI experience, "simple" or "advanced". An unset
-// mode (configs from before the setting) reads as advanced.
-func (a *App) GetUIMode() string {
-	if a.clientPrefs().Get().UIMode == uiModeSimple {
-		return uiModeSimple
-	}
-	return uiModeAdvanced
-}
-
-// SetUIMode saves the GUI experience.
-func (a *App) SetUIMode(mode string) error {
-	if mode != uiModeSimple && mode != uiModeAdvanced {
-		return fmt.Errorf("invalid UI mode: %s", mode)
-	}
-	return a.clientPrefs().Update(func(p *config.ClientPrefs) { p.UIMode = mode })
-}
-
-// SetShowPullPlan saves the session's choice: "on", "off", or "auto" to
-// follow the mode. Other sessions and the general value keep theirs (#385).
+// SetShowPullPlan saves the session's choice: "on", "off", or "auto", which
+// older builds wrote and which reads as off. Other sessions and the general
+// value keep theirs (#385).
 func (a *App) SetShowPullPlan(choice string) error {
 	switch choice {
 	case "auto", "on", "off":
@@ -2681,15 +2660,10 @@ func (a *sessionAPI) StopTrackingRepo(sourceKey, repoKey string) error {
 	return a.be().StopTrackingRepo(sourceKey, repoKey)
 }
 
-// DeleteRepoFolder deletes the clone folder when the Advanced window confirms.
+// DeleteRepoFolder deletes the clone folder when the window confirms.
 func (a *sessionAPI) DeleteRepoFolder(sourceKey, repoKey string) error {
-	if a.shell.GetUIMode() == uiModeSimple {
-		return errDeleteFoldersAdvanced
-	}
 	return a.be().DeleteRepoFolder(sourceKey, repoKey)
 }
-
-var errDeleteFoldersAdvanced = errors.New("deleting clone folders requires Advanced mode")
 
 func (s *localSession) stopTrackingRepoLocal(sourceKey, repoKey string) error {
 	return s.changeRepoTracking(sourceKey, repoKey, ops.StopTrackingRepo)
@@ -2782,12 +2756,9 @@ func (s *localSession) accountDeletionImpactLocal(accountKey string) AccountDele
 	return dto
 }
 
-// DeleteAccount removes the account and credentials. The Advanced window
-// may explicitly opt in to removing tracked clone folders as well.
+// DeleteAccount removes the account and credentials. The window may
+// explicitly opt in to removing tracked clone folders as well.
 func (a *sessionAPI) DeleteAccount(accountKey string, removeFolders bool) ([]string, error) {
-	if removeFolders && a.shell.GetUIMode() == uiModeSimple {
-		return nil, errDeleteFoldersAdvanced
-	}
 	return a.be().DeleteAccount(accountKey, removeFolders)
 }
 

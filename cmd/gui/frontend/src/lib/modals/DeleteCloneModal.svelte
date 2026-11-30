@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Stop tracking by default. Advanced can confirm permanent folder deletion.
+  // Stop tracking by default, or confirm permanent folder deletion.
   import { fade, slide } from 'svelte/transition';
   import { bridge } from '../bridge';
   import { dismiss } from '../dismiss';
@@ -11,7 +11,6 @@
   export let expandedRepo: string | null;
   export let repoDetail: RepoDetailView | null;
   export let deleteMode: boolean;
-  export let simple: boolean;
   export let reloadFromDisk: () => Promise<void>;
   export let setFolderDeleteFailure: (key: string, message: string) => void;
 
@@ -22,7 +21,7 @@
 
   export function askDelete(sourceKey: string, repoKey: string, status: string, removeFolder = false) {
     deleteConfirm = { sourceKey, repoKey, status };
-    deleteConfirmStep = removeFolder && !simple ? 2 : 1;
+    deleteConfirmStep = removeFolder ? 2 : 1;
     failure = '';
   }
 
@@ -38,7 +37,6 @@
     const { sourceKey, repoKey } = deleteConfirm;
     const key = `${sourceKey}/${repoKey}`;
     const removeFolder = deleteConfirmStep === 3;
-    if (removeFolder && simple) return;
     deleting = true;
     failure = '';
     let changed = false;
@@ -101,12 +99,12 @@
         <button class="btn-cancel" on:click={cancelDelete}>{$t('common.cancel')}</button>
         {#if deleteConfirmStep === 1}
           <button class="btn-cancel" on:click={confirmDelete} disabled={deleting}>{$t('deleteClone.stop')}</button>
-          {#if !simple && !['not cloned', 'root offline'].includes(deleteConfirm.status)}
+          {#if !['not cloned', 'root offline'].includes(deleteConfirm.status)}
             <button class="btn-delete" on:click={() => { deleteConfirmStep = 2; failure = ''; }} disabled={deleting}>{$t('deleteClone.title')}</button>
           {/if}
-        {:else if !simple && deleteConfirmStep === 2}
+        {:else if deleteConfirmStep === 2}
           <button class="btn-delete" on:click={() => deleteConfirmStep = 3}>{$t('common.delete')}</button>
-        {:else if !simple}
+        {:else}
           <button class="btn-delete btn-delete-final" on:click={confirmDelete} disabled={deleting}>
             {deleting ? $t('deleteClone.deleting') : $t('deleteClone.confirm')}
           </button>

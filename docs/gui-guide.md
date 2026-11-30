@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../assets/screenshot-advanced.png" alt="Gitbox in Advanced mode: the account sidebar and the Needs attention view" width="800" />
+  <img src="../assets/screenshot-advanced.png" alt="Gitbox: the account sidebar and the Needs attention view" width="800" />
 </p>
 
 # Gitbox desktop — user guide
@@ -65,7 +65,7 @@ The first time you open Gitbox, a short guided setup walks you through three ste
 
 If GCM isn't installed, step 2 shows how to install it and offers **Use a token instead**, which links to the page where you create a token and asks you to paste it. If sign-in fails, you can **Try again**, switch to a token, or go back with **Change details**.
 
-You can also **Skip for now** at steps 2 and 3 and add accounts later. After a skip, **Needs attention** shows **Connect an account** (**Add account** in Advanced mode), which opens the same guided connection. New installs start in [Simple mode](#simple-and-advanced-modes). If you quit after the first step, the next launch opens the main screen; finish from **Connect an account** in the sidebar.
+You can also **Skip for now** at steps 2 and 3 and add accounts later. After a skip, **Needs attention** shows **Add account**, which opens the account form. If you quit after the first step, the next launch opens the main screen; finish from **Add account** in the sidebar.
 
 On later launches, Gitbox shows your clones, preferences and container nesting right away, before the status checks finish. Spinners mark the clones it is still checking or fetching.
 
@@ -73,7 +73,7 @@ On later launches, Gitbox shows your clones, preferences and container nesting r
 
 An account tells Gitbox who you are on a particular server, for example your GitHub account or your company's GitLab.
 
-In Simple mode, **Connect an account** in the sidebar uses the same sign-in form, then lets you select projects to download. In Advanced mode, **Add account** opens the full form, which also offers SSH and lets you choose the account key. Fill in:
+**Add account** in the sidebar opens the account form, which also offers SSH and lets you choose the account key. Fill in:
 
 1. **Account key** — a short name you choose, such as `github-personal`. It also becomes the folder name on disk.
 2. **Provider** — GitHub, GitLab, Gitea, Forgejo or Bitbucket.
@@ -108,32 +108,13 @@ Discovery only adds repos to your config; it never removes them.
 
 Close any dialog with **Escape** or by clicking outside it. Dialogs that are busy or that need an explicit choice (a running clone, a confirmation in progress) stay open until they finish. Account names, repo rows and organization badges also respond to **Enter** and **Space** when you reach them with **Tab**.
 
-### Simple and Advanced modes
-
-Gitbox has two experiences. **Simple** shows project status and actions in plain language. **Advanced** shows every git detail and tool. Switch with the toggle in the top bar, left of the settings gear: grey is Simple, red is Advanced, the mode with destructive power. New installs start in Simple; configs from before the setting existed stay in Advanced. The choice is saved as `global.ui_mode` in `gitbox.json`.
-
 If another window or an editor changes the settings file while I work, Gitbox preserves the external edit. The notice offers **Retry** for settings such as pull request badges, the global gitignore check and nested scan depth.
 
-In Simple, each project shows what Gitbox observed and when to act.
-
-- **No local changes** — the project has no changed files on this computer.
-- **Changes on this computer · N files changed here** — Gitbox found files changed on this computer. Open the project with your AI and ask it to save them.
-- **Saved here, not on the server yet** — saved changes are ahead of the last known server version. Hover for the detail. A separate local branch shows **Local branch** and counts as saved. When Gitbox cannot identify the default branch, the row shows **Checking…** and counts only toward the total until a scan identifies it.
-- **Update available** — Gitbox saw newer work on the server. **Update** brings that work into the project when it can keep your local changes intact. Gitbox never updates on its own.
-- **Only online** — the project isn't on this computer yet. **Download** gets it.
-- **Needs help** — something went wrong, for example both copies changed. Click the project to see what happened, and open it with your AI to fix it.
-
-When an **Update available**, **Only online** or **Needs help** row reports a known server result, it shows when Gitbox checked it. Hover over that time for the date and time of the check.
-
-Names show without the organization prefix; hover a name to see it in full. Rows keep the three [launch buttons](#clone-actions), and the ⋯ menu offers Open on the web, the folder, editors, AI harnesses and **Stop showing this project**.
-
-Simple hides the rest: the Mirrors view, delete mode, the theme button (the theme stays in Settings), container and branch badges, ahead, behind and changed counts, and the per-row fetch button. The top bar keeps **Check all** and **Update all**. Account health shows **Connection needs checking** when the server is unreachable and **Reconnect** when a credential breaks. Settings hides the Config, PR / reviews, Global gitignore and Terminals rows.
-
-With PR indicators enabled, Simple shows **Review requested** when someone asks for your review. Click the label to see the requests. Advanced shows badges with counts for your open PRs (📝) and the PRs awaiting your review (👀).
+With PR indicators enabled, rows show badges with counts for your open PRs (📝) and the PRs awaiting your review (👀). Click a badge to see the PRs.
 
 ### Why this account?
 
-I click a cloned project, including one with a clean working tree, and select **Why this account?** in Advanced. The panel shows the configured account, server and username, the source of the expected commit name and email, the resolved fetch URL, and the credential helpers Git applies. It names conflicting settings and hides their values. In Simple, the project details show one sentence about the account or indicate that it needs attention.
+I click a cloned project, including one with a clean working tree, and select **Why this account?**. The panel shows the configured account, server and username, the source of the expected commit name and email, the resolved fetch URL, and the credential helpers Git applies. It names conflicting settings and hides their values.
 
 **Safe** means the inspected Git settings match and the current session verified the credential within 24 hours. **Warning** means Gitbox has no recent successful check, the latest check failed, or the token expires within 14 days. **Unsafe** means the inspected settings conflict or Gitbox could not read them. The panel reads the configuration on the host that owns the clone.
 
@@ -141,9 +122,9 @@ I use **Repair** to apply the existing clone maintenance, **Fix credential** to 
 
 ### Full view
 
-The dashboard shows the top bar, the sidebar, the selected view and the summary footer. The top bar holds the health rings and the Pull all, Fetch all, Delete mode, theme, Simple/Advanced and Settings buttons; the GitBox logo at the far left folds the sidebar. The summary footer always shows both repo and mirror counts.
+The dashboard shows the top bar, the sidebar, the selected view and the summary footer. The top bar holds the health rings and the Pull all, Fetch all, Delete mode, theme and Settings buttons; the GitBox logo at the far left folds the sidebar. The summary footer always shows both repo and mirror counts.
 
-The repo ring holds a branch icon and fills as clones get up to date. A small badge counts what isn't there yet, and hovering the ring shows the full `N of total up to date` line (Simple: `No action needed for N of total`). When the ring has something pending, clicking it opens **Needs attention** (Simple: **Needs you**). Advanced adds a [mirror ring](#mirror-health-ring) when mirrors are configured.
+The repo ring holds a branch icon and fills as clones get up to date. A small badge counts what isn't there yet, and hovering the ring shows the full `N of total up to date` line. When the ring has something pending, clicking it opens **Needs attention**. A [mirror ring](#mirror-health-ring) joins it when mirrors are configured.
 
 The window opens 1040 px wide the first time and can shrink to 640 × 480. It grows no wider than the sidebar plus 1100 px of content, and folding the sidebar gives its width to the content.
 
@@ -151,27 +132,27 @@ The window opens 1040 px wide the first time and can shrink to 640 × 480. It gr
 
 The sidebar on the left picks what the main area shows:
 
-- **Needs attention** (Simple: **Needs you**) — first the accounts whose credential needs a fix, each with its fix button, then every repo that needs you, grouped as needs help, local work, behind, and not cloned. In Simple the same groups are **Needs help**, **Local changes**, **Updates found**, and **Only online**. Inside each group, rows sit under a header per account, in alphabetical order. A container nests the clones beside it, as in All repos; a clone whose container is in another group shows an "in \<parent\>" tag. A row that turns fine while you watch, after a clone or a pull for example, leaves the view at once. When nothing needs you, the view says so.
-- **All repos** (Simple: **All projects**) — every clone, grouped by account, in alphabetical order.
+- **Needs attention** — first the accounts whose credential needs a fix, each with its fix button, then every repo that needs you, grouped as needs help, local work, behind, and not cloned. Inside each group, rows sit under a header per account, in alphabetical order. A container nests the clones beside it, as in All repos; a clone whose container is in another group shows an "in \<parent\>" tag. A row that turns fine while you watch, after a clone or a pull for example, leaves the view at once. When nothing needs you, the view says so.
+- **All repos** — every clone, grouped by account, in alphabetical order.
 - **Accounts** — one entry per account with its provider logo, a small health mark, its name, its health in words, and how many repos need you. Click one to open the account's view.
 - **More** — below the bottom separator, everything that isn't an account:
-  - **Add account** (Simple: **Connect an account**) — see [Step 2](#step-2-add-accounts).
+  - **Add account** — see [Step 2](#step-2-add-accounts).
   - **Found on disk** — appears when Gitbox finds clones on disk it couldn't place on its own, with how many, or when you ignored some. It opens **Unmatched clones** (see [Clones found on disk](#clones-found-on-disk)).
-  - **Mirrors**, in Advanced only.
+  - **Mirrors** — see [Mirrors](#mirrors).
 
 The GitBox logo at the top left, or ⌘B on macOS and Ctrl+B elsewhere, folds the sidebar to an icon rail. The rail keeps the provider logos with their health mark and attention count; hovering one shows the account name and its health, and one click switches to it. In a window narrower than 780 px the sidebar always shows as the rail, and the logo opens the full sidebar over the content until you pick a view. ⌘B and Ctrl+B work on this computer's tab only; in a remote window or a host's tab, the logo folds the sidebar.
 
-Gitbox remembers the last view and the folded sidebar across restarts, and each session keeps its own folded sidebar. If that account no longer exists, or Simple can't show Mirrors, Needs attention opens instead. Renaming an account keeps its view.
+Gitbox remembers the last view and the folded sidebar across restarts, and each session keeps its own folded sidebar. If that account no longer exists, Needs attention opens instead. Renaming an account keeps its view.
 
 ### Understanding the account card
 
 An account's view starts with a three-line card:
 
 1. **Health mark and name** on the left; click the name to edit the account. The provider and the account ⋯ menu sit on the right.
-2. **Health in words**: Credential works, Works, with a warning, Offline · can't reach the server, Credential failed, or No credential set up (Simple: Connected, Can't connect right now, Needs reconnecting, Not connected). When something needs fixing, the button on the right does it: **Retry** checks an offline account again, and **Fix credential**, **Set up credential** or Simple's **Reconnect** opens the credential screen. In Advanced, hovering the words shows the credential type and its messages.
-3. **Counts**: how many repos the account holds and how many need you. **Find** discovers repos and **+ New** creates one, in both modes. Both are disabled, with the reason on hover, when the credential can't reach the provider API.
+2. **Health in words**: Credential works, Works, with a warning, Offline · can't reach the server, Credential failed, or No credential set up. When something needs fixing, the button on the right does it: **Retry** checks an offline account again, and **Fix credential** or **Set up credential** opens the credential screen. Hovering the words shows the credential type and its messages.
+3. **Counts**: how many repos the account holds and how many need you. **Find** discovers repos and **+ New** creates one. Both are disabled, with the reason on hover, when the credential can't reach the provider API.
 
-When a working GitHub or GitLab token expires within 14 days, the health words change to **Token expires in N days** in orange, and **Replace token** (Simple: **Renew**) opens the credential screen. The sidebar entry and its tooltip say the same. In Advanced, hovering the words also shows the expiry date of any token that has one. Gitea, Forgejo and Bitbucket APIs don't report token expiry, so those accounts never show this warning.
+When a working GitHub or GitLab token expires within 14 days, the health words change to **Token expires in N days** in orange, and **Replace token** opens the credential screen. The sidebar entry and its tooltip say the same. Hovering the words also shows the expiry date of any token that has one. Gitea, Forgejo and Bitbucket APIs don't report token expiry, so those accounts never show this warning.
 
 A missing or broken credential tints the card light red, and a warning tints it orange. The account's clones follow the card, in alphabetical order. A clone nested in another account's container shows here with an "in \<parent\>" tag; **All repos** keeps it under its container, while its actions still use its own account.
 
@@ -196,9 +177,9 @@ Gitbox watches your projects and shows their status:
 - **N ahead** (blue) — you have N commits that haven't been pushed.
 - **Diverged**, **Conflict**, **Upstream gone** and **Error** (red) — the repo needs a look; click it for the details.
 - **Not cloned** (grey) — the repo isn't on this computer yet; **Clone** downloads it.
-- **Root offline** (grey; Simple: **Folder not found**) — its clone root isn't there, for example an unplugged drive. Nothing is lost: the repo comes back when the root does.
+- **Root offline** (grey) — its clone root isn't there, for example an unplugged drive. Nothing is lost: the repo comes back when the root does.
 - **Local branch** (green) — on a feature branch with no upstream tracking, which is normal.
-- **No upstream** (grey) — the default branch has no upstream tracking and needs attention. Both modes wait for the default branch to be identified before counting a branch without an upstream as saved or needing attention.
+- **No upstream** (grey) — the default branch has no upstream tracking and needs attention. Gitbox waits for the default branch to be identified before counting a branch without an upstream as saved or needing attention.
 
 Clones always appear in alphabetical order of the name the row shows, nested clones too. When some row in a list needs you, the rows with nothing to do fade slightly until you hover them, so the problems stand out.
 
@@ -206,9 +187,9 @@ A repo checked out on a non-default branch shows a small branch badge next to it
 
 #### Pull all
 
-Click **Pull all** (down-arrow icon) in the top bar to check the configured clones for updates. Gitbox pulls clean clones that are behind their known upstream with `git pull --ff-only --no-autostash --prune`, then clones repositories whose destination is missing. A behind row's **Pull · FF only** button checks the same local conditions and can discover newer upstream commits on demand. In Simple, the button is **Update all**.
+Click **Pull all** (down-arrow icon) in the top bar to check the configured clones for updates. Gitbox pulls clean clones that are behind their known upstream with `git pull --ff-only --no-autostash --prune`, then clones repositories whose destination is missing. A behind row's **Pull · FF only** button checks the same local conditions and can discover newer upstream commits on demand.
 
-In Simple, **Update all** opens a plan by default. It shows how many projects Gitbox reviewed, what it can download or update, and which projects it will leave alone. Advanced opens the plan only if I enable it, and lists each repository, its proposed action and any reason to skip it. In Settings, **Show plan before Pull all** (Simple: **Show plan before Update all**) can follow the mode or stay on or off in both modes. Gitbox saves the choice for the session the window shows, in `global.local.show_pull_plan` for this computer or in the remote's entry for a remote host; a session without a choice of its own uses `global.show_pull_plan`.
+**Pull all** opens a plan first only if I enable it. The plan lists each repository, its proposed action and any reason to skip it. In Settings, **Show plan before Pull all** is On or Off, and Off by default; a value of `auto` that older versions saved reads as Off. Gitbox saves the choice for the session the window shows, in `global.local.show_pull_plan` for this computer or in the remote's entry for a remote host; a session without a choice of its own uses `global.show_pull_plan`.
 
 The plan uses the last completed local status check. Gitbox marks it as potentially out of date if the check is missing, belongs to an older config or predates a fetch. **Cancel** closes it. **Go** rechecks the proposed downloads and updates before starting them. New candidates wait for the next run. The result card counts projects Gitbox had planned to change but had to skip, for example when I edited files after opening the plan.
 
@@ -216,7 +197,7 @@ The status puts unresolved conflicts first and local changes ahead of branch his
 
 #### What the messages mean
 
-Needs attention (Simple: **Needs you**), clone details, the account card and the setup wizard explain what blocked an operation. Gitbox offers an action when it can perform it from that screen.
+Needs attention, clone details, the account card and the setup wizard explain what blocked an operation. Gitbox offers an action when it can perform it from that screen.
 
 | Message | What I can do |
 | --- | --- |
@@ -229,11 +210,11 @@ Needs attention (Simple: **Needs you**), clone details, the account card and the
 | The online copy can't be found | I check access first. If the provider and account support it, **Re-add online repository** opens a form to create an empty online repository. The clone stays on disk. I publish its history separately with my Git tool. I can also use **Stop showing this project** in the clone menu to keep the folder and remove its entry. |
 | Drive not connected | I reconnect the drive or mount the folder. |
 | Gitbox paused this clone for safety | The clone's own Git config sets `core.hooksPath` outside the clone, `core.fsmonitor` to a program, or a `url.*.insteadOf` rule that sends `origin` elsewhere. The row names the setting and where it lives. I open **How to fix it**, copy the commands, run the first to see the setting, remove it if I didn't add it on purpose, and fetch again. **Open terminal** opens a terminal in the clone. Settings in my global or system Git config never pause a clone. |
-| Something went wrong | In Advanced, I can use **Show details** when a diagnostic is available. |
+| Something went wrong | I can use **Show details** when a diagnostic is available. |
 
 #### Fetch all
 
-Click **Fetch all** (↻ icon) to check every remote for new commits without pulling. The status indicators update so you can see what changed before you pull. In Simple, the button is **Check all**.
+Click **Fetch all** (↻ icon) to check every remote for new commits without pulling. The status indicators update so you can see what changed before you pull.
 
 Gitbox first asks each server which clones changed: one request per batch of repositories for GitHub and GitLab accounts with a token, and one lightweight query per clone for the other providers. It then fetches only the clones whose default branch or checked-out branch changed, any clone it can't verify that way, and any clone not fetched for a day, which also drops the branches deleted on the server. When nothing changed, the check fetches nothing. A fetch of one clone from its row always fetches.
 
@@ -241,7 +222,7 @@ Gitbox first asks each server which clones changed: one request per batch of rep
 
 While Fetch all or Pull all runs, a strip under the top bar says what it covers, such as "Fetching 17 clones across 3 accounts" or "Checking 2 for fast-forward updates, then cloning 1", with a progress bar. When it ends, a result card in the bottom-right corner sums it up: how many clones it fetched, how many are now behind and ready to pull, which ones it skipped because their account is offline, how many it skipped for safety and for which setting, any failures with the first error, and that local changes were left untouched. Success cards go away after a few seconds; a card with a failure stays until you close it. Startup and periodic fetches leave a card only when something changed or failed.
 
-When a clone or pull finishes, the row shows **Checking…** while Gitbox checks the local files. If it finds changes, the row shows **Changes on this computer** in Simple mode.
+When a clone or pull finishes, the row shows **Checking…** while Gitbox checks the local files. If it finds changes, the row shows its local changes.
 
 Other actions report their errors the same way, for example a tool that doesn't open or a mirror that can't be added.
 
@@ -249,7 +230,7 @@ Other actions report their errors the same way, for example a tool that doesn't 
 
 Gitbox keeps clones fresh in three tiers, each set per session in **Settings → Session**:
 
-- **Quick check** (Simple: **Check for changes**) — every 1, 5, 15 or 30 minutes, 5 by default, Gitbox compares each clone's default branch and checked-out upstream with origin and fetches only the clones that changed, or that it can't prove unchanged. It also re-checks credential health in the background at most every 5 minutes. Mirror status and pull requests follow the same interval, never more often than every 5 minutes.
+- **Quick check** — every 1, 5, 15 or 30 minutes, 5 by default, Gitbox compares each clone's default branch and checked-out upstream with origin and fetches only the clones that changed, or that it can't prove unchanged. It also re-checks credential health in the background at most every 5 minutes. Mirror status and pull requests follow the same interval, never more often than every 5 minutes.
 - **Maximum fetch age** — a clone whose last fetch is older than 1, 6, 12 or 24 hours (24 by default) gets a full fetch with prune at the next quick check, so a branch deleted upstream disappears.
 - **Idle sweep** — while I am not using Gitbox, it fetches every clone in full, one at a time, in fleet order, and picks up where it stopped. Gitbox counts as not in use when its window is hidden, minimized or unfocused, or gets no input for 5 minutes; a remote host's daemon with no window connected counts too. The sweep skips clones fetched in the last hour (30 minutes with a 1-hour maximum age) and clones where git holds a lock file, which it retries later. It shows no spinner, card or notification: rows update as states change, and a failure shows only as the clone's state and in diagnostics. When I come back, it starts no further fetch; a fetch already running finishes in the background without blocking what I ask for.
 
@@ -265,14 +246,14 @@ When you quit Gitbox and open it again soon after, the window shows the status i
 
 #### Viewing details
 
-Click the name of a repo that shows available updates, local changes, conflicts or other issues. A panel opens directly below its row; click the name again to close it. In Simple and Advanced, I can inspect:
+Click the name of a repo that shows available updates, local changes, conflicts or other issues. A panel opens directly below its row; click the name again to close it. I can inspect:
 
-- The current branch and how many commits I am ahead or behind (Advanced only).
+- The current branch and how many commits I am ahead or behind.
 - Every incoming commit, newest first, with its author and message. These are the commits from the current branch's upstream that my local branch does not contain.
 - Every changed file, with an icon for what happened (added, deleted, renamed, modified).
 - Any untracked files.
 
-The panel stays compact and scrolls through the complete list. It keeps the pending-file details alongside incoming commits when both exist. The list reflects the last check for updates; **Check all** (Advanced: **Fetch all**) refreshes it. Opening the panel does not fetch or pull, and **Update** remains the explicit action that brings incoming changes into the clone.
+The panel stays compact and scrolls through the complete list. It keeps the pending-file details alongside incoming commits when both exist. The list reflects the last check for updates; **Fetch all** refreshes it. Opening the panel does not fetch or pull, and **Pull** remains the explicit action that brings incoming changes into the clone.
 
 The panel refreshes when Gitbox detects new changes and closes when the clone no longer needs attention. Switching repositories while details load never replaces the new selection with an older result.
 
@@ -307,14 +288,14 @@ If Gitbox adopts a clone but cannot repair its Git settings, it keeps the clone 
 
 ### Clone actions
 
-Each cloned repo row has three launch buttons, in both modes: your first AI harness, your first editor and your default terminal profile. Each shows the tool's logo when Gitbox knows it (Claude, Codex, Gemini, Cursor, VS Code, Zed and every terminal app Gitbox detects) or a generic icon, and its name on hover.
+Each cloned repo row has three launch buttons: your first AI harness, your first editor and your default terminal profile. Each shows the tool's logo when Gitbox knows it (Claude, Codex, Gemini, Cursor, VS Code, Zed and every terminal app Gitbox detects) or a generic icon, and its name on hover.
 
 Next to them, the **⋯ menu** is one flat list in sections, with no submenus:
 
 1. **Open** — **Navigate to repo** opens the repo on the provider, and **Reveal in Finder** (Explorer, or the file manager on Linux) opens its folder.
 2. **Open with** — every AI harness and editor, then the default terminal profile and the ones marked Preferred, each with its logo. The tool the row's own launch button uses carries a **default** tag.
-3. **Maintenance** (Advanced) — **Sweep branches**, **Mark as multi-repo container** or **Unmark as multi-repo container**, **Choose workspace…** on a container with workspace files, and **Re-scan for nested clones**.
-4. **Stop showing this project** in either mode. **Delete clone folder…** also appears in Advanced.
+3. **Maintenance** — **Sweep branches**, **Mark as multi-repo container** or **Unmark as multi-repo container**, **Choose workspace…** on a container with workspace files, and **Re-scan for nested clones**.
+4. **Stop showing this project** and **Delete clone folder…**.
 
 <p align="center">
   <img src="../assets/screenshot-menu.png" alt="A clone's ⋯ menu: Open, Open with every AI harness, editor and terminal, Maintenance, and the options to stop tracking or delete the clone" width="560" />
@@ -339,7 +320,7 @@ Each account has a **⋯ menu**: on its card in the account's view, and on its g
 - **Navigate to account** — opens the account's profile or group page on the provider, such as `https://github.com/<username>`.
 - **Reveal in Finder** (Explorer, or the file manager) — opens the account's folder, handy for cross-repo searches and multi-repo edits.
 - **Open with** — the same AI harness, editor and terminal entries as the repo menu, opened in the account's folder. There is no Sweep branches here.
-- **Account** — **Find projects…** and **Create repo…**, disabled when the credential can't reach the provider API; **Edit account…**; and **Change credential…** in Advanced, or **Reconnect…** in Simple when the credential is broken.
+- **Account** — **Find projects…** and **Create repo…**, disabled when the credential can't reach the provider API; **Edit account…**; and **Change credential…**.
 
 The account folder exists only once something is cloned under the account. Until then, the folder and editor entries do nothing and the terminal and AI harness entries show "account folder does not exist", so clone at least one repo first.
 
@@ -404,11 +385,11 @@ Click the account name on its card, or pick **Edit account…** from the account
 - **Account key** — on a rename, Gitbox preserves clone folders, migrates managed credentials and updates account references. If a step fails, I resolve the problem and click **Retry**.
 - **Provider** — in case you picked the wrong one.
 - **All other fields** — URL, username, name, email, default branch.
-- **Fetches at once** (Advanced only) — how many fetches may run at the same time against the account's server. **Default (2)**, the recommended value shown in the list, keeps a slow or unreachable server from delaying the others. Accounts on the same server share its slots, and the lowest value any of them sets applies; an account left at **Default** doesn't count. Gitbox never runs more than 8 fetches at once in total.
+- **Fetches at once** — how many fetches may run at the same time against the account's server. **Default (2)**, the recommended value shown in the list, keeps a slow or unreachable server from delaying the others. Accounts on the same server share its slots, and the lowest value any of them sets applies; an account left at **Default** doesn't count. Gitbox never runs more than 8 fetches at once in total.
 
 ### Managing credentials
 
-Pick **Change credential…** from the account's ⋯ menu to open the credential screen. When the credential needs a fix, the button on the account card and in Needs attention opens the same screen; in Simple, the menu offers **Reconnect…** instead, and only when the credential is broken. For each credential type and its permissions, see [credentials.md](credentials.md).
+Pick **Change credential…** from the account's ⋯ menu to open the credential screen. When the credential needs a fix, the button on the account card and in Needs attention opens the same screen. For each credential type and its permissions, see [credentials.md](credentials.md).
 
 #### Changing credential type
 
@@ -424,17 +405,17 @@ Use the provider’s transfer feature when available. To copy refs to a new repo
 
 ### Deleting repos and accounts
 
-Open the project's ⋯ menu and choose **Stop showing this project** in either mode. Gitbox removes the project from its list and leaves the folder and its contents on disk. To make the clone available to track again, open **Unmatched clones**, select **Show ignored**, and stop ignoring it.
+Open the project's ⋯ menu and choose **Stop showing this project**. Gitbox removes the project from its list and leaves the folder and its contents on disk. To make the clone available to track again, open **Unmatched clones**, select **Show ignored**, and stop ignoring it.
 
-In Advanced, the same menu offers **Delete clone folder…**. Confirm permanent deletion to remove both the folder and the project entry. Gitbox keeps the entry and shows the failure if it cannot verify or remove the folder. A clone that contains another Git repo or has linked worktrees requires separate handling. In Advanced, the top bar's **trash icon** also reveals removal controls for projects, accounts and mirrors.
+The same menu offers **Delete clone folder…**. Confirm permanent deletion to remove both the folder and the project entry. Gitbox keeps the entry and shows the failure if it cannot verify or remove the folder. A clone that contains another Git repo or has linked worktrees requires separate handling. The top bar's **trash icon** also reveals removal controls for projects, accounts and mirrors.
 
-In the account's ⋯ menu, choose **Delete account** and type the account name. The confirmation lists the affected sources, projects and mirrors. Gitbox removes the account, its stored token and its SSH key with its `Host` entry, and keeps its clone folders on disk by default. In Advanced, select **Also delete the tracked clone folders on disk** and confirm to remove those folders too. If any folder cannot be removed, Gitbox lists the failures and keeps the account so you can resolve them and retry. Some folders may already have been removed.
+In the account's ⋯ menu, choose **Delete account** and type the account name. The confirmation lists the affected sources, projects and mirrors. Gitbox removes the account, its stored token and its SSH key with its `Host` entry, and keeps its clone folders on disk by default. Select **Also delete the tracked clone folders on disk** and confirm to remove those folders too. If any folder cannot be removed, Gitbox lists the failures and keeps the account so you can resolve them and retry. Some folders may already have been removed.
 
 In a remote window, these actions affect the account, project entries and clone folders on the connected host.
 
 ## Mirrors
 
-Mirrors keep backup copies of repos on another provider, for example pushing from a homelab Forgejo to GitHub. The providers mirror the repos server-side through their APIs; nothing is cloned locally. Mirrors are optional and available in Advanced.
+Mirrors keep backup copies of repos on another provider, for example pushing from a homelab Forgejo to GitHub. The providers mirror the repos server-side through their APIs; nothing is cloned locally. Mirrors are optional.
 
 ### The Mirrors view
 
@@ -527,15 +508,15 @@ Click the **gear icon** to open the settings panel. It groups its rows under two
 - **Config** — the path to your config file, with an **Open in Editor** button.
 - **Fleet recipe** — **Export recipe** and **Import recipe** move accounts and projects between computers (see [Portable fleet recipes](#portable-fleet-recipes)).
 - **Clone roots** — the folders where projects live, the default first, with a **Change** button (see [Clone roots](#clone-roots)).
-- **Quick check** (Simple: **Check for changes**) — choose Off, 1m, 5m, 15m or 30m for fetch, mirror status and pull request checks (see [Automatic checks](#automatic-checks)); mirror status and pull requests never run more often than every 5 minutes. Each check starts its next interval when it finishes. In Advanced, **System check → Run** shows the last result, whether a check is running and its next scheduled time. **Re-check** refreshes that snapshot.
-- **Maximum fetch age** (Advanced) — 1h, 6h, 12h or 24h: the longest a clone goes without a full fetch.
-- **Idle sweep** (Advanced) — On or Off for the full fetch of every clone while I am not using Gitbox.
-- **Show plan before Pull all** (Simple: **Show plan before Update all**) — By mode, On or Off for the plan before the bulk pull (see [Pull all](#pull-all)).
-- **PR / reviews** — show review requests in Simple and badges with counts for your open PRs and review requests in Advanced. Use **Include drafts** to include draft PRs.
+- **Quick check** — choose Off, 1m, 5m, 15m or 30m for fetch, mirror status and pull request checks (see [Automatic checks](#automatic-checks)); mirror status and pull requests never run more often than every 5 minutes. Each check starts its next interval when it finishes. **System check → Run** shows the last result, whether a check is running and its next scheduled time. **Re-check** refreshes that snapshot.
+- **Maximum fetch age** — 1h, 6h, 12h or 24h: the longest a clone goes without a full fetch.
+- **Idle sweep** — On or Off for the full fetch of every clone while I am not using Gitbox.
+- **Show plan before Pull all** — On or Off for the plan before the bulk pull (see [Pull all](#pull-all)).
+- **PR / reviews** — show badges with counts for your open PRs and review requests. Use **Include drafts** to include draft PRs.
 - **Global gitignore** — the automatic startup check of `~/.gitignore_global` (see [Global gitignore warning](#global-gitignore-warning)).
 - **System check** — **Run** opens a report of every external tool Gitbox uses (`git`, `git-credential-manager`, `ssh`, `ssh-keygen`, `ssh-add`, and `wsl` on Windows): where it's installed, its version, and an install command for anything missing that your config needs. Each tool reads ok, missing (required by your config) or optional. The report also lists credential-directory and file permission findings, with the path, problem and suggested action. **Re-check** repeats both checks without changing permissions.
 
-In Advanced mode, **Settings → System check → Run** also shows the elapsed milliseconds from opening the application to each observed startup stage, including the first repository row, the first status, the complete status pass and the first scheduled fleet network task.
+**Settings → System check → Run** also shows the elapsed milliseconds from opening the application to each observed startup stage, including the first repository row, the first status, the complete status pass and the first scheduled fleet network task.
 
 In a local window, choose **Settings → System check → Run → Export diagnostics**. Review the JSON preview, then select **Save JSON…** to choose a file on this computer. Gitbox saves the preview exactly as shown. The bundle includes versions, configuration counts, recent operation codes and timings, fetch queue depth, scheduler state, and startup timings. Gitbox identifies repositories in error records with short hashes of their local paths. You can attach the saved file to a bug report.
 
@@ -555,7 +536,7 @@ If two tracked entries resolve to the same folder, **Needs attention** lists bot
 - **Make default** — new accounts clone into this root from now on. Accounts that already use the old default stay on it, and no clone moves.
 - **✕** — removes a root. When repos still live under it, Gitbox asks whether to forget them; their files stay on disk.
 
-With two or more roots, an explicit clone asks once where it goes: a row's **Clone** (Simple: **Download**), **Find → Add & Pull**, and the projects you pick when you add an account. The choice defaults to the account's root, and the account remembers it for its next clone. **Create repository** shows the same choice as a field. **Pull all** uses no root picker. Missing clones go to their account's root.
+With two or more roots, an explicit clone asks once where it goes: a row's **Clone**, **Find → Add & Pull**, and the projects you pick when you add an account. The choice defaults to the account's root, and the account remembers it for its next clone. **Create repository** shows the same choice as a field. **Pull all** uses no root picker. Missing clones go to their account's root.
 
 The same dialog sets the **nested scan depth** for [multi-repo containers](#containers-without-a-workspace-file).
 
@@ -588,8 +569,8 @@ Once connected, the remote window, or the host's tab, is the full Gitbox window,
 
 - **What works** — status, **Fetch all**, **Fetch**, repository details, pull request badges, mirror status, **Find projects**, credential checks and **System check**, all run on the host. So do the changes to the host's config: editing, renaming and deleting accounts, roots, mirror groups, adding discovered repositories to the config, ignoring clones, the host's settings and git config fixes, and repairing or restoring its `gitbox.json`. Adding an account and its credential setup run there too: a token is stored on the host, and an SSH key is made and kept there, with its public key copied to this computer's clipboard (see [Remote hosts](credentials.md#remote-hosts)). Cloning, pulling, deleting clones and creating repositories, the sweep, mirror setup, adoption and the reconcile also run on the host. Its daemon keeps long-running actions going when the connection drops. A PR link opens in the browser of this computer.
 - **Opening folders** — VS Code, a terminal profile and an AI harness open the folder on the host: VS Code with its Remote-SSH extension, and the terminal and the harness in a local terminal that runs `ssh -t` into the folder. On Windows a WezTerm or Alacritty profile opens the terminal in its own app, and every other profile in a new console. Other editors show dimmed with "This editor can't open folders on remote hosts", and with an editor chosen for the remote, the rest show dimmed with "This remote opens in the editor chosen in the Remote hosts window". **Reveal in Finder** or **Reveal in Explorer**, the account folder and **Open in Editor** of the config file show dimmed with "Not available for remote hosts".
-- **What is disabled** — autostart is off in this window, with the tooltip "Not available in a remote window". GCM is not offered, because a host refuses it. Language, theme, Simple or Advanced and the sidebar are preferences of this computer, and they keep working. The local window and the remote windows share them: a change in one shows in another the next time it gets focus, and no window's save undoes it.
-- **The switcher** — in a remote window the host switcher shows the alias, the system of the host (Advanced only), and the connection state. Its menu also opens the connection log. A red **!** means the host sent a longer list than the window shows.
+- **What is disabled** — autostart is off in this window, with the tooltip "Not available in a remote window". GCM is not offered, because a host refuses it. Language, theme and the sidebar are preferences of this computer, and they keep working. The local window and the remote windows share them: a change in one shows in another the next time it gets focus, and no window's save undoes it.
+- **The switcher** — in a remote window the host switcher shows the alias, the system of the host, and the connection state. Its menu also opens the connection log. A red **!** means the host sent a longer list than the window shows.
 - **The tint** — the top bar and the sidebar carry a light tint of the color chosen in the Remote hosts window, a stripe of the color runs along the top edge, and the host switcher shows the alias in a solid badge of the color, with text that keeps 4.5:1; the content, the cards and the status colors stay as in the local window, which is never tinted.
 - **Reconnect** — when the connection drops, the last state stays on screen, dimmed, under a **Disconnected from** the host banner with **Connect**, which connects again, clears any error the disconnection left and reloads everything. The actions come back once the host's clones are reconciled and their status refreshed.
 - **Links** — an `https` link opens at once. An `http` link, such as a LAN Gitea account, opens after a dialog that shows the full address. Any other kind of link is refused. This applies to the main window too.

@@ -6,7 +6,6 @@
   import type { ErrorActions, ErrorInfo } from '../explain';
 
   export let info: ErrorInfo;
-  export let simple: boolean;
   export let actions: ErrorActions = {};
   export let scopes = '';
   export let busy = false;
@@ -47,7 +46,7 @@
   {#if unsafe}
     <p>{$t(unsafe.reasonKey, { where: $t(unsafe.whereKey) })}</p>
     <p>{$t('error.git.unsafe_config.unchanged')}</p>
-    <details open={!simple}>
+    <details open>
       <summary>{$t('error.git.unsafe_config.fix')}</summary>
       <p>{$t('error.git.unsafe_config.fixHint')}</p>
       <pre class="commands">{unsafe.commands.join('\n')}</pre>
@@ -62,7 +61,7 @@
   {#if action}
     <button type="button" class="text-btn" disabled={busy || checkingConnection} on:click={activate}>{$t(action.labelKey)}</button>
   {/if}
-  {#if !simple && message.unknown && info.detail}
+  {#if message.unknown && info.detail}
     <details>
       <summary>{$t('error.unknown.action')}</summary>
       <p>{info.detail}</p>

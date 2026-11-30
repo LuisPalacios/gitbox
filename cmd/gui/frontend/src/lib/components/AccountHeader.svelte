@@ -32,10 +32,10 @@
   export let openCreateRepo: (accountKey: string) => Promise<void>;
   export let fixCredential: (accountKey: string, fix: HealthFix) => void;
 
-  $: ({ simple, deleteMode } = rowProps);
+  $: ({ deleteMode } = rowProps);
   $: acct = $accounts[accountKey];
   $: cred = credStatuses[accountKey] || { status: 'unknown' };
-  $: health = accountHealth(cred.status, simple, cred.expiresAt);
+  $: health = accountHealth(cred.status, cred.expiresAt);
   $: sc = (s: string) => statusColor(s, $themeStore);
   $: expiresOn = cred.expiresAt ? $t('health.expiresOn', { date: new Date(cred.expiresAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) }) : '';
   $: credTip = [`${acct?.default_credential_type || 'gcm'} — ${cred.status}`, expiresOn].filter(Boolean).join('\n');
@@ -60,11 +60,11 @@
     </span>
   </div>
   {#if health.attention || cred.problem}
-    <AccountIssue {accountKey} credential={cred} {simple} {fixCredential} />
+    <AccountIssue {accountKey} credential={cred} {fixCredential} />
   {:else}
   <div class="line">
     <span class="words" style={health.level === 'ok' || health.level === 'pending' ? '' : `color: ${sc(health.color)}`}
-      title={simple ? undefined : credTip}>{$t(health.key, health.vars)}</span>
+      title={credTip}>{$t(health.key, health.vars)}</span>
     {#if health.fix}
       <span class="right"><button use:ro={'credentialStoreToken'} class="text-btn" on:click={() => fixCredential(accountKey, health.fix)}>{$t(health.fixKey)}</button></span>
     {/if}
@@ -72,11 +72,11 @@
   {/if}
   <div class="line">
     <span class="counts">
-      {simple ? $t('simple.projects', { n: total }) : $t('collapse.clones', { n: total })} ·
+      {$t('collapse.clones', { n: total })} ·
       {#if checking}
-        {$t('simple.checking')}
+        {$t('status.checking')}
       {:else if needYou === 0}
-        <span style="color: {sc('clean')}">{simple ? $t('simple.allSaved') : $t('account.allUpToDate')}</span>
+        <span style="color: {sc('clean')}">{$t('account.allUpToDate')}</span>
       {:else}
         <span style="color: {sc('behind')}">{$t(needYou === 1 ? 'account.needYouOne' : 'account.needYou', { n: needYou })}</span>
       {/if}

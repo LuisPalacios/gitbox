@@ -50,13 +50,7 @@
         // Machine-readable fields, command names and config keys stay English.
         "language": "en",
 
-        // GUI experience: "simple" (plain words, fewer controls) or
-        // "advanced" (everything). Absent means advanced; onboarding writes
-        // "simple" on a new install.
-        "ui_mode": "simple",
-
-        // Show the plan before Pull all. Omit to follow the GUI experience
-        // (on in Simple, off in Advanced).
+        // Show the plan before Pull all. Absent means off.
         // "show_pull_plan": true,
 
         // Quick check interval of every session without its own value:

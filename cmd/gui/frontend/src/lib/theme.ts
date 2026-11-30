@@ -1,4 +1,4 @@
-// Theme helpers. Status colours, shapes and Simple kinds live in
+// Theme helpers. Status colours, shapes and status kinds live in
 // lib/status.ts; this module keeps the credential colour and provider data.
 
 export function credColor(status: string, theme: string): string {

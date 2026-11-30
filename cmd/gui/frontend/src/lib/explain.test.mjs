@@ -87,27 +87,26 @@ test('I render offline, revoked-token and dirty-skip actions in English and Span
       languageStore.set(lang);
       for (const [code, title, action] of [['git.offline', offline, retry], ['provider.unauthorized', auth, fix]]) {
         const { body } = render(ErrorExplanation, { props: {
-          info: { code, detail: 'diagnostic fixture' }, actions, simple: true,
+          info: { code, detail: 'diagnostic fixture' }, actions,
         } });
         assert.ok(body.includes(title));
         assert.ok(body.includes(`>${action}</button>`));
         assert.doesNotMatch(body, /diagnostic fixture/);
       }
       const { body } = render(RepoDetail, { props: {
-        simple: true, state: { status: 'dirty', behind: 1 }, repoDetail: null,
+        state: { status: 'dirty', behind: 1 }, repoDetail: null,
         detailLoading: false, actions, issueActions: actions,
       } });
       assert.ok(body.includes(dirty));
       assert.ok(body.includes(`>${editor}</button>`));
     }
 
-    const details = (simple) => render(ErrorExplanation, { props: {
-      info: { detail: 'bounded diagnostic fixture' }, simple,
+    const details = render(ErrorExplanation, { props: {
+      info: { detail: 'bounded diagnostic fixture' },
     } }).body;
-    assert.doesNotMatch(details(true), /bounded diagnostic fixture/);
-    assert.match(details(false), /<details\b[^>]*>.*bounded diagnostic fixture/s);
+    assert.match(details, /<details\b[^>]*>.*bounded diagnostic fixture/s);
     const rateLimited = render(ErrorExplanation, { props: {
-      info: { code: 'provider.rate_limited', retryAt: Date.now() + 60_000 }, actions, simple: true,
+      info: { code: 'provider.rate_limited', retryAt: Date.now() + 60_000 }, actions,
     } }).body;
     assert.doesNotMatch(rateLimited, /<button/);
   } finally {

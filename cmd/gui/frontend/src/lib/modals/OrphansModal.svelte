@@ -205,7 +205,7 @@
           on:click={() => openFolder(o)}><UIIcon name="folder" /></button>
         {#if profile}
           {@const pr = profile}
-          <button class="icon-btn btn-launch" title={$t('simple.btnOpenWith', { name: pr.name })} aria-label={$t('simple.btnOpenWith', { name: pr.name })}
+          <button class="icon-btn btn-launch" title={$t('launcher.openWith', { name: pr.name })} aria-label={$t('launcher.openWith', { name: pr.name })}
             on:click={() => openTerminal(o)}><BrandIcon name={terminalLogo(pr.terminal, pr.shell)} /></button>
         {/if}
       </span>

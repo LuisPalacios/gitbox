@@ -14,16 +14,14 @@ const { derivePresentation, CALM_RANK: CALM } = await loadModule('./presentation
 
 test('I resolve the saved view, falling back to Needs attention', () => {
   const accounts = ['account-A', 'account-B'];
-  assert.equal(v.resolveView('all', accounts, false), 'all');
-  assert.equal(v.resolveView('attention', accounts, true), 'attention');
-  assert.equal(v.resolveView('account:account-B', accounts, true), 'account:account-B');
-  assert.equal(v.resolveView('account:gone', accounts, false), 'attention');
-  assert.equal(v.resolveView('account:', accounts, false), 'attention');
-  assert.equal(v.resolveView('mirrors', accounts, false), 'mirrors');
-  assert.equal(v.resolveView('workspaces', accounts, false), 'attention');
-  assert.equal(v.resolveView('mirrors', accounts, true), 'attention');
-  assert.equal(v.resolveView('workspaces', accounts, true), 'attention');
-  for (const bad of ['', undefined, null, 'bogus', 'account-A']) assert.equal(v.resolveView(bad, accounts, false), 'attention');
+  assert.equal(v.resolveView('all', accounts), 'all');
+  assert.equal(v.resolveView('attention', accounts), 'attention');
+  assert.equal(v.resolveView('account:account-B', accounts), 'account:account-B');
+  assert.equal(v.resolveView('account:gone', accounts), 'attention');
+  assert.equal(v.resolveView('account:', accounts), 'attention');
+  assert.equal(v.resolveView('mirrors', accounts), 'mirrors');
+  assert.equal(v.resolveView('workspaces', accounts), 'attention');
+  for (const bad of ['', undefined, null, 'bogus', 'account-A']) assert.equal(v.resolveView(bad, accounts), 'attention');
 });
 
 test('I build and read account views', () => {
@@ -57,9 +55,7 @@ test('I count attention per account and in total, with broken accounts on top', 
 test('I count only the default branch without an upstream in Needs attention', () => {
   const keys = ['main', 'feature', 'unidentified'];
   const states = { main: true, feature: false, unidentified: undefined };
-  for (const mode of ['simple', 'advanced']) {
-    const rankOf = key => derivePresentation({ status: 'no upstream', isDefault: states[key] }, mode).attention;
-    assert.deepEqual(v.attentionItems(keys, rankOf, CALM), [{ key: 'main', rank: 1 }]);
-    assert.deepEqual(v.attentionCounts({ account: keys }, rankOf, CALM), { total: 1, byAccount: { account: 1 } });
-  }
+  const rankOf = key => derivePresentation({ status: 'no upstream', isDefault: states[key] }).attention;
+  assert.deepEqual(v.attentionItems(keys, rankOf, CALM), [{ key: 'main', rank: 1 }]);
+  assert.deepEqual(v.attentionCounts({ account: keys }, rankOf, CALM), { total: 1, byAccount: { account: 1 } });
 });

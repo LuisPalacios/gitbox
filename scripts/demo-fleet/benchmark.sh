@@ -28,7 +28,7 @@ root = Path(sys.argv[1]).resolve()
 config = {
     "version": 5,
     "global": {"roots": [str(root / "fleet")], "collapsed": {"view": "all"},
-               "ui_mode": "advanced", "periodic_sync": "off", "language": "en"},
+               "periodic_sync": "off", "language": "en"},
     "accounts": {"demo": {"provider": "gitea", "url": "http://127.0.0.1:1",
                           "username": "bench", "name": "Fixture", "email": "fixture@example.invalid",
                           "default_credential_type": "token"}},

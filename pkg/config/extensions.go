@@ -14,8 +14,9 @@ type extraJSON string
 var (
 	// Retired keys count as known, so the next save drops them instead of
 	// keeping them as extensions: experimental_remote is gone since #336,
-	// view_mode and compact_window with the compact view since #342.
-	globalJSONKeys = append(jsonKeys[GlobalConfig](), "folder", "extra_folders", "cards_open", "experimental_remote", "view_mode", "compact_window")
+	// view_mode and compact_window with the compact view since #342, and
+	// ui_mode with Simple mode since #473.
+	globalJSONKeys = append(jsonKeys[GlobalConfig](), "folder", "extra_folders", "cards_open", "experimental_remote", "view_mode", "compact_window", "ui_mode")
 	// Test mode reads this fixture metadata separately, including the token.
 	accountJSONKeys = append(jsonKeys[Account](), "_test")
 	sourceJSONKeys  = jsonKeys[Source]()

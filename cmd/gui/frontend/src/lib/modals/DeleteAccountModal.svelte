@@ -9,7 +9,6 @@
   import Rich from '../Rich.svelte';
   import { t } from '../i18n';
 
-  export let simple: boolean;
   export let deleteMode: boolean;
   export let reloadFromDisk: () => Promise<void>;
 
@@ -78,7 +77,7 @@
     deleteAcctError = '';
     folderFailures = [];
     try {
-      folderFailures = await bridge.deleteAccount(deleteAcctConfirm, !simple && removeFolders);
+      folderFailures = await bridge.deleteAccount(deleteAcctConfirm, removeFolders);
       await reloadFromDisk();
       if (folderFailures.length === 0) {
         deleteAcctConfirm = null;
@@ -131,15 +130,13 @@
               {$t('deleteAccount.impactFallback', { sources: $t(acctSources.length === 1 ? 'deleteAccount.sourceOne' : 'deleteAccount.sourceN', { n: acctSources.length }), repos: $t(repoCount === 1 ? 'deleteAccount.repoOne' : 'deleteAccount.repoN', { n: repoCount }) })}
             </p>
           {/if}
-          {#if !simple}
-            <label class="delete-warning">
-              <input type="checkbox" bind:checked={removeFolders} />
-              {$t('deleteAccount.alsoFolders')}
-            </label>
-          {/if}
+          <label class="delete-warning">
+            <input type="checkbox" bind:checked={removeFolders} />
+            {$t('deleteAccount.alsoFolders')}
+          </label>
         {:else}
           <p class="delete-repo-name">{deleteAcctConfirm}</p>
-          <p class="delete-final"><Rich key={removeFolders && !simple ? 'deleteAccount.finalFolders' : 'deleteAccount.final'} /></p>
+          <p class="delete-final"><Rich key={removeFolders ? 'deleteAccount.finalFolders' : 'deleteAccount.final'} /></p>
           {#if deleteAcctError}
             <p role="alert" class="delete-danger">{deleteAcctError}</p>
           {/if}

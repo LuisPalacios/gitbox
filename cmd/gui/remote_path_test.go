@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"strings"
 	"testing"
@@ -122,21 +123,21 @@ func TestRemotePathValidation(t *testing.T) {
 	}
 }
 
-// TestInitRootMixed: in a remote window the host creates and records the
-// root, and the client half starts this computer's preferences in Simple
-// mode, which the host's save would otherwise lose (#241).
-func TestInitRootMixed(t *testing.T) {
+// TestInitRootRemote: in a remote window the host creates and records the
+// root, and this computer's preferences stay as they were (#473).
+func TestInitRootRemote(t *testing.T) {
 	var asked string
 	h := startHostile(t, map[string]rpc.Handler{
 		"InitRoot": rpc.Func(func(folder string) error { asked = folder; return nil }),
 	})
+	before := h.app.clientPrefs().Get()
 	if err := h.app.InitRoot("~/00.git"); err != nil {
 		t.Fatal(err)
 	}
 	if asked != "~/00.git" {
 		t.Errorf("the host got InitRoot(%q)", asked)
 	}
-	if got := h.app.clientPrefs().Get().UIMode; got != uiModeSimple {
-		t.Errorf("client ui_mode = %q, want %q", got, uiModeSimple)
+	if after := h.app.clientPrefs().Get(); !reflect.DeepEqual(after, before) {
+		t.Errorf("InitRoot changed the client preferences: %+v, want %+v", after, before)
 	}
 }

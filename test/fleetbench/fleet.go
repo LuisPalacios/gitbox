@@ -324,7 +324,7 @@ func (f *fixture) writeConfig() error {
 		"version": 5,
 		"global": map[string]any{
 			"roots": []string{f.path("fleet")}, "collapsed": map[string]string{"view": "all"},
-			"ui_mode": "advanced", "periodic_sync": "off", "language": "en",
+			"periodic_sync": "off", "language": "en",
 			"check_global_gitignore": false,
 			"credential_ssh":         map[string]string{"ssh_folder": f.path("ssh")},
 		},

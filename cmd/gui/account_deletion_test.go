@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	"errors"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -107,24 +107,45 @@ func TestAccountDeletionLocalAndRemote(t *testing.T) {
 	}
 }
 
-func TestDeleteFolderBindingsRefuseSimpleMode(t *testing.T) {
+// A config that still carries the retired ui_mode of Simple mode (#473)
+// loads, deletes clone folders on request, and the next save drops the key.
+func TestDeleteFolderBindingsIgnoreRetiredUIMode(t *testing.T) {
 	path, clone := trackedAccountClone(t)
-	cfg := loadConfig(t, path)
-	cfg.Global.UIMode = "simple"
-	if err := config.Save(cfg, path); err != nil {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var raw map[string]any
+	if err := json.Unmarshal(data, &raw); err != nil {
+		t.Fatal(err)
+	}
+	raw["global"].(map[string]any)["ui_mode"] = "simple"
+	if data, err = json.Marshal(raw); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	app := newTestApp(withCfgPath(path))
 	app.be().Init(context.Background())
 	t.Cleanup(app.be().Close)
-	if err := app.DeleteRepoFolder("acct", "org/repo"); !errors.Is(err, errDeleteFoldersAdvanced) {
-		t.Fatalf("want Advanced mode requirement, got %v", err)
+	if err := app.DeleteRepoFolder("acct", "org/repo"); err != nil {
+		t.Fatalf("DeleteRepoFolder: %v", err)
 	}
-	if _, err := app.DeleteAccount("acct", true); !errors.Is(err, errDeleteFoldersAdvanced) {
-		t.Fatalf("want Advanced mode requirement, got %v", err)
+	if _, err := os.Stat(clone); !os.IsNotExist(err) {
+		t.Fatalf("the clone folder is still there: %v", err)
 	}
-	if !git.IsRepo(clone) || len(loadConfig(t, path).Accounts) != 1 {
-		t.Fatal("Simple mode destructive attempts changed the fixture")
+	if data, err = os.ReadFile(path); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), `"ui_mode"`) {
+		t.Errorf("ui_mode survived the save:\n%s", data)
+	}
+	if _, err := app.DeleteAccount("acct", true); err != nil {
+		t.Fatalf("DeleteAccount with folders: %v", err)
+	}
+	if len(loadConfig(t, path).Accounts) != 0 {
+		t.Fatal("the account is still configured")
 	}
 }
 

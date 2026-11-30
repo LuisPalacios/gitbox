@@ -25,7 +25,7 @@ test('the local switcher lists only the added hosts and opens them or the Remote
   const ui = await mount(t)
   const { HostSwitcher, render, screen, fireEvent, waitFor } = ui
   const native = bridge(ui, { ConnectRemote: ok, OpenRemotesWindow: ok })
-  render(HostSwitcher, { props: { state: null, simple: false } })
+  render(HostSwitcher, { props: { state: null } })
 
   const trigger = screen.getByRole('button', { name: /This computer/ })
   await fireEvent.click(trigger)
@@ -64,7 +64,7 @@ test('the switcher of a remote window shows its host, goes back to this computer
     RemoteLog: async () => ['connect: my-server'],
   })
   const state = { state: 'connected', alias: 'my-server', serverOS: 'linux', remoteEditors: [] }
-  render(HostSwitcher, { props: { state, simple: false } })
+  render(HostSwitcher, { props: { state } })
 
   const trigger = screen.getByRole('button', { name: /my-server \(linux\): connected/ })
   assert.match(trigger.textContent, /my-server\s*linux/)
@@ -262,7 +262,7 @@ test('the connection card of a remote window offers no uninstall', async (t) => 
     RemoteInfo: async () => ({ state: 'failed', alias: 'nas', hint: 'error.remote.ssh_timeout', remoteEditors: [] }),
     RemoteLog: async () => [],
   })
-  render(RemoteConnected, { props: { simple: true } })
+  render(RemoteConnected)
   await waitFor(() => assert.ok(screen.getByRole('heading', { name: /nas/ })))
   assert.ok(screen.getByRole('button', { name: 'Connect' }))
   assert.ok(screen.getByRole('button', { name: 'Show log' }))
@@ -396,7 +396,7 @@ function settingsProps(extra = {}) {
   const noop = () => {}
   const later = async () => {}
   return {
-    showSettings: true, onRecipeImported: noop, simple: true, configPath: '/fixture/gitbox.json', languageChoice: 'en',
+    showSettings: true, onRecipeImported: noop, configPath: '/fixture/gitbox.json', languageChoice: 'en',
     themeChoice: 'system', fetchInterval: 'off', lastFetchTime: '', autostartSupported: false, autostartOn: false,
     checkGitignorePref: false, doctorSummary: '', terminalsManagerOpening: false, appVersion: 'test',
     openRoots: noop, setLanguage: later, setTheme: noop, setFetchInterval: noop, toggleAutostart: later,
@@ -427,12 +427,12 @@ for (const remote of [false, true]) {
 
 // Settings groups its rows under General, the app's own preferences, and
 // Session, those of the config the window manages (#384).
-test('Settings groups every Advanced row under General or Session', async (t) => {
+test('Settings groups every row under General or Session', async (t) => {
   const ui = await mount(t)
   const { SettingsPanel, render, screen, within, remoteWindow } = ui
   bridge(ui, { GetCheckGlobalGitignore: async () => false, GetPRSettings: async () => ({ enabled: false, includeDrafts: false }) })
   remoteWindow.set(false)
-  render(SettingsPanel, { props: settingsProps({ simple: false, autostartSupported: true }) })
+  render(SettingsPanel, { props: settingsProps({ autostartSupported: true }) })
   const sections = {
     General: ['Language', 'Theme', 'Run at startup', 'Terminals', 'Version', 'Author'],
     Session: ['Config', 'Fleet recipe', 'Clone roots', 'Quick check', 'Maximum fetch age', 'Idle sweep', 'Show plan before Pull all',

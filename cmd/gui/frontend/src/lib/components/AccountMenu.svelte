@@ -1,16 +1,15 @@
 <script lang="ts">
   // The account ⋯ button and its menu: open the account on the web or in
   // the file manager, open its folder with a terminal, editor or AI
-  // harness, Find, New, Edit account, and Change credential (Advanced) or
-  // Reconnect (Simple, broken credential), and Delete account. The All view's group headers
-  // and the account card share it.
+  // harness, Find, New, Edit account, Change credential and Delete account.
+  // The All view's group headers and the account card share it.
   import { fade } from 'svelte/transition';
   import { bridge } from '../bridge';
   import type { CallName } from '../bridge';
   import { openAccountExternal } from '../external';
   import { pushNotice, errorText } from '../notices';
   import { accounts } from '../stores';
-  import { canDiscoverWith, canCreateWith, credBroken, DISCOVER_DISABLED, CREATE_DISABLED } from '../status';
+  import { canDiscoverWith, canCreateWith, DISCOVER_DISABLED, CREATE_DISABLED } from '../status';
   import { t } from '../i18n';
   import LauncherMenu from '../LauncherMenu.svelte';
   import UIIcon from '../UIIcon.svelte';
@@ -31,7 +30,7 @@
 
   let menuButton: HTMLButtonElement;
 
-  $: ({ simple, revealLabel, configEditors, configProfiles, configAIHarnesses } = rowProps);
+  $: ({ revealLabel, configEditors, configProfiles, configAIHarnesses } = rowProps);
 
   async function openAccountInExplorer() {
     try { await bridge.openAccountFolder(accountKey); } catch (e) { console.error(e); }
@@ -63,10 +62,10 @@
     closeAccountMenu();
   }
 
-  // The account menu's own actions after Find and New: Edit account, and
-  // Change credential (Advanced) or Reconnect (Simple, broken credential).
+  // The account menu's own actions after Find and New: Edit account, Change
+  // credential and Delete account.
   // ro names the calls each one ends in, for a remote window (lib/ro.ts).
-  function accountItems(simple: boolean, credStatus: string | undefined) {
+  function accountItems() {
     const credType = $accounts[accountKey]?.default_credential_type || 'gcm';
     const cred = () => {
       menuButton.focus();
@@ -77,8 +76,7 @@
     // runs, so a remote window dims only the SSH key setup it refuses (#242).
     const credCalls: CallName[] = ['changeCredentialType', 'credentialStoreToken'];
     const items = [{ label: $t('menu.editAccount'), icon: '✎', onClick: () => { closeAccountMenu(); openEditAccount(accountKey); }, ro: ['updateAccount', 'renameAccount'] as CallName[] }];
-    if (!simple) items.push({ label: $t('menu.changeCredential'), icon: '⚿', onClick: cred, ro: credCalls });
-    else if (credBroken(credStatus)) items.push({ label: $t('menu.reconnect'), icon: '⚿', onClick: cred, ro: credCalls });
+    items.push({ label: $t('menu.changeCredential'), icon: '⚿', onClick: cred, ro: credCalls });
     items.push({ label: $t('account.delete'), icon: '✕', onClick: () => { closeAccountMenu(); void askDeleteAccount(accountKey); }, ro: ['deleteAccount'] });
     return items;
   }
@@ -91,8 +89,7 @@
       <LauncherMenu
         kind="account"
         editors={configEditors}
-        profiles={simple ? [] : configProfiles}
-        browserLabelOverride={simple ? $t('simple.openWeb') : ''}
+        profiles={configProfiles}
         aiHarnesses={configAIHarnesses}
         {revealLabel}
         onOpenBrowser={openAccountInBrowser}
@@ -106,7 +103,7 @@
         onCreate={() => { closeAccountMenu(); openCreateRepo(accountKey); }}
         createEnabled={canCreateWith(credStatus)}
         createDisabledReason={$t(CREATE_DISABLED)}
-        extraItems={accountItems(simple, credStatus)}
+        extraItems={accountItems()}
       />
     </div>
   {/if}

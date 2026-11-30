@@ -173,7 +173,7 @@ test('a fetch in one session affects only that one and a background session keep
     const envelope = { schema: 1, sequence: ++sequence, operationID: String(sequence), configRevision: 1, session, payload }
     for (const handler of [...(listeners.get(name) ?? [])]) handler(envelope)
   }
-  const host = { simple: () => false, applySnapshot() {}, applyReload() {}, async startupChecks() {}, askWorkspaceChoices() {}, markRemote() {}, refreshDetail() {}, discoverDone() {}, quit() {} }
+  const host = { applySnapshot() {}, applyReload() {}, async startupChecks() {}, askWorkspaceChoices() {}, markRemote() {}, refreshDetail() {}, discoverDone() {}, quit() {} }
   const g = goSessions(m)
   const registry = m.createSessionRegistry({ calls: g.go, defaultInfo: local })
   // Each tab's shell builds its controller over the tab's bundle.

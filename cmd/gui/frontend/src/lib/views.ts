@@ -7,13 +7,11 @@ export type View = 'attention' | 'all' | 'mirrors' | `account:${string}`;
 
 export const ACCOUNT_VIEW = 'account:';
 
-// The view to show for a saved or requested one. A missing account, an
-// Advanced-only view in Simple, or anything unknown shows Needs attention.
-// The saved value itself stays, so switching back to Advanced (or the
-// account coming back) restores it.
-export function resolveView(view: string | null | undefined, accountKeys: string[], simple: boolean): View {
-  if (view === 'attention' || view === 'all') return view;
-  if (view === 'mirrors') return simple ? 'attention' : view;
+// The view to show for a saved or requested one. A missing account or
+// anything unknown shows Needs attention. The saved value itself stays, so
+// the account coming back restores it.
+export function resolveView(view: string | null | undefined, accountKeys: string[]): View {
+  if (view === 'attention' || view === 'all' || view === 'mirrors') return view;
   if (view && view.startsWith(ACCOUNT_VIEW) && accountKeys.includes(view.slice(ACCOUNT_VIEW.length))) return view as View;
   return 'attention';
 }

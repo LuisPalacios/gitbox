@@ -15,7 +15,7 @@ async function firstRun(t, { preview = {}, initRoot } = {}) {
     eventWatermark: 10,
     config: {
       version: 5, revision: 1,
-      global: { roots: [saved], language: 'en', ui_mode: 'simple', collapsed: { view: 'attention' } },
+      global: { roots: [saved], language: 'en', collapsed: { view: 'attention' } },
       accounts: {}, sources: {}, mirrors: {},
     },
     nesting: {}, credentialFindings: [], configPath: '/fixture/config.json',
@@ -42,7 +42,6 @@ async function firstRun(t, { preview = {}, initRoot } = {}) {
     GetPRSettings: async () => ({ enabled: false, includeDrafts: false }),
     RepoNesting: async () => ({}),
     SetCollapsed: async () => {},
-    GetUIMode: async () => 'simple',
     GetOS: async () => 'darwin',
   })
   render(App)
@@ -75,7 +74,7 @@ test('a root that holds clones still shows a single guided button', async (t) =>
   assert.deepEqual(native.unexpected, [])
 })
 
-test('Skip saves the root and opens gitbox, with Connect as the way back to the guide', async (t) => {
+test('Skip saves the root and opens gitbox, with Add account in the empty view', async (t) => {
   const { screen, fireEvent, waitFor, within, native, calls } = await firstRun(t)
   await waitFor(() => assert.equal(skip(screen).disabled, false))
   await fireEvent.click(skip(screen))
@@ -83,9 +82,8 @@ test('Skip saves the root and opens gitbox, with Connect as the way back to the 
   assert.deepEqual(calls('InitRoot').map((call) => call.args), [[root]])
   assert.equal(screen.queryByText('Connect where your projects are stored'), null, 'Skip went through the guide')
   assert.equal(screen.queryByText('Welcome to gitbox'), null)
-  // Connect an account (Simple) or Add account (Advanced) opens the guided connection.
   const empty = screen.getByText('No accounts yet.').closest('.empty')
-  assert.ok(within(empty).getByRole('button', { name: /^(Connect an account|Add account)$/ }), 'no way back to the guided connection')
+  assert.ok(within(empty).getByRole('button', { name: 'Add account' }), 'no Add account in the empty view')
   assert.deepEqual(native.unexpected, [])
 })
 

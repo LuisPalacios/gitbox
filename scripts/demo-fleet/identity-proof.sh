@@ -60,7 +60,7 @@ jq -n --arg dir "$fixture" --arg personal "${personal[*]}" --arg team "${team[*]
     } + (if . == "project-author" then {name: "Project author"} else {} end)}) | from_entries;
   {
     version: 5,
-    global: {roots: [$dir + "/clones"], ui_mode: "advanced", check_global_gitignore: false},
+    global: {roots: [$dir + "/clones"], check_global_gitignore: false},
     accounts: {
       "proof-personal": {provider: "github", url: "https://127.0.0.1:1", username: "alice",
         name: "Alice Example", email: "alice@example.invalid", default_credential_type: "gcm"},

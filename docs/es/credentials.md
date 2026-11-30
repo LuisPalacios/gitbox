@@ -204,7 +204,7 @@ Puedes verificar las credenciales en cualquier momento:
 - Elige **Cambiar credencial…** en el menú ⋯ de la cuenta para abrir el modal Cambiar credencial. Su panel Estado actual muestra el estado real de la credencial principal y del token de API, con el mensaje de error subyacente (si lo hay).
 - Haz clic en **Volver a comprobar** en ese panel para ejecutar de nuevo la verificación.
 
-En Avanzado, también puedo abrir [¿Por qué esta cuenta?](gui-guide.md#por-qué-esta-cuenta) desde los detalles de un clon. Muestra la cadena de gestores tras el último reinicio con un valor vacío de Git y la ubicación del archivo de credenciales si coincide el gestor de tokens. La prueba muestra las rutas y horas de verificación de credenciales del equipo que aloja el clon y oculta el contenido de las credenciales, los comandos arbitrarios de los gestores y las credenciales de las URL. Al abrir el panel, Gitbox lee los ajustes de Git locales y usa el resultado de verificación que ya tiene la sesión. Para volver a verificar la credencial, uso **Corregir credencial** y **Volver a comprobar**.
+También puedo abrir [¿Por qué esta cuenta?](gui-guide.md#por-qué-esta-cuenta) desde los detalles de un clon. Muestra la cadena de gestores tras el último reinicio con un valor vacío de Git y la ubicación del archivo de credenciales si coincide el gestor de tokens. La prueba muestra las rutas y horas de verificación de credenciales del equipo que aloja el clon y oculta el contenido de las credenciales, los comandos arbitrarios de los gestores y las credenciales de las URL. Al abrir el panel, Gitbox lee los ajustes de Git locales y usa el resultado de verificación que ya tiene la sesión. Para volver a verificar la credencial, uso **Corregir credencial** y **Volver a comprobar**.
 
 ## Herramientas ausentes en el host
 
@@ -237,7 +237,7 @@ Se admiten hosts Linux y Macs con Apple silicon. En un Mac, el archivo del token
 Cuando mi conexión SSH con el host reenvía el agente de este ordenador (`ssh -A`, o `ForwardAgent yes` en mi `~/.ssh/config`), git en el host también puede llegar a las claves de este ordenador. La configuración de la clave SSH y el estado de **Cambiar credencial** de una cuenta SSH en una ventana remota dicen qué clave usa git allí:
 
 - La entrada `Host` que escribe Gitbox dice `IdentitiesOnly yes`, así que ssh en el host solo ofrece la clave de la cuenta a través del alias `gitbox-<accountKey>`, aunque el agente tenga otras. La ventana dice que las claves de este ordenador llegan al host y que git sigue usando la clave de la cuenta.
-- Si alguien editó la entrada y quitó `IdentitiesOnly yes`, ssh puede ofrecer antes una clave reenviada, y git llega al proveedor como quien sea el dueño de esa clave. La ventana avisa, y en el modo Avanzado nombra la línea que hay que volver a añadir.
+- Si alguien editó la entrada y quitó `IdentitiesOnly yes`, ssh puede ofrecer antes una clave reenviada, y git llega al proveedor como quien sea el dueño de esa clave. La ventana avisa y nombra la línea que hay que volver a añadir.
 - Si el agente de este ordenador tiene la propia clave de la cuenta, git entra como la cuenta de todos modos.
 
 Gitbox solo compara huellas SHA-256: las que lista `ssh-add -l` en el host y la del archivo `.pub` de la cuenta. Ningún material de clave cruza la conexión, y los comentarios de las claves del agente se quedan en el host.

@@ -79,7 +79,6 @@ function controllerFor(m, subscribe, stores, { bridge = {}, host = {} } = {}) {
     },
   })
   const hostCalls = {
-    simple: () => false,
     applySnapshot: record('applySnapshot'),
     applyReload: record('applyReload'),
     startupChecks: async () => { seen.push(['startupChecks']) },
@@ -326,7 +325,7 @@ test('Pull all follows its own run and sums it up', async t => {
 })
 
 test('an expired pull plan ends the run with its error', async t => {
-  const s = await session(t, { bridge: { pullAll: async () => {} }, host: { simple: () => true } })
+  const s = await session(t, { bridge: { pullAll: async () => {} } })
   s.controller.listen()
   await s.controller.executePullAll('plan-1')
   const [run] = s.calls.find(call => call.name === 'pullAll').args

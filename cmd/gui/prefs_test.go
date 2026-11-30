@@ -374,13 +374,13 @@ func TestLocalSaveKeepsAnotherWindowsPrefs(t *testing.T) {
 		t.Errorf("the local window's memory says theme %q, language %q", got.Theme, got.Language)
 	}
 
-	w.remoteSets(t, func(p *config.ClientPrefs) { p.UIMode = uiModeSimple })
+	w.remoteSets(t, func(p *config.ClientPrefs) { p.RemoteTint = "#14b8a6" })
 	if err := w.local.SetCollapsed(config.CollapsedState{Sidebar: true, Sources: []string{"acct"}}); err != nil {
 		t.Fatal(err)
 	}
 	disk = loadConfig(t, w.path).Global
-	if disk.UIMode != uiModeSimple || disk.Collapsed == nil || !localSidebar(disk) || !slices.Equal(disk.Collapsed.Sources, []string{"acct"}) {
-		t.Errorf("after SetCollapsed: ui mode %q, collapsed %+v, local %+v", disk.UIMode, disk.Collapsed, disk.Local)
+	if disk.RemoteTint != "#14b8a6" || disk.Collapsed == nil || !localSidebar(disk) || !slices.Equal(disk.Collapsed.Sources, []string{"acct"}) {
+		t.Errorf("after SetCollapsed: remote tint %q, collapsed %+v, local %+v", disk.RemoteTint, disk.Collapsed, disk.Local)
 	}
 
 	w.remoteSets(t, func(p *config.ClientPrefs) { p.Language = "en" })
@@ -409,9 +409,9 @@ func TestLocalPrefChangeKeepsAnotherWindowsPrefs(t *testing.T) {
 	if err := w.local.SetTheme("light"); err != nil {
 		t.Fatal(err)
 	}
-	w.remoteSets(t, func(p *config.ClientPrefs) { p.UIMode = uiModeSimple })
-	if disk := loadConfig(t, w.path).Global; disk.Theme != "light" || disk.UIMode != uiModeSimple || disk.Language != "es" {
-		t.Errorf("after the remote window's change: theme %q, ui mode %q, language %q", disk.Theme, disk.UIMode, disk.Language)
+	w.remoteSets(t, func(p *config.ClientPrefs) { p.RemoteTint = "#14b8a6" })
+	if disk := loadConfig(t, w.path).Global; disk.Theme != "light" || disk.RemoteTint != "#14b8a6" || disk.Language != "es" {
+		t.Errorf("after the remote window's change: theme %q, remote tint %q, language %q", disk.Theme, disk.RemoteTint, disk.Language)
 	}
 	if got := w.remote.Get().Theme; got != "light" {
 		t.Errorf("the remote window's view says theme %q", got)

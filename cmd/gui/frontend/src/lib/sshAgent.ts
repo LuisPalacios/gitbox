@@ -29,15 +29,13 @@ export function agentNote(report: AgentReport | null | undefined, remoteWindow: 
   return report.identitiesOnly ? 'pinned' : 'unpinned';
 }
 
-const KEYS: Record<Exclude<AgentNote, ''>, { simple: string; advanced: string }> = {
-  pinned: { simple: 'cred.agentPinned', advanced: 'cred.agentPinnedAdv' },
-  unpinned: { simple: 'cred.agentUnpinned', advanced: 'cred.agentUnpinnedAdv' },
-  same: { simple: 'cred.agentSame', advanced: 'cred.agentSameAdv' },
+const KEYS: Record<Exclude<AgentNote, ''>, string> = {
+  pinned: 'cred.agentPinned',
+  unpinned: 'cred.agentUnpinned',
+  same: 'cred.agentSame',
 };
 
-// agentNoteKey is the catalog key of a note: Simple mode names no ssh
-// options.
-export function agentNoteKey(note: AgentNote, simple: boolean): string {
-  if (!note) return '';
-  return simple ? KEYS[note].simple : KEYS[note].advanced;
+// agentNoteKey is the catalog key of a note.
+export function agentNoteKey(note: AgentNote): string {
+  return note ? KEYS[note] : '';
 }

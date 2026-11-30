@@ -82,7 +82,7 @@ El arranque automático está desactivado, con el aviso «No disponible en una v
 
 Esto no tiene equivalente remoto, así que está desactivado con el aviso «No disponible para hosts remotos»: **Mostrar en Finder** o **Mostrar en el Explorador**, abrir la carpeta de la cuenta y **Abrir en editor** del archivo de configuración en Ajustes.
 
-Mis propias preferencias, como el idioma, el tema, Simple o Avanzado, la barra lateral y el tamaño de la ventana, siguen funcionando y se quedan en este ordenador.
+Mis propias preferencias, como el idioma, el tema, la barra lateral y el tamaño de la ventana, siguen funcionando y se quedan en este ordenador.
 
 ### Escribir una carpeta del host
 
@@ -114,7 +114,7 @@ La ventana marca entonces la acción como fallida con el error de la conexión, 
 
 Una ventana remota tiñe su barra superior y su barra lateral con el color elegido en la ventana Equipos remotos, azul por defecto, dibuja una franja de ese color en el borde superior y muestra el alias en una insignia sólida de ese color, para que nunca se parezca a la ventana local.
 
-En una ventana remota o en la pestaña de un remoto, el selector de equipo junto al título muestra el alias, el sistema del host en el modo avanzado y el estado de la conexión. Su menú abre el registro de conexión, otro equipo remoto ya añadido, este ordenador (su pestaña, o la ventana principal desde una ventana remota) y la ventana Equipos remotos. El botón **Registro de conexión** de la ventana Equipos remotos trae al frente la pestaña o la ventana abierta del equipo con su registro, y cada ventana registra el estado de su conexión para que el selector de las demás ventanas pueda mostrarlo.
+En una ventana remota o en la pestaña de un remoto, el selector de equipo junto al título muestra el alias, el sistema del host y el estado de la conexión. Su menú abre el registro de conexión, otro equipo remoto ya añadido, este ordenador (su pestaña, o la ventana principal desde una ventana remota) y la ventana Equipos remotos. El botón **Registro de conexión** de la ventana Equipos remotos trae al frente la pestaña o la ventana abierta del equipo con su registro, y cada ventana registra el estado de su conexión para que el selector de las demás ventanas pueda mostrarlo.
 
 Cuando se cae la conexión con el daemon, por un `ssh` que muere, la tapa del portátil cerrada o tres latidos perdidos con 10 segundos entre ellos, la ventana vuelve a conectarse por sí sola. Desde el momento en que se cae la conexión dice **Se cortó la conexión; el host sigue con su trabajo. Conectando de nuevo, intento 1 de 3…**, y sus acciones quedan desactivadas hasta la siguiente conexión. Hace tres intentos, tras 2, 5 y 10 segundos. Una conexión nueva tiene que llegar al mismo build del servidor, como la primera. Cuando fallan todos los intentos, o cuando el host sirve la sesión sin el daemon, la ventana muestra el fallo como sigue.
 
@@ -245,7 +245,7 @@ El registro nunca contiene un token ni una contraseña: GitboxApp limpia cada l�
 
 ## Códigos de error
 
-El modo simple muestra una frase sencilla; el código en sí aparece en el registro.
+La ventana muestra una frase sencilla y abre el registro, donde aparece el código en sí.
 
 - `ssh_missing`: no hay ningún comando `ssh` en este ordenador. Instala OpenSSH.
 - `ssh_auth`: `ssh` no pudo entrar sin pedir nada. Carga la clave en un agente o usa una clave sin frase de paso, y luego ejecuta `ssh <alias>` una vez.

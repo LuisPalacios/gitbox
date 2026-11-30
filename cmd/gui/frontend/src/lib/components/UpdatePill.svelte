@@ -32,7 +32,7 @@
 {:else if updateInfo?.available}
   <div class="update-pill">
     {#if updateApplying}
-      <span class="update-pill-spin">&#8635;</span> <span>{updateProgress || $t('simple.updating')}</span>
+      <span class="update-pill-spin">&#8635;</span> <span>{updateProgress || $t('update.updating')}</span>
     {:else}
       <span>&#9650;</span>
       {#if updateInfo.selfUpdate}

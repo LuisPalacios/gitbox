@@ -278,7 +278,7 @@ I run them in this order, from fastest to slowest.
 
 I run `npm run test:dom` from `cmd/gui/frontend` to run just the component suite. The harness mounts the real dashboard with Svelte Testing Library and supplies a programmable Wails bridge and event bus. The fixtures use synthetic repositories, accounts and tokens.
 
-The suite checks Needs attention, startup event ordering, late completion after I stop tracking a project, credential token clearing and focus restoration, and view, detail selection and scroll across experience changes. At 600 px of content width, it estimates the untruncated width of Simple row labels in English and Spanish with a monospace fallback, using the row's CSS spacing and controls. I keep the packaged Wails smoke on each OS and use its native webview for actual rendering and focus checks.
+The suite checks Needs attention, startup event ordering, late completion after I stop tracking a project, credential token clearing and focus restoration, and a config with the retired `ui_mode` that opens with every control. At 600 px of content width, it estimates the untruncated width of row labels in English and Spanish with a monospace fallback, using the row's CSS spacing and controls. I keep the packaged Wails smoke on each OS and use its native webview for actual rendering and focus checks.
 
 ### Focused regression runs
 
@@ -316,7 +316,7 @@ fixture=$(scripts/demo-fleet/identity-proof.sh)
 (cd "$fixture" && env HOME="$fixture/home" XDG_CONFIG_HOME="$fixture/xdg"   GIT_CONFIG_GLOBAL="$fixture/global.gitconfig" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_COUNT=0   "$binary" --test-mode)
 ```
 
-I open **Why this account?** for a baseline clone and expect a warning because the fixture endpoints are offline. I check that **wrong-host**, **include-helper** and **scoped-helper** show **Unsafe**, and that **other-host-helper** and **scoped-reset** show a warning without a helper conflict. I compare the clone config bytes before and after opening the panel and check that its synthetic secrets stay hidden. I use **Repair** on **wrong-host** and check that the proof reports the expected fetch URL. In Simple I expect one account sentence.
+I open **Why this account?** for a baseline clone and expect a warning because the fixture endpoints are offline. I check that **wrong-host**, **include-helper** and **scoped-helper** show **Unsafe**, and that **other-host-helper** and **scoped-reset** show a warning without a helper conflict. I compare the clone config bytes before and after opening the panel and check that its synthetic secrets stay hidden. I use **Repair** on **wrong-host** and check that the proof reports the expected fetch URL.
 
 ## Native tests
 
@@ -345,7 +345,7 @@ When the change touches one of these areas, I also check it on the dev machine:
 - [ ] Credentials: the account's health words in the sidebar and on its card match the real credential state
 - [ ] Disk reconcile or containers: a clone dropped under a root is adopted or listed in **Unmatched clones** on the next window focus
 - [ ] Edit a different repository during a scan. Its edit and the new adoption both survive a restart
-- [ ] GUI: the changed screen renders in Simple and in Advanced, in light and dark themes
+- [ ] GUI: the changed screen renders in light and dark themes
 - [ ] Windows: no console window flashes when the changed action runs
 
 ## Full release checklist
@@ -366,8 +366,8 @@ I run this before tagging a release. It combines automated and interactive steps
 I launch GitboxApp on each platform with the commands `./scripts/run-commands.sh` (real config) or `./scripts/test-commands.sh` (fixture) prints.
 
 - [ ] The app opens; on Windows without a console flash
-- [ ] First run: with `XDG_CONFIG_HOME` pointing at an empty folder, the guided setup goes folder → connect (browser sign-in, **Use a token instead**, **Change details** keeps the chosen folder) → pick projects → **Download**; the main screen opens in Simple and the picked repos clone
-- [ ] Adding accounts: in Simple, **Connect an account** runs the same connect and pick steps; in Advanced, **Add account** opens the full form
+- [ ] First run: with `XDG_CONFIG_HOME` pointing at an empty folder, the guided setup goes folder → connect (browser sign-in, **Use a token instead**, **Change details** keeps the chosen folder) → pick projects → **Download**; the main screen opens and the picked repos clone
+- [ ] Adding accounts: **Add account** opens the account form
 - [ ] Sidebar: Needs attention, All repos, each account and Mirrors open their view; the GitBox logo and ⌘B / Ctrl+B fold it to the icon rail and back; below 780 px the rail shows and the logo opens the sidebar over the content; the view and the rail survive a restart
 - [ ] Account groups: in All repos and Needs attention each account sits in a light card with a filled ▾ caret and its name in uppercase in the provider's colour; clicking the header folds it, and its counts stay visible while folded
 - [ ] Account card: the account view's card shows the health mark and name, the health words with their fix button, and the counts with **Find** and **+ New** in both modes; a broken credential tints it red and puts its fix at the top of Needs attention
@@ -375,16 +375,16 @@ I launch GitboxApp on each platform with the commands `./scripts/run-commands.sh
 - [ ] Credential setup works for token, GCM and SSH
 - [ ] Discovery: **Find** → select repos → **Add & Pull** clones them into the account's root
 - [ ] Clone, **Pull all** and **Fetch all** update the status dots; the activity strip shows the scope while they run, and a result card sums them up
-- [ ] In a test repo whose checkout leaves an untracked file, I download the repo in Simple and check that the row goes from **Checking…** to **Changes on this computer**. I repeat in Spanish.
-- [ ] The repo detail panel shows branch and ahead/behind in Advanced, and changed files in both modes; a clone with incoming updates opens a scrollable list of every commit with author and message, keeps local-file details, and refreshes after an update
+- [ ] In a test repo whose checkout leaves an untracked file, I clone the repo and check that the row goes from **Checking…** to **1 local change · protected**. I repeat in Spanish.
+- [ ] The repo detail panel shows branch, ahead/behind and changed files; a clone with incoming updates opens a scrollable list of every commit with author and message, keeps local-file details, and refreshes after an update
 - [ ] Incoming preview: a long list fits a small window; switching clones or closing and reopening while loading never shows another clone's results; opening the panel alone does not fetch or pull
-- [ ] In Simple I preview **Update all**, cancel, then reopen the plan, edit a clone listed for update and confirm. The result counts the skipped project and my edits stay intact. In Advanced I turn the plan on and check that it lists the repositories and their actions.
+- [ ] I turn on **Show plan before Pull all**, preview **Pull all**, cancel, then reopen the plan, edit a clone listed for update and confirm. The plan lists the repositories and their actions, the result counts the skipped project and my edits stay intact.
 - [ ] Clone roots: in Settings I add a root, make it default and remove it; with two roots, a row's **Clone** asks which root and lands there, and **Pull all** doesn't ask
 - [ ] Disk reconcile: a recognised clone dropped under a root is adopted in place on the next window focus; an unrecognised one appears in **Unmatched clones** under **Found on disk**, where **Adopt**, **Ignore**, **Show ignored** and **Stop ignoring** work; a moved clone is re-linked; repos under an unplugged root read **Root offline**
 - [ ] In a disposable clone awaiting adoption that needs an identity repair, create an empty `.git/config.lock`. After adoption, verify that **Needs attention** shows the warning and the clone stays in its account. Remove the test lock and click **Retry repair**. Check that the warning clears and your working files keep their contents.
 - [ ] Containers: a clone with nested clones shows an outlined ▾ chevron in place of its status dot; the chevron folds everything below, the name opens available details or otherwise folds the children, and folds survive a restart
 - [ ] Workspaces: a `.code-workspace` dropped at a clone's root makes it a container on the next window focus, with its nested clones below and missing listed folders as dimmed **not cloned** rows; a second file asks which one to use; the editor button opens the workspace file in VS Code
-- [ ] Simple / Advanced: the top-bar switch (grey Simple, red Advanced) changes mode at once; Simple rows show the status dot, name, status sentence, **Update** or **Download** when needed, the AI, editor and terminal icons and ⋯; Advanced rows keep every detail and the per-row fetch button; Simple hides Mirrors, delete mode and the theme button. Check native rendering at narrow and wide content widths in light and dark themes.
+- [ ] One interface: the top bar has no mode switch, and a config with a leftover `ui_mode` opens with Mirrors, delete mode, the theme button, and rows with every detail and the per-row fetch button. Check native rendering at narrow and wide content widths in light and dark themes.
 - [ ] The top-bar rings show an icon, an attention badge and a hover tooltip, and clicking a pending ring opens Needs attention (the mirror ring opens Mirrors)
 - [ ] Mirrors view shows its groups with **Discover** and **Check all** in the header; a mirror chip opens into its card and folds back on an outside click or Escape
 - [ ] Settings: System check and the Terminals Manager open; the theme follows the OS, light or dark, and survives a restart

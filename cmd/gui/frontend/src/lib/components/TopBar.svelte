@@ -1,7 +1,7 @@
 <script lang="ts">
   // Top bar: the sidebar button, logo, the host switcher (#330), small
-  // health rings (the repo ring, plus the mirror ring in Advanced), the
-  // action buttons, the Simple/Advanced switch and the Settings gear.
+  // health rings (the repo ring, plus the mirror ring), the action buttons
+  // and the Settings gear.
   import { onMount } from 'svelte';
   import { accounts, summary, mirrorSummary, themeStore } from '../stores';
   import { statusColor } from '../status';
@@ -12,7 +12,6 @@
   import { ro } from '../ro';
   import type { RemoteState } from '../bridge';
 
-  export let simple: boolean;
   export let syncing: boolean;
   export let fetchingAll: boolean;
   // A cold start is checking the status again (#360): the rows may still
@@ -25,7 +24,6 @@
   export let syncAll: () => Promise<void>;
   export let runFetchAll: () => Promise<void>;
   export let cycleTheme: () => void;
-  export let setUIMode: (mode: 'simple' | 'advanced') => Promise<void>;
   // The sidebar button: folds the sidebar to its rail and back (⌘B / Ctrl+B).
   export let rail: boolean;
   export let sidebarShortcut: string;
@@ -45,19 +43,13 @@
 
   $: sc = (s: string) => statusColor(s, $themeStore);
   $: sideTip = $t(rail ? 'nav.expand' : 'nav.collapse', { key: sidebarShortcut });
-  // The repo ring: Simple counts saved projects, Advanced up-to-date clones.
+  // The repo ring counts up-to-date clones.
   $: repoDone = $summary.saved;
   $: repoTotal = $summary.total;
   $: repoPending = $summary.attention;
   // One fact per line in the hover tooltip.
-  $: repoTip = (simple
-    ? [$t('simple.savedTip', { n: repoDone, total: repoTotal }),
-       $summary.help > 0 ? $t('simple.needHelpN', { n: $summary.help }) : '',
-       $summary.wip + $summary.unpushed > 0 ? $t('simple.wipN', { n: $summary.wip + $summary.unpushed }) : '',
-       $summary.update > 0 ? $t('simple.updateN', { n: $summary.update }) : '',
-       $summary.online > 0 ? $t('simple.onlineN', { n: $summary.online }) : '']
-    : [$t('top.upToDateTip', { n: repoDone, total: repoTotal }),
-       repoPending > 0 ? `${repoPending} ${repoPending === 1 ? $t('account.needsAttention') : $t('account.needAttentionPlural')}` : ''])
+  $: repoTip = [$t('top.upToDateTip', { n: repoDone, total: repoTotal }),
+    repoPending > 0 ? `${repoPending} ${repoPending === 1 ? $t('account.needsAttention') : $t('account.needAttentionPlural')}` : '']
     .filter(Boolean).join('\n');
 </script>
 
@@ -66,13 +58,12 @@
   <div class="brand">
     <button class="logo-btn" on:click={toggleSidebar} aria-expanded={!rail} aria-label={sideTip} title={sideTip}><Logo class="logo-svg" /></button>
     <span class="title" translate="no">GitBox</span>
-    {#if HostSwitcher}<svelte:component this={HostSwitcher} state={remote} {simple} />{/if}
+    {#if HostSwitcher}<svelte:component this={HostSwitcher} state={remote} />{/if}
   </div>
-  <!-- Small rings without labels, in both modes. The icon names what the
-       ring tracks, the corner badge counts what is not there yet, and the
-       hover tooltip spells it out. Simple counts saved projects, Advanced
-       up-to-date clones. With something pending, a click opens Needs
-       attention (the mirror ring opens Mirrors). -->
+  <!-- Small rings without labels. The icon names what the ring tracks, the
+       corner badge counts what is not there yet, and the hover tooltip
+       spells it out. The repo ring counts up-to-date clones. With something
+       pending, a click opens Needs attention (the mirror ring opens Mirrors). -->
   <div class="health">
     <button class="health-ring health-ring-mini" class:health-idle={repoPending === 0} aria-label={repoTip}
       aria-disabled={repoPending === 0} tabindex={repoPending > 0 ? 0 : -1} use:tooltip={{ text: repoTip, delay: 150 }}
@@ -86,7 +77,7 @@
         <span class="health-badge" style="--cnt: {sc('dirty')}">{repoPending > 99 ? '99+' : repoPending}</span>
       {/if}
     </button>
-    {#if !simple && $mirrorSummary.total > 0}
+    {#if $mirrorSummary.total > 0}
       {@const mirrorPending = $mirrorSummary.total - $mirrorSummary.active}
       {@const mirrorTip = $mirrorSummary.error > 0
         ? $t('top.mirrorsActiveErrors', { active: $mirrorSummary.active, total: $mirrorSummary.total, n: $mirrorSummary.error })
@@ -110,20 +101,15 @@
     {/if}
     <button class="icon-btn" use:ro={'pullAll'} on:click={syncAll}
       disabled={syncing || pullPlanBusy || ($summary.update === 0 && $summary.online === 0)}
-      title={syncing ? $t(simple ? 'simple.updating' : 'top.pulling') : $t(simple ? 'simple.updateAll' : 'top.pullAll')}>
+      title={syncing ? $t('top.pulling') : $t('top.pullAll')}>
       <span class="icon-spin" class:spinning={syncing}><UIIcon name="pull" /></span>
     </button>
     <button class="icon-btn" on:click={runFetchAll} disabled={fetchingAll}
-      title={fetchingAll ? $t(simple ? 'simple.checking' : 'top.fetching') : $t(simple ? 'simple.checkAll' : 'top.fetchAll')}>
+      title={fetchingAll ? $t('top.fetching') : $t('top.fetchAll')}>
       <span class="icon-spin" class:spinning={fetchingAll}><UIIcon name="fetch" /></span>
     </button>
-    {#if !simple}
     <button class="icon-btn" use:ro={['stopTrackingRepo']} class:delete-active={deleteMode} on:click={() => deleteMode = !deleteMode} disabled={Object.keys($accounts).length === 0} title={deleteMode ? $t('top.exitDeleteMode') : $t('top.deleteMode')}><UIIcon name="trash" /></button>
     <button class="icon-btn" on:click={cycleTheme} title={$t('top.themeTip', { name: $t(`theme.${themeChoice}`) })}><UIIcon name={themeChoice === 'light' || themeChoice === 'dark' ? `theme-${themeChoice}` : 'theme-system'} /></button>
-    {/if}
-    <button class="mode-switch" class:mode-switch-on={!simple} role="switch" aria-checked={!simple}
-      aria-label={$t('settings.experience')} title={simple ? $t('settings.simple') : $t('settings.advanced')}
-      on:click={() => setUIMode(simple ? 'advanced' : 'simple')}><span class="mode-switch-knob"></span></button>
     <button class="icon-btn" on:click={() => showSettings = !showSettings} title={$t('top.settings')} class:active-gear={showSettings}><UIIcon name="gear" /></button>
   </div>
 </header>
@@ -148,7 +134,7 @@
     display: flex; align-items: center; justify-content: center; position: relative;
   }
   .health-ring::before { content: ''; position: absolute; inset: 4px; background: var(--bg-base); border-radius: 50%; transition: background 0.2s; }
-  /* Advanced header rings: smaller, icon inside, attention count in a corner badge. */
+  /* Header rings: smaller, icon inside, attention count in a corner badge. */
   .health-ring-mini { width: 28px; height: 28px; margin-right: 6px; padding: 0; border: none; cursor: pointer; font: inherit; }
   .health-ring-mini.health-idle { cursor: default; }
   .health-ring-mini:focus-visible { outline: 1px solid var(--border-hover); outline-offset: 2px; }
@@ -174,20 +160,6 @@
   @keyframes refresh-pulse { 50% { opacity: 0.45; } }
   @media (prefers-reduced-motion: reduce) { .refreshing { animation: none; } }
   .spinning { animation: spin 0.8s linear infinite; color: var(--spin-color) !important; stroke: var(--spin-color); stroke-width: 2.5; font-weight: 900; }
-  /* Simple / Advanced switch in the top bar: grey pill = Simple, red (the
-     theme's alert colour) = Advanced, the mode with destructive power. */
-  .mode-switch {
-    position: relative; width: 30px; height: 16px; padding: 0; margin: 0 4px;
-    border: none; border-radius: 8px; cursor: pointer; flex-shrink: 0;
-    background: var(--border-hover); transition: background 0.18s;
-  }
-  .mode-switch-knob {
-    position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%;
-    background: #fafafa; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); transition: transform 0.18s;
-  }
-  .mode-switch-on { background: var(--alert); }
-  .mode-switch-on .mode-switch-knob { transform: translateX(14px); }
-  .mode-switch:focus-visible { outline: 1px solid var(--border-hover); outline-offset: 2px; }
   .active-gear { color: var(--text-primary) !important; }
   /* ── Delete mode ── */
   .delete-active { color: var(--alert) !important; }

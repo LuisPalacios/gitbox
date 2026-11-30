@@ -262,10 +262,6 @@ export function GetTokenGuide(arg1) {
   return window['go']['main']['App']['GetTokenGuide'](arg1);
 }
 
-export function GetUIMode() {
-  return window['go']['main']['App']['GetUIMode']();
-}
-
 export function GetViewMode() {
   return window['go']['main']['App']['GetViewMode']();
 }
@@ -612,10 +608,6 @@ export function SetShowPullPlan(arg1) {
 
 export function SetTheme(arg1) {
   return window['go']['main']['App']['SetTheme'](arg1);
-}
-
-export function SetUIMode(arg1) {
-  return window['go']['main']['App']['SetUIMode'](arg1);
 }
 
 export function SetViewMode(arg1) {

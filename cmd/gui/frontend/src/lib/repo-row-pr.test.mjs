@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
-test('I show pending review text in Simple and both PR counts in Advanced', async (t) => {
+test('I show both PR counts and the review popover', async (t) => {
   // The credential component test starts a Vite server in another test process.
   const cacheDir = await mkdtemp(join(tmpdir(), 'gitbox-repo-row-vite-'));
   t.after(() => rm(cacheDir, { recursive: true, force: true }));
@@ -42,15 +42,8 @@ test('I show pending review text in Simple and both PR counts in Advanced', asyn
     ];
     prsByAccount.set({ account: { [repoName]: { authored, reviewRequested } } });
 
-    for (const [language, label] of [['en', 'Review requested'], ['es', 'Revisión pendiente']]) {
-      languageStore.set(language);
-      const simple = render(RepoRow, { props: { ...props, simple: true } }).body;
-      assert.equal(simple.split(label).length - 1, 1);
-      assert.doesNotMatch(simple, /pr-badge-authored|pr-badge-review/);
-    }
-
     const openReview = render(RepoRow, {
-      props: { ...props, simple: true, openPRPopover: repoKey + '|review' },
+      props: { ...props, openPRPopover: repoKey + '|review' },
     }).body;
     assert.match(openReview, /class="pr-popover\b/);
     assert.match(openReview, /First review fixture/);
@@ -63,31 +56,31 @@ test('I show pending review text in Simple and both PR counts in Advanced', asyn
     for (const [language, note] of [['en', 'This list may be incomplete.'], ['es', 'La lista puede estar incompleta.']]) {
       languageStore.set(language);
       const openPartial = render(RepoRow, {
-        props: { ...props, simple: true, openPRPopover: repoKey + '|review' },
+        props: { ...props, openPRPopover: repoKey + '|review' },
       }).body;
       assert.ok(openPartial.includes(note));
       assert.match(openPartial, /First review fixture/);
     }
 
 
-    const advanced = render(RepoRow, { props: { ...props, simple: false } }).body.replace(/<!--[\s\S]*?-->/g, '');
-    assert.match(advanced, /class="[^"]*pr-badge-authored[^"]*"[^>]*>\s*📝 1\s*<\/button>/u);
-    assert.match(advanced, /class="[^"]*pr-badge-review[^"]*"[^>]*>\s*👀 2\s*<\/button>/u);
-    assert.doesNotMatch(advanced, /pr-review-simple/);
+    const both = render(RepoRow, { props }).body.replace(/<!--[\s\S]*?-->/g, '');
+    assert.match(both, /class="[^"]*pr-badge-authored[^"]*"[^>]*>\s*📝 1\s*<\/button>/u);
+    assert.match(both, /class="[^"]*pr-badge-review[^"]*"[^>]*>\s*👀 2\s*<\/button>/u);
 
     prsByAccount.set({ account: { [repoName]: { authored, reviewRequested: [] } } });
-    const authoredOnly = render(RepoRow, { props: { ...props, simple: true } }).body;
-    assert.doesNotMatch(authoredOnly, /pr-review-simple|pr-badge-authored/);
+    const authoredOnly = render(RepoRow, { props }).body;
+    assert.match(authoredOnly, /pr-badge-authored/);
+    assert.doesNotMatch(authoredOnly, /pr-badge-review/);
 
     prsByAccount.set({ account: { [repoName]: { authored, reviewRequested } } });
     prSettings.set({ enabled: false, includeDrafts: true });
-    const disabled = render(RepoRow, { props: { ...props, simple: true } }).body;
-    assert.doesNotMatch(disabled, /pr-review-simple/);
+    const disabled = render(RepoRow, { props }).body;
+    assert.doesNotMatch(disabled, /pr-badge-authored|pr-badge-review/);
 
     languageStore.set('en');
     const deletionFailed = render(RepoRow, {
       props: {
-        ...props, simple: true, deleteMode: true,
+        ...props, deleteMode: true,
         state: { status: 'upstream gone' },
         folderDeleteFailures: { [repoKey]: 'Fixture folder could not be removed' },
       },

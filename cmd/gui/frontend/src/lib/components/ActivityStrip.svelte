@@ -6,19 +6,16 @@
   import { t } from '../i18n';
 
   export let run: Run | null;
-  export let simple: boolean;
 
   $: p = run ? progress(run) : { done: 0, total: 0 };
   $: pct = p.total > 0 ? Math.min(100, Math.max(0, (p.done / p.total) * 100)) : 0;
-  $: text = run ? scope(run, simple) : '';
+  $: text = run ? scope(run) : '';
 
-  function scope(run: Run, simple: boolean): string {
+  function scope(run: Run): string {
     const n = run.keys.length;
     if (run.kind === 'fetch') {
-      if (simple) return $t('activity.checking', { n });
       return $t(run.accounts === 1 ? 'activity.fetchingOne' : 'activity.fetching', { n, m: run.accounts });
     }
-    if (simple) return $t('activity.updating', { n });
     const clones = run.clones.size;
     const pulls = n - clones;
     if (clones === 0) return $t('activity.pulling', { n: pulls });
