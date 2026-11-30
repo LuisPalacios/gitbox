@@ -396,28 +396,29 @@ function settingsProps(extra = {}) {
   const noop = () => {}
   const later = async () => {}
   return {
-    showSettings: true, onRecipeImported: noop, configPath: '/fixture/gitbox.json', languageChoice: 'en',
+    onClose: noop, onRecipeImported: noop, configPath: '/fixture/gitbox.json', languageChoice: 'en',
     themeChoice: 'system', fetchInterval: 'off', lastFetchTime: '', autostartSupported: false, autostartOn: false,
     checkGitignorePref: false, doctorSummary: '', terminalsManagerOpening: false, appVersion: 'test',
     openRoots: noop, setLanguage: later, setTheme: noop, setFetchInterval: noop, toggleAutostart: later,
-    setPRBadgesEnabled: later, setPRIncludeDrafts: later, setCheckGitignorePref: later, openDoctorModal: noop,
+    setPRBadgesEnabled: later, setPRIncludeDrafts: later, setCheckGitignorePref: later,
     openTerminalsManagerWindow: later,
     ...extra,
   }
 }
 
-// The hosts are managed only from the switcher: Settings has no Remote hosts
-// row in either window, and does not even ask whether remote mode is on.
+// The hosts are managed only from the switcher: Preferences have no Remote
+// hosts option in either window, and do not even ask whether remote mode
+// is on.
 for (const remote of [false, true]) {
-  test(`the Settings of a ${remote ? 'remote' : 'local'} window have no Remote hosts row`, async (t) => {
+  test(`the Preferences of a ${remote ? 'remote' : 'local'} window have no Remote hosts option`, async (t) => {
     const ui = await mount(t)
-    const { SettingsPanel, render, screen, remoteWindow } = ui
+    const { PreferencesPage, render, screen, remoteWindow } = ui
     const native = bridge(ui, { GetCheckGlobalGitignore: async () => false, GetPRSettings: async () => ({ enabled: false, includeDrafts: false }) })
     remoteWindow.set(remote)
-    render(SettingsPanel, { props: settingsProps() })
-    assert.ok(screen.getByText('Version'), 'the panel rendered')
+    render(PreferencesPage, { props: settingsProps() })
+    assert.ok(screen.getByText('Version'), 'the page rendered')
     assert.ok(screen.getByRole('region', { name: 'General' }))
-    assert.ok(screen.getByRole('region', { name: 'Session' }))
+    assert.ok(screen.getByRole('region', { name: 'This computer' }))
     await new Promise((resolve) => setTimeout(resolve, 50))
     assert.equal(screen.queryByText('Remote hosts'), null)
     assert.equal(called(native, 'ListRemotes').length, 0)
@@ -425,25 +426,28 @@ for (const remote of [false, true]) {
   })
 }
 
-// Settings groups its rows under General, the app's own preferences, and
-// Session, those of the config the window manages (#384).
-test('Settings groups every row under General or Session', async (t) => {
+// Preferences group their options under General, the app's own
+// preferences, the session section ("This computer" here), those of the
+// config the window manages (#384), Tools and About (#475).
+test('Preferences place every option in its section', async (t) => {
   const ui = await mount(t)
-  const { SettingsPanel, render, screen, within, remoteWindow } = ui
+  const { PreferencesPage, render, screen, within, remoteWindow } = ui
   bridge(ui, { GetCheckGlobalGitignore: async () => false, GetPRSettings: async () => ({ enabled: false, includeDrafts: false }) })
   remoteWindow.set(false)
-  render(SettingsPanel, { props: settingsProps({ autostartSupported: true }) })
+  render(PreferencesPage, { props: settingsProps({ autostartSupported: true }) })
   const sections = {
-    General: ['Language', 'Theme', 'Run at startup', 'Terminals', 'Version', 'Author'],
-    Session: ['Config', 'Fleet recipe', 'Clone roots', 'Quick check', 'Maximum fetch age', 'Idle sweep', 'Show plan before Pull all',
-      'PR / reviews', 'Global gitignore', 'System check'],
+    General: ['Language', 'Theme', 'Run at startup'],
+    'This computer': ['Config', 'Fleet recipe', 'Clone roots', 'Quick check', 'Maximum fetch age', 'Idle sweep', 'Show plan before Pull all',
+      'PR / reviews', 'Global gitignore'],
+    Tools: ['Terminals', 'System check'],
+    About: ['Version', 'Author'],
   }
   for (const [name, labels] of Object.entries(sections)) {
     const section = within(screen.getByRole('region', { name }))
-    const other = within(screen.getByRole('region', { name: name === 'General' ? 'Session' : 'General' }))
+    const others = Object.keys(sections).filter((other) => other !== name).map((other) => within(screen.getByRole('region', { name: other })))
     for (const label of labels) {
-      assert.ok(section.getByText(label, { exact: true }), `${label} is in ${name}`)
-      assert.equal(other.queryByText(label, { exact: true }), null, `${label} is only in ${name}`)
+      assert.ok(section.getByText(label, { exact: true, selector: 'span' }), `${label} is in ${name}`)
+      for (const other of others) assert.equal(other.queryByText(label, { exact: true, selector: 'span' }), null, `${label} is only in ${name}`)
     }
   }
 })

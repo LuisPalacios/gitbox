@@ -2,19 +2,20 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { mount } from '../testing/mount.mjs'
 
-// The view of the main window's sessions (#391) is a General row of
-// Settings: Tabs, Pill or Windows, with the saved one pressed. Tabs and pill
+// The view of the main window's sessions (#391) is an option of
+// Preferences › General › Appearance (#475): Tabs, Pill or Windows as
+// thumbnails, with the saved one checked. Tabs and pill
 // apply at once; a change to or from Windows says it waits for the next
 // launch. Only the main window has the row.
 function settingsProps() {
   const noop = () => {}
   const later = async () => {}
   return {
-    showSettings: true, onRecipeImported: noop, configPath: '/fixture/gitbox.json', languageChoice: 'en',
+    onClose: noop, onRecipeImported: noop, configPath: '/fixture/gitbox.json', languageChoice: 'en',
     themeChoice: 'system', fetchInterval: 'off', lastFetchTime: '', autostartSupported: false, autostartOn: false,
     checkGitignorePref: false, doctorSummary: '', terminalsManagerOpening: false, appVersion: 'test',
     openRoots: noop, setLanguage: later, setTheme: noop, setFetchInterval: noop, toggleAutostart: later,
-    setPRBadgesEnabled: later, setPRIncludeDrafts: later, setCheckGitignorePref: later, openDoctorModal: noop,
+    setPRBadgesEnabled: later, setPRIncludeDrafts: later, setCheckGitignorePref: later,
     openTerminalsManagerWindow: later,
   }
 }
@@ -43,17 +44,17 @@ async function settled(ui) {
   for (let i = 0; i < 5; i++) await ui.tick()
 }
 
-test('Settings saves the view of the sessions', async (t) => {
+test('Preferences saves the view of the sessions', async (t) => {
   const ui = await mount(t)
-  const { SettingsPanel, render, screen } = ui
+  const { PreferencesPage, render, screen } = ui
   const backend = viewBackend('tabs')
   const native = ui.fakeBridge(ui.window, backend.responses)
-  render(SettingsPanel, { props: settingsProps() })
+  render(PreferencesPage, { props: settingsProps() })
   await settled(ui)
 
-  const row = () => screen.getByText('Sessions', { exact: true }).closest('.settings-row')
-  const pressed = () => [...row().querySelectorAll('button')].filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent.trim())
-  assert.deepEqual([...row().querySelectorAll('button')].map((b) => b.textContent.trim()), ['Tabs', 'Pill', 'Windows'])
+  const row = () => screen.getByRole('radiogroup', { name: 'Sessions' })
+  const pressed = () => [...row().querySelectorAll('[role="radio"]')].filter((b) => b.getAttribute('aria-checked') === 'true').map((b) => b.textContent.trim())
+  assert.deepEqual([...row().querySelectorAll('[role="radio"]')].map((b) => b.textContent.trim()), ['Tabs', 'Pill', 'Windows'])
   assert.deepEqual(pressed(), ['Tabs'])
   assert.equal(screen.queryByText(pending), null)
 
@@ -76,10 +77,10 @@ test('Settings saves the view of the sessions', async (t) => {
 
 test('A window launched in separate windows waits for the next launch to leave them', async (t) => {
   const ui = await mount(t)
-  const { SettingsPanel, render, screen } = ui
+  const { PreferencesPage, render, screen } = ui
   const backend = viewBackend('windows')
   ui.fakeBridge(ui.window, backend.responses)
-  render(SettingsPanel, { props: settingsProps() })
+  render(PreferencesPage, { props: settingsProps() })
   await settled(ui)
 
   assert.equal(screen.queryByText(pending), null)
@@ -91,11 +92,11 @@ test('A window launched in separate windows waits for the next launch to leave t
 
 test('Only the main window shows the view of the sessions', async (t) => {
   const ui = await mount(t)
-  const { SettingsPanel, render, screen } = ui
+  const { PreferencesPage, render, screen } = ui
   const native = ui.fakeBridge(ui.window, { GetWindowMode: async () => 'remote' })
-  render(SettingsPanel, { props: settingsProps() })
+  render(PreferencesPage, { props: settingsProps() })
   await settled(ui)
-  assert.equal(screen.queryByText('Sessions', { exact: true }), null)
+  assert.equal(screen.queryByRole('radiogroup', { name: 'Sessions' }), null)
   assert.ok(native.calls.some((c) => c.name === 'GetViewMode'))
   assert.deepEqual(native.unexpected, [])
 })
@@ -103,15 +104,15 @@ test('Only the main window shows the view of the sessions', async (t) => {
 // The plan before Pull all is On or Off (#473). Unset, and the 'auto' that
 // older builds saved, read as Off; pressing Off then saves nothing, so a
 // stored 'auto' stays until I choose On.
-test('Settings shows the plan before Pull all as On or Off', async (t) => {
+test('Preferences shows the plan before Pull all as On or Off', async (t) => {
   const ui = await mount(t)
-  const { SettingsPanel, render, screen, defaultBundle } = ui
+  const { PreferencesPage, render, screen, defaultBundle } = ui
   const native = ui.fakeBridge(ui.window, { GetWindowMode: async () => 'main', SetShowPullPlan: async () => {} })
   defaultBundle.configStore.set({ version: 5, global: { roots: ['/fixture/root'] }, accounts: {}, sources: {}, mirrors: {} })
-  render(SettingsPanel, { props: settingsProps() })
+  render(PreferencesPage, { props: settingsProps() })
   await settled(ui)
 
-  const row = () => screen.getByText('Show plan before Pull all', { exact: true }).closest('.settings-row')
+  const row = () => ui.window.document.querySelector('[data-option="pullPlan"] .seg')
   const buttons = () => [...row().querySelectorAll('button')]
   const pressed = () => buttons().filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent.trim())
   assert.deepEqual(buttons().map((b) => b.textContent.trim()), ['On', 'Off'])

@@ -61,8 +61,9 @@
   }
 </script>
 
+<!-- A control of Preferences › Configuration (#475), which names it. -->
+<div class="recipe">
 <div class="bar">
-  <span>{$t('recipe.title')}</span>
   <button disabled={busy} on:click={() => run(startExport)}>{$t('recipe.export')}</button>
   <button disabled={busy} on:click={() => run(startImport)}>{$t('recipe.import')}</button>
 </div>
@@ -109,11 +110,12 @@
   </section>
 {/if}
 {#if message}<p role="status">{$t(message)}</p>{/if}
+</div>
 
 <style>
+  .recipe { flex: 1; min-width: 0; }
   .bar, section { margin: 0.3rem 0; }
   .bar { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
-  .bar span { min-width: 116px; color: var(--text-secondary); font-size: 12px; }
   section { padding: 0.6rem; border: 1px solid var(--border); border-radius: 0.4rem; }
   fieldset { display: grid; gap: 0.4rem; border: 0; padding: 0; margin: 0 0 0.5rem; }
   label { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
