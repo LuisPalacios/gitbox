@@ -265,7 +265,7 @@ test('Fetch all tracks its repos, ignores older work and leaves a result card', 
   const [card] = s.value(s.notices)
   assert.equal(card.kind, 'error')
   assert.equal(card.title, 'Fetch finished')
-  assert.deepEqual(card.lines, ['1 clones fetched', "1 couldn't reach the server"])
+  assert.deepEqual(card.lines, ['1 clone fetched', "1 couldn't reach the server"])
 })
 
 test('a partial Fetch all tracks only the clones it names (#360)', async t => {

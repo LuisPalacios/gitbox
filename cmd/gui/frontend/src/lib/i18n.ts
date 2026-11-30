@@ -165,6 +165,7 @@ const catalogs: Record<Language, Record<string, string>> = {
     'result.checkTitle': 'Check finished',
     'result.pullTitle': 'Pull all finished',
     'result.pullPlanSkipped': '{n} skipped since preview',
+    'result.pullPlanSkipped.one': '{n} skipped since preview',
     'settings.showUpdatePlan': 'Show plan before Update all',
     'settings.showPullPlan': 'Show plan before Pull all',
     'pullPlan.preference.auto': 'By mode',
@@ -211,27 +212,44 @@ const catalogs: Record<Language, Record<string, string>> = {
     'pullPlan.go': 'Go',
     'result.updateTitle': 'Update finished',
     'result.fetched': '{n} clones fetched',
+    'result.fetched.one': '{n} clone fetched',
     'result.checked': '{n} projects checked',
+    'result.checked.one': '{n} project checked',
     'result.nowBehind': '{n} now behind: ready to pull',
+    'result.nowBehind.one': '{n} now behind: ready to pull',
     'result.newerOnline': 'Updates found for {n}',
+    'result.newerOnline.one': 'Updates found for {n}',
     'result.skipped': '{n} skipped: {accounts} offline',
+    'result.skipped.one': '{n} skipped: {accounts} offline',
     'result.skippedSimple': '{n} skipped: {accounts} can\'t connect right now',
+    'result.skippedSimple.one': '{n} skipped: {accounts} can\'t connect right now',
     'result.failed': '{n} failed · {error}',
+    'result.failed.one': '{n} failed · {error}',
     'result.unreachable': '{n} couldn\'t reach {host}',
+    'result.unreachable.one': '{n} couldn\'t reach {host}',
     'result.unreachableSimple': '{n} couldn\'t connect to {host}',
+    'result.unreachableSimple.one': '{n} couldn\'t connect to {host}',
     'result.theServer': 'the server',
     'result.lanHint': 'macOS may be blocking local-network access: check System Settings → Privacy & Security → Local Network for GitboxApp.',
     'result.needHelp': '{n} need help',
+    'result.needHelp.one': '{n} needs help',
     'result.unsafe': '{n} skipped for safety: {setting} in their own Git config needs review. Open one to see how to fix it',
+    'result.unsafe.one': '{n} skipped for safety: {setting} in its own Git config needs review. Open it to see how to fix it',
     'result.unsafeSimple': '{n} paused for safety: open one to see why',
+    'result.unsafeSimple.one': '{n} paused for safety: open it to see why',
     'result.unsafeAnySetting': 'a Git setting',
     'result.localUntouched': 'Local changes untouched',
     'result.wipUntouched': 'Your work in progress was not touched',
     'result.pulled': '{n} pulled (fast-forward only)',
+    'result.pulled.one': '{n} pulled (fast-forward only)',
     'result.cloned': '{n} cloned',
+    'result.cloned.one': '{n} cloned',
     'result.updated': '{n} updated',
+    'result.updated.one': '{n} updated',
     'result.downloaded': '{n} downloaded',
+    'result.downloaded.one': '{n} downloaded',
     'result.pullSkipped': '{n} skipped',
+    'result.pullSkipped.one': '{n} skipped',
     'pull.skipDirty': 'Update skipped because this clone has local changes',
     'pull.skipConflict': 'Update skipped because this clone has unresolved conflicts',
     'pull.skipInProgress': 'Update skipped because another operation is in progress',
@@ -1533,6 +1551,7 @@ const catalogs: Record<Language, Record<string, string>> = {
     'result.checkTitle': 'Comprobación terminada',
     'result.pullTitle': 'Pull de todo terminado',
     'result.pullPlanSkipped': 'Proyectos omitidos desde la vista previa: {n}',
+    'result.pullPlanSkipped.one': 'Proyectos omitidos desde la vista previa: {n}',
     'settings.showUpdatePlan': 'Mostrar plan antes de Actualizar todo',
     'settings.showPullPlan': 'Mostrar plan antes de Pull de todo',
     'pullPlan.preference.auto': 'Según el modo',
@@ -1579,27 +1598,44 @@ const catalogs: Record<Language, Record<string, string>> = {
     'pullPlan.go': 'Continuar',
     'result.updateTitle': 'Actualización terminada',
     'result.fetched': '{n} clones con fetch hecho',
+    'result.fetched.one': '{n} clon con fetch hecho',
     'result.checked': '{n} proyectos comprobados',
+    'result.checked.one': '{n} proyecto comprobado',
     'result.nowBehind': '{n} ahora por detrás: listos para pull',
+    'result.nowBehind.one': '{n} ahora por detrás: listo para pull',
     'result.newerOnline': 'Se encontraron actualizaciones en {n}',
+    'result.newerOnline.one': 'Se encontraron actualizaciones en {n}',
     'result.skipped': '{n} omitidos: {accounts} sin conexión',
+    'result.skipped.one': '{n} omitido: {accounts} sin conexión',
     'result.skippedSimple': '{n} omitidos: {accounts} no se puede conectar ahora',
+    'result.skippedSimple.one': '{n} omitido: {accounts} no se puede conectar ahora',
     'result.failed': '{n} con error · {error}',
+    'result.failed.one': '{n} con error · {error}',
     'result.unreachable': '{n} no pudieron llegar a {host}',
+    'result.unreachable.one': '{n} no pudo llegar a {host}',
     'result.unreachableSimple': '{n} no pudieron conectar con {host}',
+    'result.unreachableSimple.one': '{n} no pudo conectar con {host}',
     'result.theServer': 'el servidor',
     'result.lanHint': 'Puede que macOS esté bloqueando el acceso a la red local: revisa Ajustes del Sistema → Privacidad y seguridad → Red local para GitboxApp.',
     'result.needHelp': '{n} necesitan ayuda',
+    'result.needHelp.one': '{n} necesita ayuda',
     'result.unsafe': '{n} omitidos por seguridad: hay que revisar {setting} en su propia configuración de Git. Abre uno para ver cómo arreglarlo',
+    'result.unsafe.one': '{n} omitido por seguridad: hay que revisar {setting} en su propia configuración de Git. Ábrelo para ver cómo arreglarlo',
     'result.unsafeSimple': '{n} en pausa por seguridad: abre uno para ver por qué',
+    'result.unsafeSimple.one': '{n} en pausa por seguridad: ábrelo para ver por qué',
     'result.unsafeAnySetting': 'un ajuste de Git',
     'result.localUntouched': 'Cambios locales intactos',
     'result.wipUntouched': 'Tu trabajo en curso no se ha tocado',
     'result.pulled': '{n} con pull (solo avance rápido)',
+    'result.pulled.one': '{n} con pull (solo avance rápido)',
     'result.cloned': '{n} clonados',
+    'result.cloned.one': '{n} clonado',
     'result.updated': '{n} actualizados',
+    'result.updated.one': '{n} actualizado',
     'result.downloaded': '{n} descargados',
+    'result.downloaded.one': '{n} descargado',
     'result.pullSkipped': '{n} omitidos',
+    'result.pullSkipped.one': '{n} omitido',
     'pull.skipDirty': 'Actualización omitida porque este clon tiene cambios locales',
     'pull.skipConflict': 'Actualización omitida porque este clon tiene conflictos sin resolver',
     'pull.skipInProgress': 'Actualización omitida porque hay otra operación en curso',
@@ -2769,7 +2805,9 @@ export function format(template: string, vars?: Vars): string {
 // in, so a text about this computer names the host the action reaches
 // over SSH instead. Its tpl returns a key's template with its {name}
 // placeholders unfilled, for Rich.svelte, which splits the markup before
-// it fills them.
+// it fills them. Its t reads the "<key>.one" variant, when the catalog has
+// one, for a count {n} of 1 (#480): every caller passes the count and
+// never picks the singular itself.
 export function createTexts(host: Readable<string | null>) {
   const tpl = derived([languageStore, host], ([$lang, $host]) => {
     const lookup = (key: string): string | undefined => catalogs[$lang]?.[key] ?? catalogs[fallback][key];
@@ -2780,7 +2818,10 @@ export function createTexts(host: Readable<string | null>) {
     };
   });
   const t = derived(tpl, ($tpl) => {
-    return (key: string, vars?: Vars): string => format($tpl(key), vars);
+    return (key: string, vars?: Vars): string => {
+      const one = vars?.n === 1 ? `${key}.one` : undefined;
+      return format($tpl(one !== undefined && $tpl(one) !== one ? one : key), vars);
+    };
   });
   return { tpl, t };
 }

@@ -260,6 +260,40 @@ test('I name the host, not this computer, in a remote window', async () => {
   assert.equal(get(own.t)('menu.delete'), 'Eliminar carpeta del clon…');
 });
 
+test('I read a count of one in the singular', async () => {
+  const { en, es } = await loadCatalogs();
+  for (const [lang, catalog] of [['en', en], ['es', es]]) {
+    for (const [key, value] of catalog) {
+      if (!key.endsWith('.one')) continue;
+      const base = key.slice(0, -'.one'.length);
+      assert.ok(catalog.has(base), `${lang} ${key} has no base key`);
+      assert.equal(placeholders(value), placeholders(catalog.get(base)), `${lang} ${key} placeholders`);
+    }
+    // Every count on the result card has its singular (#480).
+    for (const [key, value] of catalog) {
+      if (/^result\.[A-Za-z]+$/.test(key) && value.includes('{n}')) {
+        assert.ok(catalog.has(`${key}.one`), `${lang} ${key} has no singular`);
+      }
+    }
+  }
+
+  // The translator picks the variant from the count: callers never do.
+  const i18n = await bundleI18n();
+  const say = (key, vars) => i18n.get(i18n.t)(key, vars);
+  i18n.languageStore.set('en');
+  assert.equal(say('result.fetched', { n: 1 }), '1 clone fetched');
+  assert.equal(say('result.fetched', { n: 2 }), '2 clones fetched');
+  assert.equal(say('result.needHelp', { n: 1 }), '1 needs help');
+  assert.equal(say('result.needHelp', { n: 0 }), '0 need help');
+  assert.equal(say('menu.delete', { n: 1 }), 'Delete clone folder…', 'a key without a singular reads as before');
+  i18n.languageStore.set('es');
+  assert.equal(say('result.fetched', { n: 1 }), '1 clon con fetch hecho');
+  assert.equal(say('result.fetched', { n: 2 }), '2 clones con fetch hecho');
+  assert.equal(say('result.nowBehind', { n: 1 }), '1 ahora por detrás: listo para pull');
+  assert.equal(say('result.nowBehind', { n: 3 }), '3 ahora por detrás: listos para pull');
+  i18n.languageStore.set('en');
+});
+
 async function bundleI18n() {
   const { build } = await import('vite');
   const { mkdtemp, rm, writeFile } = await import('node:fs/promises');

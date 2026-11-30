@@ -10,7 +10,7 @@ Counts are top-level Go test functions (subtests from `t.Run` and `TestMain` are
 rg -c '^func Test\w*\(t \*testing\.T\)' -g '*_test.go' pkg cmd internal
 ```
 
-The current total is 1294 Go tests (896 in `pkg/`, 396 in `cmd/gui/`, 2 in `internal/`) and 223 frontend tests. The counts include the tests behind the `sshd_integration`, `remote_host` and `remote_smoke` tags. Windows-only files (`*_windows_test.go`) are included in the counts but run only on Windows.
+The current total is 1294 Go tests (896 in `pkg/`, 396 in `cmd/gui/`, 2 in `internal/`) and 224 frontend tests. The counts include the tests behind the `sshd_integration`, `remote_host` and `remote_smoke` tags. Windows-only files (`*_windows_test.go`) are included in the counts but run only on Windows.
 
 ### Shared library (`pkg/`)
 
@@ -195,7 +195,7 @@ This boundary belongs to the test, not the config validator. Accepted configs ca
 - `notices.test.mjs` (5) — result cards: showing, dismissing, auto-closing and capping them, and two sessions' lists kept apart.
 - `theme.test.mjs` (3) — provider colours of account names in both themes, with the text colour for an unknown provider, and the new account prefilled from an unmatched clone's server (known providers, a self-hosted server, a dropped port, nothing for an SSH alias).
 - `explain.test.mjs` (5) — coverage of Go Git and provider codes in both languages, the reason, scope and commands for a clone paused for safety, actions available by context, retry delays and explanations for offline, revoked token and local changes.
-- `i18n.test.mjs` (6) — matching English and Spanish keys and placeholders, the remote-window variants that name the host of the active session and of each session's own texts, observed changes and updates in Simple mode, no missing keys, no hard-coded template text, the inline markup of `src/lib/rich.ts`.
+- `i18n.test.mjs` (7) — matching English and Spanish keys and placeholders, the singular `.one` variants that a count of 1 reads and that every count on the result card has (#480), the remote-window variants that name the host of the active session and of each session's own texts, observed changes and updates in Simple mode, no missing keys, no hard-coded template text, the inline markup of `src/lib/rich.ts`.
 - `ssh-agent.test.mjs` (3) — the SSH agent note of a remote window (#244): nothing in a local window or without a forwarded agent with keys, a pinned entry told from one a forwarded key can take over and from an agent that holds the account's key, and a Simple and an Advanced text for each in both catalogs, the Simple ones with no ssh options.
 - `readonly.test.mjs` (8) — the read-only backstop of a remote session: the local and remote capability sets match the Go ones, a blocked call rejects without reaching the bridge, every bridge call whose Go method changes the host is served and not blocked, focus does not reconcile but re-probes the host's harnesses, and the editor, terminal and harness launches pass while the file manager, the account folder and the config file stay blocked. A failed call is decoded into a translated `WindowError` that keeps its code, a hostile code is dropped, and a local window's text passes unchanged; a disconnection starts no background call and raises no config error, and a new connection clears it.
 - `remotepath.test.mjs` (3) — the line under the host folder field for each answer of the host, which answers make the folder usable, and the 300 ms wait after typing.

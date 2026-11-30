@@ -175,7 +175,7 @@ test('a clone paused for safety explains the setting, where it lives and how to 
     'git -C "/fixture/example/actionable" config --local --unset core.hooksPath',
   ].join('\n'))
   assert.ok(main.getByRole('button', { name: 'Copy commands' }))
-  await waitFor(() => assert.ok(screen.getByText(/^1 skipped for safety: core\.hooksPath in their own Git config needs review/)))
+  await waitFor(() => assert.ok(screen.getByText(/^1 skipped for safety: core\.hooksPath in its own Git config needs review\. Open it to see how to fix it/)))
   assert.equal(screen.queryByText(/unsafe_config/), null)
   await finish()
 })
