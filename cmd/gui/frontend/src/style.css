@@ -130,9 +130,10 @@ body {
   --activity-bg: #0e141d; --notice-error-border: #932d52;
   --pr-review-bg: #3c2630; --pr-review-bg-hover: #4e2535;
   /* The window frame (#474): the chrome around the content card and the
-     card's lighter border are mixes; the tab hover is darker than the chrome. */
+     card's lighter border are mixes; the tab hover is lighter than the
+     chrome, so it stands out on the dark bar. */
   --chrome-bg: #151517; --frame-border: #1b1b1d;
-  --tab-hover: #0e0e10;
+  --tab-hover: #2c2c30;
 }
 [data-theme="light"] {
   --bg-base: #fafafa; --bg-card: #ffffff; --bg-hover: #f4f4f5;
