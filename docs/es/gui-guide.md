@@ -235,6 +235,8 @@ La vista Requiere atención (Simple: **Te necesitan**), los detalles del clon, l
 
 Haz clic en **Fetch de todo** (icono ↻) para consultar todos los remotos en busca de commits nuevos sin hacer pull. Los indicadores de estado se actualizan para que veas qué cambió antes de hacer pull. En Simple, el botón es **Comprobar todo**.
 
+Gitbox pregunta primero a cada servidor qué clones cambiaron: una petición por lote de repositorios para las cuentas de GitHub y GitLab con token, y una consulta ligera por clon para los demás proveedores. Después solo hace fetch de los clones cuya rama por defecto o rama activa cambió, de cualquier clon que no pueda verificar así y de cualquier clon sin fetch desde hace un día, lo que además elimina las ramas borradas en el servidor. Cuando nada cambió, la comprobación no hace ningún fetch. Un fetch de un solo clon desde su fila siempre hace fetch.
+
 #### Tarjetas de actividad y de resultado
 
 Mientras se ejecuta Fetch de todo o Pull de todo, una tira bajo la barra superior dice qué abarca, como "Haciendo fetch de 17 clones en 3 cuentas" o "Comprobando si 2 clones pueden avanzar y luego clonando 1", con una barra de progreso. Cuando termina, una tarjeta de resultado en la esquina inferior derecha lo resume: a cuántos clones hizo fetch, cuántos están ahora por detrás y listos para pull, cuáles omitió porque su cuenta está sin conexión, cuántos omitió por seguridad y por qué ajuste, cualquier fallo con el primer error, y que los cambios locales quedaron intactos. Las tarjetas de éxito desaparecen tras unos segundos; una tarjeta con un fallo se queda hasta que la cierras. Los fetch del arranque y los periódicos solo dejan tarjeta cuando algo cambió o falló.
@@ -245,7 +247,7 @@ Otras acciones informan de sus errores de la misma forma, por ejemplo una herram
 
 #### Fetch periódico
 
-**Ajustes → Comprobación periódica** (Simple: **Buscar cambios**) hace fetch de todos los remotos cada 5, 15 o 30 minutos y vuelve a comprobar la salud de las credenciales en segundo plano.
+**Ajustes → Comprobación periódica** (Simple: **Buscar cambios**) comprueba todos los remotos cada 5, 15 o 30 minutos, como hace Fetch de todo, y vuelve a comprobar la salud de las credenciales en segundo plano como mucho cada 5 minutos. El estado de los mirrors y los pull requests siguen el mismo intervalo, nunca más a menudo que cada 5 minutos.
 
 Las comprobaciones del arranque, las periódicas y las manuales comparten un único ciclo de refresco. El estado local aparece en cuanto terminan las comprobaciones de Git; el indicador de fetch sigue activo hasta que terminan también las comprobaciones de credenciales y de proveedores. Un proveedor lento o inaccesible nunca convierte un clon conocido en un upstream ausente. Si Gitbox no puede restaurar la identidad, el origin o el aislamiento de credenciales configurados de un clon, muestra un aviso y omite el fetch de ese clon.
 
@@ -253,7 +255,7 @@ Cuando no hay red, Gitbox se detiene en vez de intentarlo con cada clon. Antes d
 
 #### Volver a abrir Gitbox
 
-Cuando sales de Gitbox y lo vuelves a abrir poco después, la ventana muestra en el acto el estado que tenía, con **Actualizando…** en la barra superior. El último estado cuenta como reciente durante el intervalo de la comprobación periódica, o 15 minutos cuando la comprobación periódica está desactivada, y solo mientras la config sea la misma que cuando Gitbox salió. Gitbox vuelve a leer igualmente cada working tree, y solo hace fetch de los clones cuyo último fetch es más antiguo que ese intervalo; cuando todos los clones son recientes, el arranque no hace ningún fetch. Las credenciales, los mirrors y los pull requests se comprueban como en cualquier arranque. Un estado más antiguo, o uno de antes de un cambio de config, no se muestra: se hace fetch de todos los clones, y **Actualizando…** sigue activo hasta que termina. Gitbox guarda el último estado en `status-snapshot.json`, junto a `gitbox.json`, legible solo por ti y sin texto de error, URL ni token. Los hosts remotos guardan su propio estado en el host.
+Cuando sales de Gitbox y lo vuelves a abrir poco después, la ventana muestra en el acto el estado que tenía, con **Actualizando…** en la barra superior. El último estado cuenta como reciente durante el intervalo de la comprobación periódica, o 15 minutos cuando la comprobación periódica está desactivada, y solo mientras la config sea la misma que cuando Gitbox salió. Gitbox vuelve a leer igualmente cada working tree, y la comprobación del arranque solo hace fetch de los clones que cambiaron, como cualquier comprobación. Las credenciales, los mirrors y los pull requests se comprueban como en cualquier arranque. Un estado más antiguo, o uno de antes de un cambio de config, no se muestra, y **Actualizando…** sigue activo hasta que termina la comprobación. Gitbox guarda el último estado en `status-snapshot.json`, junto a `gitbox.json`, legible solo por ti y sin texto de error, URL ni token. Los hosts remotos guardan su propio estado en el host.
 
 #### Ver detalles
 
@@ -396,6 +398,7 @@ Haz clic en el nombre de la cuenta en su tarjeta, o elige **Editar cuenta…** e
 - **Clave de cuenta** — al renombrarla, Gitbox conserva las carpetas de los clones, migra las credenciales administradas y actualiza las referencias a la cuenta. Si falla un paso, resuelvo el problema y hago clic en **Reintentar**.
 - **Proveedor** — por si elegiste el equivocado.
 - **Todos los demás campos** — URL, usuario, nombre, email, rama predeterminada.
+- **Fetches a la vez** (solo en Avanzado) — cuántos fetches pueden ejecutarse a la vez contra el servidor de la cuenta. **Predeterminado** mantiene 2, que evita que un servidor lento o inalcanzable retrase a los demás. Las cuentas del mismo servidor comparten sus turnos y se aplica el valor más bajo que fije cualquiera de ellas; una cuenta en **Predeterminado** no cuenta. Gitbox nunca ejecuta más de 8 fetches a la vez en total.
 
 ### Gestionar credenciales
 
@@ -518,7 +521,7 @@ Haz clic en el **icono de engranaje** para abrir el panel de ajustes. Agrupa sus
 - **Configuración** — la ruta a tu archivo de config, con un botón **Abrir en editor**.
 - **Receta de flota** — **Exportar receta** e **Importar receta** llevan cuentas y proyectos de un ordenador a otro (consulta [Recetas de flota portátiles](#recetas-de-flota-portátiles)).
 - **Raíces de clonado** — las carpetas donde viven los proyectos, la predeterminada primero, con un botón **Cambiar** (consulta [Raíces de clonado](#raíces-de-clonado)).
-- **Comprobación periódica** (Simple: **Buscar cambios**) — elige No, 5m, 15m o 30m para comprobar repositorios, mirrors y pull requests. El intervalo de cada comprobación empieza cuando termina la anterior. En Avanzado, **Comprobación del sistema → Ejecutar** muestra el último resultado, si hay una comprobación en curso y su próxima hora programada. **Volver a comprobar** actualiza esos datos.
+- **Comprobación periódica** (Simple: **Buscar cambios**) — elige No, 5m, 15m o 30m para comprobar repositorios, mirrors y pull requests; el estado de los mirrors y los pull requests nunca se comprueban más a menudo que cada 5 minutos. El intervalo de cada comprobación empieza cuando termina la anterior. En Avanzado, **Comprobación del sistema → Ejecutar** muestra el último resultado, si hay una comprobación en curso y su próxima hora programada. **Volver a comprobar** actualiza esos datos.
 - **Mostrar plan antes de Pull de todo** (Simple: **Mostrar plan antes de Actualizar todo**) — Según el modo, Sí o No para el plan previo al pull masivo (consulta [Pull de todo](#pull-de-todo)).
 - **PR / revisiones** — muestra las solicitudes de revisión en Simple y las insignias con los conteos de tus PR abiertos y de las solicitudes de revisión en Avanzado. Usa **Incluir borradores** para incluir los PR en borrador.
 - **Gitignore global** — la comprobación automática de `~/.gitignore_global` al arrancar (consulta [Aviso de gitignore global](#aviso-de-gitignore-global)).
