@@ -20,8 +20,11 @@ type fetchDispatcher struct {
 	mu      sync.Mutex
 	global  int            // global slots in use
 	perHost map[string]int // host slots in use
-	// freed is closed, and dropped, whenever a slot frees.
-	freed chan struct{}
+	// hostFreed is closed, and dropped, when a slot of its host frees, and
+	// globalFreed when a global slot does: a release wakes only the
+	// waiters of its host and those waiting for a global slot.
+	hostFreed   map[string]chan struct{}
+	globalFreed chan struct{}
 }
 
 func fetchHostname(accountURL string) string {
@@ -67,13 +70,26 @@ func (d *fetchDispatcher) acquire(ctx context.Context, host string, limit int) (
 	d.mu.Lock()
 	if d.perHost == nil {
 		d.perHost = make(map[string]int)
+		d.hostFreed = make(map[string]chan struct{})
 	}
-	if !d.waitLocked(ctx, func() bool { return d.perHost[host] < limit }) {
+	hostWake := func() chan struct{} {
+		if d.hostFreed[host] == nil {
+			d.hostFreed[host] = make(chan struct{})
+		}
+		return d.hostFreed[host]
+	}
+	globalWake := func() chan struct{} {
+		if d.globalFreed == nil {
+			d.globalFreed = make(chan struct{})
+		}
+		return d.globalFreed
+	}
+	if !d.waitLocked(ctx, func() bool { return d.perHost[host] < limit }, hostWake) {
 		d.mu.Unlock()
 		return nil, depth, ctx.Err()
 	}
 	d.perHost[host]++
-	if !d.waitLocked(ctx, func() bool { return d.global < fetchAllConcurrency }) {
+	if !d.waitLocked(ctx, func() bool { return d.global < fetchAllConcurrency }, globalWake) {
 		d.freeHostLocked(host)
 		d.mu.Unlock()
 		return nil, depth, ctx.Err()
@@ -83,6 +99,10 @@ func (d *fetchDispatcher) acquire(ctx context.Context, host string, limit int) (
 	release := sync.OnceFunc(func() {
 		d.mu.Lock()
 		d.global--
+		if d.globalFreed != nil {
+			close(d.globalFreed)
+			d.globalFreed = nil
+		}
 		d.freeHostLocked(host)
 		d.mu.Unlock()
 	})
@@ -95,13 +115,11 @@ func (d *fetchDispatcher) acquire(ctx context.Context, host string, limit int) (
 }
 
 // waitLocked waits, with mu held on entry and on return, until free reports
-// true. It reports false when ctx ends first.
-func (d *fetchDispatcher) waitLocked(ctx context.Context, free func() bool) bool {
+// true, waking on the channel wake returns. It reports false when ctx ends
+// first.
+func (d *fetchDispatcher) waitLocked(ctx context.Context, free func() bool, wake func() chan struct{}) bool {
 	for !free() {
-		if d.freed == nil {
-			d.freed = make(chan struct{})
-		}
-		freed := d.freed
+		freed := wake()
 		d.mu.Unlock()
 		select {
 		case <-freed:
@@ -114,14 +132,14 @@ func (d *fetchDispatcher) waitLocked(ctx context.Context, free func() bool) bool
 	return true
 }
 
-// freeHostLocked gives back one slot of host and wakes the waiters.
+// freeHostLocked gives back one slot of host and wakes its waiters.
 func (d *fetchDispatcher) freeHostLocked(host string) {
 	if d.perHost[host]--; d.perHost[host] <= 0 {
 		delete(d.perHost, host)
 	}
-	if d.freed != nil {
-		close(d.freed)
-		d.freed = nil
+	if ch := d.hostFreed[host]; ch != nil {
+		close(ch)
+		delete(d.hostFreed, host)
 	}
 }
 
