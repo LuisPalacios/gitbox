@@ -37,8 +37,9 @@ const (
 	// MaxAge: the last fetch is older than the maximum age, or the clone
 	// has never been fetched.
 	MaxAge
-	// IdleSweep: the clone is unchanged, but gitbox is idle and the last
-	// fetch is at least the idle age old.
+	// IdleSweep: nobody is using gitbox and the last fetch is at least the
+	// idle age old. NextSweep picks these clones, one at a time; a quick
+	// check never returns it.
 	IdleSweep
 	// NoToken: the account's provider batches, but it has no API token.
 	NoToken
@@ -163,17 +164,38 @@ type Clone struct {
 // every clone gets a full fetch, with prune, at least once a day.
 const DefaultMaxAge = 24 * time.Hour
 
+// DefaultIdleAge is how old a clone's last fetch must be before the idle
+// sweep fetches it again (#436): an hour, so one idle stretch refreshes the
+// fleet and repeated short ones cost nothing. IdleAgeFor keeps it shorter
+// than the maximum age.
+const DefaultIdleAge = time.Hour
+
+// IdleAgeFor is the idle age that goes with the maximum age maxAge:
+// DefaultIdleAge, or half of maxAge when that is shorter, so the sweep
+// always refreshes a clone before the maximum-age fetch would. A maxAge of
+// zero (the rule off) keeps DefaultIdleAge.
+func IdleAgeFor(maxAge time.Duration) time.Duration {
+	if maxAge > 0 {
+		return min(DefaultIdleAge, maxAge/2)
+	}
+	return DefaultIdleAge
+}
+
+// SweepLockRetry is how long the idle sweep leaves a clone with a git lock
+// file before it looks at it again.
+const SweepLockRetry = time.Minute
+
 // Settings are the user's freshness settings.
 type Settings struct {
 	// MaxAge is the longest a clone may go without a fetch; zero turns the
 	// rule off.
 	MaxAge time.Duration
-	// IdleSweep turns on fetching unchanged clones while gitbox is idle.
+	// IdleSweep turns on fetching every clone, one at a time, while nobody
+	// is using gitbox.
 	IdleSweep bool
 	// IdleAge is how old a clone's last fetch must be for the idle sweep
-	// to pick it. It is independent of MaxAge. The caller validates it
-	// (#436); the engine takes it as given, and zero lets any unchanged
-	// clone qualify while idle.
+	// to pick it. The preference layer derives it with IdleAgeFor; zero
+	// lets any clone qualify.
 	IdleAge time.Duration
 }
 
@@ -181,7 +203,6 @@ type Settings struct {
 type Input struct {
 	// Now is the decision time; tests control it.
 	Now      time.Time
-	Idle     bool
 	Settings Settings
 	Accounts map[string]Mode
 	Clones   []Clone
@@ -352,9 +373,6 @@ func compare(in Input, c Clone, h Heads) Reason {
 			verdict = r
 		}
 	}
-	if verdict == Unchanged && in.Idle && in.Settings.IdleSweep && in.Now.Sub(c.LastFetch) >= in.Settings.IdleAge {
-		return IdleSweep
-	}
 	return verdict
 }
 
@@ -377,4 +395,57 @@ func Check(ctx context.Context, in Input, src Sources) []Decision {
 		collect(p.Queries, src.Query(ctx, p.Queries))
 	}
 	return p.Decide(answers)
+}
+
+// SweepClone is one clone as the idle sweep sees it, read from disk only.
+type SweepClone struct {
+	ID string
+	// LastFetch is the clone's FETCH_HEAD time; zero when never fetched.
+	LastFetch time.Time
+	// Locked is set while a git lock file is present: git is working in
+	// the clone, so the sweep leaves it for later.
+	Locked bool
+}
+
+// Sweep is the idle sweep's next step: the clone to fetch, or, when ID is
+// empty, how long until one may need it. Wait zero with no ID means that
+// none ever will: the sweep is off or there is no clone.
+type Sweep struct {
+	ID   string
+	Wait time.Duration
+}
+
+// NextSweep picks the clone the idle sweep fetches next: the first one, in
+// fleet order after the clone named after (from the start when after names
+// none), whose last fetch is at least the idle age old and that holds no
+// lock. It fetches one clone per call, so the sweep never runs two fetches
+// at once and resumes where it stopped. A locked clone is retried after
+// SweepLockRetry.
+func NextSweep(now time.Time, s Settings, clones []SweepClone, after string) Sweep {
+	if !s.IdleSweep || len(clones) == 0 {
+		return Sweep{}
+	}
+	start := 0
+	if i := slices.IndexFunc(clones, func(c SweepClone) bool { return c.ID == after }); i >= 0 {
+		start = i + 1
+	}
+	var wait time.Duration
+	for k := range clones {
+		c := clones[(start+k)%len(clones)]
+		due := c.LastFetch.Add(s.IdleAge).Sub(now)
+		if c.LastFetch.IsZero() {
+			due = 0
+		}
+		switch {
+		case due > 0:
+		case c.Locked:
+			due = SweepLockRetry
+		default:
+			return Sweep{ID: c.ID}
+		}
+		if wait == 0 || due < wait {
+			wait = due
+		}
+	}
+	return Sweep{Wait: wait}
 }

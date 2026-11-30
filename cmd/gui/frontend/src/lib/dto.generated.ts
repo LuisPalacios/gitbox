@@ -93,6 +93,7 @@ export interface fetchDoneDTO {
   refusedFast?: boolean;
   upstreamGone?: boolean;
   unsafeConfig?: UnsafeConfigDTO;
+  background?: boolean;
   repairWarnings?: string[];
 }
 
@@ -106,6 +107,7 @@ export interface fetchEventDTO {
   refusedFast?: boolean;
   upstreamGone?: boolean;
   unsafeConfig?: UnsafeConfigDTO;
+  background?: boolean;
 }
 
 export interface AIHarnessEntry {

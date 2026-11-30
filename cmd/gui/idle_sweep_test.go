@@ -1,0 +1,517 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/LuisPalacios/gitbox/pkg/config"
+	"github.com/LuisPalacios/gitbox/pkg/credential"
+	"github.com/LuisPalacios/gitbox/pkg/freshness"
+	"github.com/LuisPalacios/gitbox/pkg/heal"
+	"github.com/LuisPalacios/gitbox/pkg/status"
+)
+
+// sweepDisk is what the idle sweep reads of each clone in a test: its last
+// fetch time and its lock. Every clone starts fetched two hours ago, past
+// the default idle age, and a fetch makes it fresh.
+type sweepDisk struct {
+	mu     sync.Mutex
+	last   map[string]time.Time
+	locked map[string]bool
+	// hold, when set for a path, blocks that clone's fetch until closed.
+	hold map[string]chan struct{}
+	// running and peak count the fetches in flight.
+	running, peak atomic.Int32
+}
+
+func (d *sweepDisk) read(path string) (time.Time, bool) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	last, ok := d.last[path]
+	if !ok {
+		last = time.Now().Add(-2 * time.Hour)
+	}
+	return last, d.locked[path]
+}
+
+func (d *sweepDisk) setLocked(path string, locked bool) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.locked[path] = locked
+}
+
+// sweepApp is a window session of count clones whose idle sweep reads d and
+// whose fetches l records.
+func sweepApp(t *testing.T, count int) (*App, *refreshTestEvents, *sweepDisk, *fetchLog) {
+	t.Helper()
+	a, events, _, l := quickCheckApp(t, count)
+	d := &sweepDisk{last: map[string]time.Time{}, locked: map[string]bool{}, hold: map[string]chan struct{}{}}
+	a.refreshHooks.sweepRead = d.read
+	record := a.refreshHooks.fetch
+	a.refreshHooks.fetch = func(ctx context.Context, path string) (string, error) {
+		n := d.running.Add(1)
+		defer d.running.Add(-1)
+		for peak := d.peak.Load(); n > peak && !d.peak.CompareAndSwap(peak, n); peak = d.peak.Load() {
+		}
+		d.mu.Lock()
+		hold := d.hold[path]
+		d.mu.Unlock()
+		if hold != nil {
+			<-hold
+		}
+		time.Sleep(time.Second) // a fetch takes time: room for an overlap
+		d.mu.Lock()
+		d.last[path] = time.Now()
+		d.mu.Unlock()
+		return record(ctx, path)
+	}
+	a.sessions() // the window becomes the local session's viewer
+	return a, events, d, l
+}
+
+func sweepPaths(a *App, repos ...int) []string {
+	var out []string
+	for _, i := range repos {
+		out = append(out, clonePath(a, fmt.Sprintf("org/repo-%d", i)))
+	}
+	return out
+}
+
+// While the window is away the sweep fetches every clone, one at a time,
+// in fleet order, at the idle sweep's priority, with background events and
+// no Fetch all run. A clone fetched within the idle age waits; past it, the
+// sweep goes round again from where it stopped.
+func TestIdleSweep_FetchesEveryCloneOneAtATimeWhileAway(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a, events, d, l := sweepApp(t, 3)
+		defer a.stopRefresh()
+		a.SetWindowAway(true)
+		synctest.Wait()
+		time.Sleep(10 * time.Second)
+		synctest.Wait()
+		if got, want := l.paths(), sweepPaths(a, 0, 1, 2); !slices.Equal(got, want) {
+			t.Fatalf("swept %v, want %v", got, want)
+		}
+		if peak := d.peak.Load(); peak != 1 {
+			t.Errorf("%d fetches ran at once, want one", peak)
+		}
+		for i := range 3 {
+			if p, _ := l.priority(repoRef{"source-a", fmt.Sprintf("org/repo-%d", i)}); p != freshness.IdleSweep.Priority() {
+				t.Errorf("clone %d planned at priority %d, want the idle sweep's %d", i, p, freshness.IdleSweep.Priority())
+			}
+		}
+		for _, name := range []string{"fetch:start", "fetch:done"} {
+			for _, e := range events.named(name) {
+				var background bool
+				switch dto := e.args[0].(type) {
+				case fetchEventDTO:
+					background = dto.Background
+				case fetchDoneDTO:
+					background = dto.Background
+				}
+				if !background {
+					t.Errorf("%s %+v is not a background event", name, e.args[0])
+				}
+			}
+		}
+		if n := len(events.named("fetch:allstart")); n != 0 {
+			t.Errorf("the sweep sent %d fetch:allstart, want none", n)
+		}
+
+		l.reset()
+		time.Sleep(30 * time.Minute)
+		synctest.Wait()
+		if got := l.paths(); len(got) != 0 {
+			t.Fatalf("swept %v within the idle age", got)
+		}
+		time.Sleep(freshness.DefaultIdleAge)
+		synctest.Wait()
+		if got := l.paths(); len(got) == 0 || got[0] != sweepPaths(a, 0)[0] {
+			t.Fatalf("past the idle age the sweep fetched %v, want it to start again after the last clone", got)
+		}
+	})
+}
+
+// Coming back stops the sweep before its next fetch. The fetch in flight
+// finishes in the background, and an explicit fetch of another clone runs
+// meanwhile instead of waiting for it.
+func TestIdleSweep_StopsWhenBackAndTheFetchInFlightFinishes(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a, _, d, l := sweepApp(t, 3)
+		defer a.stopRefresh()
+		first := sweepPaths(a, 0)[0]
+		release := make(chan struct{})
+		d.hold[first] = release
+		a.SetWindowAway(true)
+		synctest.Wait() // the first sweep fetch waits on release
+		a.SetWindowAway(false)
+		a.FetchRepo("source-a", "org/repo-2")
+		time.Sleep(5 * time.Second)
+		synctest.Wait()
+		if got := l.paths(); !slices.Equal(got, sweepPaths(a, 2)) {
+			t.Fatalf("while the sweep fetch was held: fetched %v, want the explicit fetch alone", got)
+		}
+		close(release)
+		time.Sleep(5 * time.Second)
+		synctest.Wait()
+		time.Sleep(3 * time.Hour)
+		synctest.Wait()
+		if got, want := l.paths(), sweepPaths(a, 2, 0); !slices.Equal(got, want) {
+			t.Fatalf("fetched %v, want the explicit fetch and the one sweep fetch that was in flight, nothing after", got)
+		}
+	})
+}
+
+// A clone with a git lock file is skipped and retried later; the sweep
+// fetches the others meanwhile.
+func TestIdleSweep_SkipsALockedCloneAndRetriesIt(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a, _, d, l := sweepApp(t, 3)
+		defer a.stopRefresh()
+		locked := sweepPaths(a, 1)[0]
+		d.setLocked(locked, true)
+		a.SetWindowAway(true)
+		time.Sleep(10 * time.Second)
+		synctest.Wait()
+		if got, want := l.paths(), sweepPaths(a, 0, 2); !slices.Equal(got, want) {
+			t.Fatalf("swept %v, want every clone but the locked one", got)
+		}
+		d.setLocked(locked, false)
+		time.Sleep(freshness.SweepLockRetry + 5*time.Second)
+		synctest.Wait()
+		if got, want := l.paths(), sweepPaths(a, 0, 2, 1); !slices.Equal(got, want) {
+			t.Fatalf("after the lock went: swept %v, want the clone retried", got)
+		}
+	})
+}
+
+// With the idle sweep off, or the quick check Off, no sweep runs. With the
+// quick check Off nothing automatic runs at all, not even the fetch cycle
+// after a server comes back, while a manual fetch still works.
+func TestIdleSweep_OffAndQuickCheckOff(t *testing.T) {
+	for name, prefs := range map[string]config.FreshnessPrefs{
+		"sweep off":       {PeriodicSync: "5m", MaxFetchAge: "24h", IdleSweep: "off"},
+		"quick check off": {PeriodicSync: "off", MaxFetchAge: "24h", IdleSweep: "on"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				a, _, _, l := sweepApp(t, 2)
+				defer a.stopRefresh()
+				f, err := prefs.Resolve()
+				if err != nil {
+					t.Fatal(err)
+				}
+				a.localSession.setFreshness(f)
+				a.SetWindowAway(true)
+				time.Sleep(3 * time.Hour)
+				synctest.Wait()
+				if got := l.paths(); len(got) != 0 {
+					t.Fatalf("swept %v", got)
+				}
+				a.FetchRepo("source-a", "org/repo-1")
+				time.Sleep(5 * time.Second)
+				synctest.Wait()
+				if got := l.paths(); !slices.Equal(got, sweepPaths(a, 1)) {
+					t.Fatalf("a manual fetch fetched %v", got)
+				}
+			})
+		})
+	}
+
+	t.Run("network recovery with the quick check off", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			a, _, _, l := sweepApp(t, 2)
+			defer a.stopRefresh()
+			off, _ := config.FreshnessPrefs{PeriodicSync: "off", MaxFetchAge: "24h", IdleSweep: "on"}.Resolve()
+			a.localSession.setFreshness(off)
+			var up atomic.Bool
+			a.refreshHooks.dial = func(context.Context, string) error {
+				if up.Load() {
+					return nil
+				}
+				return errors.New("network is unreachable")
+			}
+			if err := a.fetchAllRepos(); err == nil {
+				t.Fatal("the cycle without network must fail")
+			}
+			synctest.Wait()
+			l.reset()
+			up.Store(true)
+			time.Sleep(networkWatchInterval + time.Second)
+			synctest.Wait()
+			if got := l.paths(); len(got) != 0 {
+				t.Fatalf("the recovery fetched %v with the quick check off", got)
+			}
+			if a.sessionTasks.fleetEvery != 0 {
+				t.Errorf("fleet interval %v with the quick check off", a.sessionTasks.fleetEvery)
+			}
+			if err := a.fetchAllRepos(); err != nil {
+				t.Fatalf("manual Fetch all: %v", err)
+			}
+		})
+	})
+}
+
+// A sweep fetch that changes origin's refs refreshes the list; one that
+// changes nothing costs no status sweep.
+func TestIdleSweep_UpdatesTheListWhenRefsChange(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a, _, d, _ := sweepApp(t, 2)
+		defer a.stopRefresh()
+		changed := sweepPaths(a, 1)[0]
+		var mu sync.Mutex
+		heads := map[string]string{}
+		a.refreshHooks.local = func(_ context.Context, path string) (freshness.Local, time.Time) {
+			mu.Lock()
+			defer mu.Unlock()
+			head := heads[path]
+			if head == "" {
+				head = localHead
+			}
+			last, _ := d.read(path)
+			return freshness.Local{OK: true, Branch: "main", UpstreamRemote: "origin", UpstreamBranch: "main", Origin: map[string]string{"main": head}}, last
+		}
+		fetch := a.refreshHooks.fetch
+		a.refreshHooks.fetch = func(ctx context.Context, path string) (string, error) {
+			if path == changed {
+				mu.Lock()
+				heads[path] = newHead
+				mu.Unlock()
+			}
+			return fetch(ctx, path)
+		}
+		var sweeps atomic.Int32
+		statusOf := a.refreshHooks.status
+		a.refreshHooks.status = func(cfg *config.Config) []status.RepoStatus {
+			sweeps.Add(1)
+			return statusOf(cfg)
+		}
+		a.SetWindowAway(true)
+		time.Sleep(10 * time.Second)
+		synctest.Wait()
+		if n := sweeps.Load(); n != 1 {
+			t.Fatalf("%d status sweeps after two sweep fetches, one of them changing refs; want one", n)
+		}
+	})
+}
+
+// The host rule: a session with no viewer is away; a viewer that attaches
+// is active until it says otherwise; every attached viewer must be away.
+func TestAwayTracker(t *testing.T) {
+	var tr awayTracker
+	if !tr.isAway() {
+		t.Fatal("no viewer: want away")
+	}
+	detachA := tr.attach("a")
+	if tr.isAway() {
+		t.Fatal("a viewer that just attached counts as active")
+	}
+	if tr.report("nobody", true) || !tr.report("a", true) || tr.report("a", true) {
+		t.Fatal("report: an unattached viewer changes nothing, and only a change reports true")
+	}
+	if !tr.isAway() {
+		t.Fatal("every viewer away: want away")
+	}
+	detachB := tr.attach("b")
+	if tr.isAway() {
+		t.Fatal("connecting a window counts as activity")
+	}
+	tr.report("b", true)
+	again := tr.attach("a") // a reconnect of a is active again
+	if tr.isAway() {
+		t.Fatal("a reattached viewer is active")
+	}
+	again()
+	detachA()
+	if !tr.isAway() {
+		t.Fatal("after a left, b alone is away")
+	}
+	detachB()
+	detachB()
+	if !tr.isAway() {
+		t.Fatal("no viewer left: want away")
+	}
+}
+
+// A remote host's session runs the sweep in its own planner: with no
+// window attached it sweeps; an attached client stops it until it says it
+// is away, over SetClientAway.
+func TestIdleSweep_RemoteHostSession(t *testing.T) {
+	f := newSnapshotFixture(t, 2)
+	var mu sync.Mutex
+	var fetched []string
+	var host *headlessShell
+	link := serveRemoteWith(t, f.path, nil, func(h *headlessShell) {
+		host = h
+		h.refreshHooks = &refreshHooks{
+			status:    func(cfg *config.Config) []status.RepoStatus { return nil },
+			heal:      func(*config.Config, string, string) heal.Report { return heal.Report{} },
+			sweepRead: func(string) (time.Time, bool) { return time.Time{}, false },
+			credential: func(context.Context, config.Account, string, *config.Config) credential.StatusResult {
+				return refreshCredentialOK()
+			},
+			fetch: func(_ context.Context, path string) (string, error) {
+				mu.Lock()
+				defer mu.Unlock()
+				fetched = append(fetched, path)
+				return "", nil
+			},
+		}
+	})
+	count := func() int {
+		mu.Lock()
+		defer mu.Unlock()
+		return len(fetched)
+	}
+	waitFor := func(what string, ok func() bool) {
+		t.Helper()
+		deadline := time.Now().Add(10 * time.Second)
+		for !ok() {
+			if time.Now().After(deadline) {
+				t.Fatalf("timed out waiting for %s", what)
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+	}
+	// A client attaches and is active: the settings it sends start nothing.
+	detach := host.attachViewer("client-a")
+	prefs := config.FreshnessPrefs{PeriodicSync: "15m", MaxFetchAge: "6h", IdleSweep: "on"}
+	if err := link.Remote.SetFreshness(prefs); err != nil {
+		t.Fatal(err)
+	}
+	if got := host.freshness(); got.Choices != prefs || got.Settings.MaxAge != 6*time.Hour {
+		t.Fatalf("the host session holds %+v, want the settings sent", got)
+	}
+	time.Sleep(200 * time.Millisecond)
+	if n := count(); n != 0 {
+		t.Fatalf("the host swept %d clones while its client was active", n)
+	}
+	if err := link.Remote.SetFreshness(config.FreshnessPrefs{PeriodicSync: "2m", MaxFetchAge: "6h", IdleSweep: "on"}); err == nil {
+		t.Fatal("the host took a quick check interval no window offers")
+	}
+	// The client says it is away: the host sweeps.
+	if err := link.Remote.SetClientAway("client-a", true); err != nil {
+		t.Fatal(err)
+	}
+	waitFor("the sweep while the client is away", func() bool { return count() > 0 })
+	// The client leaves: with no window attached the host keeps sweeping.
+	detach()
+	mu.Lock()
+	fetched = nil
+	mu.Unlock()
+	waitFor("the sweep with no client", func() bool { return count() >= 2 })
+}
+
+// A daemon keeps the last settings a window sent across a restart, and
+// ignores a file that does not hold valid ones, with a line in its log.
+func TestDaemonKeepsFreshnessAcrossRestart(t *testing.T) {
+	dir := t.TempDir()
+	var log bytes.Buffer
+	first := &localSession{}
+	keepDaemonFreshness(first, dir, &log)
+	prefs := config.FreshnessPrefs{PeriodicSync: "1m", MaxFetchAge: "12h", IdleSweep: "off"}
+	if err := (localBackend{first}).SetFreshness(prefs); err != nil {
+		t.Fatal(err)
+	}
+	if err := (localBackend{first}).SetFreshness(config.FreshnessPrefs{PeriodicSync: "1m", MaxFetchAge: "48h", IdleSweep: "on"}); err == nil {
+		t.Fatal("the daemon took an invalid maximum age")
+	}
+	again := &localSession{}
+	keepDaemonFreshness(again, dir, &log)
+	if got := again.freshness(); got.Choices != prefs || got.Interval != time.Minute || got.Settings.IdleSweep {
+		t.Fatalf("after a restart the daemon holds %+v, want %+v", got, prefs)
+	}
+	if again.sessionTasks.fleetEvery != time.Minute {
+		t.Errorf("after a restart the fleet interval is %v, want 1m", again.sessionTasks.fleetEvery)
+	}
+
+	path := filepath.Join(dir, daemonFreshnessName)
+	if err := os.WriteFile(path, []byte(`{"periodicSync":"7m","maxFetchAge":"24h","idleSweep":"on"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	log.Reset()
+	broken := &localSession{}
+	keepDaemonFreshness(broken, dir, &log)
+	if got := broken.freshness(); got.Choices != defaultFreshness().Choices {
+		t.Errorf("an invalid file was applied: %+v", got.Choices)
+	}
+	if !strings.Contains(log.String(), "ignoring "+daemonFreshnessName) {
+		t.Errorf("log %q, want a line about the ignored file", log.String())
+	}
+}
+
+// The window's setters save the session's own choice through the same
+// Resolve every host uses, and refuse what Settings does not offer.
+func TestFreshnessBindings(t *testing.T) {
+	path := seedConfig(t, "gitbox.json", func(c *config.Config) { c.Global.PeriodicSync = "30m" })
+	a := newPrefsApp(fileBackend(t, path), path)
+	if got := a.GetFreshness(); got != (config.FreshnessPrefs{PeriodicSync: "30m", MaxFetchAge: config.DefaultMaxFetchAge, IdleSweep: config.DefaultIdleSweep}) {
+		t.Fatalf("GetFreshness = %+v: an existing periodic_sync keeps its interval, the rest default", got)
+	}
+	for _, err := range []error{a.SetMaxFetchAge("6h"), a.SetIdleSweep("off"), a.SetPeriodicSync("1m")} {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, err := range []error{a.SetMaxFetchAge("2d"), a.SetIdleSweep("maybe"), a.SetPeriodicSync("2m"), a.SetMaxFetchAge("")} {
+		if err == nil {
+			t.Error("an invalid choice was saved")
+		}
+	}
+	g := loadConfig(t, path).Global
+	if g.Local == nil || g.Local.MaxFetchAge != "6h" || g.Local.IdleSweep != "off" || g.Local.PeriodicSync != "1m" || g.PeriodicSync != "30m" {
+		t.Fatalf("saved local %+v, general %q", g.Local, g.PeriodicSync)
+	}
+	if f := a.localSession.freshness(); f.Interval != time.Minute || f.Settings.MaxAge != 6*time.Hour || f.Settings.IdleSweep {
+		t.Errorf("the session runs %+v, want the saved choices", f)
+	}
+}
+
+// The Settings panel offers exactly the choices pkg/config accepts.
+func TestSettingsChoicesMatchConfig(t *testing.T) {
+	panel, err := os.ReadFile(filepath.Join("frontend", "src", "lib", "components", "SettingsPanel.svelte"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	quote := func(values []string) string { return "['" + strings.Join(values, "', '") + "']" }
+	for name, values := range map[string][]string{
+		"periodicSyncChoices": config.PeriodicSyncChoices,
+		"maxFetchAgeChoices":  config.MaxFetchAgeChoices,
+		"idleSweepChoices":    config.IdleSweepChoices,
+	} {
+		if want := "const " + name + " = " + quote(values) + ";"; !strings.Contains(string(panel), want) {
+			t.Errorf("SettingsPanel.svelte lacks %q", want)
+		}
+	}
+}
+
+// The terminals and Remote hosts windows run no worker: their away state
+// reaches no session, so their local session never sweeps.
+func TestWindowAwayOnlyFromWorkerWindows(t *testing.T) {
+	for _, mode := range []string{"terminals", "remotes"} {
+		a := newTestApp(withWindowMode(mode))
+		a.sessions()
+		a.SetWindowAway(true)
+		if a.localSession.viewers.isAway() {
+			t.Errorf("the %s window made its local session away", mode)
+		}
+	}
+	a := newTestApp()
+	defer a.stopRefresh()
+	a.sessions()
+	a.SetWindowAway(true)
+	if !a.localSession.viewers.isAway() {
+		t.Error("positive control: the main window's away state reaches its local session")
+	}
+}

@@ -135,8 +135,10 @@ var servedMethods = []string{
 	"RunFleetCheck",
 	"ScanFolderForClones",
 	"SetCheckGlobalGitignore",
+	"SetClientAway",
 	"SetDefaultRoot",
 	"SetFleetSchedule",
+	"SetFreshness",
 	"SetNestedScanDepth",
 	"SetPRBadgesEnabled",
 	"SetPRIncludeDrafts",
@@ -474,6 +476,8 @@ func serveSession(h *headlessShell, clientID, fallback string, stdin io.Reader, 
 	if clientID != "" {
 		fmt.Fprintf(log, "gitbox-server: serving client %s\n", clientID)
 	}
+	// The one client is the session's viewer while it is connected (#436).
+	defer h.attachViewer(clientID)()
 	switch err := srv.Serve(ctx, stdin, stdout); {
 	case err == nil:
 		return serverExitOK

@@ -180,3 +180,53 @@ func TestWorktreeMain_SameAsBefore(t *testing.T) {
 		t.Error("the fixtures lost their positive and negative controls")
 	}
 }
+
+// TestHasLockFile finds each lock git takes, in a clone's own git directory
+// and, for a linked worktree, in the common directory it shares.
+func TestHasLockFile(t *testing.T) {
+	root := t.TempDir()
+	main := filepath.Join(root, "main")
+	common := filepath.Join(main, ".git")
+	wtDir := filepath.Join(common, "worktrees", "wt")
+	if err := os.MkdirAll(wtDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(wtDir, "commondir"), "../..\n")
+	linked := filepath.Join(root, "wt")
+	if err := os.MkdirAll(linked, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(linked, ".git"), "gitdir: "+wtDir+"\n")
+
+	check := func(path string, want bool) {
+		t.Helper()
+		got, err := HasLockFile(path)
+		if err != nil || got != want {
+			t.Errorf("HasLockFile(%s) = %v, %v; want %v", filepath.Base(path), got, err, want)
+		}
+	}
+	check(main, false)
+	check(linked, false)
+	for _, tc := range []struct {
+		dir, name string
+		main, wt  bool
+	}{
+		{common, "index.lock", true, false}, // the main worktree's index only
+		{wtDir, "index.lock", false, true},
+		{wtDir, "HEAD.lock", false, true},
+		{common, "packed-refs.lock", true, true}, // shared by every worktree
+		{common, "config.lock", true, true},
+		{common, "shallow.lock", true, true},
+	} {
+		lock := filepath.Join(tc.dir, tc.name)
+		writeFile(t, lock, "")
+		check(main, tc.main)
+		check(linked, tc.wt)
+		if err := os.Remove(lock); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := HasLockFile(filepath.Join(root, "missing")); err == nil {
+		t.Error("HasLockFile of a folder without a clone returned no error")
+	}
+}

@@ -38,7 +38,7 @@ async function launch(t, { resume, start, windowed = false }) {
     eventWatermark: 10,
     config: {
       version: 5, revision: 1,
-      global: { roots: ['/fixture'], language: 'en', collapsed: { view: 'all' } },
+      global: { roots: ['/fixture'], language: 'en', collapsed: { view: 'all' }, periodic_sync: '5m' },
       accounts: { [account]: {
         provider: 'github', url: 'https://example.invalid', username: 'demo',
         name: 'Demo User', email: 'demo@example.invalid', default_credential_type: 'token',

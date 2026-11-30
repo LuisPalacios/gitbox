@@ -333,6 +333,14 @@ func contractRows(clone string, revision uint64) []contractRow {
 		{name: "SetFleetSchedule", call: func(b Backend) (any, error) { return nil, b.SetFleetSchedule("15m") }, empty: "a server for one session schedules no fleet checks of its own"},
 		{name: "SetFleetSchedule refused", call: func(b Backend) (any, error) { return nil, b.SetFleetSchedule("1s") }},
 		{name: "FleetSchedule", call: func(b Backend) (any, error) { return b.FleetSchedule(), nil }, empty: "a server for one session has no fleet checks of its own"},
+		{name: "SetFreshness", call: func(b Backend) (any, error) {
+			return nil, b.SetFreshness(config.FreshnessPrefs{PeriodicSync: "15m", MaxFetchAge: "6h", IdleSweep: "off"})
+		}, empty: "the settings change only the host session's memory"},
+		{name: "SetFreshness refused", call: func(b Backend) (any, error) {
+			return nil, b.SetFreshness(config.FreshnessPrefs{PeriodicSync: "15m", MaxFetchAge: "2d", IdleSweep: "on"})
+		}},
+		{name: "SetClientAway", call: func(b Backend) (any, error) { return nil, b.SetClientAway("client-a", true) }, empty: "a client that is not attached changes nothing"},
+		{name: "SetClientAway refused", call: func(b Backend) (any, error) { return nil, b.SetClientAway("not a client", true) }},
 		{name: "GetMirrorStatus", call: func(b Backend) (any, error) { b.GetMirrorStatus("mir"); return nil, nil }, until: []string{"mirror:status"}},
 		{name: "ListRemoteRepos", call: func(b Backend) (any, error) { return b.ListRemoteRepos("acct"), nil }},
 		{name: "ListAccountOrgs", call: func(b Backend) (any, error) { return b.ListAccountOrgs("acct") }},

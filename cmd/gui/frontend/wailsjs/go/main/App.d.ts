@@ -110,6 +110,8 @@ export function GetConfigLoadError():Promise<string>;
 
 export function GetConfigPath():Promise<string>;
 
+export function GetFreshness():Promise<config.FreshnessPrefs>;
+
 export function GetIdentityProof(arg1:string,arg2:string):Promise<main.IdentityProofDTO>;
 
 export function GetLanguage():Promise<string>;
@@ -286,7 +288,11 @@ export function SetCollapsed(arg1:config.CollapsedState):Promise<void>;
 
 export function SetDefaultRoot(arg1:string):Promise<void>;
 
+export function SetIdleSweep(arg1:string):Promise<void>;
+
 export function SetLanguage(arg1:string):Promise<void>;
+
+export function SetMaxFetchAge(arg1:string):Promise<void>;
 
 export function SetNestedScanDepth(arg1:number):Promise<void>;
 
@@ -311,6 +317,8 @@ export function SetTheme(arg1:string):Promise<void>;
 export function SetUIMode(arg1:string):Promise<void>;
 
 export function SetViewMode(arg1:string):Promise<void>;
+
+export function SetWindowAway(arg1:boolean):Promise<void>;
 
 export function SetupMirrorRepo(arg1:string,arg2:string):Promise<void>;
 

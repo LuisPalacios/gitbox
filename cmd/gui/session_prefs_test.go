@@ -97,8 +97,8 @@ func TestRemoteWindowSessionPrefs(t *testing.T) {
 	a := newPrefsApp(fileBackend(t, backendPath), localPath)
 	a.remote = newRemoteSession(a, "my-server")
 
-	if got := a.GetPeriodicSync(); got != "off" {
-		t.Errorf("GetPeriodicSync of a remote without a value = %q, want the general off", got)
+	if got := a.GetPeriodicSync(); got != config.DefaultPeriodicSync {
+		t.Errorf("GetPeriodicSync of a remote without a value = %q, want the default %s", got, config.DefaultPeriodicSync)
 	}
 	if err := a.SetPeriodicSync("30m"); err != nil {
 		t.Fatal(err)

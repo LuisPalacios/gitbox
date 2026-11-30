@@ -435,7 +435,7 @@ test('Settings groups every Advanced row under General or Session', async (t) =>
   render(SettingsPanel, { props: settingsProps({ simple: false, autostartSupported: true }) })
   const sections = {
     General: ['Language', 'Theme', 'Run at startup', 'Terminals', 'Version', 'Author'],
-    Session: ['Config', 'Fleet recipe', 'Clone roots', 'Periodic status check', 'Show plan before Pull all',
+    Session: ['Config', 'Fleet recipe', 'Clone roots', 'Quick check', 'Maximum fetch age', 'Idle sweep', 'Show plan before Pull all',
       'PR / reviews', 'Global gitignore', 'System check'],
   }
   for (const [name, labels] of Object.entries(sections)) {

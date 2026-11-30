@@ -378,9 +378,9 @@ func TestSessionPrefsFallBackToTheGeneralValues(t *testing.T) {
 			Remotes: []RemoteEntry{{Alias: "my-server", PeriodicSync: "never", ShowPullPlan: "yes"}}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			wantSync := general.PeriodicSync
+			wantSync, wantEff := general.PeriodicSync, general.PeriodicSync
 			if wantSync == "" {
-				wantSync = "off"
+				wantSync, wantEff = DefaultPeriodicSync, DefaultPeriodicSync
 			}
 			for _, alias := range []string{"", "my-server"} {
 				if got := general.PeriodicSyncFor(alias); got != wantSync {
@@ -393,7 +393,7 @@ func TestSessionPrefsFallBackToTheGeneralValues(t *testing.T) {
 					t.Errorf("SidebarCollapsedFor(%q) = %v", alias, got)
 				}
 				eff := general.ForSession(alias)
-				if eff.PeriodicSync != general.PeriodicSync || !reflect.DeepEqual(eff.ShowPullPlan, general.ShowPullPlan) ||
+				if eff.PeriodicSync != wantEff || !reflect.DeepEqual(eff.ShowPullPlan, general.ShowPullPlan) ||
 					eff.SidebarCollapsed != general.SidebarCollapsed {
 					t.Errorf("ForSession(%q) = %+v, want the general values", alias, eff)
 				}

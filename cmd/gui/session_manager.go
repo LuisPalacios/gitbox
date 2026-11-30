@@ -85,6 +85,9 @@ func (m *managedSession) startLife() { m.life, m.endLife = context.WithCancel(co
 
 // newLocalEntry is the local session of the window process a.
 func newLocalEntry(a *App) *managedSession {
+	// The window is the local session's one viewer for the life of the
+	// process (#436).
+	a.localSession.viewers.attach(windowViewer)
 	return &managedSession{id: localSessionID, shell: a, local: a.localSession}
 }
 
@@ -145,20 +148,37 @@ func (m *managedSession) fleetTasks() []*scheduledTask {
 	})
 }
 
-// setFleetInterval applies the periodic_sync value v to the session's
-// fleet checks. The daemon of a host runs them itself, connected window or
-// not (#247): the window sends it the interval and keeps no timer.
-func (m *managedSession) setFleetInterval(v string) {
-	if m.remote != nil && m.remote.hostSchedules() {
-		m.scheduler().setFleetInterval(0)
-		go m.remote.pushSchedule(v)
+// applyFreshness gives the session its freshness settings f (#436). The
+// local session takes them itself. A remote session sends them to its
+// host's session, daemon or not, which runs the planner's tiers there; the
+// window keeps the timer of the fleet checks only for a host without a
+// daemon, whose daemon otherwise runs them, connected window or not
+// (#247).
+func (m *managedSession) applyFreshness(f config.Freshness) {
+	r := m.remote
+	if r == nil {
+		m.local.setFreshness(f)
 		return
 	}
-	var every time.Duration
-	if validPeriodicSync(v) {
-		every, _ = time.ParseDuration(v)
+	every := f.Interval
+	if r.hostSchedules() {
+		every = 0
 	}
 	m.scheduler().setFleetInterval(every)
+	if r.connected() {
+		go r.pushFreshness(f.Choices)
+	}
+}
+
+// setAway tells the session whether its window is in use (#436): the local
+// session records it for the window's viewer, a remote session sends it to
+// its host.
+func (m *managedSession) setAway(away bool) {
+	if r := m.remote; r != nil {
+		r.reportAway(away)
+		return
+	}
+	m.local.reportViewer(windowViewer, away)
 }
 
 // close ends the session for good: a remote session stops the checks it

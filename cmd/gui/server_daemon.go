@@ -23,8 +23,9 @@ import (
 // the Unix socket of the build's state folder, and serves every proxy that
 // connects. The work a client starts keeps running when its SSH session
 // ends; the client gets the events it missed when it reconnects. The
-// daemon runs the fleet checks at the interval the last client set, and
-// ends when no client has been attached for its idle time and nothing is
+// daemon runs the fleet checks at the interval the last client set, keeps
+// that client's freshness settings across a restart, sweeps the clones
+// while no client uses it (#436), and ends when no client has been attached for its idle time and nothing is
 // running, or on SIGTERM.
 
 // daemonIdle is how long the daemon waits with no client before it ends.
@@ -104,6 +105,7 @@ func runDaemon(ctx context.Context, d daemonConfig) error {
 	backend := h.be()
 	backend.Init(ctx)
 	h.startTasks(true)
+	keepDaemonFreshness(h.localSession, d.stateDir, d.log)
 	hash := d.selfHash
 	if hash == "" {
 		hash = "unknown"
@@ -111,7 +113,7 @@ func runDaemon(ctx context.Context, d daemonConfig) error {
 	logf("daemon: started, pid %d, instance %s, binary sha256 %s (as the process reports it)", os.Getpid(), srv.Persistent.Instance, hash)
 
 	var conns sync.WaitGroup
-	conns.Go(func() { acceptLoop(ctx, listener, srv, d, logf, &conns) })
+	conns.Go(func() { acceptLoop(ctx, listener, srv, h.localSession, d, logf, &conns) })
 	if d.ready != nil {
 		close(d.ready)
 	}
@@ -154,8 +156,9 @@ func runDaemon(ctx context.Context, d daemonConfig) error {
 
 // acceptLoop serves each connection of this user's proxies until the
 // listener closes. A peer of another uid is refused before it can say
-// anything.
-func acceptLoop(ctx context.Context, l net.Listener, srv *rpc.Server, d daemonConfig, logf func(string, ...any), conns *sync.WaitGroup) {
+// anything. Each client is a viewer of the session while it is attached
+// (#436): with none, the session is away.
+func acceptLoop(ctx context.Context, l net.Listener, srv *rpc.Server, s *localSession, d daemonConfig, logf func(string, ...any), conns *sync.WaitGroup) {
 	peerUID := d.peerUID
 	if peerUID == nil {
 		peerUID = remote.PeerUID
@@ -188,6 +191,8 @@ func acceptLoop(ctx context.Context, l net.Listener, srv *rpc.Server, d daemonCo
 			}
 			_ = c.SetReadDeadline(time.Time{})
 			logf("daemon: serving client %s", clientID)
+			detach := s.attachViewer(clientID)
+			defer detach()
 			_ = srv.ServeConn(ctx, c, c, rpc.Peer{ClientID: clientID, Started: started})
 			logf("daemon: client %s detached", clientID)
 		})

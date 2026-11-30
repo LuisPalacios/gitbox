@@ -24,6 +24,10 @@ type Backend interface {
 	// The fleet checks a host's daemon runs on its own (#247).
 	SetFleetSchedule(interval string) error
 	FleetSchedule() []ScheduledTaskDTO
+	// The freshness settings of the host's session and whether the
+	// window of a client is in use (#436).
+	SetFreshness(prefs config.FreshnessPrefs) error
+	SetClientAway(clientID string, away bool) error
 
 	// The REMOTE and MIXED entry points of classification.go, with the
 	// signatures of their Wails-bound methods on *App.
@@ -77,7 +81,6 @@ type Backend interface {
 	GetOS() string
 	GetPRSettings() PRSettingsDTO
 	GetPRsForRepo(sourceKey, repoKey string) PRSummaryDTO
-	GetPeriodicSync() string
 	GetRepoDetail(sourceKey, repoKey string) RepoDetail
 	GetIdentityProof(source, repo string) (IdentityProofDTO, error)
 	RepairRepoIdentity(source, repo string) error
@@ -134,7 +137,6 @@ type Backend interface {
 	SetNestedScanDepth(depth int) error
 	SetPRBadgesEnabled(enabled bool) error
 	SetPRIncludeDrafts(enabled bool) error
-	SetPeriodicSync(interval string) error
 	SetRepoContainer(sourceKey, repoKey string, container bool) error
 	SetRepoWorkspace(sourceKey, repoKey, file string) error
 	SetupMirrorRepo(mirrorKey, repoKey string)
@@ -265,7 +267,6 @@ func (b localBackend) GetPRSettings() PRSettingsDTO        { return b.s.getPRSet
 func (b localBackend) GetPRsForRepo(sourceKey, repoKey string) PRSummaryDTO {
 	return b.s.getPRsForRepoLocal(sourceKey, repoKey)
 }
-func (b localBackend) GetPeriodicSync() string { return b.s.getPeriodicSyncLocal() }
 func (b localBackend) GetRepoDetail(sourceKey, repoKey string) RepoDetail {
 	return b.s.getRepoDetailLocal(sourceKey, repoKey)
 }
@@ -374,9 +375,6 @@ func (b localBackend) SetPRBadgesEnabled(enabled bool) error {
 }
 func (b localBackend) SetPRIncludeDrafts(enabled bool) error {
 	return b.s.setPRIncludeDraftsLocal(enabled)
-}
-func (b localBackend) SetPeriodicSync(interval string) error {
-	return b.s.setPeriodicSyncLocal(interval)
 }
 func (b localBackend) SetRepoContainer(sourceKey, repoKey string, container bool) error {
 	return b.s.setRepoContainerLocal(sourceKey, repoKey, container)

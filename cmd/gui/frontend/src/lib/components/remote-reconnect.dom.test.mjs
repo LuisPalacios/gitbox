@@ -24,7 +24,7 @@ async function remoteWindow(t) {
     eventWatermark: watermark,
     config: {
       version: 5, revision: 1,
-      global: { roots: ['/fixture'], language: 'en', collapsed: { view: 'attention' } },
+      global: { roots: ['/fixture'], language: 'en', collapsed: { view: 'attention' }, periodic_sync: '5m' },
       accounts: { [account]: {
         provider: 'github', url: 'https://example.invalid', username: 'demo',
         name: 'Demo User', email: 'demo@example.invalid', default_credential_type: 'token',

@@ -66,6 +66,9 @@ type refreshHooks struct {
 	token func(ctx context.Context, account string) (string, error)
 	// planned sees every job submitted to the fetch planner.
 	planned func(ref repoRef, priority int)
+	// sweepRead replaces what the idle sweep reads of a clone on disk: its
+	// last fetch time and whether it holds a git lock (#436).
+	sweepRead func(path string) (lastFetch time.Time, locked bool)
 }
 
 // I detach only the inputs refresh workers read, preserving configured order.
@@ -399,18 +402,22 @@ func (s *localSession) sameRefreshRepoLocked(cfg *config.Config, source, repo st
 		reflect.DeepEqual(cfg.Global.CredentialToken, current.Global.CredentialToken)
 }
 
-func (s *localSession) fetchOne(cfg *config.Config, revision uint64, source, repo string, lost *sync.Map) error {
+// fetchOne fetches one clone: the one fetch path every trigger reaches
+// through the planner. A background fetch, the idle sweep's (#436), marks
+// its events so the window shows no spinner and no card for it, while its
+// result still updates the clone's row.
+func (s *localSession) fetchOne(cfg *config.Config, revision uint64, source, repo string, lost *sync.Map, background bool) error {
 	op := s.shell.newOperation().atRevision(revision)
 	src, ok := cfg.Sources[source]
 	if !ok {
 		err := fmt.Errorf("source %q not found", source)
-		emit(op, "fetch:done", fetchDoneDTO{fetchEventDTO: fetchEventDTO{Source: source, Repo: repo, Error: userMsg(err)}})
+		emit(op, "fetch:done", fetchDoneDTO{fetchEventDTO: fetchEventDTO{Source: source, Repo: repo, Error: userMsg(err), Background: background}})
 		return err
 	}
 	r, ok := src.Repos[repo]
 	if !ok {
 		err := fmt.Errorf("repo %q not found", repo)
-		emit(op, "fetch:done", fetchDoneDTO{fetchEventDTO: fetchEventDTO{Source: source, Repo: repo, Error: userMsg(err)}})
+		emit(op, "fetch:done", fetchDoneDTO{fetchEventDTO: fetchEventDTO{Source: source, Repo: repo, Error: userMsg(err), Background: background}})
 		return err
 	}
 	account := cfg.Accounts[src.Account]
@@ -451,7 +458,7 @@ func (s *localSession) fetchOne(cfg *config.Config, revision uint64, source, rep
 			err = skipUnreachable(op, source, repo, addr)
 			s.shell.recordActivity(diag.Fetch, started, time.Now(), nil, path, err)
 		} else {
-			err = s.performFetch(op, cfg, source, repo, path, lost)
+			err = s.performFetch(op, cfg, source, repo, path, lost, background)
 			if lost != nil && addr != "" && isConnectionFailure(err) {
 				lost.Store(addr, true)
 			}
@@ -494,16 +501,16 @@ func retryWithBackoff(ctx context.Context, started time.Time, again func() bool)
 	}
 }
 
-func (s *localSession) performFetch(op eventOperation, cfg *config.Config, source, repo, path string, lost *sync.Map) (err error) {
+func (s *localSession) performFetch(op eventOperation, cfg *config.Config, source, repo, path string, lost *sync.Map, background bool) (err error) {
 	started := time.Now()
 	var queueDepth *int
 	defer func() { s.shell.recordActivity(diag.Fetch, started, time.Now(), queueDepth, path, err) }()
 	ctx := s.refreshContext()
 	report, unlock, err := s.prepareClone(ctx, cfg, repoRef{source, repo}, path, func() {
-		emit(op, "fetch:start", fetchEventDTO{Source: source, Repo: repo})
+		emit(op, "fetch:start", fetchEventDTO{Source: source, Repo: repo, Background: background})
 	}, nil)
 	if err != nil {
-		emit(op, "fetch:done", fetchDoneDTO{fetchEventDTO: fetchEventDTO{Source: source, Repo: repo, Error: userMsg(err)}})
+		emit(op, "fetch:done", fetchDoneDTO{fetchEventDTO: fetchEventDTO{Source: source, Repo: repo, Error: userMsg(err), Background: background}})
 		return err
 	}
 	defer unlock()
@@ -554,7 +561,7 @@ func (s *localSession) performFetch(op eventOperation, cfg *config.Config, sourc
 			return err
 		})
 	}
-	payload := fetchDoneDTO{fetchEventDTO: fetchEventDTO{Source: source, Repo: repo}}
+	payload := fetchDoneDTO{fetchEventDTO: fetchEventDTO{Source: source, Repo: repo, Background: background}}
 	if report.Skipped == "" && !s.shell.isReadOnly() {
 		payload.RepairWarnings = append([]string{}, report.OtherWarnings()...)
 	}

@@ -30,7 +30,7 @@ func TestUnsafeConfigStopsFetchAndPull(t *testing.T) {
 	snapshot := app.snapshotRefreshConfig()
 	path := status.RepoPath(snapshot, source, repo, snapshot.Sources[source].Repos[repo])
 
-	if err := app.performFetch(app.newOperation(), snapshot, source, repo, path, nil); err == nil {
+	if err := app.performFetch(app.newOperation(), snapshot, source, repo, path, nil, false); err == nil {
 		t.Fatal("fetch went ahead with an unsafe setting")
 	}
 	done := events.named("fetch:done")

@@ -128,7 +128,7 @@ async function until(ready, what) {
 function fixtureConfig(revision = 1) {
   return {
     version: 5, revision,
-    global: { roots: ['/fixture'], editors: [] },
+    global: { roots: ['/fixture'], editors: [], periodic_sync: '5m' },
     accounts: { demo: account },
     sources: { [source]: { account: 'demo', repos: { [one]: {}, [two]: {} } } },
     mirrors: { backup: { account_src: 'demo', account_dst: 'demo', repos: { [one]: { direction: 'push', origin: 'src' } } } },
@@ -406,6 +406,36 @@ test('start loads the dashboard, paints its status pass and reconciles after the
   await until(() => s.seen.some(([name]) => name === 'askWorkspaceChoices'), 'the workspace question')
   await until(() => stages(s).includes('finished'), 'the startup timing')
   assert.deepEqual(stages(s), ['firstStatus', 'firstRemote', 'fullStatus', 'finished'], 'the first rows unblock the startup work')
+})
+
+test('with the quick check off the launch runs no Fetch all and still settles (#436)', async t => {
+  const passes = []
+  const off = fixtureConfig()
+  delete off.global.periodic_sync // Go sends off as no value
+  const s = await session(t, { bridge: startBridge(passes, { getStartupSnapshot: async () => snapshot({ config: off }) }) })
+  s.controller.listen()
+  const started = s.controller.start(false)
+  await until(() => passes.length === 1, 'the status pass')
+  s.emit('status:batch', 1, { passID: 1, revision: 1, items: [status(one), status(two)], done: true })
+  await started
+  assert.deepEqual(s.calls.filter(call => call.name === 'runTask').map(call => call.args[0]), ['mirror-status'], 'no fetch-all at launch')
+  assert.equal(s.value(s.controller.refreshing), false, 'the cold start does not wait for a run that never comes')
+  assert.equal(await s.controller.runFetchAll(true), true, 'the top bar still fetches')
+})
+
+test('a fetch of the idle sweep shows no spinner and no run entry, and still updates the row (#436)', async t => {
+  const s = await session(t, { bridge: { runTask: async () => 'started' } })
+  s.controller.listen()
+  await s.controller.runFetchAll()
+  s.emit('fetch:allstart', 8, null)
+  s.emit('fetch:start', 9, { source, repo: one, background: true })
+  assert.deepEqual(s.value(s.controller.fetchingRepos), {}, 'no spinner')
+  s.emit('fetch:done', 9, { source, repo: one, background: true, error: 'refused', code: 'git.offline' })
+  assert.equal(s.value(s.repoStates)[keyOne].failedOperation, 'fetch', 'the failure shows as the clone state')
+  s.emit('fetch:done', 10, { source, repo: one, background: true })
+  assert.equal(s.value(s.repoStates)[keyOne].failedOperation, undefined, 'and a success clears it')
+  s.emit('fetch:alldone', 8, {})
+  assert.deepEqual(s.value(s.notices), [], 'the run counted no background fetch, so nothing to report')
 })
 
 test('a status pass of an older config starts the dashboard over', async t => {

@@ -245,9 +245,15 @@ Al terminar un clonado o pull, la fila muestra **Comprobando…** mientras Gitbo
 
 Otras acciones informan de sus errores de la misma forma, por ejemplo una herramienta que no se abre o un mirror que no se puede añadir.
 
-#### Fetch periódico
+#### Comprobaciones automáticas
 
-**Ajustes → Comprobación periódica** (Simple: **Buscar cambios**) comprueba todos los remotos cada 5, 15 o 30 minutos, como hace Fetch de todo, y vuelve a comprobar la salud de las credenciales en segundo plano como mucho cada 5 minutos. El estado de los mirrors y los pull requests siguen el mismo intervalo, nunca más a menudo que cada 5 minutos.
+Gitbox mantiene los clones al día en tres niveles, cada uno configurado por sesión en **Ajustes → Sesión**:
+
+- **Comprobación rápida** (Simple: **Buscar cambios**) — cada 1, 5, 15 o 30 minutos, 5 por defecto, Gitbox compara la rama por defecto y el upstream de la rama actual de cada clon con origin y hace fetch solo de los clones que cambiaron, o que no puede demostrar que no cambiaron. También vuelve a comprobar la salud de las credenciales en segundo plano como mucho cada 5 minutos. El estado de los mirrors y los pull requests siguen el mismo intervalo, nunca más a menudo que cada 5 minutos.
+- **Antigüedad máxima del fetch** — un clon cuyo último fetch tiene más de 1, 6, 12 o 24 horas (24 por defecto) recibe un fetch completo con prune en la siguiente comprobación rápida, así que una rama borrada en el upstream desaparece.
+- **Barrido en reposo** — mientras no uso Gitbox, hace fetch completo de cada clon, de uno en uno, en el orden de la flota, y sigue donde se quedó. Gitbox cuenta como sin usar cuando su ventana está oculta, minimizada o sin foco, o no recibe ninguna entrada durante 5 minutos; el daemon de un host remoto sin ninguna ventana conectada también cuenta. El barrido se salta los clones con fetch en la última hora (30 minutos con una antigüedad máxima de 1 hora) y los clones donde git tiene un fichero de bloqueo, que reintenta más tarde. No muestra indicador de progreso, tarjeta ni notificación: las filas se actualizan cuando cambian los estados, y un fallo solo se ve en el estado del clon y en el diagnóstico. Cuando vuelvo, no inicia ningún fetch más; un fetch que ya está en marcha termina en segundo plano sin bloquear lo que pido.
+
+**No** en la comprobación rápida desactiva toda comprobación automática de red: ninguna comprobación al arrancar, ninguna cuando un servidor vuelve, ningún fetch por antigüedad máxima y ningún barrido en reposo. **Fetch de todo** y **Fetch** siguen funcionando. Una config sin el ajuste usa 5 minutos, y un valor existente conserva su intervalo.
 
 Las comprobaciones del arranque, las periódicas y las manuales comparten un único ciclo de refresco. El estado local aparece en cuanto terminan las comprobaciones de Git; el indicador de fetch sigue activo hasta que terminan también las comprobaciones de credenciales y de proveedores. Un proveedor lento o inaccesible nunca convierte un clon conocido en un upstream ausente. Si Gitbox no puede restaurar la identidad, el origin o el aislamiento de credenciales configurados de un clon, muestra un aviso y omite el fetch de ese clon.
 
@@ -255,7 +261,7 @@ Cuando no hay red, Gitbox se detiene en vez de intentarlo con cada clon. Antes d
 
 #### Volver a abrir Gitbox
 
-Cuando sales de Gitbox y lo vuelves a abrir poco después, la ventana muestra en el acto el estado que tenía, con **Actualizando…** en la barra superior. El último estado cuenta como reciente durante el intervalo de la comprobación periódica, o 15 minutos cuando la comprobación periódica está desactivada, y solo mientras la config sea la misma que cuando Gitbox salió. Gitbox vuelve a leer igualmente cada working tree, y la comprobación del arranque solo hace fetch de los clones que cambiaron, como cualquier comprobación. Las credenciales, los mirrors y los pull requests se comprueban como en cualquier arranque. Un estado más antiguo, o uno de antes de un cambio de config, no se muestra, y **Actualizando…** sigue activo hasta que termina la comprobación. Gitbox guarda el último estado en `status-snapshot.json`, junto a `gitbox.json`, legible solo por ti y sin texto de error, URL ni token. Los hosts remotos guardan su propio estado en el host.
+Cuando sales de Gitbox y lo vuelves a abrir poco después, la ventana muestra en el acto el estado que tenía, con **Actualizando…** en la barra superior. El último estado cuenta como reciente durante el intervalo de la comprobación rápida, nunca menos de 5 minutos, o 15 minutos cuando la comprobación rápida está desactivada, y solo mientras la config sea la misma que cuando Gitbox salió. Gitbox vuelve a leer igualmente cada working tree, y la comprobación del arranque solo hace fetch de los clones que cambiaron, como cualquier comprobación. Las credenciales, los mirrors y los pull requests se comprueban como en cualquier arranque. Un estado más antiguo, o uno de antes de un cambio de config, no se muestra, y **Actualizando…** sigue activo hasta que termina la comprobación. Gitbox guarda el último estado en `status-snapshot.json`, junto a `gitbox.json`, legible solo por ti y sin texto de error, URL ni token. Los hosts remotos guardan su propio estado en el host.
 
 #### Ver detalles
 
@@ -516,12 +522,14 @@ Haz clic en el **icono de engranaje** para abrir el panel de ajustes. Agrupa sus
 - **Versión** — la versión actual de la app.
 - **Autor** — el autor del proyecto y un enlace al repositorio de GitHub.
 
-**Sesión** reúne las preferencias de la config que gestiona la ventana. **Comprobación periódica** y **Mostrar plan antes de Pull de todo** pertenecen a la sesión que muestra la ventana: cambiarlas no afecta a las demás sesiones, y una sesión que nunca las cambió usa el valor general.
+**Sesión** reúne las preferencias de la config que gestiona la ventana. **Comprobación rápida**, **Antigüedad máxima del fetch**, **Barrido en reposo** y **Mostrar plan antes de Pull de todo** pertenecen a la sesión que muestra la ventana: cambiarlas no afecta a las demás sesiones, y una sesión que nunca las cambió usa el valor general o el valor por defecto.
 
 - **Configuración** — la ruta a tu archivo de config, con un botón **Abrir en editor**.
 - **Receta de flota** — **Exportar receta** e **Importar receta** llevan cuentas y proyectos de un ordenador a otro (consulta [Recetas de flota portátiles](#recetas-de-flota-portátiles)).
 - **Raíces de clonado** — las carpetas donde viven los proyectos, la predeterminada primero, con un botón **Cambiar** (consulta [Raíces de clonado](#raíces-de-clonado)).
-- **Comprobación periódica** (Simple: **Buscar cambios**) — elige No, 5m, 15m o 30m para comprobar repositorios, mirrors y pull requests; el estado de los mirrors y los pull requests nunca se comprueban más a menudo que cada 5 minutos. El intervalo de cada comprobación empieza cuando termina la anterior. En Avanzado, **Comprobación del sistema → Ejecutar** muestra el último resultado, si hay una comprobación en curso y su próxima hora programada. **Volver a comprobar** actualiza esos datos.
+- **Comprobación rápida** (Simple: **Buscar cambios**) — elige No, 1m, 5m, 15m o 30m para comprobar repositorios, mirrors y pull requests (consulta [Comprobaciones automáticas](#comprobaciones-automáticas)); el estado de los mirrors y los pull requests nunca se comprueban más a menudo que cada 5 minutos. El intervalo de cada comprobación empieza cuando termina la anterior. En Avanzado, **Comprobación del sistema → Ejecutar** muestra el último resultado, si hay una comprobación en curso y su próxima hora programada. **Volver a comprobar** actualiza esos datos.
+- **Antigüedad máxima del fetch** (Avanzado) — 1h, 6h, 12h o 24h: el máximo tiempo que un clon pasa sin un fetch completo.
+- **Barrido en reposo** (Avanzado) — Sí o No para el fetch completo de cada clon mientras no uso Gitbox.
 - **Mostrar plan antes de Pull de todo** (Simple: **Mostrar plan antes de Actualizar todo**) — Según el modo, Sí o No para el plan previo al pull masivo (consulta [Pull de todo](#pull-de-todo)).
 - **PR / revisiones** — muestra las solicitudes de revisión en Simple y las insignias con los conteos de tus PR abiertos y de las solicitudes de revisión en Avanzado. Usa **Incluir borradores** para incluir los PR en borrador.
 - **Gitignore global** — la comprobación automática de `~/.gitignore_global` al arrancar (consulta [Aviso de gitignore global](#aviso-de-gitignore-global)).

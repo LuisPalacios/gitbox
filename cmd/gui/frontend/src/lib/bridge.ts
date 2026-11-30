@@ -121,6 +121,12 @@ const callsOf = (app: Bindings) => ({
   setLanguage: (lang: string): Promise<void> => app.SetLanguage(lang),
   getPeriodicSync: (): Promise<string> => app.GetPeriodicSync(),
   setPeriodicSync: (interval: string): Promise<void> => app.SetPeriodicSync(interval),
+  // The freshness choices of the session on screen and the window's away
+  // signal (#436).
+  getFreshness: () => app.GetFreshness(),
+  setMaxFetchAge: (choice: string): Promise<void> => app.SetMaxFetchAge(choice),
+  setIdleSweep: (choice: string): Promise<void> => app.SetIdleSweep(choice),
+  setWindowAway: (away: boolean): Promise<void> => app.SetWindowAway(away),
   getUIMode: (): Promise<string> => app.GetUIMode(),
   setUIMode: (mode: string): Promise<void> => app.SetUIMode(mode),
   setShowPullPlan: app.SetShowPullPlan,

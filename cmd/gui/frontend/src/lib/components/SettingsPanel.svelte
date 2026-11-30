@@ -16,6 +16,29 @@
   import type { ThemeChoice } from '../theme';
 
   const pullPlanChoices = ['auto', 'on', 'off'] as const;
+
+  // The freshness choices of the session on screen (#436), the lists of
+  // pkg/config (TestSettingsChoicesMatchConfig). The quick check row shows
+  // in both modes; the maximum fetch age and the idle sweep in Advanced.
+  const periodicSyncChoices = ['off', '1m', '5m', '15m', '30m'];
+  const maxFetchAgeChoices = ['1h', '6h', '12h', '24h'];
+  const idleSweepChoices = ['on', 'off'];
+  let freshness: { maxFetchAge: string; idleSweep: string } | null = null;
+  async function loadFreshness() {
+    try { freshness = await bridge.getFreshness(); } catch (e) { console.error(e); }
+  }
+  $: if (showSettings) loadFreshness();
+
+  async function setFreshnessChoice(save: () => Promise<void>, retry: () => void) {
+    try {
+      await save();
+    } catch (error) {
+      settingsSaveFailed(error, retry);
+    }
+    await loadFreshness();
+  }
+  const setMaxFetchAge = (choice: string) => setFreshnessChoice(() => bridge.setMaxFetchAge(choice), () => setMaxFetchAge(choice));
+  const setIdleSweep = (choice: string) => setFreshnessChoice(() => bridge.setIdleSweep(choice), () => setIdleSweep(choice));
   $: pullPlanChoice = $configStore?.global?.show_pull_plan === undefined
     ? 'auto'
     : $configStore.global.show_pull_plan ? 'on' : 'off';
@@ -167,15 +190,35 @@
       <div class="settings-row">
         <span class="settings-label" use:tooltip={$t('settings.periodicStatusTip')}>{simple ? $t('simple.checkChanges') : $t('settings.periodicStatus')}</span>
         <div class="theme-toggle">
-          <button class="theme-btn" class:theme-active={fetchInterval === 'off'} on:click={() => setFetchInterval('off')}>{$t('common.off')}</button>
-          <button class="theme-btn" class:theme-active={fetchInterval === '5m'} on:click={() => setFetchInterval('5m')}>5m</button>
-          <button class="theme-btn" class:theme-active={fetchInterval === '15m'} on:click={() => setFetchInterval('15m')}>15m</button>
-          <button class="theme-btn" class:theme-active={fetchInterval === '30m'} on:click={() => setFetchInterval('30m')}>30m</button>
+          {#each periodicSyncChoices as choice}
+            <button class="theme-btn" class:theme-active={fetchInterval === choice} aria-pressed={fetchInterval === choice}
+              on:click={() => setFetchInterval(choice)}>{#if choice === 'off'}{$t('common.off')}{:else}<span translate="no">{choice}</span>{/if}</button>
+          {/each}
         </div>
         {#if lastFetchTime}
           <span class="settings-value" style="font-size:10px; margin-left:4px">{$t('settings.lastFetch', { time: lastFetchTime })}</span>
         {/if}
       </div>
+      {#if !simple}
+      <div class="settings-row">
+        <span class="settings-label" use:tooltip={$t('settings.maxFetchAgeTip')}>{$t('settings.maxFetchAge')}</span>
+        <div class="theme-toggle">
+          {#each maxFetchAgeChoices as choice}
+            <button class="theme-btn" class:theme-active={freshness?.maxFetchAge === choice} aria-pressed={freshness?.maxFetchAge === choice}
+              disabled={fetchInterval === 'off'} on:click={() => setMaxFetchAge(choice)}><span translate="no">{choice}</span></button>
+          {/each}
+        </div>
+      </div>
+      <div class="settings-row">
+        <span class="settings-label" use:tooltip={$t('settings.idleSweepTip')}>{$t('settings.idleSweep')}</span>
+        <div class="theme-toggle">
+          {#each idleSweepChoices as choice}
+            <button class="theme-btn" class:theme-active={freshness?.idleSweep === choice} aria-pressed={freshness?.idleSweep === choice}
+              disabled={fetchInterval === 'off'} on:click={() => setIdleSweep(choice)}>{$t(choice === 'on' ? 'common.on' : 'common.off')}</button>
+          {/each}
+        </div>
+      </div>
+      {/if}
       <div class="settings-row">
         <span class="settings-label">{$t(simple ? 'settings.showUpdatePlan' : 'settings.showPullPlan')}</span>
         <div class="theme-toggle">

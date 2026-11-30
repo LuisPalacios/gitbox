@@ -151,6 +151,22 @@ export namespace config {
 	        this.command = source["command"];
 	    }
 	}
+	export class FreshnessPrefs {
+	    periodicSync: string;
+	    maxFetchAge: string;
+	    idleSweep: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new FreshnessPrefs(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.periodicSync = source["periodicSync"];
+	        this.maxFetchAge = source["maxFetchAge"];
+	        this.idleSweep = source["idleSweep"];
+	    }
+	}
 	
 	export class GCMGlobal {
 	    helper?: string;
@@ -170,6 +186,8 @@ export namespace config {
 	    periodic_sync?: string;
 	    show_pull_plan?: string;
 	    sidebar_collapsed?: boolean;
+	    max_fetch_age?: string;
+	    idle_sweep?: string;
 	    window?: WindowState;
 	
 	    static createFrom(source: any = {}) {
@@ -181,6 +199,8 @@ export namespace config {
 	        this.periodic_sync = source["periodic_sync"];
 	        this.show_pull_plan = source["show_pull_plan"];
 	        this.sidebar_collapsed = source["sidebar_collapsed"];
+	        this.max_fetch_age = source["max_fetch_age"];
+	        this.idle_sweep = source["idle_sweep"];
 	        this.window = this.convertValues(source["window"], WindowState);
 	    }
 	
@@ -214,6 +234,8 @@ export namespace config {
 	    periodic_sync?: string;
 	    show_pull_plan?: string;
 	    sidebar_collapsed?: boolean;
+	    max_fetch_age?: string;
+	    idle_sweep?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new RemoteEntry(source);
@@ -232,6 +254,8 @@ export namespace config {
 	        this.periodic_sync = source["periodic_sync"];
 	        this.show_pull_plan = source["show_pull_plan"];
 	        this.sidebar_collapsed = source["sidebar_collapsed"];
+	        this.max_fetch_age = source["max_fetch_age"];
+	        this.idle_sweep = source["idle_sweep"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

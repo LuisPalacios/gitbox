@@ -185,7 +185,7 @@ func TestSchedule_FetchDoesNotChangeUpstreamAfterCredentialSwitchOrCancel(t *tes
 					return heal.Report{}
 				}
 				done := make(chan error, 1)
-				go func() { done <- a.performFetch(a.newOperation(), snapshot, source, repo, path, nil) }()
+				go func() { done <- a.performFetch(a.newOperation(), snapshot, source, repo, path, nil, false) }()
 				<-fetch.Entered
 				if err := a.DeleteRepoFolder(source, repo); !errors.Is(err, errCloneTransferActive) {
 					t.Fatalf("deleting a clone being fetched must return busy: %v", err)

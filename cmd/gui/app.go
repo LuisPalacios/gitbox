@@ -100,6 +100,12 @@ type App struct {
 	remotesIdleMu sync.Mutex
 	remotesIdle   *time.Timer
 
+	// windowAway is whether the window is out of use (#436), apart from
+	// the process lifetimes above: SetWindowAway sets it and tells every
+	// session, and a remote session repeats it after each connection.
+	windowAwayMu sync.Mutex
+	windowAway   bool
+
 	// terminalsCmd tracks the Profile-editor subprocess spawned by
 	// OpenTerminalsManagerWindow (issue #69). Captured so the parent's
 	// shutdown can tear it down — otherwise the editor window survives the
@@ -1551,25 +1557,6 @@ func (s *localSession) saveReplacement(cfg *config.Config, base config.FileRevis
 	return nil
 }
 
-// GetPeriodicSync returns the periodic sync interval of the session the
-// window shows: its own, or the general one when it has none (#385).
-//
-// The window owns the interval even when its fleet lives on another host.
-func (a *sessionAPI) GetPeriodicSync() string {
-	p := a.clientPrefs().Get()
-	return p.PeriodicSyncFor(a.alias())
-}
-
-// getPeriodicSyncLocal is the local backend's GetPeriodicSync.
-func (s *localSession) getPeriodicSyncLocal() string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.cfg.Global.PeriodicSync == "" {
-		return "off"
-	}
-	return s.cfg.Global.PeriodicSync
-}
-
 const (
 	uiModeSimple   = "simple"
 	uiModeAdvanced = "advanced"
@@ -1692,35 +1679,6 @@ func (s *localSession) setCollapsedLocal(state config.CollapsedState) error {
 		return save()
 	}
 	return err
-}
-
-// SetPeriodicSync saves the periodic sync interval of the session the
-// window shows. Other sessions and the general value keep theirs (#385).
-func (a *sessionAPI) SetPeriodicSync(interval string) error {
-	if !validPeriodicSync(interval) {
-		return fmt.Errorf("invalid periodic sync interval: %s", interval)
-	}
-	err := a.updateSessionPrefs(func(s *config.SessionPrefs) { s.PeriodicSync = interval })
-	a.shell.syncTaskInterval()
-	return err
-}
-
-func validPeriodicSync(interval string) bool { return config.ValidPeriodicSync(interval) }
-
-// setPeriodicSyncLocal is the local backend's SetPeriodicSync.
-func (s *localSession) setPeriodicSyncLocal(interval string) error {
-	if !validPeriodicSync(interval) {
-		return fmt.Errorf("invalid periodic sync interval: %s", interval)
-	}
-	if interval == "off" {
-		interval = ""
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.savePrefs(func(p *config.ClientPrefs) error {
-		p.PeriodicSync = interval
-		return nil
-	})
 }
 
 // ─── Status ───────────────────────────────────────────────────

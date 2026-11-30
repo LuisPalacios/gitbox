@@ -356,8 +356,8 @@ func (s *localSession) publishNetworkState() {
 
 // watchNetwork starts the watcher unless it is already running. Every
 // networkWatchInterval it connects once to each server that is down. When one
-// answers, it clears it, tells the window and resumes the work with a fetch
-// cycle. It ends when no server is down or the app closes.
+// answers, it clears it, tells the window and, unless the quick check is
+// off, resumes the work with a fetch cycle. It ends when no server is down or the app closes.
 func (s *localSession) watchNetwork() {
 	g := &s.network
 	s.refreshMu.Lock()
@@ -408,8 +408,11 @@ func (s *localSession) watchNetwork() {
 			if recovered {
 				s.publishNetworkState()
 				// Pick the work up where the outage stopped it, as part of
-				// this run, on this session whatever the window shows.
-				s.goTracked(func() { _ = s.fetchAllReposLocal() })
+				// this run, on this session whatever the window shows;
+				// with the quick check off, nothing automatic runs (#436).
+				if !s.freshness().Off() {
+					s.goTracked(func() { _ = s.fetchAllReposLocal() })
+				}
 			}
 			if remaining == 0 {
 				return

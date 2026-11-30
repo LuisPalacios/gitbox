@@ -35,10 +35,10 @@ func (a *App) startup(ctx context.Context) {
 	}
 	if a.windowMode == "" && !a.readOnly {
 		// The local window keeps its session's status between launches
-		// (#360), fresh for the session's periodic sync interval.
+		// (#360), fresh for the session's quick check interval.
 		a.localSession.statusFreshnessWindow = func() time.Duration {
 			prefs := a.clientPrefs().Get()
-			return statusFreshness(prefs.PeriodicSyncFor(""))
+			return statusFreshness(prefs.FreshnessFor(""))
 		}
 	}
 	a.be().Init(ctx)
