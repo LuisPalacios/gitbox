@@ -1,11 +1,11 @@
 <script lang="ts">
   // First launch previews the root, connects an account, and prepares one
-  // project. The account sidebar also uses the connect form.
+  // project.
   import { onDestroy, onMount } from 'svelte';
-  import { bridge, events, bridgeFor } from './bridge';
+  import { bridge, bridgeFor } from './bridge';
   import { get } from 'svelte/store';
   import type { DoctorPrecheckDTO } from './bridge';
-  import type { CredentialStepReport, DiscoverResult } from './types';
+  import type { CredentialStepReport } from './types';
   import { providerLabel, providerURLs } from './theme';
   import Logo from './Logo.svelte';
   import { t } from './i18n';
@@ -19,12 +19,10 @@
   import FirstProject from './FirstProject.svelte';
   import { firstProjectRoute } from './first-project';
 
-  export let mode: 'first-run' | 'add' = 'first-run';
   export let onDone: (result: { sourceKey: string; repos: string[] } | null) => void;
-  export let onCancel: () => void = () => {};
 
   type Step = 'folder' | 'connect' | 'projects';
-  const steps: Step[] = mode === 'first-run' ? ['folder', 'connect', 'projects'] : ['connect', 'projects'];
+  const steps: Step[] = ['folder', 'connect', 'projects'];
   let step: Step = steps[0];
   $: stepNumber = steps.indexOf(step) + 1;
 
@@ -130,12 +128,10 @@
 
   onMount(async () => {
     checkGCM();
-    if (mode === 'first-run') {
-      try {
-        const suggested = await bridge.previewRoot('');
-        if (!folder && !destroyed) folder = suggested.abs;
-      } catch { folderError = $t('onboard.previewFailed'); }
-    }
+    try {
+      const suggested = await bridge.previewRoot('');
+      if (!folder && !destroyed) folder = suggested.abs;
+    } catch { folderError = $t('onboard.previewFailed'); }
     try {
       const id = await bridge.checkGlobalIdentity();
       if (!name) name = id?.name || '';
@@ -156,7 +152,7 @@
       if (rev === keyRevision && !destroyed) suggestedKey = suggestion;
     } catch { /* Connect can request a new suggestion. */ }
   }
-  $: if (mode === 'first-run' && phase === 'form') suggestKey(provider, username);
+  $: if (phase === 'form') suggestKey(provider, username);
 
   async function createAccount(credentialType: 'gcm' | 'token') {
     // The session the action started in, captured before any await (#382).
@@ -312,52 +308,10 @@
     busy = false;
   }
 
-  // ── Step 3: pick projects ──
-  let repos: DiscoverResult[] = [];
-  let selected: Record<string, boolean> = {};
-  let filter = '';
-  let listing = false;
-  let listProblem: ErrorInfo | undefined;
-  let saving = false;
-  let stopListening: (() => void) | null = null;
-
-  $: shown = filter.trim()
-    ? repos.filter((r) => r.fullName.toLowerCase().includes(filter.trim().toLowerCase()))
-    : repos;
-  $: chosen = Object.keys(selected).filter((k) => selected[k]);
-  $: allShownChosen = shown.length > 0 && shown.every((r) => selected[r.fullName]);
-
+  // ── Step 3: first project ──
   function startProjects() {
     step = 'projects';
     if (!tokenURL) void loadTokenGuide().catch(() => {});
-    if (mode === 'add') listRepos();
-  }
-
-  async function listRepos() {
-    listing = true;
-    listProblem = undefined;
-    repos = [];
-    selected = {};
-    stopListening?.();
-    stopListening = events.on('discover:done', (data) => {
-      if (data?.accountKey !== accountKey) return;
-      stopListening?.();
-      stopListening = null;
-      listing = false;
-      if (data?.problem || data?.error) {
-        listProblem = errorInfo(data.problem, data.error);
-        return;
-      }
-      repos = (data?.repos || []).sort((a: DiscoverResult, b: DiscoverResult) => a.fullName.localeCompare(b.fullName));
-    });
-    try {
-      await bridge.discover(accountKey);
-    } catch (error) {
-      stopListening?.();
-      stopListening = null;
-      listing = false;
-      listProblem = caughtIssue(error);
-    }
   }
 
   async function reopenCredential() {
@@ -377,49 +331,18 @@
   onDestroy(() => {
     destroyed = true;
     clearTimeout(previewTimer);
-    stopListening?.();
   });
-
-  function toggleAllShown() {
-    const value = !allShownChosen;
-    for (const r of shown) selected[r.fullName] = value;
-    selected = selected;
-  }
-
-  async function download() {
-    saving = true;
-    listProblem = undefined;
-    try {
-      await bridge.addDiscoveredRepos(accountKey, chosen);
-      onDone({ sourceKey: accountKey, repos: chosen });
-    } catch (err) {
-      listProblem = caughtIssue(err);
-    }
-    saving = false;
-  }
-
-  // Closing "Add account" before the account works drops it from the config
-  // (never from disk) instead of leaving a broken account behind.
-  async function cancel() {
-    if (accountKey && step === 'connect') await bridge.discardAccount(accountKey).catch(() => {});
-    onCancel();
-  }
 
   function skip() {
     onDone(accountKey ? { sourceKey: accountKey, repos: [] } : null);
   }
 </script>
 
-<div class={mode === 'first-run' ? 'ob-screen' : 'ob-overlay'}>
+<div class="ob-screen">
   <div class="ob-card" role="dialog" aria-modal="true">
-    {#if mode === 'add'}
-      <button class="ob-close" on:click={cancel} disabled={busy || saving || phase === 'signing-in'} aria-label={$t('common.cancel')}>&#10005;</button>
-    {/if}
-    {#if mode === 'first-run' && step === 'folder'}
+    {#if step === 'folder'}
       <Logo class="ob-logo" />
       <h1 class="ob-title">{$t('onboard.welcome')}</h1>
-    {:else if mode === 'add' && step === 'connect'}
-      <h1 class="ob-title">{$t('onboard.addTitle')}</h1>
     {/if}
     <p class="ob-step">{$t('onboard.stepOf', { n: stepNumber, total: steps.length })}</p>
 
@@ -482,7 +405,7 @@
           </div>
         </div>
         <p class="ob-hint">{$t('onboard.identityHint')}</p>
-        {#if mode === 'first-run' && username.trim()}
+        {#if username.trim()}
           {#if editingKey}
             <label class="ob-label" for="ob-account-folder">{$t('onboard.accountFolder')}</label>
             <input id="ob-account-folder" class="ob-input ob-full" bind:value={customKey} placeholder={suggestedKey} spellcheck="false" />
@@ -518,9 +441,7 @@
               {useToken ? $t('onboard.useBrowser') : $t('onboard.useToken')}
             </button>
           {/if}
-          {#if mode === 'first-run'}
-            <button class="ob-link" on:click={skip}>{$t('onboard.skip')}</button>
-          {/if}
+          <button class="ob-link" on:click={skip}>{$t('onboard.skip')}</button>
         </div>
 
       {:else if phase === 'signing-in'}
@@ -559,43 +480,8 @@
         </div>
       {/if}
 
-    {:else if step === 'projects' && mode === 'first-run'}
-      <FirstProject {reopenCredential} openTokenPage={tokenURL ? openTokenPage : undefined} {tokenScopes} {accountKey} {provider} {url} {username} {folder} initialRoute={route} onDone={skip} />
     {:else if step === 'projects'}
-      <h2 class="ob-heading">{$t('onboard.projectsTitle')}</h2>
-      {#if listing}
-        <div class="ob-wait"><div class="ob-spinner"></div><span>{$t('onboard.projectsChecking')}</span></div>
-      {:else if listProblem}
-        <ErrorExplanation info={listProblem} {accountKey} scopes={tokenScopes} actions={{ retry: listRepos, credential: reopenCredential, token: tokenURL ? openTokenPage : undefined }} />
-        <div class="ob-links"><button class="ob-link" on:click={skip}>{$t('onboard.skip')}</button></div>
-      {:else if repos.length === 0}
-        <p class="ob-desc">{$t('onboard.projectsNone')}</p>
-        <button class="ob-btn ob-primary ob-wide" on:click={skip}>{$t('onboard.done')}</button>
-      {:else}
-        <p class="ob-desc">{$t('discover.found', { count: repos.length })}</p>
-        {#if repos.length > 10}
-          <input class="ob-input ob-full ob-filter" bind:value={filter} placeholder={$t('discover.filter')} />
-        {/if}
-        <label class="ob-repo ob-repo-all">
-          <input type="checkbox" checked={allShownChosen} on:change={toggleAllShown} />
-          <span>{$t('discover.selectAll')}</span>
-        </label>
-        <div class="ob-list">
-          {#each shown as r (r.fullName)}
-            <label class="ob-repo" title={r.description || r.fullName}>
-              <input type="checkbox" bind:checked={selected[r.fullName]} />
-              <span class="ob-repo-name">{r.fullName}</span>
-              {#if r.private}<span class="ob-tag">{$t('onboard.private')}</span>{/if}
-              {#if r.fork}<span class="ob-tag">{$t('onboard.fork')}</span>{/if}
-              {#if r.archived}<span class="ob-tag">{$t('onboard.archived')}</span>{/if}
-            </label>
-          {/each}
-        </div>
-        <button class="ob-btn ob-primary ob-wide" on:click={download} disabled={saving || chosen.length === 0}>
-          {$t('onboard.download', { count: chosen.length })}
-        </button>
-        <div class="ob-links"><button class="ob-link" on:click={skip} disabled={saving}>{$t('onboard.skip')}</button></div>
-      {/if}
+      <FirstProject {reopenCredential} openTokenPage={tokenURL ? openTokenPage : undefined} {tokenScopes} {accountKey} {provider} {url} {username} {folder} initialRoute={route} onDone={skip} />
     {/if}
   </div>
 </div>
@@ -607,18 +493,11 @@
     display: flex; align-items: center; justify-content: center; z-index: 200;
     overflow-y: auto;
   }
-  .ob-overlay {
-    position: fixed; inset: 0; background: var(--overlay);
-    display: flex; align-items: center; justify-content: center; z-index: 100;
-  }
   .ob-card {
     position: relative; display: flex; flex-direction: column; align-items: stretch;
     width: 440px; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); overflow-y: auto;
     padding: 32px 32px 24px; box-sizing: border-box;
   }
-  .ob-overlay .ob-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; }
-  .ob-close { position: absolute; top: 12px; right: 14px; background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 16px; }
-  .ob-close:hover:not(:disabled) { color: var(--text-primary); }
   .ob-card :global(.ob-logo) { width: 64px; height: 64px; margin: 0 auto 16px; }
   .ob-title { font-size: 22px; font-weight: 700; margin: 0 0 4px; letter-spacing: -0.5px; text-align: center; }
   .ob-step { font-size: 11px; color: var(--text-muted); margin: 0 0 14px; text-align: center; text-transform: uppercase; letter-spacing: 0.5px; }
@@ -639,7 +518,6 @@
   .ob-input:focus { border-color: #4B95E9; }
   .ob-full { width: 100%; box-sizing: border-box; }
   .ob-kind { flex: 0 0 100px; cursor: pointer; }
-  .ob-filter { margin-bottom: 8px; }
   .ob-btn {
     padding: 6px 12px; background: var(--bg-hover); border: 1px solid var(--border-hover);
     color: var(--text-secondary); border-radius: 6px; cursor: pointer; font-size: 12px;
@@ -665,11 +543,4 @@
   .ob-wait { display: flex; align-items: center; gap: 10px; padding: 18px 0; font-size: 13px; color: var(--text-secondary); }
   .ob-spinner { width: 18px; height: 18px; flex-shrink: 0; border: 2px solid var(--border); border-top-color: #4B95E9; border-radius: 50%; animation: ob-spin 0.7s linear infinite; }
   @keyframes ob-spin { to { transform: rotate(360deg); } }
-  .ob-list { max-height: 260px; overflow-y: auto; border: 1px solid var(--border); border-radius: 7px; padding: 4px; }
-  .ob-repo { display: flex; align-items: center; gap: 8px; padding: 5px 6px; font-size: 13px; border-radius: 4px; cursor: pointer; }
-  .ob-repo:hover { background: var(--bg-hover); }
-  .ob-repo input { accent-color: #4B95E9; }
-  .ob-repo-all { margin-bottom: 4px; }
-  .ob-repo-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ob-tag { font-size: 10px; color: var(--text-muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
 </style>

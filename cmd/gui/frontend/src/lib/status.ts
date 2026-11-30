@@ -102,9 +102,6 @@ export function opensDetail(status: string): boolean {
 
 // ── Credential status rules ──
 // Shared by the account card, the account kebab and the cards panel alert.
-export function credBroken(status: string | undefined): boolean {
-  return status === 'none' || status === 'error';
-}
 export function canDiscoverWith(status: string | undefined): boolean {
   return !!status && status !== 'none' && status !== 'error' && status !== 'offline' && status !== 'unknown';
 }
@@ -128,16 +125,6 @@ export interface AccountHealth { level: 'ok' | 'warn' | 'bad' | 'none' | 'pendin
 
 const DAY = 24 * 60 * 60 * 1000;
 
-export function checkedAgo(checkedAt: string, language: string, now: number): string | null {
-  const checked = Date.parse(checkedAt);
-  if (!Number.isFinite(checked)) return null;
-  const age = Math.max(0, now - checked);
-  const relative = new Intl.RelativeTimeFormat(language, { numeric: 'auto' });
-  if (age < 60_000) return relative.format(0, 'second');
-  if (age < 3_600_000) return relative.format(-Math.floor(age / 60_000), 'minute');
-  if (age < DAY) return relative.format(-Math.floor(age / 3_600_000), 'hour');
-  return relative.format(-Math.floor(age / DAY), 'day');
-}
 // A working token this close to its expiry turns the health line into a warning.
 export const EXPIRY_WARN_DAYS = 14;
 

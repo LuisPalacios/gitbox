@@ -65,8 +65,6 @@
   export let onCreate: (() => void) | null = null;
   export let createEnabled: boolean = true;
   export let createDisabledReason: string = '';
-  // A label for the browser item instead of the default one.
-  export let browserLabelOverride: string = '';
   export let onDelete: (() => void) | null = null;
   export let onDeleteFolder: (() => void) | null = null;
   // Extra account actions after Find and New (Edit account, Change
@@ -146,7 +144,7 @@
 
   // Browser action label is kind-aware: repo kebab navigates to the repo
   // page on the provider; account kebab navigates to the account profile.
-  $: browserLabel = browserLabelOverride || (kind === 'account' ? $t('launcher.navigateAccount') : $t('launcher.navigateRepo'));
+  $: browserLabel = kind === 'account' ? $t('launcher.navigateAccount') : $t('launcher.navigateRepo');
 </script>
 
 <div class="action-dropdown launcher-menu" role="menu" bind:this={rootEl}>
