@@ -4,7 +4,10 @@ package main
 
 import (
 	"context"
+	"encoding/hex"
+	"regexp"
 	"slices"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -433,5 +436,50 @@ func TestRemoteWindowLaunchLogWaitsForItsCard(t *testing.T) {
 	win.ReplayLogRequests()
 	if n := len(sink.named("remote:show-log")); n != 2 {
 		t.Errorf("a second replay asked again (%d remote:show-log, want 2)", n)
+	}
+}
+
+// The lock of a user@host remote (#485) reaches its window again through
+// ownerArgs, and on Linux it stays a valid D-Bus name: Wails turns '-' and
+// '.' into '_' and takes nothing else but letters and digits.
+func TestUserAtHostLockID(t *testing.T) {
+	prod := newTestApp()
+	test := newTestApp(withCfgPath("/tmp/test/gitbox.json"))
+	test.testMode = true
+	dbusSafe := regexp.MustCompile(`^[A-Za-z0-9_]+$`)
+	long := "me@" + strings.Repeat("h", config.MaxRemoteAlias-3)
+	for _, alias := range []string{"me@my.box", "first.last@build-box.lan", "_svc@10.0.0.7", long} {
+		for _, a := range []*App{prod, test} {
+			id := remoteLockID(alias, a.testMode)
+			wailsID := "wails_app_" + strings.NewReplacer("-", "_", ".", "_").Replace(id)
+			if !dbusSafe.MatchString(wailsID) || len("org."+wailsID+".SingleInstance") > 255 {
+				t.Errorf("remoteLockID(%q) = %q is no D-Bus name on Linux", alias, id)
+			}
+			if strings.HasPrefix(id, remoteLockPrefix) || id == remoteLockID("my.box", a.testMode) {
+				t.Errorf("remoteLockID(%q) = %q can meet a plain alias's lock", alias, id)
+			}
+			got, ok := a.ownerArgs(config.PresenceOwner{LockID: id})
+			if want := remoteWindowArgs(alias, a.testMode, a.cfgPath); !ok || !slices.Equal(got, want) {
+				t.Errorf("ownerArgs(%q) in test mode %v = %q, %v; want %q", id, a.testMode, got, ok, want)
+			}
+		}
+	}
+	if remoteLockID("me@my.box", false) == remoteLockID("me@my.bo", false) {
+		t.Error("two aliases share a lock")
+	}
+	if got := remoteLockID("my.box", false); got != remoteLockPrefix+"my.box" {
+		t.Errorf("a plain alias's lock changed: %q", got)
+	}
+	hexOf := func(s string) string { return remoteUserLockPrefix + hex.EncodeToString([]byte(s)) }
+	for _, owner := range []config.PresenceOwner{
+		{LockID: remoteUserLockPrefix + "zz"},     // no hex
+		{LockID: hexOf("my.box")},                 // no user
+		{LockID: hexOf("a@b@my.box")},             // two users
+		{LockID: hexOf("me@-oProxyCommand=x")},    // a host read as an option
+		{LockID: remoteLockID("me@my.box", true)}, // the other mode
+	} {
+		if got, ok := prod.ownerArgs(owner); ok {
+			t.Errorf("ownerArgs(%q) = %q, want none", owner.LockID, got)
+		}
 	}
 }
