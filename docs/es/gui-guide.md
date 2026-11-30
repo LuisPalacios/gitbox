@@ -20,7 +20,7 @@ También puedes descargar un archivo ZIP (`gitbox-<platform>-<arch>.zip`) y extr
 
 > **macOS:** Apple no firma la app. El DMG incluye un script "Install Gitbox" que copia `GitboxApp.app` a `/Applications/` y elimina los flags de cuarentena. Ejecuta `bash "/Volumes/gitbox/Install Gitbox.command"` desde Terminal. Para una instalación manual, ejecuta `xattr -cr /path/to/GitboxApp.app`.
 
-Gitbox llama a herramientas que ya están en el sistema: **Git** en tu PATH y [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager) para las cuentas GCM. **Ajustes → Comprobación del sistema** lista lo que falte con el comando de instalación para tu SO. Consulta [Panel de ajustes](#panel-de-ajustes).
+Gitbox llama a herramientas que ya están en el sistema: **Git** en tu PATH y [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager) para las cuentas GCM. **Preferencias → Herramientas → Diagnóstico → Comprobación del sistema** lista lo que falte con el comando de instalación para tu SO. Consulta [Comprobación del sistema](#comprobación-del-sistema).
 
 ### Script de bootstrap
 
@@ -59,7 +59,7 @@ La app necesita un entorno de escritorio con servidor de pantalla (X11 o Wayland
 
 La primera vez que abres Gitbox, una configuración guiada corta te lleva por tres pasos:
 
-1. **¿Dónde guardas tus proyectos?** — elige tu primera **raíz de clonado**, la carpeta donde viven tus proyectos en disco, como `~/00.git` o `C:\repos`. La vista previa muestra la estructura de carpetas y cuenta los proyectos cercanos. Los clones existentes conservan su ubicación. Elige **Configuración guiada** para seguir con los dos pasos siguientes, u **Omitir y abrir gitbox** para ir directamente al panel. Las dos opciones guardan la carpeta. Puedes añadir más raíces después en Ajustes.
+1. **¿Dónde guardas tus proyectos?** — elige tu primera **raíz de clonado**, la carpeta donde viven tus proyectos en disco, como `~/00.git` o `C:\repos`. La vista previa muestra la estructura de carpetas y cuenta los proyectos cercanos. Los clones existentes conservan su ubicación. Elige **Configuración guiada** para seguir con los dos pasos siguientes, u **Omitir y abrir gitbox** para ir directamente al panel. Las dos opciones guardan la carpeta. Puedes añadir más raíces después en Preferencias.
 2. **Conecta dónde están guardados tus proyectos** — elige GitHub, GitLab, Bitbucket o la tarjeta **Forgejo** y **Gitea** (después elige cuál y escribe la dirección del servidor). Escribe tu usuario, tu nombre y tu email. El nombre y el email vienen rellenos desde tu identidad global de git cuando la tiene, y aparecen en los cambios que guardes. Gitbox sugiere un nombre para la carpeta de la cuenta, como `github-alice`. Elige **Editar nombre de carpeta** para cambiarlo antes de iniciar sesión. Haz clic en **Iniciar sesión con el navegador** e inicia sesión. Gitbox usa Git Credential Manager (GCM) para esto.
 3. **Elige tu primer proyecto** — comprueba el proveedor, el servidor y el usuario conectados. Elige un proyecto para descargar o uno de los clones existentes para esa cuenta. Cuando la raíz ya tiene clones, el paso empieza en **Usar un proyecto existente**; **Descargar un proyecto** cambia a una descarga. Comprueba la carpeta exacta del proyecto y confirma. Cuando el proyecto esté listo, abre el panel. Puedes añadir más proyectos desde la vista de la cuenta.
 
@@ -122,7 +122,7 @@ Cuando un valor no coincide, el panel resalta su fila y explica el motivo, por e
 
 ### Vista completa
 
-El panel muestra la barra del logo, las pestañas de sesión y, debajo, una tarjeta redondeada con la barra lateral, la vista seleccionada y el footer de resumen. La barra del logo contiene los botones Pull de todo, Fetch de todo, Modo borrar, tema y Ajustes; el logo de GitBox del extremo izquierdo pliega la barra lateral. El footer de resumen muestra los conteos de repos, como al día y por detrás, y el [conteo de mirrors](#conteo-de-mirrors) cuando hay mirrors configurados.
+El panel muestra la barra del logo, las pestañas de sesión y, debajo, una tarjeta redondeada con la barra lateral, la vista seleccionada y el footer de resumen. La barra del logo contiene los botones Pull de todo, Fetch de todo, Modo borrar, tema y Preferencias; el logo de GitBox del extremo izquierdo pliega la barra lateral. El footer de resumen muestra los conteos de repos, como al día y por detrás, y el [conteo de mirrors](#conteo-de-mirrors) cuando hay mirrors configurados.
 
 La tarjeta lleva una banda de 4 px en su borde superior: gris en este ordenador y del color del equipo en un equipo remoto, así que cambiar de sesión nunca mueve el contenido. En macOS la ventana no tiene fila de título: los controles de la ventana están a la izquierda de la barra del logo, arrastrar la barra del logo o el espacio libre alrededor de las pestañas mueve la ventana, y un doble clic ahí la amplía. En Windows y Linux la ventana conserva el marco del sistema.
 
@@ -189,7 +189,7 @@ Un repo con checkout en una rama no predeterminada muestra una pequeña insignia
 
 Haz clic en **Pull de todo** (icono de flecha hacia abajo) en la barra superior para comprobar si hay actualizaciones para los clones configurados. Gitbox actualiza los clones limpios que están por detrás de su upstream conocido con `git pull --ff-only --no-autostash --prune` y luego clona los repositorios cuyo destino no existe. El botón **Pull · solo FF** de una fila por detrás comprueba las mismas condiciones locales y puede descubrir commits más recientes en el upstream al pulsarlo.
 
-**Pull de todo** solo abre primero un plan si lo activo. El plan indica cada repositorio, la acción prevista y el motivo para omitirlo, si lo hay. En Ajustes, **Mostrar plan antes de Pull de todo** es Sí o No, y No por defecto; un valor `auto` que guardaron versiones anteriores se lee como No. Gitbox guarda la elección de la sesión que muestra la ventana, en `global.local.show_pull_plan` para este ordenador o en la entrada del remoto para un equipo remoto; una sesión sin elección propia usa `global.show_pull_plan`.
+**Pull de todo** solo abre primero un plan si lo activo. El plan indica cada repositorio, la acción prevista y el motivo para omitirlo, si lo hay. En Preferencias, **Mostrar plan antes de Pull de todo** es Sí o No, y No por defecto; un valor `auto` que guardaron versiones anteriores se lee como No. Gitbox guarda la elección de la sesión que muestra la ventana, en `global.local.show_pull_plan` para este ordenador o en la entrada del remoto para un equipo remoto; una sesión sin elección propia usa `global.show_pull_plan`.
 
 El plan usa la última comprobación completa del estado local. Gitbox avisa de que el plan puede estar desactualizado si falta la comprobación, si corresponde a una configuración anterior o si se hizo antes de un fetch. **Cancelar** lo cierra. **Continuar** vuelve a comprobar las descargas y actualizaciones previstas antes de iniciarlas. Los nuevos candidatos esperan a la siguiente ejecución. La tarjeta de resultado cuenta los proyectos que Gitbox pensaba cambiar pero tuvo que omitir, por ejemplo si edité archivos después de abrir el plan.
 
@@ -228,7 +228,7 @@ Otras acciones informan de sus errores de la misma forma, por ejemplo una herram
 
 #### Comprobaciones automáticas
 
-Gitbox mantiene los clones al día en tres niveles, cada uno configurado por sesión en **Ajustes → Sesión**:
+Gitbox mantiene los clones al día en tres niveles, cada uno configurado por sesión en **Preferencias → Este ordenador → Actualizaciones**:
 
 - **Comprobación rápida** — cada 1, 5, 15 o 30 minutos, 5 por defecto, Gitbox compara la rama por defecto y el upstream de la rama actual de cada clon con origin y hace fetch solo de los clones que cambiaron, o que no puede demostrar que no cambiaron. También vuelve a comprobar la salud de las credenciales en segundo plano como mucho cada 5 minutos. El estado de los mirrors y los pull requests siguen el mismo intervalo, nunca más a menudo que cada 5 minutos.
 - **Antigüedad máxima del fetch** — un clon cuyo último fetch tiene más de 1, 6, 12 o 24 horas (24 por defecto) recibe un fetch completo con prune en la siguiente comprobación rápida, así que una rama borrada en el upstream desaparece.
@@ -301,7 +301,7 @@ Junto a ellos, el **menú ⋯** es una lista plana por secciones, sin submenús:
   <img src="../../assets/screenshot-menu.png" alt="El menú ⋯ de un clon: Abrir, Abrir con cada AI harness, editor y terminal, Mantenimiento y las opciones para dejar de gestionar o eliminar el clon" width="560" />
 </p>
 
-El editor y el AI harness predeterminados son las primeras entradas de `global.editors` y `global.ai_harnesses` en `gitbox.json`; reordena esos arrays para cambiarlos, y el menú sigue el orden de la config. La terminal predeterminada es el perfil marcado como Predeterminado en **Ajustes → Terminales → Gestor** (consulta [Editores y perfiles de terminal](#editores-y-perfiles-de-terminal)).
+El editor y el AI harness predeterminados son las primeras entradas de `global.editors` y `global.ai_harnesses` en `gitbox.json`; reordena esos arrays para cambiarlos, y el menú sigue el orden de la config. La terminal predeterminada es el perfil marcado como Predeterminado en **Preferencias → Herramientas → Terminales → Gestor** (consulta [Editores y perfiles de terminal](#editores-y-perfiles-de-terminal)).
 
 Cuando el clon no ha terminado o su estado todavía no se ha cargado, las entradas de carpeta, editor, terminal y AI harness dicen que primero hay que clonar en lugar de no hacer nada.
 
@@ -334,7 +334,7 @@ Las terminales usan perfiles. Al arrancar, Gitbox detecta las apps de terminal y
 - **macOS** — iTerm2, Terminal, Warp, Kitty, Ghostty, WezTerm y Alacritty. Un perfil es solo la terminal y ejecuta tu login shell (Zsh, Bash, Fish o Dash).
 - **Linux** — GNOME Terminal, Konsole, Terminator, Foot, Alacritty, Kitty, Tilda, Guake y xterm. Un perfil es solo la terminal y ejecuta tu login shell (Bash, Zsh, Fish, Ksh o Dash).
 
-**Ajustes → Terminales → Gestor** abre el editor de perfiles en su propia ventana, que se cierra con la ventana principal. Lista las apps de terminal y los shells detectados (solo lectura) y los perfiles. En cada perfil puedes:
+**Preferencias → Herramientas → Terminales → Gestor** abre el editor de perfiles en su propia ventana, que se cierra con la ventana principal. Lista las apps de terminal y los shells detectados (solo lectura) y los perfiles. En cada perfil puedes:
 
 - Marcarlo como **Predeterminado** (el botón de terminal de la fila y la etiqueta **predeterminado** del menú), **Preferido** (listado bajo **Abrir con**) u **Oculto**.
 - Editar su nombre, su terminal y su shell, añadir tus propios perfiles o eliminar los que añadiste.
@@ -357,7 +357,7 @@ Sin coincidencia, Gitbox usa los argumentos de lanzamiento genéricos de la term
 
 Los AI CLI harnesses (Claude Code, Codex, Antigravity, Aider, Cursor Agent, OpenCode, …) son programas interactivos que necesitan una terminal. Cada uno que encuentra Gitbox aparece bajo **Abrir con** en los menús ⋯ de repo y de cuenta, y el primero es el botón de lanzamiento de IA de la fila.
 
-Al hacer clic en uno se abre el **perfil de terminal predeterminado** en la carpeta y se ejecuta el harness dentro del shell de ese perfil. Se aplican los archivos de arranque y el PATH de tu shell (`nvm` y `npm` en macOS y Linux, Git Bash en Windows), y acabas en un prompt interactivo cuando el harness termina. Los perfiles emparejados de Windows Terminal y WezTerm mantienen su fuente y sus colores. Para cambiar de host, marca otro perfil como Predeterminado en **Ajustes → Terminales → Gestor**.
+Al hacer clic en uno se abre el **perfil de terminal predeterminado** en la carpeta y se ejecuta el harness dentro del shell de ese perfil. Se aplican los archivos de arranque y el PATH de tu shell (`nvm` y `npm` en macOS y Linux, Git Bash en Windows), y acabas en un prompt interactivo cuando el harness termina. Los perfiles emparejados de Windows Terminal y WezTerm mantienen su fuente y sus colores. Para cambiar de host, marca otro perfil como Predeterminado en **Preferencias → Herramientas → Terminales → Gestor**.
 
 En macOS, Terminal e iTerm2 ejecutan el harness mediante AppleScript, así que la primera ejecución puede pedir permiso de Automation. Warp, Kitty, Ghostty y Alacritty en macOS no pueden ejecutar un comando al lanzarse: con uno de ellos como perfil predeterminado, una entrada de harness muestra un error con el nombre del perfil. Marca iTerm2, Terminal o WezTerm como Predeterminado en su lugar.
 
@@ -485,44 +485,57 @@ En un contenedor con archivo de workspace, el botón de editor abre el archivo `
 
 ### Contenedores sin archivo de workspace
 
-Puedes marcar un clon sin archivo de workspace desde el menú ⋯ de la fila del repo, bajo **Mantenimiento**: **Marcar como contenedor multi-repo**, **Desmarcar como contenedor multi-repo** y **Volver a buscar clones anidados** una vez que es contenedor. Un contenedor con archivo de workspace no tiene la entrada Desmarcar, porque el archivo es lo que lo convierte en contenedor. El diálogo **Raíces de clonado** de Ajustes fija la **profundidad de escaneo anidado**: cuántos niveles por debajo de un contenedor busca Gitbox, por defecto 1 (los hijos inmediatos del contenedor).
+Puedes marcar un clon sin archivo de workspace desde el menú ⋯ de la fila del repo, bajo **Mantenimiento**: **Marcar como contenedor multi-repo**, **Desmarcar como contenedor multi-repo** y **Volver a buscar clones anidados** una vez que es contenedor. Un contenedor con archivo de workspace no tiene la entrada Desmarcar, porque el archivo es lo que lo convierte en contenedor. El diálogo **Raíces de clonado** de Preferencias fija la **profundidad de escaneo anidado**: cuántos niveles por debajo de un contenedor busca Gitbox, por defecto 1 (los hijos inmediatos del contenedor).
 
 El layout estándar es `<root>/<account>/<org|user>/<repo>`. Un clon encontrado en ese sitio bajo cualquier raíz de clonado se adopta en su sitio bajo esa raíz. Un clon encontrado en otro lugar de una raíz también se añade donde está, con una `clone_folder` absoluta. Gitbox nunca mueve un clon.
 
-## Ajustes y mantenimiento
+## Preferencias y mantenimiento
 
-### Panel de ajustes
+### Preferencias
 
-Haz clic en el **icono de engranaje** para abrir el panel de ajustes. Agrupa sus filas bajo dos encabezados, **General** y **Sesión**.
+Haz clic en el **icono de engranaje** para abrir **Preferencias**. La página ocupa el lugar de la lista de clones dentro de la tarjeta de contenido, y la barra lateral sigue ahí. **Volver a los clones**, el engranaje otra vez, **Esc** o una vista de la barra lateral vuelven a los clones.
+
+El índice de la izquierda lista las secciones y sus grupos; al hacer clic en uno, la página se desplaza hasta él. El campo de búsqueda de arriba filtra las opciones por nombre, explicación y palabras relacionadas: al escribir `fetch` quedan la comprobación rápida, la antigüedad máxima del fetch y el barrido en reposo, y con `terminal` quedan los terminales. Cada opción tiene un botón **?** que abre debajo una explicación en lenguaje sencillo.
 
 **General** reúne las preferencias de la propia app:
 
-- **Idioma** — English o Español. El cambio se aplica al momento.
-- **Tema** — Sistema, Claro u Oscuro.
-- **Sesiones** — Pestañas, Píldora o Ventanas: cómo muestra la ventana principal los ordenadores que gestiona (consulta [Sesiones y pestañas](#sesiones-y-pestañas)). Pestañas y Píldora se aplican al momento; un cambio a Ventanas o desde Ventanas se aplica la próxima vez que arranque Gitbox, y la fila lo indica hasta entonces. Solo la ventana principal tiene esta fila.
-- **Ejecutar al inicio** — abre Gitbox al iniciar sesión, donde la plataforma lo permite.
-- **Terminales** — **Gestor** abre el editor de perfiles de terminal (consulta [Editores y perfiles de terminal](#editores-y-perfiles-de-terminal)).
-- **Versión** — la versión actual de la app.
-- **Autor** — el autor del proyecto y un enlace al repositorio de GitHub.
+- **Apariencia → Idioma** — English o Español. El cambio se aplica al momento.
+- **Apariencia → Tema** — Sistema, Claro u Oscuro, elegido entre miniaturas que muestran cada tema.
+- **Apariencia → Sesiones** — Pestañas, Píldora o Ventanas, elegido entre miniaturas: cómo muestra la ventana principal los ordenadores que gestiona (consulta [Sesiones y pestañas](#sesiones-y-pestañas)). Pestañas y Píldora se aplican al momento; un cambio a Ventanas o desde Ventanas se aplica la próxima vez que arranque Gitbox, y la opción lo indica hasta entonces. Solo la ventana principal tiene esta opción.
+- **Inicio → Ejecutar al inicio** — abre Gitbox al iniciar sesión, donde la plataforma lo permite.
 
-**Sesión** reúne las preferencias de la config que gestiona la ventana. **Comprobación rápida**, **Antigüedad máxima del fetch**, **Barrido en reposo** y **Mostrar plan antes de Pull de todo** pertenecen a la sesión que muestra la ventana: cambiarlas no afecta a las demás sesiones, y una sesión que nunca las cambió usa el valor general o el valor por defecto.
+**Este ordenador** reúne las preferencias de la config que gestiona la sesión. En la pestaña o la ventana de un equipo remoto, la sección se llama **Equipo** y el alias, y sus opciones pertenecen a ese equipo. **Comprobación rápida**, **Antigüedad máxima del fetch**, **Barrido en reposo** y **Mostrar plan antes de Pull de todo** pertenecen a la sesión en pantalla: cambiarlas no afecta a las demás sesiones, y una sesión que nunca las cambió usa el valor general o el valor por defecto.
 
-- **Configuración** — la ruta a tu archivo de config, con un botón **Abrir en editor**.
-- **Receta de flota** — **Exportar receta** e **Importar receta** llevan cuentas y proyectos de un ordenador a otro (consulta [Recetas de flota portátiles](#recetas-de-flota-portátiles)).
-- **Raíces de clonado** — las carpetas donde viven los proyectos, la predeterminada primero, con un botón **Cambiar** (consulta [Raíces de clonado](#raíces-de-clonado)).
-- **Comprobación rápida** — elige No, 1m, 5m, 15m o 30m para comprobar repositorios, mirrors y pull requests (consulta [Comprobaciones automáticas](#comprobaciones-automáticas)); el estado de los mirrors y los pull requests nunca se comprueban más a menudo que cada 5 minutos. El intervalo de cada comprobación empieza cuando termina la anterior. **Comprobación del sistema → Ejecutar** muestra el último resultado, si hay una comprobación en curso y su próxima hora programada. **Volver a comprobar** actualiza esos datos.
-- **Antigüedad máxima del fetch** — 1h, 6h, 12h o 24h: el máximo tiempo que un clon pasa sin un fetch completo.
-- **Barrido en reposo** — Sí o No para el fetch completo de cada clon mientras no uso Gitbox.
-- **Mostrar plan antes de Pull de todo** — Sí o No para el plan previo al pull masivo (consulta [Pull de todo](#pull-de-todo)).
-- **PR / revisiones** — muestra las insignias con los conteos de tus PR abiertos y de las solicitudes de revisión. Usa **Incluir borradores** para incluir los PR en borrador.
-- **Gitignore global** — la comprobación automática de `~/.gitignore_global` al arrancar (consulta [Aviso de gitignore global](#aviso-de-gitignore-global)).
-- **Comprobación del sistema** — **Ejecutar** abre un informe de cada herramienta externa que usa Gitbox (`git`, `git-credential-manager`, `ssh`, `ssh-keygen`, `ssh-add` y `wsl` en Windows): dónde está instalada, su versión y un comando de instalación para cualquier cosa ausente que tu config necesite. Cada herramienta se marca como ok, missing (requerida por tu config) u optional. El informe también lista los hallazgos de permisos del directorio y los archivos de credenciales, con la ruta, el problema y la acción sugerida. **Volver a comprobar** repite ambas comprobaciones sin cambiar permisos.
+- **Configuración → Configuración** — la ruta a tu archivo de config, con un botón **Abrir en editor**.
+- **Configuración → Receta de flota** — **Exportar receta** e **Importar receta** llevan cuentas y proyectos de un ordenador a otro (consulta [Recetas de flota portátiles](#recetas-de-flota-portátiles)).
+- **Clones → Raíces de clonado** — las carpetas donde viven los proyectos, la predeterminada primero, con un botón **Cambiar** (consulta [Raíces de clonado](#raíces-de-clonado)).
+- **Actualizaciones → Comprobación rápida** — elige No, 1m, 5m, 15m o 30m para comprobar repositorios, mirrors y pull requests (consulta [Comprobaciones automáticas](#comprobaciones-automáticas)); el estado de los mirrors y los pull requests nunca se comprueban más a menudo que cada 5 minutos. El intervalo de cada comprobación empieza cuando termina la anterior. [Comprobación del sistema](#comprobación-del-sistema) muestra el último resultado, si hay una comprobación en curso y su próxima hora programada.
+- **Actualizaciones → Antigüedad máxima del fetch** — 1h, 6h, 12h o 24h: el máximo tiempo que un clon pasa sin un fetch completo.
+- **Actualizaciones → Barrido en reposo** — Sí o No para el fetch completo de cada clon mientras no uso Gitbox.
+- **Actualizaciones → Mostrar plan antes de Pull de todo** — Sí o No para el plan previo al pull masivo (consulta [Pull de todo](#pull-de-todo)).
+- **Pull requests → PR / revisiones** — muestra las insignias con los conteos de tus PR abiertos y de las solicitudes de revisión. Si está activado, **Incluir borradores** cuenta también los PR en borrador.
+- **Git global → Gitignore global** — la comprobación automática de `~/.gitignore_global` al arrancar (consulta [Aviso de gitignore global](#aviso-de-gitignore-global)).
 
-**Ajustes → Comprobación del sistema → Ejecutar** también muestra los milisegundos transcurridos desde que se abre la aplicación hasta cada etapa observada del arranque, incluidas la primera fila de repositorio, el primer estado, la pasada completa de estados y la primera tarea de red de la flota programada.
+**Herramientas** reúne las utilidades:
 
-En una ventana local, elige **Ajustes → Comprobación del sistema → Ejecutar → Exportar diagnóstico**. Revisa la vista previa del JSON y selecciona **Guardar JSON…** para elegir un archivo en este ordenador. Gitbox guarda exactamente el contenido de la vista previa. El archivo incluye versiones, recuentos de configuración, códigos y tiempos de operaciones recientes, la profundidad de la cola de fetch, el estado del planificador y los tiempos de arranque. Gitbox identifica los repositorios en los registros de error con hashes cortos de sus rutas locales. Puedes adjuntar el archivo guardado a un informe de error.
+- **Terminales → Terminales** — **Gestor** abre el editor de perfiles de terminal (consulta [Editores y perfiles de terminal](#editores-y-perfiles-de-terminal)).
+- **Diagnóstico → Comprobación del sistema** — **Ejecutar** abre la página [Comprobación del sistema](#comprobación-del-sistema) y muestra su último resultado junto al botón.
 
-Al arrancar, Gitbox comprueba los permisos de las credenciales sin leer el contenido de los tokens. Si detecta exposición, aparece un aviso sobre el panel que abre Comprobación del sistema. La auditoría informa de problemas y permisos que no puede verificar; nunca los repara automáticamente. Consulta [Permisos de los archivos de credenciales](credentials.md#permisos-de-los-archivos-de-credenciales).
+**Acerca de** muestra la **Versión** actual de la app, y el **Autor** con un enlace al repositorio de GitHub.
+
+### Comprobación del sistema
+
+**Preferencias → Herramientas → Diagnóstico → Comprobación del sistema** abre una página en lugar de las opciones, con el índice todavía a la izquierda. Cada vez que se abre vuelve a ejecutar la comprobación, y **Volver a comprobar** en su cabecera la repite sin cambiar ningún permiso. La página muestra:
+
+- **Resumen** — fichas con las herramientas encontradas, los hallazgos de permisos de credenciales y las comprobaciones en segundo plano.
+- **Permisos de los archivos de credenciales** — cada hallazgo, con la ruta, el problema y la acción sugerida.
+- **Tiempos de arranque** — una barra por cada etapa del arranque con sus milisegundos desde que se abre la aplicación, incluidas la primera fila de repositorio, el primer estado, la pasada completa de estados y la primera tarea de red de la flota programada.
+- **Comprobaciones en segundo plano** — cada comprobación programada, su último resultado, si está en curso y su próxima hora programada.
+- **Herramientas externas** — cada herramienta que usa Gitbox (`git`, `git-credential-manager`, `ssh`, `ssh-keygen`, `ssh-add` y `wsl` en Windows): dónde está instalada y su versión, o para qué sirve y un comando de instalación cuando falta. Una herramienta que tu config necesita aparece como requerida.
+
+En una ventana local, **Exportar diagnóstico…** en la cabecera muestra la vista previa del JSON. Selecciona **Guardar JSON…** para elegir un archivo en este ordenador. Gitbox guarda exactamente el contenido de la vista previa. El archivo describe la estructura de la configuración sin ningún dato identificativo: cuentas, equipos, fuentes, clones, raíces y mirrors aparecen como marcadores como `account-1`, `host-1`, `repo-1` y `root-1`, numerados dentro del archivo, con su proveedor, tipo de credencial, indicadores y último estado. Los ajustes globales conservan su valor cuando son opciones, como el tema o el intervalo de la comprobación rápida; las rutas, URL, nombres de equipo, nombres y comandos solo aparecen como un recuento o como presentes. El archivo incluye además versiones, códigos y tiempos de operaciones recientes con el marcador del clon que falló, la profundidad de la cola de fetch, el estado del planificador y los tiempos de arranque. Puedes adjuntar el archivo guardado a un informe de error.
+
+Al arrancar, Gitbox comprueba los permisos de las credenciales sin leer el contenido de los tokens. Si detecta exposición, aparece un aviso sobre el panel, y **Revisar permisos** abre Comprobación del sistema. La auditoría informa de problemas y permisos que no puede verificar; nunca los repara automáticamente. Consulta [Permisos de los archivos de credenciales](credentials.md#permisos-de-los-archivos-de-credenciales).
 
 Los flujos de añadir cuenta y cambiar credencial ejecutan la misma comprobación de herramientas: si eliges el tipo de credencial `gcm` en una máquina sin Git Credential Manager, un banner amarillo muestra el comando de instalación en lugar de un fallo de autenticación críptico más tarde.
 
@@ -530,7 +543,7 @@ Los flujos de añadir cuenta y cambiar credencial ejecutan la misma comprobació
 
 Gitbox guarda los clones bajo una o más **raíces de clonado**, por ejemplo `~/00.git` para el trabajo diario y un disco más grande para proyectos grandes. Cada clon vive en `<root>/<account>/<org|user>/<repo>`. La primera raíz es la predeterminada, y las cuentas nuevas clonan en ella.
 
-Abre **Ajustes** y luego **Cambiar** junto a **Raíces de clonado** para gestionarlas. Cada fila muestra la carpeta, cuántos repos viven bajo ella y una insignia **Predeterminada** en la predeterminada. Una raíz que no está en disco aparece tachada.
+Abre **Preferencias → Este ordenador → Clones** y luego **Cambiar** junto a **Raíces de clonado** para gestionarlas. Cada fila muestra la carpeta, cuántos repos viven bajo ella y una insignia **Predeterminada** en la predeterminada. Una raíz que no está en disco aparece tachada.
 
 Si dos entradas registradas apuntan a la misma carpeta, **Requiere atención** muestra ambos nombres. Revisa sus carpetas de clonado y corrige la entrada en conflicto. Gitbox conserva ambos registros y sus rutas originales.
 
@@ -544,13 +557,13 @@ El mismo diálogo fija la **profundidad de escaneo anidado** para los [contenedo
 
 ### Recetas de flota portátiles
 
-En la ventana principal, abre **Ajustes → Receta de flota → Exportar receta**. Revisa el JSON exacto antes de guardarlo. La receta contiene servidores de proveedores, nombres de usuario, tipos de credenciales, proyectos registrados, definiciones de mirrors e identificadores lógicos de raíz. Gitbox omite las claves de cuenta locales, las identidades de autor de Git, las credenciales y las carpetas absolutas de clonado. Al importar, un clon con una carpeta específica de la máquina usa la estructura de carpetas habitual.
+En la ventana principal, abre **Preferencias → Este ordenador → Configuración → Receta de flota → Exportar receta**. Revisa el JSON exacto antes de guardarlo. La receta contiene servidores de proveedores, nombres de usuario, tipos de credenciales, proyectos registrados, definiciones de mirrors e identificadores lógicos de raíz. Gitbox omite las claves de cuenta locales, las identidades de autor de Git, las credenciales y las carpetas absolutas de clonado. Al importar, un clon con una carpeta específica de la máquina usa la estructura de carpetas habitual.
 
 En la máquina de destino, configura sus raíces de clonado y elige **Importar receta**. Asigna cada identificador a una raíz local e introduce el nombre y el correo del autor de Git para cada cuenta nueva. Revisa la tabla antes de aplicar los cambios. Resuelve primero los destinos ocupados o las asignaciones ambiguas. Gitbox conserva las entradas existentes y solo añade configuración. Usa **Reparar credencial** para iniciar sesión y descarga los proyectos que quieras.
 
 ### Remotos
 
-El modo remoto gestiona los repositorios de otro ordenador por SSH. Está siempre activo: en la vista de pestañas el **+** tras las pestañas abre y gestiona los equipos, y en la vista de píldora y en ventanas separadas lo hace el selector de equipo junto al título. Los Ajustes no listan equipos: gestiono los equipos desde el menú **+** o el selector. Las filas de **Sesión** de los Ajustes pertenecen al equipo en pantalla, en su pestaña o en su ventana (consulta [Panel de ajustes](#panel-de-ajustes)).
+El modo remoto gestiona los repositorios de otro ordenador por SSH. Está siempre activo: en la vista de pestañas el **+** tras las pestañas abre y gestiona los equipos, y en la vista de píldora y en ventanas separadas lo hace el selector de equipo junto al título. Las Preferencias no listan equipos: gestiono los equipos desde el menú **+** o el selector. La sección **Equipo** de Preferencias pertenece al equipo en pantalla, en su pestaña o en su ventana (consulta [Preferencias](#preferencias)).
 
 Fuera de la vista de pestañas, el selector de equipo dice qué ordenador muestra la ventana: **Este ordenador**, o el alias y el estado de la conexión de un equipo. Su menú lista este ordenador y los equipos ya añadidos, cada uno con su estado. Elegir un equipo lo muestra en la ventana, o en una ventana propia en ventanas separadas, sin una segunda conexión (consulta [Sesiones y pestañas](#sesiones-y-pestañas)). Elegir **Este ordenador** muestra este ordenador o, en una ventana remota, trae la ventana principal al frente. **Gestionar equipos remotos…** abre la ventana Equipos remotos. El selector no añade equipos.
 
@@ -583,12 +596,12 @@ Antes, `ssh <alias>` tiene que entrar sin pedir nada. Un host sin `gitbox.json` 
 
 La ventana principal muestra cada ordenador que gestiona en una pestaña propia, una sesión. Se abre con una pestaña, **Este ordenador**, y cada equipo que abro añade una pestaña a su lado. Las pestañas están bajo la barra del logo. Cada pestaña muestra el nombre de su sesión y cuántos de sus clones necesitan atención. La pestaña en pantalla toma el color de su sesión y se une a la banda de la tarjeta de contenido que tiene debajo; las demás pestañas son redondeadas, se oscurecen al pasar el ratón, y la pestaña de un equipo muestra una marca de su color. Las flechas, **Inicio** y **Fin** mueven entre pestañas.
 
-**Ajustes → General → Sesiones** elige cómo muestra la ventana principal sus sesiones: **Pestañas**, la opción por defecto, **Píldora** o **Ventanas**. Pestañas y Píldora mantienen todas las sesiones en la ventana principal. **Ventanas** abre cada equipo en una ventana propia, como hace `GitboxApp --remote <alias>`, y la ventana principal se queda solo con **Este ordenador**. Cada ventana es un proceso propio, así que un cambio a Ventanas o desde Ventanas se aplica la próxima vez que arranque Gitbox. Gitbox guarda la elección en `global.session_view`. En todas las vistas un equipo está abierto en una sola ventana a la vez: pedir un equipo que otra ventana tiene abierto trae esa ventana al frente.
+**Preferencias → General → Apariencia → Sesiones** elige cómo muestra la ventana principal sus sesiones: **Pestañas**, la opción por defecto, **Píldora** o **Ventanas**. Pestañas y Píldora mantienen todas las sesiones en la ventana principal. **Ventanas** abre cada equipo en una ventana propia, como hace `GitboxApp --remote <alias>`, y la ventana principal se queda solo con **Este ordenador**. Cada ventana es un proceso propio, así que un cambio a Ventanas o desde Ventanas se aplica la próxima vez que arranque Gitbox. Gitbox guarda la elección en `global.session_view`. En todas las vistas un equipo está abierto en una sola ventana a la vez: pedir un equipo que otra ventana tiene abierto trae esa ventana al frente.
 
 - **Abrir un equipo** — elegir un equipo en el menú **+** tras las pestañas, o **Conectar** en la ventana Equipos remotos, abre el equipo como pestaña, o muestra su pestaña si ya está abierta. La pestaña de un equipo funciona como la ventana remota de arriba: su tinte, lo que funciona y lo que está desactivado.
 - **El menú +** — el campo de arriba busca entre los equipos, o acepta un alias SSH o un nombre de equipo: **Conectar a** lo guarda con ese alias y conecta. Gitbox se conecta mediante alias SSH, así que un valor `user@host` me pide añadir una entrada `Host` para él en `~/.ssh/config` y escribir su alias. El menú lista los equipos abiertos en esta ventana y los equipos guardados, cada uno con su estado. **Conectar a un equipo SSH…** lista las entradas `Host` de mi configuración SSH aún no añadidas, **Ver el registro de conexión** abre el registro del equipo en pantalla, y **Gestionar equipos remotos…** abre la ventana Equipos remotos.
 - **Cada pestaña por su cuenta** — cada pestaña guarda sus propias cuentas, repositorios, avisos, diálogos y estado. Un diálogo que dejo abierto en una pestaña espera allí mientras trabajo en otra. Una pestaña oculta sigue con sus comprobaciones, así que está al día cuando vuelvo.
-- **Ajustes por pestaña** — las filas de **Sesión** de los Ajustes pertenecen a la pestaña en pantalla; las filas de **General** pertenecen a la app y valen para todas las pestañas (consulta [Panel de ajustes](#panel-de-ajustes)).
+- **Preferencias por pestaña** — la sección **Este ordenador** o **Equipo** de Preferencias pertenece a la pestaña en pantalla; la sección **General** pertenece a la app y vale para todas las pestañas (consulta [Preferencias](#preferencias)).
 - **Cerrar una pestaña** — la ✕ de la pestaña de un equipo desconecta el equipo y cierra su pestaña; abrir de nuevo el equipo vuelve a conectar. La pestaña **Este ordenador** no tiene ✕.
 - **Hasta ocho sesiones** — la ventana tiene hasta ocho sesiones, incluidas las que la píldora cerró y siguen conectadas. En el límite, abrir un equipo termina la más antigua de ellas para hacer sitio; sin ninguna, el equipo no se abre y Gitbox me pide cerrar una antes.
 - **Un equipo que otra ventana tiene abierto** — un equipo está abierto en una sola ventana a la vez, así que Gitbox nunca mantiene dos conexiones con él. Cuando una ventana propia (`GitboxApp --remote <alias>`) ya tiene el equipo, elegirlo trae esa ventana al frente en lugar de abrir una pestaña. Lanzar `GitboxApp --remote <alias>` mientras la ventana principal tiene el equipo muestra su pestaña en lugar de abrir una segunda ventana.
@@ -596,7 +609,7 @@ La ventana principal muestra cada ordenador que gestiona en una pestaña propia,
 
 #### Píldora de sesión
 
-Con **Píldora** elegida en **Ajustes → General → Sesiones**, la ventana muestra las mismas sesiones sin la barra de pestañas. El selector de equipo junto al título, la píldora de sesión, nombra la sesión en pantalla y cuenta las otras sesiones que la ventana mantiene abiertas a su lado, por ejemplo **+2**.
+Con **Píldora** elegida en **Preferencias → General → Apariencia → Sesiones**, la ventana muestra las mismas sesiones sin la barra de pestañas. El selector de equipo junto al título, la píldora de sesión, nombra la sesión en pantalla y cuenta las otras sesiones que la ventana mantiene abiertas a su lado, por ejemplo **+2**.
 
 - **Cambiar de sesión** — elegir un equipo o **Este ordenador** en el menú de la píldora cambia la ventana en el sitio. Cada sesión sigue por su cuenta, como con pestañas: sus cuentas, repositorios, avisos, diálogos y estado. Una sesión oculta sigue con sus comprobaciones.
 - **Lo que dice el menú** — la sesión en pantalla dice **En pantalla**, un equipo sin sesión dice **Sin abrir**, y una cerrada aún conectada dice **Cerrada, aún conectada**.
@@ -605,10 +618,10 @@ Con **Píldora** elegida en **Ajustes → General → Sesiones**, la ventana mue
 
 #### Ventanas separadas
 
-Con **Ventanas** elegida en **Ajustes → General → Sesiones**, cada equipo tiene una ventana propia, y la ventana principal muestra solo **Este ordenador**, sin barra de pestañas.
+Con **Ventanas** elegida en **Preferencias → General → Apariencia → Sesiones**, cada equipo tiene una ventana propia, y la ventana principal muestra solo **Este ordenador**, sin barra de pestañas.
 
 - **Abrir un equipo** — elegir un equipo en el selector de equipo, o **Conectar** en la ventana Equipos remotos, abre el equipo en una ventana propia, titulada `gitbox · <alias>`, o trae su ventana al frente si ya está abierta. La ventana del equipo funciona como la ventana remota de arriba.
-- **Cambiar la vista** — cada ventana es un proceso propio, así que un cambio a **Ventanas** o desde **Ventanas** se aplica la próxima vez que arranque Gitbox. Hasta entonces la fila **Sesiones** de Ajustes lo indica, y las ventanas abiertas conservan su vista.
+- **Cambiar la vista** — cada ventana es un proceso propio, así que un cambio a **Ventanas** o desde **Ventanas** se aplica la próxima vez que arranque Gitbox. Hasta entonces la opción **Sesiones** de Preferencias lo indica, y las ventanas abiertas conservan su vista.
 
 ### Notificación de actualización
 
@@ -634,7 +647,7 @@ Haz clic en **Configurar** para corregir las dos entradas en un paso. Gitbox tam
 
 Gitbox muestra un banner cuando falta `~/.gitignore_global`, su bloque recomendado está desactualizado, hay patrones gestionados duplicados fuera del bloque o `core.excludesfile` no está definido. **Instalar** escribe un bloque seleccionado de patrones de basura del SO (`.DS_Store`, `Thumbs.db`, `*~`, …), apunta `core.excludesfile` a él y guarda una copia con marca de tiempo `.bak-YYYYMMDD-HHMMSS` de cualquier archivo existente, conservando las tres últimas. Los patrones y comentarios que añades fuera del bloque gestionado sobreviven a cada reinstalación.
 
-**Ajustes → Gitignore global** activa o desactiva la comprobación automática al arrancar (`global.check_global_gitignore`). El botón **Instalar** siempre funciona, sea cual sea el ajuste. El formato del bloque gestionado está en [Arquitectura › pkg/gitignore](architecture.md#pkggitignore--autorreparación-del-gitignore-global).
+**Preferencias → Este ordenador → Git global → Gitignore global** activa o desactiva la comprobación automática al arrancar (`global.check_global_gitignore`). El botón **Instalar** siempre funciona, sea cual sea el ajuste. El formato del bloque gestionado está en [Arquitectura › pkg/gitignore](architecture.md#pkggitignore--autorreparación-del-gitignore-global).
 
 ## Consejos
 
