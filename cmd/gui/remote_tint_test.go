@@ -120,3 +120,88 @@ func TestRemoteWindowWatchesTint(t *testing.T) {
 		t.Errorf("after saving amber in the window: %q", got)
 	}
 }
+
+// The main window runs the same watch (#466): a color another process saves
+// reaches each host's tab on its own session, the one on screen and one in
+// the background, within a poll and without reconnecting. This computer's
+// session gets none, and a tab opened later reads the color from the file,
+// not the one the window loaded at start.
+func TestMainWindowTintReachesHostTabs(t *testing.T) {
+	prev := remoteTintPoll
+	remoteTintPoll = 20 * time.Millisecond
+	t.Cleanup(func() { remoteTintPoll = prev })
+
+	path := seedConfig(t, "gitbox.json", func(c *config.Config) {
+		c.Global.Remotes = []config.RemoteEntry{{Alias: "r1"}, {Alias: "r2"}}
+	})
+	sink := &recordingSink{}
+	// The main window keeps its preferences in the local session's config,
+	// as in production (sharedPrefs).
+	a := newTestApp(withEvents(sink), withCfg(loadConfig(t, path)), withCfgPath(path), withCfgLoaded())
+	t.Cleanup(func() {
+		for _, s := range a.sessions().list()[1:] {
+			s.close()
+			s.wait()
+		}
+	})
+	dialA, _, _ := pipeServer(t, contractConfig(t))
+	dialB, _, _ := pipeServer(t, contractConfig(t))
+	openConnected(t, a, "remote:r1", dialA)
+	openConnected(t, a, "remote:r2", dialB)
+	if a.activeSession().id != "remote:r2" {
+		t.Fatalf("active session %s, want remote:r2", a.activeSession().id)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { a.watchRemoteTint(ctx); close(done) }()
+	t.Cleanup(func() { cancel(); <-done })
+
+	tints := func(session string) []string {
+		var out []string
+		for _, e := range sink.named("remote:tint") {
+			if e.meta.Session == session {
+				out = append(out, e.args[0].(string))
+			}
+		}
+		return out
+	}
+	time.Sleep(100 * time.Millisecond)
+	if n := len(sink.named("remote:tint")); n != 0 {
+		t.Fatalf("%d tint events before any change", n)
+	}
+
+	// The Remote hosts window, another process, saves green.
+	if _, err := config.UpdateFile(path, func(c *config.Config) error {
+		c.Global.RemoteTint = "#22c55e"
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, "the tint on both host's tabs", func() bool {
+		return len(tints("remote:r1")) == 1 && len(tints("remote:r2")) == 1
+	})
+	for _, id := range []string{"remote:r1", "remote:r2"} {
+		if got := tints(id); got[0] != "#22c55e" {
+			t.Errorf("%s got %q, want green", id, got)
+		}
+	}
+	if got := tints(""); len(got) != 0 {
+		t.Errorf("this computer's session got a tint: %q", got)
+	}
+	if got := a.GetRemoteTint(); got != "#22c55e" {
+		t.Errorf("GetRemoteTint after another process saved green = %q", got)
+	}
+
+	// A change of another preference sends no tint.
+	if _, err := config.UpdateFile(path, func(c *config.Config) error {
+		c.Global.Theme = "light"
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(150 * time.Millisecond)
+	if n := len(sink.named("remote:tint")); n != 2 {
+		t.Errorf("a theme change sent a tint: %d events", n)
+	}
+}

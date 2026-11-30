@@ -986,15 +986,17 @@ func (a *App) SetRemoteEditor(alias, editor string) RemoteResultDTO {
 }
 
 // GetRemoteTint is the color that tints remote windows (#331): the saved
-// preset, or the default blue.
+// preset, or the default blue. It reads this computer's file, so a host's
+// tab opened in the main window after another process saved a color starts
+// with that color (#466).
 func (a *App) GetRemoteTint() string {
-	return config.RemoteTintOf(a.clientPrefs().Get().RemoteTint)
+	return config.RemoteTintOf(a.freshPrefs().RemoteTint)
 }
 
 // SetRemoteTint saves the color of remote windows in this computer's
 // gitbox.json, never on a host. Only a preset is accepted; the default blue
-// is saved as no key at all. Open remote windows pick it up through
-// watchRemoteTint.
+// is saved as no key at all. Open remote windows and host's tabs pick it up
+// through watchRemoteTint.
 func (a *App) SetRemoteTint(color string) RemoteResultDTO {
 	color = strings.ToLower(strings.TrimSpace(color))
 	if !slices.Contains(config.RemoteTintPresets, color) {
@@ -1009,10 +1011,11 @@ func (a *App) SetRemoteTint(color string) RemoteResultDTO {
 // remoteTintPoll is how often a remote window looks for a new tint.
 var remoteTintPoll = time.Second
 
-// watchRemoteTint tells this remote window's frontend when the tint saved on
-// this computer changes, whichever process saved it (#331). It only stats
-// the client's gitbox.json each poll, and re-reads it when its time or size
-// changed. It ends with ctx.
+// watchRemoteTint tells every remote session of this window when the tint
+// saved on this computer changes, whichever process saved it: a remote
+// window's own session (#331) and each host's tab of the main window (#466).
+// It only stats the client's gitbox.json each poll, and re-reads it when its
+// time or size changed. It ends with ctx.
 func (a *App) watchRemoteTint(ctx context.Context) {
 	path := a.prefsPath()
 	last := a.GetRemoteTint()
@@ -1036,12 +1039,21 @@ func (a *App) watchRemoteTint(ctx context.Context) {
 			continue
 		}
 		mod, size = m, s
-		if r, ok := a.clientPrefs().(interface{ Reload() }); ok {
-			r.Reload()
-		}
 		if tint := a.GetRemoteTint(); tint != last {
 			last = tint
-			emit(a.newOperation(), "remote:tint", tint)
+			a.announceRemoteTint(tint)
+		}
+	}
+}
+
+// announceRemoteTint emits tint on the stream of every remote session of the
+// window, closed tabs still alive included, so each one paints it, on screen
+// or not. The local session paints no tint and gets none. list copies the
+// sessions under the manager's lock and releases it before any emit.
+func (a *App) announceRemoteTint(tint string) {
+	for _, s := range a.sessions().list() {
+		if s.alias != "" {
+			emit(s.newOperation(), "remote:tint", tint)
 		}
 	}
 }

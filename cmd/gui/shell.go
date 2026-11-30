@@ -226,6 +226,9 @@ func (a *App) domReady(_ context.Context) {
 
 	// Start the window-owned registry after the renderer can receive events.
 	a.ensureWindowTasks()
+	// Host's tabs follow a tint saved by another process, as a remote
+	// window does (#466). It ends with the window's context.
+	go a.watchRemoteTint(a.ctx)
 
 	wailsrt.WindowShow(a.ctx)
 
