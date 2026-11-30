@@ -65,7 +65,11 @@ func (s *localSession) recordFetchStatus(snapshot *config.Config, source, repo s
 // recordNetworkCheck records what the network said about a clone at
 // checkedAt: that its upstream exists, or is gone, and with refs that its
 // remote-tracking refs match origin (a fetch, or a quick check that proved
-// the clone unchanged).
+// the clone unchanged). A record never goes backwards: existence and gone
+// apply only when checkedAt is not older than the existence on record,
+// and refs only when it is not older than the refs on record, so a quick
+// check that began before a fetch cannot undo what the fetch found. On a
+// tie the later writer wins.
 func (s *localSession) recordNetworkCheck(snapshot *config.Config, source, repo string, gone, refs bool, checkedAt time.Time) {
 	key := statusRepoKey{source, repo}
 	expected, ok := statusRepoIdentity(snapshot, key)
@@ -78,10 +82,12 @@ func (s *localSession) recordNetworkCheck(snapshot *config.Config, source, repo 
 		return
 	}
 
-	s.markUpstreamGoneLocked(source, repo, gone)
 	check := s.networkChecksFor(key, expected)
-	check.existence = checkedAt
-	if refs {
+	if !checkedAt.Before(check.existence) {
+		s.markUpstreamGoneLocked(source, repo, gone)
+		check.existence = checkedAt
+	}
+	if refs && !checkedAt.Before(check.refs) {
 		check.refs = checkedAt
 	}
 	s.statusNetwork[key] = check
