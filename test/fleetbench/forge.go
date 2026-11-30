@@ -275,6 +275,20 @@ func (f *forge) serveAPI(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	parts := strings.Split(strings.Trim(p, "/"), "/")
+	if r.Method == http.MethodPost && p == "/graphql" {
+		f.count(func(c *serverCounts) { c.API["branch-head"]++ })
+		body, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+		answer, aerr := answerGraphQL(body, func(o, name, branch string) (string, bool) {
+			bare, ok := f.bare(o, name)
+			return f.head(bare, ok, branch)
+		})
+		if err != nil || aerr != nil {
+			reply(w, http.StatusBadRequest, map[string]string{"message": "Bad request"})
+			return
+		}
+		reply(w, http.StatusOK, answer)
+		return
+	}
 	class, code, body := f.route(r.Method, parts, r.URL.Query().Get("page"))
 	f.count(func(c *serverCounts) {
 		c.API[class]++
@@ -300,8 +314,6 @@ func (f *forge) route(method string, parts []string, page string) (class string,
 			}
 		}
 		return "repo-list", http.StatusOK, repos
-	case len(parts) == 1 && parts[0] == "graphql":
-		return "branch-head", http.StatusNotFound, notFound
 	case method == http.MethodGet && len(parts) >= 3 && parts[0] == "repos":
 		bare, ok := f.bare(parts[1], parts[2])
 		rest := parts[3:]

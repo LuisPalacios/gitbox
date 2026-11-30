@@ -105,15 +105,22 @@ func TestCheckRun(t *testing.T) {
 			{Account: acctMain, Clones: 3, Done: 3}, {Account: acctFar, Clones: 1, Failed: 1},
 		}},
 	}}
-	if bad := checkRun(ok, 2, 4); len(bad) != 0 {
+	if bad := checkRun(ok, map[string]int{acctMain: 2}, 4); len(bad) != 0 {
 		t.Errorf("a good run failed: %v", bad)
 	}
 	broken := runResult{Phases: []phaseResult{
 		{Name: phaseFetchChanged, PackTransfers: 1},
 		{Name: phaseFetchBlackhole, Completion: []completion{{Account: acctMain, Clones: 3, Done: 2}}},
 	}}
-	if bad := checkRun(broken, 2, 4); len(bad) != 3 {
+	if bad := checkRun(broken, map[string]int{acctMain: 3}, 4); len(bad) != 3 {
 		t.Errorf("want the pack, blackhole and ssh failures, got %v", bad)
+	}
+	waited := runResult{Phases: []phaseResult{
+		{Name: phaseFetchChanged, PackTransfers: 3, SSH: sshCounts{Connections: 1, UploadPacks: 1}},
+		{Name: phaseFetchBlackhole, WallMS: 120000, Completion: []completion{{Account: acctMain, Clones: 3, Done: 3, LastMS: 120000}}},
+	}}
+	if bad := checkRun(waited, map[string]int{acctMain: 3}, 4); len(bad) != 2 {
+		t.Errorf("a healthy account that waited on the blackhole: want its finish and the phase flagged, got %v", bad)
 	}
 }
 

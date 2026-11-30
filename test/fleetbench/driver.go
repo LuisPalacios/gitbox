@@ -508,7 +508,12 @@ func runOnce(o options, index int, log io.Writer) (runResult, error) {
 				}
 				r = d.phase(name, d.fetchAll)
 			case phaseFetchBlackhole:
+				// The same clones change again, so the healthy servers
+				// have fetches whose start shows whether they waited.
 				d.settle()
+				if err := fx.pushUpstream(changed); err != nil {
+					return res, err
+				}
 				fx.forges["far"].setBlackhole(true)
 				r = d.phase(name, d.fetchAll)
 				fx.forges["far"].setBlackhole(false)
@@ -540,7 +545,7 @@ func runOnce(o options, index int, log io.Writer) (runResult, error) {
 	var mismatched []string
 	res.Phases, mismatched = mergeSamples(samples)
 	res.Startup = outside(procs, windows)
-	res.Checks = append(append(checkRun(res, len(changed), o.size), mismatched...), d.failures...)
+	res.Checks = append(append(checkRun(res, changedByAccount(changed), o.size), mismatched...), d.failures...)
 	return res, nil
 }
 
@@ -572,9 +577,25 @@ func mergeSamples(samples []phaseResult) (phases []phaseResult, mismatched []str
 	return phases, mismatched
 }
 
+// changedByAccount counts the changed clones of each account; each key of
+// changedRepos starts with its account.
+func changedByAccount(keys []string) map[string]int {
+	out := map[string]int{}
+	for _, k := range keys {
+		account, _, _ := strings.Cut(k, "/")
+		out[account]++
+	}
+	return out
+}
+
 // checkRun returns what a run got wrong: the fixture must have done what
-// each phase is for, or its numbers mean nothing.
-func checkRun(r runResult, changed, size int) []string {
+// each phase is for, or its numbers mean nothing. changedBy counts the
+// clones that gain upstream commits, by account.
+func checkRun(r runResult, changedBy map[string]int, size int) []string {
+	changed := 0
+	for _, n := range changedBy {
+		changed += n
+	}
 	var bad []string
 	sshSeen := false
 	for _, p := range r.Phases {
@@ -603,10 +624,23 @@ func checkRun(r runResult, changed, size int) []string {
 				bad = append(bad, fmt.Sprintf("%s: %d pack transfers, want %d", p.Name, p.PackTransfers, changed))
 			}
 		case phaseFetchBlackhole:
+			// A healthy account fetches at least its changed clones, none
+			// fails or is skipped, and they finish within the quick check's
+			// query bound: the blackholed server holds them no longer.
 			for _, c := range p.Completion {
-				if c.Account != acctFar && c.Done != c.Clones {
-					bad = append(bad, fmt.Sprintf("%s: %s finished %d of %d clones", p.Name, c.Account, c.Done, c.Clones))
+				if c.Account == acctFar {
+					continue
 				}
+				if c.Done < changedBy[c.Account] || c.Failed > 0 || c.Skipped > 0 {
+					bad = append(bad, fmt.Sprintf("%s: %s finished %d of %d clones, %d failed, %d skipped, want at least its %d changed and no failure",
+						p.Name, c.Account, c.Done, c.Clones, c.Failed, c.Skipped, changedBy[c.Account]))
+				}
+				if c.LastMS > (headsQueryBound + blackholeSlack).Milliseconds() {
+					bad = append(bad, fmt.Sprintf("%s: %s finished at %d ms, past the query bound of %v", p.Name, c.Account, c.LastMS, headsQueryBound))
+				}
+			}
+			if p.WallMS > (headsQueryBound + 2*blackholeSlack).Milliseconds() {
+				bad = append(bad, fmt.Sprintf("%s: the phase took %d ms, past the query bound of %v", p.Name, p.WallMS, headsQueryBound))
 			}
 		}
 	}
