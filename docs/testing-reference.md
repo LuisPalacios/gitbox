@@ -268,7 +268,7 @@ The scenario then sets a temp `XDG_CONFIG_HOME`, builds a fresh config whose onl
 
 ### Test mode
 
-`GitboxApp --test-mode` uses `config.PrepareTestFixture()` in `pkg/config/testmode.go`. It finds `test-gitbox.json` by walking up from the current directory, applies the same path checks, writes a throwaway config with `global.roots` replaced by one temp directory (clearing every `source.root` and `repo.root`), sets `GIT_SSH_COMMAND`, and injects the fixture tokens as environment variables. An empty fixture with the top-level `_test.firstRun` flag opens the setup wizard. The GUI removes the temp directory on exit.
+`GitboxApp --test-mode` uses `config.PrepareTestFixture()` in `pkg/config/testmode.go`. It finds `test-gitbox.json` by walking up from the current directory, applies the same path checks, writes a throwaway config with `global.roots` replaced by one temp directory (clearing every `source.root` and `repo.root`), sets `GIT_SSH_COMMAND`, and injects the fixture tokens as environment variables. An empty fixture with the top-level `_test.firstRun` flag opens the setup wizard. The GUI removes the temp directory on exit. Before it prepares the fixture, the main or Terminals window takes its test window lock (`config.HoldTestWindow` in `pkg/config/testwindow.go`). When a running test window holds it, Wails hands the launch to that window and ends the process before any cleanup, so the launch prepares no fixture, reads no config and only forwards its arguments (`forwardLaunch` in `cmd/gui/testlaunch.go`). `TestForwardedTestLaunchLeavesNoFixture` counts the fixture folders around such launches.
 
 ### Concurrency and process tests
 

@@ -272,7 +272,7 @@ Las ejecuto en este orden, de la más rápida a la más lenta.
    GitboxApp --test-mode
    ```
 
-   `--test-mode` busca `test-gitbox.json` subiendo desde el directorio actual, escribe una config descartable en un directorio temporal, sobrescribe `global.roots`, aplica las mismas comprobaciones de seguridad e inyecta los tokens del fixture como variables de entorno. Mi `~/.config/gitbox/` real y mis clones no se tocan, y el directorio temporal desaparece cuando la app sale. `./scripts/test-commands.sh` imprime el comando de lanzamiento para cada plataforma.
+   `--test-mode` busca `test-gitbox.json` subiendo desde el directorio actual, escribe una config descartable en un directorio temporal, sobrescribe `global.roots`, aplica las mismas comprobaciones de seguridad e inyecta los tokens del fixture como variables de entorno. Mi `~/.config/gitbox/` real y mis clones no se tocan, y el directorio temporal desaparece cuando la app sale. Un lanzamiento en modo de prueba que recibe una ventana de prueba abierta del mismo tipo, como un traspaso a la ventana principal, no crea ningún directorio temporal. `./scripts/test-commands.sh` imprime el comando de lanzamiento para cada plataforma.
 
 ### Pruebas de componentes del frontend
 
