@@ -35,7 +35,7 @@ func FetchCapturedContext(ctx context.Context, repoPath, remote string) (string,
 	if remote != "--all" {
 		args = append(args, "--")
 	}
-	res, err := Default.Run(ctx, Request{Dir: repoPath, Args: append(args, remote), extraEnv: sshReuseEnv(repoPath)})
+	res, err := Default.Run(ctx, Request{Dir: repoPath, Args: append(args, remote), extraEnv: sshReuseEnv(ctx, repoPath)})
 	out := res.combined()
 	if err != nil {
 		return string(out), failure(ctx, "fetch", err, res, out)

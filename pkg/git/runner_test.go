@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -353,8 +354,14 @@ func TestPackageFunctionsUseTheRunner(t *testing.T) {
 			t.Errorf("git %v ran with environment policy %v, want %v without overrides", req.Args, req.Env, want)
 		}
 	}
-	if n := len(fake.Calls()); n != 7 {
-		t.Errorf("%d commands ran, want 7", n)
+	// The pull, the first network command of the clone, reads its settings
+	// once for SSH reuse (recordSSHFacts); the fetch finds them recorded.
+	want := 8
+	if runtime.GOOS == "windows" {
+		want = 7 // no SSH reuse, so no read
+	}
+	if n := len(fake.Calls()); n != want {
+		t.Errorf("%d commands ran, want %d", n, want)
 	}
 }
 
