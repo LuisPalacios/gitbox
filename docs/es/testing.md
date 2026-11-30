@@ -278,7 +278,7 @@ Las ejecuto en este orden, de la más rápida a la más lenta.
 
 Ejecuto `npm run test:dom` desde `cmd/gui/frontend` para lanzar solo las pruebas de componentes. El harness monta el panel real con Svelte Testing Library y usa un puente de Wails y un bus de eventos programables. Los fixtures usan repositorios, cuentas y tokens sintéticos.
 
-La suite comprueba Requiere atención, el orden de los eventos de arranque, una finalización tardía después de dejar de seguir un proyecto, el borrado del token del campo de entrada y la restauración del foco, y la conservación de la vista, la selección de detalles y el desplazamiento al cambiar de experiencia. A 600 px de ancho de contenido, estima el ancho íntegro de las etiquetas de las filas de Simple en inglés y español con una fuente monoespaciada de referencia, usando los espacios del CSS y los controles de cada fila. Mantengo la prueba smoke de Wails empaquetado en cada OS y uso su webview nativa para comprobar el renderizado real y el foco.
+La suite comprueba Requiere atención, el orden de los eventos de arranque, una finalización tardía después de dejar de seguir un proyecto, el borrado del token del campo de entrada y la restauración del foco, y una config con el `ui_mode` retirado que se abre con todos los controles. A 600 px de ancho de contenido, estima el ancho íntegro de las etiquetas de las filas en inglés y español con una fuente monoespaciada de referencia, usando los espacios del CSS y los controles de cada fila. Mantengo la prueba smoke de Wails empaquetado en cada OS y uso su webview nativa para comprobar el renderizado real y el foco.
 
 ### Ejecuciones de regresión enfocadas
 
@@ -316,7 +316,7 @@ fixture=$(scripts/demo-fleet/identity-proof.sh)
 (cd "$fixture" && env HOME="$fixture/home" XDG_CONFIG_HOME="$fixture/xdg"   GIT_CONFIG_GLOBAL="$fixture/global.gitconfig" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_COUNT=0   "$binary" --test-mode)
 ```
 
-Abro **¿Por qué esta cuenta?** para un clon de referencia y espero un aviso porque los servidores del fixture están desconectados. Compruebo que **wrong-host**, **include-helper** y **scoped-helper** muestran **Inseguro**, y que **other-host-helper** y **scoped-reset** muestran un aviso sin conflicto entre gestores. Comparo los bytes de la configuración del clon antes y después de abrir el panel y compruebo que los secretos sintéticos siguen ocultos. Uso **Reparar** en **wrong-host** y compruebo que la prueba muestra la URL de descarga prevista. En Simple espero una frase sobre la cuenta.
+Abro **¿Por qué esta cuenta?** para un clon de referencia y espero un aviso porque los servidores del fixture están desconectados. Compruebo que **wrong-host**, **include-helper** y **scoped-helper** muestran **Inseguro**, y que **other-host-helper** y **scoped-reset** muestran un aviso sin conflicto entre gestores. Comparo los bytes de la configuración del clon antes y después de abrir el panel y compruebo que los secretos sintéticos siguen ocultos. Uso **Reparar** en **wrong-host** y compruebo que la prueba muestra la URL de descarga prevista.
 
 ## Pruebas nativas
 
@@ -345,7 +345,7 @@ Cuando el cambio toca una de estas áreas, también lo compruebo en la máquina 
 - [ ] Credenciales: las palabras de salud de la cuenta en la barra lateral y en su tarjeta coinciden con el estado real de la credencial
 - [ ] Reconcile de disco o contenedores: un clon puesto bajo una raíz se adopta o aparece en **Clones sin ubicar** la próxima vez que la ventana recupera el foco
 - [ ] Editar otro repositorio durante un escaneo. Tanto su cambio como la nueva adopción se conservan al reiniciar
-- [ ] GUI: la pantalla cambiada se renderiza en Simple y en Avanzado, en los temas claro y oscuro
+- [ ] GUI: la pantalla cambiada se renderiza en los temas claro y oscuro
 - [ ] Windows: no aparece ninguna ventana de consola al ejecutar la acción cambiada
 
 ## Checklist completa de release
@@ -366,8 +366,8 @@ Ejecuto esto antes de crear el tag de un release. Combina pasos automatizados e 
 Lanzo GitboxApp en cada plataforma con los comandos que imprimen `./scripts/run-commands.sh` (config real) o `./scripts/test-commands.sh` (fixture).
 
 - [ ] La app se abre; en Windows sin console flash
-- [ ] Primer arranque: con `XDG_CONFIG_HOME` apuntando a una carpeta vacía, la configuración guiada va de carpeta → conectar (inicio de sesión en el navegador, **Usar un token**, **Cambiar los datos** conserva la carpeta elegida) → elegir proyectos → **Descargar**; la pantalla principal se abre en Simple y los repos elegidos se clonan
-- [ ] Añadir cuentas: en Simple, **Conectar una cuenta** ejecuta los mismos pasos de conectar y elegir; en Avanzado, **Añadir cuenta** abre el formulario completo
+- [ ] Primer arranque: con `XDG_CONFIG_HOME` apuntando a una carpeta vacía, la configuración guiada va de carpeta → conectar (inicio de sesión en el navegador, **Usar un token**, **Cambiar los datos** conserva la carpeta elegida) → elegir proyectos → **Descargar**; la pantalla principal se abre y los repos elegidos se clonan
+- [ ] Añadir cuentas: **Añadir cuenta** abre el formulario de la cuenta
 - [ ] Barra lateral: Requiere atención, Todos los repos, cada cuenta y Mirrors abren su vista; el logo de GitBox y ⌘B / Ctrl+B la pliegan al riel de iconos y la despliegan; por debajo de 780 px se muestra el riel y el logo abre la barra lateral sobre el contenido; la vista y el riel sobreviven a un reinicio
 - [ ] Grupos de cuenta: en Todos los repos y Requiere atención cada cuenta está en una tarjeta clara con un triángulo ▾ relleno y su nombre en mayúsculas en el color del proveedor; un clic en la cabecera la pliega, y sus conteos siguen visibles mientras está plegada
 - [ ] Tarjeta de cuenta: la tarjeta de la vista de cuenta muestra la marca de salud y el nombre, las palabras de salud con su botón de arreglo, y los conteos con **Buscar** y **+ Crear** en los dos modos; una credencial rota la tiñe de rojo y pone su arreglo al principio de Requiere atención
@@ -375,16 +375,16 @@ Lanzo GitboxApp en cada plataforma con los comandos que imprimen `./scripts/run-
 - [ ] La configuración de credenciales funciona para token, GCM y SSH
 - [ ] Discovery: **Buscar** → seleccionar repos → **Añadir y Pull** los clona en la raíz de la cuenta
 - [ ] Clonar, **Pull de todo** y **Fetch de todo** actualizan los puntos de estado; la tira de actividad muestra el alcance mientras se ejecutan, y una tarjeta de resultado los resume
-- [ ] En un repo de prueba cuyo checkout deja un archivo sin seguimiento, descargo el repo en Simple y compruebo que la fila pasa de **Comprobando…** a **Cambios en este ordenador**. Repito en inglés.
-- [ ] El panel de detalle del repo muestra la rama y ahead/behind en Avanzado, y los archivos cambiados en ambos modos; un clon con actualizaciones entrantes abre una lista con scroll de todos los commits con autor y mensaje, conserva los detalles de archivos locales y se refresca después de actualizar
+- [ ] En un repo de prueba cuyo checkout deja un archivo sin seguimiento, clono el repo y compruebo que la fila pasa de **Comprobando…** a **1 cambio local · protegido**. Repito en inglés.
+- [ ] El panel de detalle del repo muestra la rama, ahead/behind y los archivos cambiados; un clon con actualizaciones entrantes abre una lista con scroll de todos los commits con autor y mensaje, conserva los detalles de archivos locales y se refresca después de actualizar
 - [ ] Vista previa entrante: una lista larga cabe en una ventana pequeña; cambiar de clon o cerrar y reabrir mientras carga nunca muestra los resultados de otro clon; abrir solo el panel no ejecuta fetch ni pull
-- [ ] En Simple abro la vista previa de **Actualizar todo**, cancelo, vuelvo a abrir el plan, edito un clon que figura para actualizar y confirmo. El resultado cuenta el proyecto omitido y conserva mis cambios. En Avanzado activo el plan y compruebo que lista los repositorios y sus acciones.
+- [ ] Activo **Mostrar plan antes de Pull de todo**, abro la vista previa de **Pull de todo**, cancelo, vuelvo a abrir el plan, edito un clon que figura para actualizar y confirmo. El plan lista los repositorios y sus acciones, el resultado cuenta el proyecto omitido y conserva mis cambios.
 - [ ] Raíces de clonado: en Ajustes añado una raíz, la hago predeterminada y la quito; con dos raíces, el **Clonar** de una fila pregunta qué raíz y acaba ahí, y **Pull de todo** no pregunta
 - [ ] Reconcile de disco: un clon reconocido puesto bajo una raíz se adopta en su sitio la próxima vez que la ventana recupera el foco; uno no reconocido aparece en **Clones sin ubicar** bajo **Encontrados en disco**, donde **Adoptar**, **Ignorar**, **Mostrar ignorados** y **Dejar de ignorar** funcionan; un clon movido se vuelve a enlazar; los repos bajo una raíz desconectada muestran **Raíz no disponible**
 - [ ] En un clon de prueba pendiente de adopción que necesita reparar su identidad, crea un archivo vacío `.git/config.lock`. Tras la adopción, verifica que **Requiere atención** muestra el aviso y que el clon sigue en la cuenta. Retira el archivo de bloqueo de prueba y pulsa **Reintentar reparación**. Comprueba que desaparece el aviso y que tus archivos de trabajo conservan su contenido.
 - [ ] Contenedores: un clon con clones anidados muestra un chevron ▾ con contorno en lugar de su punto de estado; el chevron pliega todo lo que hay debajo, el nombre abre los detalles disponibles o, en caso contrario, pliega los hijos, y los pliegues sobreviven a un reinicio
 - [ ] Workspaces: un `.code-workspace` puesto en la raíz de un clon lo convierte en contenedor la próxima vez que la ventana recupera el foco, con sus clones anidados debajo y las carpetas listadas que faltan como filas atenuadas **sin clonar**; un segundo archivo pregunta cuál usar; el botón de editor abre el archivo de workspace en VS Code
-- [ ] Simple / Avanzado: el interruptor de la barra superior (Simple en gris, Avanzado en rojo) cambia de modo al instante; las filas en Simple muestran el punto de estado, el nombre, la frase de estado, **Actualizar** o **Descargar** cuando hace falta, los iconos de IA, editor y terminal y ⋯; las filas en Avanzado mantienen todo el detalle y el botón de fetch por fila; Simple oculta Mirrors, el modo de borrado y el botón de tema. Comprueba el renderizado nativo con contenido estrecho y ancho, en los temas claro y oscuro.
+- [ ] Una sola interfaz: la barra superior no tiene interruptor de modo, y una config con un `ui_mode` sobrante se abre con Mirrors, el modo de borrado, el botón de tema y filas con todo el detalle y el botón de fetch por fila. Comprueba el renderizado nativo con contenido estrecho y ancho, en los temas claro y oscuro.
 - [ ] Los anillos de la barra superior muestran un icono, una insignia de atención y un tooltip al pasar el ratón, y un clic en un anillo pendiente abre Requiere atención (el anillo de mirrors abre Mirrors)
 - [ ] La vista Mirrors muestra sus grupos con **Descubrir** y **Comprobar todo** en la cabecera; un chip de mirror se abre en su tarjeta y vuelve a plegarse con un clic fuera o Escape
 - [ ] Ajustes: Comprobación del sistema y el gestor de terminales se abren; el tema sigue al OS, claro u oscuro, y sobrevive a un reinicio

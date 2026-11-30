@@ -204,7 +204,7 @@ You can verify credentials at any time:
 - Pick **Change credential…** from the account's ⋯ menu to open the Change Credential modal. Its Current-status panel shows the real status of the primary credential and of the API token, with the underlying error message (if any).
 - Click **Re-check** in that panel to run the verification again.
 
-In Advanced, I can also open [Why this account?](gui-guide.md#why-this-account) from a clone's details. It shows the helper chain after Git's last empty reset and the credential-file location for a matching token helper. The proof displays paths and credential-check timestamps from the clone's host and hides credential contents, arbitrary helper commands and URL credentials. Opening the panel reads local Git settings and uses the session's existing verification result. To check the credential again, I use **Fix credential** and **Re-check**.
+I can also open [Why this account?](gui-guide.md#why-this-account) from a clone's details. It shows the helper chain after Git's last empty reset and the credential-file location for a matching token helper. The proof displays paths and credential-check timestamps from the clone's host and hides credential contents, arbitrary helper commands and URL credentials. Opening the panel reads local Git settings and uses the session's existing verification result. To check the credential again, I use **Fix credential** and **Re-check**.
 
 ## Missing tools on the host
 
@@ -237,7 +237,7 @@ Linux hosts and Macs with Apple silicon are supported. On a Mac, the token file 
 When my SSH connection to the host forwards this computer's agent (`ssh -A`, or `ForwardAgent yes` in my `~/.ssh/config`), git on the host can reach this computer's keys too. The SSH key setup and the **Change credential** status of an SSH account in a remote window say which key git uses there:
 
 - The `Host` entry Gitbox writes says `IdentitiesOnly yes`, so ssh on the host offers only the account's key through the `gitbox-<accountKey>` alias, even when the agent holds others. The window says that this computer's keys reach the host and that git still uses the account's key.
-- If someone edited the entry and removed `IdentitiesOnly yes`, ssh may offer a forwarded key first, and git reaches the provider as whoever owns that key. The window warns, and in Advanced mode it names the line to add back.
+- If someone edited the entry and removed `IdentitiesOnly yes`, ssh may offer a forwarded key first, and git reaches the provider as whoever owns that key. The window warns and names the line to add back.
 - If this computer's agent holds the account's key itself, git signs in as the account either way.
 
 Gitbox compares SHA-256 fingerprints only: those `ssh-add -l` lists on the host and the one of the account's `.pub` file. No key material crosses the connection, and the agent's key comments stay on the host.

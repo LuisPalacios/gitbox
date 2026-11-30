@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/screenshot-gui.png" alt="Gitbox in Simple mode: one account's projects, each with its state in plain words and buttons to open it in an AI harness, an editor, or a terminal" width="640">
+  <img src="assets/screenshot-gui.png" alt="Gitbox: one account's projects, each with its state and buttons to open it in an AI harness, an editor, or a terminal" width="640">
 </p>
 
 ## What it is
@@ -67,18 +67,15 @@ To place the app yourself, each release also ships plain zips (`gitbox-<platform
 
 Discovery, cloning and repo creation work on all five providers. Mirroring is automated on Gitea, Forgejo and GitLab; for GitHub and Bitbucket, Gitbox shows the manual steps.
 
-## Simple and Advanced modes
+## The interface
 
-Gitbox has two modes; switch between them with the toggle in the top bar. New installs start in Simple.
-
-- **Simple** is for people who don't know Git and only want their projects safe. Each project says in plain words whether the work is saved, and the screen keeps only the buttons they need.
-- **Advanced** adds every Git detail and tool: ahead, behind and changed counts, branch badges, a fetch button per row, the Mirrors view and delete mode.
+Gitbox shows every Git detail and tool on one screen: ahead, behind and changed counts, branch badges, a fetch button per row, the Mirrors view and delete mode.
 
 <p align="center">
-  <img src="assets/screenshot-advanced.png" alt="Advanced mode: the account sidebar and the Needs attention view, grouped into credentials, needs attention, local work, behind, and not cloned" width="820">
+  <img src="assets/screenshot-advanced.png" alt="The account sidebar and the Needs attention view, grouped into credentials, needs attention, local work, behind, and not cloned" width="820">
 </p>
 
-See [Simple and Advanced modes](docs/gui-guide.md#simple-and-advanced-modes) in the GUI guide for the details.
+See the [GUI guide](docs/gui-guide.md) for the details.
 
 ## Updating
 
