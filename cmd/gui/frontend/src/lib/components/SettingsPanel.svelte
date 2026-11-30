@@ -14,6 +14,7 @@
   import { tooltip } from '../tooltip';
   import { openExternal } from '../external';
   import type { ThemeChoice } from '../theme';
+  import { AWAY_AFTER_NO_INPUT_MS } from '../away';
 
   const pullPlanChoices = ['auto', 'on', 'off'] as const;
 
@@ -205,7 +206,7 @@
         </div>
       </div>
       <div class="settings-row">
-        <span class="settings-label" use:tooltip={$t('settings.idleSweepTip')}>{$t('settings.idleSweep')}</span>
+        <span class="settings-label" use:tooltip={$t('settings.idleSweepTip', { n: AWAY_AFTER_NO_INPUT_MS / 60_000 })}>{$t('settings.idleSweep')}</span>
         <div class="theme-toggle">
           {#each freshness?.idleSweepChoices ?? [] as choice}
             <button class="theme-btn" class:theme-active={freshness?.choices.idleSweep === choice} aria-pressed={freshness?.choices.idleSweep === choice}
