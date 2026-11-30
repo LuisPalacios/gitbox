@@ -45,6 +45,11 @@ type fakeOrigin struct {
 	lastFetch map[string]time.Time
 	batches   atomic.Int32
 	queries   atomic.Int32
+	// waiting counts the queries handed to Query and not yet answered, and
+	// peak its highest value.
+	waiting, peak atomic.Int32
+	// queryDelay holds each git query that long.
+	queryDelay time.Duration
 	// chunks and chunkDelay make a batch take several provider requests.
 	chunks     int
 	chunkDelay time.Duration
@@ -106,6 +111,10 @@ func (f *fakeSources) Batch(ctx context.Context, _ string, queries []freshness.Q
 }
 
 func (f *fakeSources) Query(ctx context.Context, queries []freshness.Query) []freshness.Heads {
+	n := f.o.waiting.Add(int32(len(queries)))
+	defer f.o.waiting.Add(-int32(len(queries)))
+	for peak := f.o.peak.Load(); n > peak && !f.o.peak.CompareAndSwap(peak, n); peak = f.o.peak.Load() {
+	}
 	out := make([]freshness.Heads, len(queries))
 	var wg sync.WaitGroup
 	for i, q := range queries {
@@ -115,6 +124,9 @@ func (f *fakeSources) Query(ctx context.Context, queries []freshness.Query) []fr
 				f.o.mu.Lock()
 				hole := f.o.blackhole[q.Account]
 				f.o.mu.Unlock()
+				if f.o.queryDelay > 0 {
+					time.Sleep(f.o.queryDelay)
+				}
 				if hole {
 					<-ctx.Done()
 					return ctx.Err()
@@ -630,6 +642,67 @@ func TestQuickCheck_BatchOfSeveralChunksGetsAllAnswers(t *testing.T) {
 		}
 		if got := l.paths(); len(got) != 0 {
 			t.Fatalf("fetched %v: the batch lost its answers to a bound on the whole account", got)
+		}
+	})
+}
+
+// No more of a host's queries wait on its transfer slots than its limit:
+// the quick check hands the probe that many at a time.
+func TestQuickCheck_QueriesPerHostBoundedByItsLimit(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a, _, o, _ := quickCheckApp(t, 10)
+		defer a.stopRefresh()
+		o.queryDelay = time.Second
+		if err := a.fetchAllRepos(); err != nil {
+			t.Fatal(err)
+		}
+		if got := o.queries.Load(); got != 10 {
+			t.Fatalf("%d queries, want one per clone", got)
+		}
+		if peak := o.peak.Load(); peak != int32(fetchPerHostConcurrency) {
+			t.Fatalf("%d queries waited on the host at once, want its limit %d", peak, fetchPerHostConcurrency)
+		}
+	})
+}
+
+// Each host resolves its own accounts' tokens beside the others, so two
+// slow credential helpers cost the check one helper's time, not both.
+func TestQuickCheck_TokensResolveBesideEachOther(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a, _, o, l := quickCheckApp(t, 4)
+		defer a.stopRefresh()
+		splitFetchTestFleet(a, 2, 2)
+		for _, key := range []string{"account-0", "account-1"} {
+			acct := a.cfg.Accounts[key]
+			acct.Provider, acct.Username = "github", "u"
+			a.cfg.Accounts[key] = acct
+		}
+		const helper = 5 * time.Second
+		a.refreshHooks.token = func(ctx context.Context, _ string) (string, error) {
+			select {
+			case <-time.After(helper):
+				return "fixture-token", nil
+			case <-ctx.Done():
+				return "", ctx.Err()
+			}
+		}
+		changed := repoRef{"source-0", a.cfg.Sources["source-0"].RepoOrder[0]}
+		o.heads[cloneID(changed)] = newHead
+		began := time.Now()
+		var startedAt atomic.Int64
+		fetch := a.refreshHooks.fetch
+		a.refreshHooks.fetch = func(ctx context.Context, path string) (string, error) {
+			startedAt.CompareAndSwap(0, int64(time.Since(began)))
+			return fetch(ctx, path)
+		}
+		if err := a.fetchAllRepos(); err != nil {
+			t.Fatal(err)
+		}
+		if len(l.paths()) != 1 {
+			t.Fatalf("fetched %v, want the changed clone", l.paths())
+		}
+		if d := time.Duration(startedAt.Load()); d >= 2*helper {
+			t.Fatalf("the first fetch started after %v: the hosts resolved their tokens one after the other", d)
 		}
 	})
 }

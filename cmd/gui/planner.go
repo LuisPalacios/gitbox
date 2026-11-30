@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
@@ -223,21 +224,9 @@ func cloneID(ref repoRef) string { return ref.Source + "/" + ref.Repo }
 func (s *localSession) quickCheck(ctx context.Context, r *fetchRound, clones []repoRef) []freshness.Decision {
 	cfg := r.cfg
 	locals := s.readClones(ctx, cfg, clones)
-	modes := map[string]freshness.Mode{}
-	accounts := map[string]probe.Account{}
 	groups := map[string][]freshness.Clone{}
 	for i, ref := range clones {
 		src := cfg.Sources[ref.Source]
-		if _, done := modes[src.Account]; !done {
-			acct := cfg.Accounts[src.Account]
-			token := ""
-			// Only an account whose provider batches needs its token.
-			if probe.ModeFor(acct.Provider, "") == freshness.ModeFetch && s.reachable(ctx, serverAddr(acct)) {
-				token, _ = s.apiToken(ctx, src.Account, acct)
-			}
-			modes[src.Account] = probe.ModeFor(acct.Provider, token)
-			accounts[src.Account] = probe.Account{Provider: acct.Provider, URL: acct.URL, Username: acct.Username, Token: token}
-		}
 		repo := src.Repos[ref.Repo]
 		host := fetchHostname(cfg.Accounts[src.Account].URL)
 		groups[host] = append(groups[host], freshness.Clone{ID: cloneID(ref), Account: src.Account, Repo: ref.Repo,
@@ -245,22 +234,26 @@ func (s *localSession) quickCheck(ctx context.Context, r *fetchRound, clones []r
 			Local: locals[i].local, LastFetch: locals[i].lastFetch})
 	}
 	limiter := fetchLimiter{s: s, round: r}
-	var inner freshness.Sources
-	if s.refreshHooks != nil && s.refreshHooks.heads != nil {
-		inner = s.refreshHooks.heads(accounts, limiter)
-	} else {
-		// New fails only without a limiter; a nil Sources answers every
-		// query Failed, so its clones fetch.
-		sources, _ := probe.New(accounts, limiter)
-		inner = sources
-	}
-	src := &cycleSources{inner: inner, limiter: limiter, answered: map[string]bool{}}
+	answered := &answerSet{ids: map[string]bool{}}
 	now := time.Now()
 	reasons := map[string]freshness.Reason{}
 	var mu sync.Mutex
 	var wg sync.WaitGroup
-	for _, group := range groups {
+	for host, group := range groups {
+		// Each host resolves its own accounts' tokens, so a slow
+		// credential helper delays only its own host.
 		wg.Go(func() {
+			modes, accounts := s.checkAccounts(ctx, cfg, group)
+			var inner freshness.Sources
+			if s.refreshHooks != nil && s.refreshHooks.heads != nil {
+				inner = s.refreshHooks.heads(accounts, limiter)
+			} else {
+				// New fails only without a limiter; a nil Sources answers
+				// every query Failed, so its clones fetch.
+				sources, _ := probe.New(accounts, limiter)
+				inner = sources
+			}
+			src := &cycleSources{inner: inner, limiter: limiter, answered: answered, width: hostFetchLimit(cfg, host)}
 			in := freshness.Input{Now: now, Settings: s.freshnessSettings(), Accounts: modes, Clones: group}
 			decided := freshness.Check(ctx, in, src)
 			mu.Lock()
@@ -279,12 +272,33 @@ func (s *localSession) quickCheck(ctx context.Context, r *fetchRound, clones []r
 			reason = freshness.ProviderFailed // a cancelled check fetches
 		}
 		out = append(out, freshness.Decision{ID: id, Reason: reason})
-		if src.wasAnswered(id) {
+		if answered.has(id) {
 			s.recordNetworkCheck(cfg, ref.Source, ref.Repo, false, !reason.Fetch(), now)
 		}
 	}
 	s.logQuickCheck(out)
 	return out
+}
+
+// checkAccounts is the quick-check mode and the probe account of each
+// account of clones. Only an account whose provider batches needs its
+// token, and only while its server answers.
+func (s *localSession) checkAccounts(ctx context.Context, cfg *config.Config, clones []freshness.Clone) (map[string]freshness.Mode, map[string]probe.Account) {
+	modes := map[string]freshness.Mode{}
+	accounts := map[string]probe.Account{}
+	for _, c := range clones {
+		if _, done := modes[c.Account]; done {
+			continue
+		}
+		acct := cfg.Accounts[c.Account]
+		token := ""
+		if probe.ModeFor(acct.Provider, "") == freshness.ModeFetch && s.reachable(ctx, serverAddr(acct)) {
+			token, _ = s.apiToken(ctx, c.Account, acct)
+		}
+		modes[c.Account] = probe.ModeFor(acct.Provider, token)
+		accounts[c.Account] = probe.Account{Provider: acct.Provider, URL: acct.URL, Username: acct.Username, Token: token}
+	}
+	return modes, accounts
 }
 
 // cloneRead is what one clone's refs say.
@@ -394,13 +408,38 @@ func (l fetchLimiter) run(ctx context.Context, account string, gitQuery bool, wo
 	})
 }
 
-// cycleSources gives the quick check its answers, a provider batch under
-// the limiter as well, and remembers which clones origin answered for.
+// answerSet is the clones origin answered for in one cycle.
+type answerSet struct {
+	mu  sync.Mutex
+	ids map[string]bool
+}
+
+func (a *answerSet) note(queries []freshness.Query, heads []freshness.Heads) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for i, q := range queries {
+		if i < len(heads) && heads[i].Failure == freshness.Answered {
+			a.ids[q.ID] = true
+		}
+	}
+}
+
+func (a *answerSet) has(id string) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.ids[id]
+}
+
+// cycleSources gives one host's quick check its answers, a provider batch
+// under the limiter as well, and notes which clones origin answered for.
+// Its git queries run width at a time, the host's transfer limit
+// (hostFetchLimit), so no more of them wait on the host's slots than it
+// has.
 type cycleSources struct {
 	inner    freshness.Sources
 	limiter  fetchLimiter
-	mu       sync.Mutex
-	answered map[string]bool
+	answered *answerSet
+	width    int
 }
 
 func (c *cycleSources) Batch(ctx context.Context, account string, queries []freshness.Query) []freshness.Heads {
@@ -415,28 +454,26 @@ func (c *cycleSources) Batch(ctx context.Context, account string, queries []fres
 			heads[i].Failure = freshness.Failed
 		}
 	}
-	c.note(queries, heads)
+	c.answered.note(queries, heads)
 	return heads
 }
 
 func (c *cycleSources) Query(ctx context.Context, queries []freshness.Query) []freshness.Heads {
-	heads := c.inner.Query(ctx, queries)
-	c.note(queries, heads)
-	return heads
-}
-
-func (c *cycleSources) note(queries []freshness.Query, heads []freshness.Heads) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	for i, q := range queries {
-		if i < len(heads) && heads[i].Failure == freshness.Answered {
-			c.answered[q.ID] = true
-		}
+	heads := make([]freshness.Heads, len(queries))
+	var next atomic.Int64
+	var wg sync.WaitGroup
+	for range min(max(c.width, 1), len(queries)) {
+		wg.Go(func() {
+			for i := next.Add(1) - 1; i < int64(len(queries)); i = next.Add(1) - 1 {
+				if answer := c.inner.Query(ctx, queries[i:i+1]); len(answer) == 1 {
+					heads[i] = answer[0]
+				} else {
+					heads[i].Failure = freshness.Failed
+				}
+			}
+		})
 	}
-}
-
-func (c *cycleSources) wasAnswered(id string) bool {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.answered[id]
+	wg.Wait()
+	c.answered.note(queries, heads)
+	return heads
 }
