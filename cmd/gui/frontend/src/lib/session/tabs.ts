@@ -50,6 +50,39 @@ export interface TabStrip {
   onSelect(id: string): void;
   /** The ✕ of a host's tab: ends its session with its connection. */
   onClose(id: string): void;
+  /**
+   * Moves the host tab of session id to position to among the host tabs,
+   * 0 being the first one after this computer's (#460).
+   */
+  onMove(id: string, to: number): void;
+}
+
+/**
+ * arrange puts the sessions in the order the tabs were dragged to (#460):
+ * the ids of order first, in that order, then the sessions order does not
+ * know yet, as they opened. The order lasts for the process: host tabs do
+ * not reopen at launch.
+ */
+export function arrange<T extends { info: { id: string } }>(list: T[], order: readonly string[]): T[] {
+  const at = new Map(order.map((id, i) => [id, i]));
+  return list
+    .map((item, i) => ({ item, key: at.get(item.info.id) ?? order.length + i }))
+    .sort((a, b) => a.key - b.key)
+    .map(({ item }) => item);
+}
+
+/**
+ * moveTab returns the order after moving id to position to among the
+ * visible host tabs. Ids in order that have no visible tab, a tab the pill
+ * closed that is still alive (#390), keep their places.
+ */
+export function moveTab(order: readonly string[], visible: readonly string[], id: string, to: number): string[] {
+  if (!visible.includes(id)) return [...order];
+  const next = visible.filter((v) => v !== id);
+  next.splice(Math.max(0, Math.min(to, next.length)), 0, id);
+  const shown = new Set(visible);
+  let i = 0;
+  return order.map((o) => (shown.has(o) ? next[i++] : o));
 }
 
 const key = Symbol('session-tabs');

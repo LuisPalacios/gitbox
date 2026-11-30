@@ -15,6 +15,7 @@
   import { canCreateWith, type HealthFix } from './lib/status';
   import { editorOff } from './lib/remotehost';
   import type { ErrorActions } from './lib/explain';
+  import { commandKey, typingIn } from './lib/keyboard';
   import { resolveView, viewAccount, accountView, attentionCounts } from './lib/views';
   import { createTexts, languageStore, normalizeLanguage } from './lib/i18n';
   import { errorText } from './lib/notices';
@@ -638,12 +639,14 @@
     saveLayout();
   }
 
-  // ⌘B (macOS) or Ctrl+B folds the sidebar, except while typing.
+  // ⌘B (macOS) or Ctrl+B folds the sidebar of the session on screen, as
+  // the logo does, in every session whose dashboard shows one (#460): this
+  // computer's, a host's tab and a remote window. Each session keeps its
+  // own folded state. Not while typing, on first run, on the config error
+  // screen, or while a disconnected host's dashboard is dimmed.
   function sidebarKey(e: KeyboardEvent) {
-    if (!active) return;
-    if (e.key.toLowerCase() !== 'b' || e.altKey || e.shiftKey || !(hostOS === 'darwin' ? e.metaKey : e.ctrlKey)) return;
-    if ($firstRun || $cfgLoadErrorModal || windowMode !== 'main') return;
-    if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    if (!active || e.key.toLowerCase() !== 'b' || !commandKey(e, hostOS === 'darwin')) return;
+    if (!dashboard || remoteOffline || typingIn(e.target)) return;
     e.preventDefault();
     toggleSidebar();
   }
@@ -1556,7 +1559,7 @@
     <TopBar bare={!dashboard} dimmed={dashboard && remoteOffline} syncing={$syncing} pullPlanBusy={loadingPullPlan || !!pullPlan} fetchingAll={$fetchingAll} refreshing={$refreshing} {themeChoice} bind:deleteMode bind:showSettings remote={windowMode === 'remote' ? $remoteState : null}
       {syncAll} runFetchAll={() => runFetchAll(true)} {cycleTheme} {rail} {sidebarShortcut} {toggleSidebar} />
     {#if strip}
-      <SessionTabs {...strip} remote={windowMode === 'remote' ? $remoteState : null} />
+      <SessionTabs {...strip} remote={windowMode === 'remote' ? $remoteState : null} mac={hostOS === 'darwin'} />
     {/if}
   </div>
 {/if}
