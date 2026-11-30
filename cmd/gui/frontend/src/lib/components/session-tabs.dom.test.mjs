@@ -12,7 +12,9 @@ import { mount } from '../testing/mount.mjs'
 // process hands over, one Connect opens, and the ones it holds at start;
 // a log request reaches its tab when the tab shows; a host another process
 // owns goes there with no tab and no notice; the app's update shows in
-// every tab. In pill view (#390) the same sessions have no tab bar: the
+// every tab. The tabs sit below the logo bar, and the + after them opens,
+// connects and manages the hosts; a host's ✕ ends its session (#474). In
+// pill view (#390) the same sessions have no tab bar: the
 // host switcher, the pill, switches the window in place with the same
 // isolation, closes the session on screen, and the window follows Go's
 // view mode at once. The hosts, accounts and repositories are fixtures: no
@@ -99,6 +101,8 @@ async function openWindow(t, { held = [], ownedElsewhere = [], view = 'tabs' } =
       return {}
     },
     CloseSession: async (id) => { go.find((x) => x.id === id).closed = true },
+    // The ✕ of a host's tab (#474): Go ends the session for good.
+    EndSession: async (id) => { go.splice(go.findIndex((x) => x.id === id), 1) },
     CheckUpdateRecovery: async () => '',
     GetConfigLoadError: async () => '',
     IsFirstRun: async () => false,
@@ -119,6 +123,11 @@ async function openWindow(t, { held = [], ownedElsewhere = [], view = 'tabs' } =
     GetRemoteTint: async () => '#8b5cf6',
     RemoteLog: async () => [],
     ListRemotes: async () => ({ remotes: [{ alias, state: 'connected' }, { alias: 'beta', state: 'connected', open: true }], remoteEditors: [] }),
+    // The + menu (#474): the Remote hosts window, my SSH configuration, and
+    // saving a typed host.
+    OpenRemotesWindow: async () => ({}),
+    ListSSHHosts: async () => [{ alias: 'gamma', names: ['gamma', 'gamma.example.invalid'] }],
+    AddRemote: async () => ({}),
     // This computer's own answers.
     GetStartupSnapshot: async () => home,
     GetAllStatus: async () => homeRows,
@@ -166,10 +175,13 @@ async function openWindow(t, { held = [], ownedElsewhere = [], view = 'tabs' } =
   return { ...ui, native, go, emit, tab, tablist, pill, alphaLoads, setView }
 }
 
-// chooseHost picks alias in the host switcher.
+// chooseHost picks alias in the + menu of the tabs (#474), or in pill view
+// in the host switcher, the pill.
 async function chooseHost({ screen, fireEvent, waitFor, within }, name) {
   // The switcher loads in a chunk of its own when the dashboard mounts.
-  await fireEvent.click(await waitFor(() => screen.getByRole('button', { name: /Click to open/ })))
+  const opener = screen.queryByRole('button', { name: 'Open a remote host' })
+    ?? await waitFor(() => screen.getByRole('button', { name: /Click to open/ }))
+  await fireEvent.click(opener)
   const menu = await waitFor(() => screen.getByRole('menu'))
   const item = within(menu).getByRole('menuitem', { name })
   await fireEvent.click(item)
@@ -179,7 +191,7 @@ async function chooseHost({ screen, fireEvent, waitFor, within }, name) {
 async function tabbedWindow(t) {
   const ui = await openWindow(t)
   assert.equal(ui.tab('local').getAttribute('aria-selected'), 'true')
-  // The host switcher opens alpha as a tab, through Go's Connect.
+  // The + menu opens alpha as a tab, through Go's Connect.
   await chooseHost(ui, /alpha/)
   assert.deepEqual(ui.native.calls.filter((c) => c.name === 'ConnectRemote').map((c) => c.args[0]), [alias])
   await ui.alphaLoads()
@@ -213,8 +225,9 @@ test('switching tabs shows each session alone, and a modal stays with its tab', 
   const { screen, fireEvent, waitFor, within, window, tab, emit, native, get, activeSession, defaultBundle } = ui
   const shows = (needle) => text(window).includes(needle)
   const settingButton = (label) => within(screen.getByRole('region', { name: /^Session/ })).getByRole('button', { name: label })
-  const healthRings = () => window.document.querySelectorAll('.topbar .health-ring').length
-  const pendingBadge = () => window.document.querySelector('.topbar .health-badge')?.textContent
+  // What needs me counts on the tab; the mirrors count in the footer.
+  const pendingBadge = () => window.document.querySelector('[role="tablist"] .selected .count')?.textContent
+  const footerMirrors = () => /mirrors/.test(window.document.querySelector('footer.summary').textContent)
   const accountsShown = () => [...window.document.querySelectorAll('nav.side button.nav[title]')].map((b) => b.title).filter((k) => k === homeAccount || k === workAccount)
 
   // alpha on screen: its account, repositories and counters, and nothing of this computer's.
@@ -224,7 +237,7 @@ test('switching tabs shows each session alone, and a modal stays with its tab', 
   assert.ok(shows('work-behind'))
   assert.ok(!shows('homesrc') && !shows('home-dirty'), 'this computer\'s accounts and repositories are gone')
   assert.equal(pendingBadge(), '2', 'alpha counts its own two clones that need me')
-  assert.equal(healthRings(), 1, 'alpha has no mirrors')
+  assert.ok(!footerMirrors(), 'alpha has no mirrors')
   assert.equal(window.document.querySelector('.pr-badge'), null, 'alpha shows no PRs')
 
   // Back to this computer.
@@ -235,7 +248,7 @@ test('switching tabs shows each session alone, and a modal stays with its tab', 
   assert.ok(shows('homesrc') && shows('home-dirty'))
   assert.ok(!shows('worksrc') && !shows('work-behind'), 'alpha\'s accounts and repositories are gone')
   assert.equal(pendingBadge(), '1')
-  assert.equal(healthRings(), 2, 'this computer has its mirror ring')
+  assert.ok(footerMirrors(), 'this computer counts its mirrors')
 
   // This computer's PRs and notice stay on its tab.
   emit('pr:refreshed', { accountKey: homeAccount, byRepo: { 'example/home-dirty': { authored: [{ number: 7, title: 'Fixture change', url: 'https://example.invalid/pr/7', author: homeAccount, updated: '', isDraft: false, repoFull: 'example/home-dirty' }], reviewRequested: [] } } })
@@ -279,30 +292,33 @@ test('switching tabs shows each session alone, and a modal stays with its tab', 
   assert.deepEqual(native.unexpected, [])
 })
 
-test('a closed tab reopens with its status at once and starts no load', async (t) => {
+test('a host\'s ✕ disconnects its tab, and opening the host again connects anew', async (t) => {
   const ui = await tabbedWindow(t)
-  const { screen, fireEvent, waitFor, within, window, tab, tablist, native, go } = ui
+  const { fireEvent, waitFor, within, window, tab, tablist, native, go } = ui
   const shows = (needle) => text(window).includes(needle)
+  const tabs = () => window.document.querySelector('[role="tablist"]')
 
-  await fireEvent.click(within(tablist).getByRole('button', { name: 'Close the tab of alpha' }))
+  assert.equal(within(tablist).queryByRole('button', { name: /^Disconnect and close This computer/ }), null, 'the window\'s own tab has no ✕')
+  await fireEvent.click(within(tabs()).getByRole('button', { name: 'Disconnect and close alpha' }))
   await waitFor(() => assert.equal(tab(remoteID), null))
   assert.equal(tab('local').getAttribute('aria-selected'), 'true')
-  assert.ok(native.calls.some((c) => c.name === 'CloseSession' && c.args[0] === remoteID))
-  assert.equal(go.find((s) => s.id === remoteID).closed, true, 'Go keeps the session for the closed-tab lifetime')
+  assert.ok(native.calls.some((c) => c.name === 'EndSession' && c.args[0] === remoteID))
+  assert.ok(!native.calls.some((c) => c.name === 'CloseSession'), 'no closed-tab lifetime')
+  assert.equal(go.find((s) => s.id === remoteID), undefined, 'Go ended the session')
   assert.ok(shows('homesrc'))
-  assert.equal(within(tablist).queryByRole('button', { name: 'Close the tab of This computer' }), null, 'the window\'s own tab never closes')
+  assert.equal(within(tabs()).queryAllByRole('button', { name: /^Disconnect and close/ }).length, 0)
 
+  // alpha is a saved host again: choosing it connects and loads it anew.
   const before = native.calls.length
   const item = await chooseHost(ui, /alpha/)
-  assert.match(item.textContent, /Tab closed, still connected/)
+  assert.match(item.textContent, /Not open/)
   await waitFor(() => assert.equal(tab(remoteID)?.getAttribute('aria-selected'), 'true'))
-  // Its status is there at once.
-  assert.ok(shows('worksrc') && shows('work-behind'))
-  assert.equal(window.document.querySelector('.remote-offline-banner'), null)
-  const since = native.calls.slice(before).filter((c) => c.session === remoteID).map((c) => c.name)
-  for (const name of ['RemoteInfo', 'GetStartupSnapshot', 'BeginStatus', 'GetAllStatus', 'RunTask', 'Reconcile']) {
-    assert.ok(!since.includes(name), `reopening the tab called ${name}`)
-  }
+  await waitFor(() => assert.ok(native.calls.slice(before).some((c) => c.name === 'GetStartupSnapshot' && c.session === remoteID)))
+  // The new session loads to the end, as the first one did.
+  const begun = () => native.calls.slice(before).filter((c) => c.name === 'BeginStatus' && c.session === remoteID)
+  await waitFor(() => assert.equal(begun().length, 1))
+  ui.emit('status:batch', { passID: begun()[0].args[0], revision: 1, items: workRows, done: true }, remoteID)
+  await waitFor(() => assert.ok(native.calls.slice(before).some((c) => c.name === 'RefreshStatus' && c.session === remoteID)))
   assert.deepEqual(native.unexpected, [])
 })
 
@@ -363,6 +379,7 @@ async function pillWindow(t) {
   assert.equal(ui.tablist, null, 'pill view has no tab bar')
   assert.ok(!window.document.querySelector('.window').classList.contains('tabbed'), 'nothing offsets the window for a tab bar')
   assert.match(pill().getAttribute('aria-label'), /^This computer/)
+  assert.equal(ui.screen.queryByRole('button', { name: 'Open a remote host' }), null, 'pill view has no +')
   const item = await chooseHost(ui, /alpha/)
   assert.match(item.textContent, /Not open/)
   assert.deepEqual(ui.native.calls.filter((c) => c.name === 'ConnectRemote').map((c) => c.args[0]), [alias])
@@ -481,5 +498,123 @@ test('the window follows Go\'s view mode at once, between tabs and the pill', as
   for (const name of ['RemoteInfo', 'GetStartupSnapshot', 'BeginStatus', 'GetAllStatus', 'Reconcile', 'OpenSession']) {
     assert.ok(!reloaded.includes(name), `switching the view called ${name}`)
   }
+  assert.deepEqual(native.unexpected, [])
+})
+
+test('the logo bar has no rings, the tabs sit below it, and every session has the same band', async (t) => {
+  const ui = await tabbedWindow(t)
+  const { screen, fireEvent, waitFor, window, tab } = ui
+  const doc = window.document
+  const card = () => doc.querySelector('.app:not(.inactive)')
+  const footer = () => doc.querySelector('footer.summary').textContent
+  const below = (a, b) => !!(a.compareDocumentPosition(b) & window.Node.DOCUMENT_POSITION_FOLLOWING)
+
+  // The frame: the logo bar, then the tabs, then the card with the content.
+  const topbar = doc.querySelector('header.topbar')
+  const tablist = screen.getByRole('tablist', { name: 'Open sessions' })
+  assert.ok(below(topbar, tablist), 'the tabs come after the logo bar')
+  assert.ok(below(tablist, card()), 'the card comes after the tabs')
+  assert.ok(card().contains(doc.querySelector('footer.summary')), 'the footer is inside the card')
+  assert.ok('frame' in doc.documentElement.dataset)
+  // No rings and no host pill in tabs view; the footer keeps the counts.
+  assert.equal(doc.querySelector('.health-ring'), null)
+  assert.equal(screen.queryByRole('button', { name: /Click to (open|switch)/ }), null)
+  assert.match(footer(), /up to date/)
+  assert.match(footer(), /1 behind/)
+
+  // alpha's band, tinted, and this computer's, grey, have the same thickness.
+  assert.ok('remoteTint' in doc.documentElement.dataset, 'alpha paints its tint')
+  const alphaBand = window.getComputedStyle(card()).borderTopWidth
+  const alphaTop = window.getComputedStyle(topbar).paddingTop
+  assert.equal(alphaBand, '4px')
+  await fireEvent.click(tab('local'))
+  await waitFor(() => assert.equal(tab('local').getAttribute('aria-selected'), 'true'))
+  assert.ok(!('remoteTint' in doc.documentElement.dataset), 'this computer is not tinted')
+  assert.equal(window.getComputedStyle(card()).borderTopWidth, alphaBand)
+  assert.equal(window.getComputedStyle(doc.querySelector('header.topbar')).paddingTop, alphaTop, 'the logo bar keeps its height')
+  assert.match(footer(), /\d\/1 mirrors/)
+  assert.ok(below(doc.querySelector('header.topbar'), screen.getByRole('tablist', { name: 'Open sessions' })))
+  assert.deepEqual(ui.native.unexpected, [])
+})
+
+// openMenu opens the + after the tabs and returns its menu.
+async function openMenu({ screen, fireEvent, waitFor }) {
+  await fireEvent.click(screen.getByRole('button', { name: 'Open a remote host' }))
+  return waitFor(() => screen.getByRole('menu'))
+}
+
+test('the + lists the open and saved hosts, opens or focuses them, and manages them', async (t) => {
+  const ui = await tabbedWindow(t)
+  const { screen, fireEvent, waitFor, within, tab, native } = ui
+  const names = (menu) => within(menu).queryAllByRole('menuitem').map((i) => i.textContent.trim())
+
+  let menu = await openMenu(ui)
+  assert.equal(within(menu).getByRole('textbox').getAttribute('placeholder'), 'Search or type user@host')
+  assert.ok(within(menu).getByText('Open hosts') && within(menu).getByText('Saved hosts'))
+  const items = names(menu)
+  assert.match(items[0], /alpha.*This tab/, 'alpha is open, on screen')
+  assert.match(items[1], /beta.*Open in another window/)
+  assert.deepEqual(items.slice(2), ['Connect to an SSH host…', 'Show connection log', 'Manage remote hosts…'])
+
+  // The field searches the hosts.
+  await fireEvent.input(within(menu).getByRole('textbox'), { target: { value: 'bet' } })
+  assert.deepEqual([...menu.querySelectorAll('[data-host]')].map((i) => i.dataset.host), ['beta'])
+
+  // Manage remote hosts opens the Remote hosts window.
+  await fireEvent.click(within(menu).getByRole('menuitem', { name: 'Manage remote hosts…' }))
+  await waitFor(() => assert.equal(screen.queryByRole('menu'), null))
+  assert.ok(native.calls.some((c) => c.name === 'OpenRemotesWindow'))
+
+  // On this computer the log is not offered; an open host shows its tab.
+  await fireEvent.click(tab('local'))
+  await waitFor(() => assert.equal(tab('local').getAttribute('aria-selected'), 'true'))
+  menu = await openMenu(ui)
+  assert.ok(!names(menu).includes('Show connection log'))
+  const connects = native.calls.filter((c) => c.name === 'ConnectRemote').length
+  await fireEvent.click(within(menu).getByRole('menuitem', { name: /alpha/ }))
+  await waitFor(() => assert.equal(tab(remoteID).getAttribute('aria-selected'), 'true'))
+  assert.equal(native.calls.filter((c) => c.name === 'ConnectRemote').length, connects, 'an open host is focused, not connected again')
+  assert.deepEqual(native.unexpected, [])
+})
+
+test('the + connects to an SSH host by its alias and hints at user@host', async (t) => {
+  const ui = await openWindow(t, { ownedElsewhere: ['gamma', 'delta'] })
+  const { screen, fireEvent, waitFor, within, native } = ui
+  const added = () => native.calls.filter((c) => c.name === 'AddRemote').map((c) => c.args)
+  const connected = () => native.calls.filter((c) => c.name === 'ConnectRemote').map((c) => c.args[0])
+
+  // A host of my SSH configuration: saved by its alias, then connected.
+  let menu = await openMenu(ui)
+  await fireEvent.click(within(menu).getByRole('menuitem', { name: 'Connect to an SSH host…' }))
+  await waitFor(() => assert.ok(within(menu).getByText('Hosts in my SSH configuration')))
+  assert.equal(within(menu).getByRole('textbox').getAttribute('placeholder'), 'SSH alias or host name')
+  // A long SSH list scrolls on its own: the hosts sit in the menu's list,
+  // while the field and Back stay outside it, always in reach.
+  const list = menu.querySelector('.list')
+  assert.ok(list?.contains(within(menu).getByRole('menuitem', { name: /gamma/ })))
+  assert.ok(!list.contains(within(menu).getByRole('textbox')))
+  assert.ok(!list.contains(within(menu).getByRole('menuitem', { name: /Back/ })))
+  await fireEvent.click(within(menu).getByRole('menuitem', { name: /gamma/ }))
+  await waitFor(() => assert.equal(screen.queryByRole('menu'), null))
+  assert.deepEqual(added(), [['gamma', '']])
+  assert.deepEqual(connected(), ['gamma'])
+
+  // user@host is not an alias: a hint, and nothing saved.
+  menu = await openMenu(ui)
+  const field = within(menu).getByRole('textbox')
+  await fireEvent.input(field, { target: { value: 'me@host.example.invalid' } })
+  await fireEvent.click(within(menu).getByRole('menuitem', { name: 'Connect to me@host.example.invalid' }))
+  await waitFor(() => assert.match(within(menu).getByRole('alert').textContent, /SSH alias/))
+  assert.equal(added().length, 1)
+
+  // A typed alias connects with Enter; a saved one is not saved again.
+  await fireEvent.input(field, { target: { value: 'delta' } })
+  await fireEvent.keyDown(field, { key: 'Enter' })
+  await waitFor(() => assert.deepEqual(connected(), ['gamma', 'delta']))
+  assert.deepEqual(added(), [['gamma', ''], ['delta', '']])
+  await waitFor(() => assert.equal(screen.queryByRole('menu'), null))
+  menu = await openMenu(ui)
+  await fireEvent.input(within(menu).getByRole('textbox'), { target: { value: alias } })
+  assert.equal(within(menu).queryByRole('menuitem', { name: `Connect to ${alias}` }), null, 'a saved host is chosen, not added')
   assert.deepEqual(native.unexpected, [])
 })

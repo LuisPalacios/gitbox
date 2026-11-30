@@ -9,6 +9,8 @@ import { getContext, setContext } from 'svelte';
 import { readable } from 'svelte/store';
 import type { Readable } from 'svelte/store';
 import type { SessionInfo } from '../bridge';
+import type { StoreBundle } from './bundle';
+import type { SessionController } from './controller';
 
 export interface SessionTabs {
   /** The Go id of the window's default session, whose tab never closes. */
@@ -23,6 +25,8 @@ export interface SessionTabs {
   pill: Readable<boolean>;
   /** Closes the tab of session id; its session stays alive for the closed-tab lifetime. */
   close(id: string): Promise<void>;
+  /** Ends session id with its connection, as the ✕ of its tab does (#474). */
+  disconnect(id: string): Promise<void>;
   /**
    * The sessions whose connection log was asked for (remote:show-log,
    * #388) and is not shown yet: the request reaches the window before
@@ -31,6 +35,21 @@ export interface SessionTabs {
   logRequests: Readable<ReadonlySet<string>>;
   /** Forgets the log request of session id once its tab shows the log. */
   takeLog(id: string): void;
+}
+
+/**
+ * The tab bar of the window (#474): Window.svelte hands it to every shell,
+ * and the shell on screen draws it below its logo bar. Null in pill view
+ * and in a window without tabs.
+ */
+export interface TabStrip {
+  /** One entry per tab, the default session first: its info, bundle and controller. */
+  tabs: { info: SessionInfo; stores: StoreBundle; controller?: SessionController }[];
+  activeID: string;
+  defaultID: string;
+  onSelect(id: string): void;
+  /** The ✕ of a host's tab: ends its session with its connection. */
+  onClose(id: string): void;
 }
 
 const key = Symbol('session-tabs');

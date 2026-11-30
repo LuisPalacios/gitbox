@@ -24,13 +24,13 @@ Remote mode runs `ssh` with `BatchMode=yes`, so it never answers a prompt. Befor
 
 ## The host switcher
 
-Remote mode is always on. The host switcher next to the title lists this computer and my remotes, and its **Manage remote hosts…** opens the Remote hosts window. In the main window, each remote I open gets a tab of its own beside this computer's (see [Sessions and tabs](gui-guide.md#sessions-and-tabs)).
+Remote mode is always on. In the main window, each remote I open gets a tab of its own beside this computer's, and the **+** after the tabs lists my remotes and opens the Remote hosts window with **Manage remote hosts…** (see [Sessions and tabs](gui-guide.md#sessions-and-tabs)). In pill view and in a remote window, the host switcher next to the title lists this computer and my remotes, and its **Manage remote hosts…** does the same.
 
 Older versions needed the `--experimental-remote` flag or `"experimental_remote": true` in `global`. GitboxApp now ignores both, and the next save drops the key from `gitbox.json`. A `gitbox.json` without `remotes` simply has no remotes yet.
 
 ## Adding a remote
 
-In the Remote hosts window, which the host switcher's **Manage remote hosts…** also opens, I type the alias, or pick a line of my SSH configuration, and, if I need one, a server folder (`server_dir`), then **Add**. The window shows one line per `Host` entry of `~/.ssh/config` and the files it includes, and a line fills its first name, the one after `Host`; entries whose first name is a pattern or a host already added stay out. Typing filters the lines and completes the alias inline. GitboxApp only reads that configuration.
+In the Remote hosts window, which **Manage remote hosts…** also opens, I type the alias, or pick a line of my SSH configuration, and, if I need one, a server folder (`server_dir`), then **Add**. The window shows one line per `Host` entry of `~/.ssh/config` and the files it includes, and a line fills its first name, the one after `Host`; entries whose first name is a pattern or a host already added stay out. Typing filters the lines and completes the alias inline. GitboxApp only reads that configuration.
 
 GitboxApp checks the alias with `ssh -G <alias>`, which reads the configuration without connecting. That catches a broken `ssh_config`, not an unknown host: `ssh` resolves any name. A wrong host only shows when I connect. The remote is saved in the `remotes` list of this computer's `gitbox.json`.
 
@@ -112,9 +112,9 @@ The window then marks the action as failed with the connection error, so nothing
 
 ### The host switcher and the connection
 
-A remote window tints its top bar and its sidebar with the color chosen in the Remote hosts window, blue by default, draws a stripe of it along the top edge and shows the alias in a solid badge of it, so it never looks like the local window.
+A remote window or a remote's tab tints its sidebar with the color chosen in the Remote hosts window, blue by default, and fills the band over the content, the selected tab and the alias badge with a solid shade of it, so it never looks like the local window.
 
-In a remote window or a remote's tab, the host switcher next to the title shows the alias, the system of the host, and the connection state. Its menu opens the connection log, another remote host already added, this computer (its tab, or the main window from a remote window), and the Remote hosts window. The **Connection log** button of the Remote hosts window brings the host's open tab or window to the front with its log, and each window records its connection state so the switcher of every other window can show it.
+In a remote window, or in pill view, the host switcher next to the title shows the alias, the system of the host, and the connection state. Its menu opens the connection log, another remote host already added, this computer (its session, or the main window from a remote window), and the Remote hosts window. In a remote's tab, the **+** after the tabs opens the connection log, the other hosts and the Remote hosts window, and the ✕ of the tab disconnects it. The **Connection log** button of the Remote hosts window brings the host's open tab or window to the front with its log, and each window records its connection state so the switcher of every other window can show it.
 
 When the link to the daemon drops, from a dead `ssh`, a closed laptop lid or three missed heartbeats 10 seconds apart, the window connects again by itself. From the moment the link drops it says **The link dropped; the host keeps running its work. Connecting again, attempt 1 of 3…**, and its actions stay off until the next connection. It makes three attempts, after 2, 5 and 10 seconds. A new connection must reach the same build of the server, as a first one does. When every attempt fails, or when the host serves the session without the daemon, the window shows the failure as follows.
 

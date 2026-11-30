@@ -256,6 +256,49 @@ func TestAClosedTabLivesForItsLifetime(t *testing.T) {
 	}
 }
 
+// The ✕ of a host's tab ends its session at once (#474): EndSession
+// refuses the default session, ends a remote one with its connection and
+// owner lock, and does nothing for a session that is not open. The pill
+// keeps CloseSession, which still keeps the session for its lifetime.
+func TestEndSessionDisconnectsAtOnce(t *testing.T) {
+	a, _, path := multiSessionApp(t, "r1")
+	dial, _, _ := pipeServer(t, contractConfig(t))
+
+	if err := a.EndSession(localSessionID); codeOf(err) != "session.pinned" {
+		t.Errorf("ending the default session = %v, want session.pinned", err)
+	}
+
+	s := openConnected(t, a, "remote:r1", dial)
+	if err := a.EndSession("remote:r1"); err != nil {
+		t.Fatal(err)
+	}
+	if s.lifetime().Err() == nil {
+		t.Error("ending remote:r1 left its lifetime running")
+	}
+	if _, open := a.sessions().session("remote:r1"); open || a.activeSession().id != localSessionID || len(a.ListSessions()) != 1 {
+		t.Errorf("after ending remote:r1: sessions %+v, active %s", a.ListSessions(), a.activeSession().id)
+	}
+	if open, _ := config.WindowOpen(config.WindowsDir(path), "r1"); open {
+		t.Error("ending remote:r1 kept its owner lock")
+	}
+	if _, err := a.SessionCall("remote:r1", "GetConfigPath", nil); codeOf(err) != "session.closed" {
+		t.Errorf("a call on the ended session = %v, want session.closed", err)
+	}
+	if err := a.EndSession("remote:r1"); err != nil {
+		t.Errorf("ending a session that is not open = %v, want nothing", err)
+	}
+
+	// In pill view the pill's close keeps the session, as before.
+	a.loadViewMode(viewPill)
+	s = openConnected(t, a, "remote:r1", dial)
+	if err := a.CloseSession("remote:r1"); err != nil {
+		t.Fatal(err)
+	}
+	if list := a.ListSessions(); len(list) != 2 || !list[1].Closed || list[1].State != remoteConnected || s.lifetime().Err() != nil {
+		t.Errorf("the pill's close left %+v, want the session closed and still connected", list)
+	}
+}
+
 // RunTask and RemoteInfo answer for a session: SessionCall runs them on
 // the session it names, with the binding's own signature, and the App
 // bindings on the default session, whichever session is active.

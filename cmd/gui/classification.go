@@ -200,6 +200,7 @@ var methodClass = map[string]methodInfo{
 	"ListSessions":        {classLocal, "sessions", false},
 	"OpenSession":         {classLocal, "sessions", false},
 	"CloseSession":        {classLocal, "sessions", false},
+	"EndSession":          {classLocal, "sessions", false},
 	"SetViewMode":         {classLocal, "sessions", false},
 	"GetViewMode":         {classLocal, "sessions", false},
 	"MultiSessionEnabled": {classLocal, "sessions", false},

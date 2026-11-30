@@ -18,6 +18,7 @@ import (
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v2/pkg/options/mac"
 	wailsrt "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
@@ -208,6 +209,7 @@ func main() {
 			Assets: assets,
 		},
 		BackgroundColour: &options.RGBA{R: 9, G: 9, B: 11, A: 255},
+		Mac:              framedMac(),
 		SingleInstanceLock: &options.SingleInstanceLock{
 			UniqueId: lockID,
 			OnSecondInstanceLaunch: func(data options.SecondInstanceData) {
@@ -373,6 +375,7 @@ func runRemoteWindow(app *App, f remoteFlags) {
 			Assets: assets,
 		},
 		BackgroundColour: &options.RGBA{R: 9, G: 9, B: 11, A: 255},
+		Mac:              framedMac(),
 		SingleInstanceLock: &options.SingleInstanceLock{
 			UniqueId: lockID,
 			OnSecondInstanceLaunch: func(data options.SecondInstanceData) {
@@ -460,4 +463,13 @@ func runRemotesWindow(app *App, f remoteFlags) {
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "remote hosts window: %v\n", err)
 	}
+}
+
+// framedMac is the macOS frame of the windows that show the logo bar, the
+// main window and a remote window (#474): no title row, the content under
+// the title bar, and the window controls inset into the logo bar, which
+// drags the window (frontend style.css, --wails-draggable). Other systems
+// ignore it and keep their native frame.
+func framedMac() *mac.Options {
+	return &mac.Options{TitleBar: mac.TitleBarHiddenInset()}
 }

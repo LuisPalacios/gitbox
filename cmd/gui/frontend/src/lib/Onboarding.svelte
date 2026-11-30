@@ -603,7 +603,7 @@
 <style>
   /* Below the tab bar (#387). */
   .ob-screen {
-    position: fixed; inset: var(--tabs-h, 0px) 0 0; background: var(--bg-base);
+    position: fixed; inset: var(--frame-top, 0px) 0 0; background: var(--bg-base);
     display: flex; align-items: center; justify-content: center; z-index: 200;
     overflow-y: auto;
   }

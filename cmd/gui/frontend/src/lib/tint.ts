@@ -1,7 +1,9 @@
 // The tint of remote windows (#331): the chosen color mixed at a fixed low
-// weight into the top bar and the sidebar, plus a stripe of the color along
-// the top edge and the alias in a solid badge of it (#338), so I tell a
-// remote window from the local one at a glance. It is computed here, not
+// weight into the sidebar, and a solid shade of it in the band over the
+// content, the selected tab and the alias badge (#338, #474), so I tell a
+// remote session from the local one at a glance. The window's chrome is
+// shared by every session and never tinted; top is what the preview of the
+// Remote hosts window still paints. It is computed here, not
 // with CSS color-mix(), which older WebKitGTK builds lack. The text of the
 // tinted areas is nudged away from the background where the tint would
 // bring it under 4.5:1.
