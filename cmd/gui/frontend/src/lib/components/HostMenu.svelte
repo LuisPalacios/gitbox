@@ -181,6 +181,7 @@
       {/if}
 
       {#if step === 'hosts'}
+        <div class="list">
         {#if shownOpen.length}
           <div class="heading">{$t('hostMenu.open')}</div>
           {#each shownOpen as s (s.id)}
@@ -202,6 +203,7 @@
         {:else}
           <div class="none">{$t(needle ? 'hostMenu.noMatch' : list.remotes.length ? 'hostMenu.allOpen' : 'switcher.none')}</div>
         {/each}
+        </div>
         <div class="sep" role="separator"></div>
         <button class="item quiet" role="menuitem" on:click={showConnect}>
           <svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
@@ -218,6 +220,7 @@
           <span class="two"><span class="name">{$t('switcher.manage')}</span></span>
         </button>
       {:else}
+        <div class="list">
         <div class="heading">{$t('hostMenu.sshHeading')}</div>
         {#each shownSSH as h (h.alias)}
           <button class="item" role="menuitem" data-host={h.alias} disabled={busy} on:click={() => connectTo(h.alias)}>
@@ -227,6 +230,7 @@
         {:else}
           <div class="none">{$t(needle ? 'hostMenu.noMatch' : 'hostMenu.sshNone')}</div>
         {/each}
+        </div>
         <div class="sep" role="separator"></div>
         <button class="item quiet" role="menuitem" on:click={back}>
           <svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" /></svg>
@@ -254,7 +258,16 @@
     position: absolute; top: calc(100% + 6px); left: 0; z-index: 50; width: 300px; box-sizing: border-box; padding: 6px;
     display: flex; flex-direction: column; gap: 1px; background: var(--bg-card); border: 1px solid var(--border-hover);
     border-radius: 10px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    /* A long host list never outgrows the window: the field and the
+       actions stay put and only the list scrolls, without scrolling the
+       page behind it. */
+    max-height: calc(100vh - var(--frame-top, 0px) - 20px); overflow: hidden;
   }
+  .list {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    display: flex; flex-direction: column; gap: 1px;
+  }
+  .field, .item.quiet, .sep, .msg, .typed { flex: none; }
   .field {
     margin: 2px 2px 6px; padding: 6px 9px; border: 1px solid var(--border); border-radius: 7px;
     background: var(--bg-base); color: var(--text-primary); font: inherit; font-size: 12px;

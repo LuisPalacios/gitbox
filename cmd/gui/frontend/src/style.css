@@ -162,7 +162,9 @@ html { color-scheme: dark light; }
    session's colour: grey for this computer, the host's tint for a remote.
    The selected tab takes the same colour and merges into the band. */
 html[data-frame] { --logo-h: 52px; }
-html[data-frame] body { background: var(--chrome-bg); }
+/* The card fills the window and scrolls inside, so the page itself never
+   scrolls, even under a menu taller than the window. */
+html[data-frame] body { background: var(--chrome-bg); overflow: hidden; }
 html { --session-band: var(--border-hover); --session-band-fg: var(--text-primary); }
 
 /* A remote session tints its sidebar (#331): App.svelte sets

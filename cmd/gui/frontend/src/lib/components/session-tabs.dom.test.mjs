@@ -588,6 +588,12 @@ test('the + connects to an SSH host by its alias and hints at user@host', async 
   await fireEvent.click(within(menu).getByRole('menuitem', { name: 'Connect to an SSH host…' }))
   await waitFor(() => assert.ok(within(menu).getByText('Hosts in my SSH configuration')))
   assert.equal(within(menu).getByRole('textbox').getAttribute('placeholder'), 'SSH alias or host name')
+  // A long SSH list scrolls on its own: the hosts sit in the menu's list,
+  // while the field and Back stay outside it, always in reach.
+  const list = menu.querySelector('.list')
+  assert.ok(list?.contains(within(menu).getByRole('menuitem', { name: /gamma/ })))
+  assert.ok(!list.contains(within(menu).getByRole('textbox')))
+  assert.ok(!list.contains(within(menu).getByRole('menuitem', { name: /Back/ })))
   await fireEvent.click(within(menu).getByRole('menuitem', { name: /gamma/ }))
   await waitFor(() => assert.equal(screen.queryByRole('menu'), null))
   assert.deepEqual(added(), [['gamma', '']])
