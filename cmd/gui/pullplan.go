@@ -12,7 +12,9 @@ import (
 )
 
 type PullPlanDTO struct {
-	PlanID         string         `json:"planID"`
+	PlanID string `json:"planID"`
+	// Account limits the plan to one account's clones; empty covers them all.
+	Account        string         `json:"account,omitempty"`
 	ConfigRevision uint64         `json:"configRevision"`
 	Stale          bool           `json:"stale"`
 	WillClone      []repoRef      `json:"willClone"`
@@ -34,6 +36,7 @@ type pullTarget struct {
 
 type pendingPullPlan struct {
 	id      string
+	account string
 	expires time.Time
 	cfg     *config.Config
 	pulls   []repoRef
@@ -46,7 +49,9 @@ const (
 	maxPullPlans     = 8
 )
 
-func (s *localSession) previewPullAllLocal() PullPlanDTO {
+// previewPullAllLocal plans Pull all, or the pull of one account's clones
+// when account is not empty.
+func (s *localSession) previewPullAllLocal(account string) PullPlanDTO {
 	var token [16]byte
 	_, _ = rand.Read(token[:])
 	now := time.Now()
@@ -58,11 +63,11 @@ func (s *localSession) previewPullAllLocal() PullPlanDTO {
 	defer s.mu.Unlock()
 	cfg := s.refreshConfigLocked()
 	plan := PullPlanDTO{
-		PlanID: hex.EncodeToString(token[:]), ConfigRevision: s.configRevision,
+		PlanID: hex.EncodeToString(token[:]), Account: account, ConfigRevision: s.configRevision,
 		WillClone: []repoRef{}, WillUpdate: []PullPlanItem{}, Skipped: []PullPlanItem{},
 		Offline: []repoRef{}, RepairsPending: []repoRef{},
 	}
-	pending := pendingPullPlan{id: plan.PlanID, expires: now.Add(pullPlanLifetime), cfg: cfg, targets: make(map[repoRef]pullTarget)}
+	pending := pendingPullPlan{id: plan.PlanID, account: account, expires: now.Add(pullPlanLifetime), cfg: cfg, targets: make(map[repoRef]pullTarget)}
 	rows := make(map[repoRef]StatusResult, len(s.cachedStatus))
 	for _, row := range s.cachedStatus {
 		rows[repoRef{Source: row.Source, Repo: row.Repo}] = row
@@ -70,6 +75,9 @@ func (s *localSession) previewPullAllLocal() PullPlanDTO {
 	plan.Stale = s.cachedStatusConfig == nil
 	for _, source := range cfg.OrderedSourceKeys() {
 		src := cfg.Sources[source]
+		if account != "" && src.Account != account {
+			continue
+		}
 		for _, repo := range src.OrderedRepoKeys() {
 			ref := repoRef{Source: source, Repo: repo}
 			key := statusRepoKey{source, repo}

@@ -1456,6 +1456,7 @@ export namespace main {
 	}
 	export class PullPlanDTO {
 	    planID: string;
+	    account?: string;
 	    configRevision: number;
 	    stale: boolean;
 	    willClone: repoRef[];
@@ -1471,6 +1472,7 @@ export namespace main {
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.planID = source["planID"];
+	        this.account = source["account"];
 	        this.configRevision = source["configRevision"];
 	        this.stale = source["stale"];
 	        this.willClone = this.convertValues(source["willClone"], repoRef);

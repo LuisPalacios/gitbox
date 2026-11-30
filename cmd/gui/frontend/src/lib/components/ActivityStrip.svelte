@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The activity strip under the top bar while Fetch all or Pull all runs:
-  // its scope in words and a progress bar.
+  // The activity strip under the top bar while Fetch all, Pull all or an
+  // account's pull runs: its scope in words and a progress bar.
   import { progress } from '../activity';
   import type { Run } from '../activity';
   import { t } from '../i18n';
@@ -16,6 +16,11 @@
     if (run.kind === 'fetch') {
       return $t(run.accounts === 1 ? 'activity.fetchingOne' : 'activity.fetching', { n, m: run.accounts });
     }
+    const text = pullScope(run, n);
+    return run.account ? $t('activity.inAccount', { account: run.account, text }) : text;
+  }
+
+  function pullScope(run: Run, n: number): string {
     const clones = run.clones.size;
     const pulls = n - clones;
     if (clones === 0) return $t('activity.pulling', { n: pulls });

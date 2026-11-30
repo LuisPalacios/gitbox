@@ -228,7 +228,9 @@ func (a *App) PreviewClonePath(source, repo string) (string, error) {
 	return a.defaultAPI().PreviewClonePath(source, repo)
 }
 
-func (a *App) PreviewPullAll() (PullPlanDTO, error) { return a.defaultAPI().PreviewPullAll() }
+func (a *App) PreviewPullAll(account string) (PullPlanDTO, error) {
+	return a.defaultAPI().PreviewPullAll(account)
+}
 
 func (a *App) PreviewRoot(path string) (OnboardingRootPreviewDTO, error) {
 	return a.defaultAPI().PreviewRoot(path)
@@ -238,7 +240,7 @@ func (a *App) PreviewSweep(sourceKey, repoKey string) SweepPreviewDTO {
 	return a.defaultAPI().PreviewSweep(sourceKey, repoKey)
 }
 
-func (a *App) PullAll(run, planID string) { a.defaultAPI().PullAll(run, planID) }
+func (a *App) PullAll(run, planID, account string) { a.defaultAPI().PullAll(run, planID, account) }
 
 func (a *App) PullRepo(sourceKey, repoKey string) { a.defaultAPI().PullRepo(sourceKey, repoKey) }
 

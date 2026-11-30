@@ -150,7 +150,7 @@ An account's view starts with a three-line card:
 
 1. **Health mark and name** on the left; click the name to edit the account. The provider and the account ⋯ menu sit on the right.
 2. **Health in words**: Credential works, Works, with a warning, Offline · can't reach the server, Credential failed, or No credential set up. When something needs fixing, the button on the right does it: **Retry** checks an offline account again, and **Fix credential** or **Set up credential** opens the credential screen. Hovering the words shows the credential type and its messages.
-3. **Counts**: how many repos the account holds and how many need you. **Find** discovers repos and **+ New** creates one. Both are disabled, with the reason on hover, when the credential can't reach the provider API.
+3. **Counts**: how many repos the account holds and how many need you. **Find** discovers repos and **+ New** creates one. Both are disabled, with the reason on hover, when the credential can't reach the provider API. **Pull** updates only this account's clones (see [Pull all](#pull-all)).
 
 When a working GitHub or GitLab token expires within 14 days, the health words change to **Token expires in N days** in orange, and **Replace token** opens the credential screen. The sidebar entry and its tooltip say the same. Hovering the words also shows the expiry date of any token that has one. Gitea, Forgejo and Bitbucket APIs don't report token expiry, so those accounts never show this warning.
 
@@ -188,6 +188,8 @@ A repo checked out on a non-default branch shows a small branch badge next to it
 #### Pull all
 
 Click **Pull all** (down-arrow icon) in the logo bar to check the configured clones for updates. Gitbox pulls clean clones that are behind their known upstream with `git pull --ff-only --no-autostash --prune`, then clones repositories whose destination is missing. A behind row's **Pull · FF only** button checks the same local conditions and can discover newer upstream commits on demand.
+
+**Pull** on an account card does the same for that account's clones only and leaves every other account alone. It follows the same plan preference and safety rules, and the activity strip and the result card name the account. While any pull runs, Gitbox disables Pull all and every account's **Pull**. An account's **Pull** is disabled when none of its clones is behind or missing, hides in delete mode, and is unavailable while a remote host is disconnected.
 
 **Pull all** opens a plan first only if I enable it. The plan lists each repository, its proposed action and any reason to skip it. In Preferences, **Show plan before Pull all** is On or Off, and Off by default; a value of `auto` that older versions saved reads as Off. Gitbox saves the choice for the session the window shows, in `global.local.show_pull_plan` for this computer or in the remote's entry for a remote host; a session without a choice of its own uses `global.show_pull_plan`.
 

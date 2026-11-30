@@ -214,7 +214,7 @@ export function PreviewClonePath(arg1:string,arg2:string):Promise<string>;
 
 export function PreviewDiagnostics():Promise<string>;
 
-export function PreviewPullAll():Promise<main.PullPlanDTO>;
+export function PreviewPullAll(arg1:string):Promise<main.PullPlanDTO>;
 
 export function PreviewRecipeExport():Promise<string>;
 
@@ -224,7 +224,7 @@ export function PreviewRoot(arg1:string):Promise<main.OnboardingRootPreviewDTO>;
 
 export function PreviewSweep(arg1:string,arg2:string):Promise<main.SweepPreviewDTO>;
 
-export function PullAll(arg1:string,arg2:string):Promise<void>;
+export function PullAll(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function PullRepo(arg1:string,arg2:string):Promise<void>;
 
