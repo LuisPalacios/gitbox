@@ -90,6 +90,8 @@ export function DoctorPrecheck(arg1:string):Promise<main.DoctorPrecheckDTO>;
 
 export function DoctorRun():Promise<main.DoctorReport>;
 
+export function EndSession(arg1:string):Promise<void>;
+
 export function ExportDiagnostics(arg1:string):Promise<boolean>;
 
 export function ExportRecipe(arg1:string):Promise<boolean>;

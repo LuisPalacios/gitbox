@@ -166,6 +166,10 @@ export function DoctorRun() {
   return window['go']['main']['App']['DoctorRun']();
 }
 
+export function EndSession(arg1) {
+  return window['go']['main']['App']['EndSession'](arg1);
+}
+
 export function ExportDiagnostics(arg1) {
   return window['go']['main']['App']['ExportDiagnostics'](arg1);
 }

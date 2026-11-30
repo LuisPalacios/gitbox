@@ -247,7 +247,24 @@ func (a *App) CloseSession(id string) error {
 		m.retire(id)
 		return nil
 	}
-	s, ok := m.remove(id)
+	return a.endSession(id)
+}
+
+// EndSession closes the open session id for good, whatever the view: its
+// connection ends at once, with no closed-tab lifetime. The ✕ of a host's
+// tab calls it (#474), so the tab disconnects as it closes; the pill keeps
+// CloseSession. Ending a session that is not open does nothing; the
+// default session ends only with the window.
+func (a *App) EndSession(id string) error {
+	if a.sessions().defaultSession().id == id {
+		return &sessionRefusal{sessionPinned, "this session closes with the window"}
+	}
+	return a.endSession(id)
+}
+
+// endSession removes the session id, ends its lifetime and waits for it.
+func (a *App) endSession(id string) error {
+	s, ok := a.sessions().remove(id)
 	if !ok {
 		return nil
 	}
