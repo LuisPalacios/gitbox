@@ -51,12 +51,15 @@ export function awayClock(now: () => number = () => performance.timeOrigin + per
  * It starts active, as a window that just opened is in use, and reports
  * that at once, then follows the
  * events: blur, a hidden document or the input timer make it away. Focus,
- * a visible document, a key or a click end the first two, and so does a
- * check every FOCUS_CHECK_MS that finds the document focused; any input
- * ends the third. A pointer that only crosses an unfocused window does not
+ * a visible document, a key or a click end the first two, and so do the
+ * app's activation (onActivate) and a check every FOCUS_CHECK_MS that finds
+ * the document focused; any input ends the third. A pointer that only crosses an unfocused window does not
  * bring it back. It returns the function that stops it.
  */
-export function watchAway(win: AwayTarget, doc: AwayDocument, report: (away: boolean, at: number) => void): () => void {
+export function watchAway(
+  win: AwayTarget, doc: AwayDocument, report: (away: boolean, at: number) => void,
+  onActivate?: (back: () => void) => () => void,
+): () => void {
   const clock = awayClock();
   const lifetime = new AbortController();
   const signal = lifetime.signal;
@@ -98,6 +101,10 @@ export function watchAway(win: AwayTarget, doc: AwayDocument, report: (away: boo
   doc.addEventListener('visibilitychange', () => { if (doc.hidden) leave(); else back(); }, { signal });
   for (const name of PRESENCE_EVENTS) win.addEventListener(name, back, { signal });
   for (const name of HOVER_EVENTS) win.addEventListener(name, hover, { signal });
+  // macOS delivers neither the click that activates the app nor a focus
+  // event to the page, and the document reports no focus: Go sends the
+  // app's activation (window:activated), which is as good as focus.
+  const offActivate = onActivate?.(back);
   armTimer();
   // Go may still hold away from before a reload: the page says at once
   // that it starts in use.
@@ -106,5 +113,6 @@ export function watchAway(win: AwayTarget, doc: AwayDocument, report: (away: boo
     lifetime.abort();
     clearTimeout(timer);
     clearInterval(check);
+    offActivate?.();
   };
 }

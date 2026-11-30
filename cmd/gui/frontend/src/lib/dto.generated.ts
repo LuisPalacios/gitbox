@@ -441,4 +441,5 @@ export interface EventPayloads {
   "update:quit": string;
   "update:recoveryExpired": null;
   "update:restarting": string;
+  "window:activated": null;
 }

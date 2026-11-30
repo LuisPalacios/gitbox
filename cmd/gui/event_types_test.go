@@ -56,6 +56,7 @@ var eventPayloadTypes = map[string]reflect.Type{
 	"update:quit":              reflect.TypeFor[string](),
 	"update:recoveryExpired":   nil,
 	"update:restarting":        reflect.TypeFor[string](),
+	"window:activated":         nil,
 }
 
 func TestEventTypesGenerated(t *testing.T) {

@@ -72,7 +72,9 @@
   onMount(async () => {
     // The window tells Go whether it is in use (#436): Go passes it to
     // every session it holds, and the idle sweep runs while it is away.
-    stopAway = watchAway(window, document, (away, at) => { void calls.setWindowAway(away, at).catch(() => {}); });
+    stopAway = watchAway(window, document, (away, at) => { void calls.setWindowAway(away, at).catch(() => {}); },
+      // The app's activation, which macOS gives the page no other way.
+      (back) => sessionEvents.everySession('window:activated', (id) => { if (id === '') back(); }));
     // Go asks for a tab's connection log right after it shows the tab
     // (#388), before the tab's shell is on screen to hear it: the window
     // keeps the request for the tab. It listens from the start, since a

@@ -123,6 +123,9 @@ func (a *App) geometry() (x, y, w, h int, ok bool) {
 // We start hidden, restore saved position, then show the window to prevent flickering.
 // If the saved position is off-screen (e.g. monitor disconnected), we center instead.
 func (a *App) domReady(_ context.Context) {
+	// Only Wails calls domReady, on a real window: the page hears each
+	// activation of the app from here on (#436).
+	a.watchAppActivation(a.ctx)
 	// Terminals subprocess (issue #69 — see runTerminalsWindow in main.go)
 	// only renders the Profile editor and shouldn't spin up the full app's
 	// background workers. syncProfiles still runs so the editor sees a

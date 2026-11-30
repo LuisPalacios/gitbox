@@ -34,12 +34,14 @@ function watch(t) {
   const doc = target();
   const reports = [];
   const stamps = [];
-  const stop = away.watchAway(win, doc, (v, at) => { reports.push(v); stamps.push(at); });
+  const activation = { listeners: new Set(), fire() { for (const back of [...this.listeners]) back(); } };
+  const stop = away.watchAway(win, doc, (v, at) => { reports.push(v); stamps.push(at); },
+    (back) => { activation.listeners.add(back); return () => activation.listeners.delete(back); });
   t.after(stop);
   assert.deepEqual(reports, [false], 'the window reports itself active as it starts');
   reports.length = 0;
   stamps.length = 0;
-  return { win, doc, reports, stamps, stop };
+  return { win, doc, reports, stamps, stop, activation };
 }
 
 test('after reporting itself active, the window reports nothing until something changes', (t) => {
@@ -93,9 +95,9 @@ test('a pointer crossing a blurred window does not bring it back; focusing it do
 });
 
 test('stop removes every listener and the timer', (t) => {
-  const { win, doc, reports, stop } = watch(t);
+  const { win, doc, reports, stop, activation } = watch(t);
   stop();
-  assert.equal(win.count() + doc.count(), 0);
+  assert.equal(win.count() + doc.count() + activation.listeners.size, 0);
   mock.timers.tick(away.AWAY_AFTER_NO_INPUT_MS);
   assert.deepEqual(reports, []);
 });
@@ -148,4 +150,19 @@ test('an away window whose document has the focus again comes back without an ev
   win.fire('blur');
   mock.timers.tick(away.FOCUS_CHECK_MS);
   assert.deepEqual(reports, [true, false, true, false], 'the check finds the focus with no event at all');
+});
+
+// The second smoke on macOS (#436): the click that activates the app
+// reaches neither the page nor document.hasFocus(); the app's activation
+// event is the one signal.
+test('blur, then the app activation with no focus, pointer or document focus, is back', (t) => {
+  const { win, doc, reports, activation } = watch(t);
+  doc.focused = false;
+  win.fire('blur');
+  mock.timers.tick(away.FOCUS_CHECK_MS * 2);
+  assert.deepEqual(reports, [true]);
+  activation.fire();
+  assert.deepEqual(reports, [true, false]);
+  mock.timers.tick(away.AWAY_AFTER_NO_INPUT_MS - 1);
+  assert.deepEqual(reports, [true, false], 'the activation also restarts the input delay');
 });

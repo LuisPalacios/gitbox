@@ -290,6 +290,7 @@ var eventClass = map[string]eventInfo{
 	"status:batch":             {classRemote, "P4"},
 	"status:updated":           {classRemote, "P4"},
 	"tools:updated":            {classLocal, "P1b"},
+	"window:activated":         {classLocal, "freshness"},
 	"update:available":         {classLocal, "P1a"},
 	"update:done":              {classLocal, "P1a"},
 	"update:progress":          {classLocal, "P1a"},
