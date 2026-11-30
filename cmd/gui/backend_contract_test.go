@@ -330,8 +330,6 @@ func contractRows(clone string, revision uint64) []contractRow {
 		{name: "GetTokenGuide", call: func(b Backend) (any, error) { return b.GetTokenGuide("acct"), nil }},
 		{name: "Discover", call: func(b Backend) (any, error) { b.Discover("acct"); return nil, nil }, until: []string{"discover:done"}},
 		{name: "RunFleetCheck mirror status", call: func(b Backend) (any, error) { return nil, b.RunFleetCheck(context.Background(), taskMirrors) }, until: []string{"mirror:status"}},
-		{name: "SetFleetSchedule", call: func(b Backend) (any, error) { return nil, b.SetFleetSchedule("15m") }, empty: "a server for one session schedules no fleet checks of its own"},
-		{name: "SetFleetSchedule refused", call: func(b Backend) (any, error) { return nil, b.SetFleetSchedule("1s") }},
 		{name: "FleetSchedule", call: func(b Backend) (any, error) { return b.FleetSchedule(), nil }, empty: "a server for one session has no fleet checks of its own"},
 		{name: "SetFreshness", call: func(b Backend) (any, error) {
 			return nil, b.SetFreshness(config.FreshnessPrefs{PeriodicSync: "15m", MaxFetchAge: "6h", IdleSweep: "off"})

@@ -137,7 +137,6 @@ var servedMethods = []string{
 	"SetCheckGlobalGitignore",
 	"SetClientAway",
 	"SetDefaultRoot",
-	"SetFleetSchedule",
 	"SetFreshness",
 	"SetNestedScanDepth",
 	"SetPRBadgesEnabled",

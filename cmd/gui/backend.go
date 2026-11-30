@@ -21,8 +21,7 @@ type Backend interface {
 	Init(ctx context.Context)
 	Close()
 	RunFleetCheck(context.Context, string) error
-	// The fleet checks a host's daemon runs on its own (#247).
-	SetFleetSchedule(interval string) error
+	// The state of the fleet checks a host's daemon runs on its own (#247).
 	FleetSchedule() []ScheduledTaskDTO
 	// The freshness settings of the host's session and whether the
 	// window of a client is in use (#436).

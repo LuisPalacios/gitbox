@@ -37,7 +37,7 @@ func (s *localSession) scheduler() *taskRegistry { return &s.sessionTasks }
 // checks (managedSession.startTasks). A remote session has no updater and
 // no session of this machine: its registry drives the fleet checks of the
 // host it shows, unless the host's daemon runs them
-// (managedSession.setFleetInterval). The registry's start does nothing
+// (managedSession.applyFreshness). The registry's start does nothing
 // while a run is active (#373), and nothing once the window shut down or
 // its session closed.
 func (a *App) ensureWindowTasks() {
@@ -192,15 +192,6 @@ func (r *RemoteBackend) RunFleetCheck(ctx context.Context, name string) error {
 	return r.invokeAcross(context.WithoutCancel(ctx), "RunFleetCheck", nil, true, name)
 }
 
-// SetFleetSchedule sets only the quick check interval of the host's
-// session: the interval-only path the sshd e2e tests use (#247). It is
-// SetFreshness with the session's other choices unchanged.
-func (b localBackend) SetFleetSchedule(interval string) error {
-	prefs := b.s.freshness().Choices
-	prefs.PeriodicSync = interval
-	return b.SetFreshness(prefs)
-}
-
 // FleetSchedule is the state of those checks.
 func (b localBackend) FleetSchedule() []ScheduledTaskDTO {
 	out := []ScheduledTaskDTO{}
@@ -210,10 +201,6 @@ func (b localBackend) FleetSchedule() []ScheduledTaskDTO {
 		}
 	}
 	return out
-}
-
-func (r *RemoteBackend) SetFleetSchedule(interval string) error {
-	return r.callErr("SetFleetSchedule", interval)
 }
 
 // FleetSchedule keeps only the fleet tasks, once each, with a result this

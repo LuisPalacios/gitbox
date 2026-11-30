@@ -103,7 +103,7 @@ func (m *managedSession) formatError(err error) any {
 
 // startTasks starts the session's checks in the window: the local
 // session's own, or the fleet checks the window drives on a remote host
-// (unless the host's daemon runs them, managedSession.setFleetInterval).
+// (unless the host's daemon runs them, managedSession.applyFreshness).
 func (m *managedSession) startTasks(ctx context.Context) {
 	if m.kind() == sessionRemote {
 		m.scheduler().start(ctx, m.fleetTasks())

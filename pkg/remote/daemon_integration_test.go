@@ -320,7 +320,7 @@ func TestResumeInFlightClone(t *testing.T) {
 }
 
 // TestPeriodicSyncWhileDisconnected sets the daemon's interval to 15
-// seconds (the e2e build accepts 10 seconds or more), leaves until the
+// seconds with SetFreshness (the e2e build accepts 10 seconds or more), leaves until the
 // daemon has fetched on its own twice, and comes back: it kept the runs.
 func TestPeriodicSyncWhileDisconnected(t *testing.T) {
 	t.Parallel()
@@ -328,8 +328,11 @@ func TestPeriodicSyncWhileDisconnected(t *testing.T) {
 	seedFleetHost(t, c, 2)
 	s := c.daemonClient(t, "client-periodic")
 	conn := s.connectDaemon(t, daemonDial{})
-	if err := conn.client.Call(testCtx(t), "SetFleetSchedule", []any{"15s"}, nil); err != nil {
-		t.Fatalf("SetFleetSchedule: %v", err)
+	// The e2e build takes the short interval through testFleetInterval;
+	// the sweep stays off, so only the fleet checks fetch.
+	fifteen := map[string]any{"periodicSync": "15s", "maxFetchAge": "24h", "idleSweep": "off"}
+	if err := conn.client.Call(testCtx(t), "SetFreshness", []any{fifteen}, nil); err != nil {
+		t.Fatalf("SetFreshness: %v", err)
 	}
 	point := conn.client.ResumePoint()
 	conn.close()

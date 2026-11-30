@@ -727,7 +727,6 @@ var readOnlyCalls = []struct {
 	{"RunFleetCheck", []any{"mirror-status"}},
 	{"ScanFolderForClones", []any{testHome + "/git"}},
 	{"SetClientAway", []any{"client-it", true}},
-	{"SetFleetSchedule", []any{"off"}},
 	{"SetFreshness", []any{map[string]any{"periodicSync": "off", "maxFetchAge": "24h", "idleSweep": "on"}}},
 	{"SuggestAccountKey", []any{"gitea", "alice"}},
 	{"SyncAIHarnesses", []any{}},
