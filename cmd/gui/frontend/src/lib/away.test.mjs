@@ -34,10 +34,13 @@ function watch(t) {
   const stamps = [];
   const stop = away.watchAway(win, doc, (v, at) => { reports.push(v); stamps.push(at); });
   t.after(stop);
+  assert.deepEqual(reports, [false], 'the window reports itself active as it starts');
+  reports.length = 0;
+  stamps.length = 0;
   return { win, doc, reports, stamps, stop };
 }
 
-test('the window starts active and reports nothing until something changes', (t) => {
+test('after reporting itself active, the window reports nothing until something changes', (t) => {
   const { reports } = watch(t);
   mock.timers.tick(away.AWAY_AFTER_NO_INPUT_MS - 1);
   assert.deepEqual(reports, []);

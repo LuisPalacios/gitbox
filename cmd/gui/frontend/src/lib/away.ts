@@ -34,7 +34,8 @@ export function awayClock(now: () => number = () => performance.timeOrigin + per
 
 /**
  * watchAway calls report with the window's away state whenever it changes.
- * It starts active, as a window that just opened is in use, and follows the
+ * It starts active, as a window that just opened is in use, and reports
+ * that at once, then follows the
  * events alone: blur, a hidden document or the input timer make it away;
  * focus or a visible document end the first two, and input the third. A
  * pointer that only crosses an unfocused window does not bring it back.
@@ -71,6 +72,9 @@ export function watchAway(win: AwayTarget, doc: AwayDocument, report: (away: boo
   doc.addEventListener('visibilitychange', () => { if (doc.hidden) leave(); else back(); }, { signal });
   for (const name of INPUT_EVENTS) win.addEventListener(name, input, { signal });
   armTimer();
+  // Go may still hold away from before a reload: the page says at once
+  // that it starts in use.
+  report(false, clock());
   return () => {
     lifetime.abort();
     clearTimeout(timer);
