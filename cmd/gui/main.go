@@ -363,6 +363,7 @@ func runRemoteWindow(app *App, f remoteFlags) {
 		}
 		return
 	}
+	app.holdLaunchLog(f)
 	err := wails.Run(&options.App{
 		Title:       title,
 		Width:       width,

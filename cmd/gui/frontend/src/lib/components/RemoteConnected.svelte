@@ -45,7 +45,12 @@
     // a window with tabs the drawer of the window frame takes the request
     // instead (#388, #461): it stays when this card gives way to the
     // host's dashboard.
-    if (!tabs) offs.push(events.on('remote:show-log', () => { showLog = true; }));
+    if (!tabs) {
+      offs.push(events.on('remote:show-log', () => { showLog = true; }));
+      // A remote window launched with --show-log asked before this card
+      // listened: Go sends that request again now (#461).
+      void api.replayLogRequests().catch((e) => console.error(e));
+    }
     try {
       st = await api.remoteInfo();
       lines = await api.remoteLog();

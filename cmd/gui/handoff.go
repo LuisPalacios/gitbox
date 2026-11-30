@@ -197,6 +197,16 @@ func (h *heldLogs) reset() {
 	h.heard, h.ids = false, nil
 }
 
+// holdLaunchLog keeps the log request of a remote window's own launch
+// (--show-log) until the window is heard (#461): the request comes before
+// the window does, and its connection card mounts late. A remote window's
+// domReady leaves it alone; only the main window's resets the hold.
+func (a *App) holdLaunchLog(f remoteFlags) {
+	if f.showLog && f.alias != "" {
+		a.logs.hold(remoteSessionID(f.alias))
+	}
+}
+
 // ReplayLogRequests tells Go that the window hears remote:show-log (#461).
 // It asks again for the connection log of each session a request asked
 // for before then, on that session's stream; a session gone since asks

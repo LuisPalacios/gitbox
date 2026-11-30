@@ -316,9 +316,12 @@ func TestLaunchLogRequestWaitsForTheWindow(t *testing.T) {
 
 	nas, quiet := windowProcess(t, path, "remote", "nas")
 	nas.openRequested([]string{"--open-session", "remote:nas", "--show-log"}, countingDial(&dials))
-	before := eventsOf(quiet, "remote:show-log", "remote:nas")
+	before := eventsOf(quiet, "remote:show-log", "")
+	if before != 1 {
+		t.Fatalf("remote:show-log in the remote window = %d, want 1", before)
+	}
 	nas.ReplayLogRequests()
-	if n := eventsOf(quiet, "remote:show-log", "remote:nas"); n != before {
+	if n := eventsOf(quiet, "remote:show-log", ""); n != before {
 		t.Errorf("a remote window held a log request (%d remote:show-log, want %d)", n, before)
 	}
 }
@@ -382,5 +385,53 @@ func TestOwnerArgs(t *testing.T) {
 		if ok != (c.want != nil) || !slices.Equal(got, c.want) {
 			t.Errorf("ownerArgs(%+v) in test mode %v = %q, %v; want %q", c.owner, c.a.testMode, got, ok, c.want)
 		}
+	}
+}
+
+// A remote window's own launch with --show-log (#461), which the main
+// window starts in separate windows view: the window opens before its
+// connection card listens, so it keeps the request until the card asks
+// (ReplayLogRequests). The request then goes out once, on the window's
+// own untagged stream, where a request that reaches a running remote
+// window goes too (OnSecondInstanceLaunch) and where its card listens. A
+// launch without --show-log holds nothing.
+func TestRemoteWindowLaunchLogWaitsForItsCard(t *testing.T) {
+	path := machine(t, "box")
+	recordStarts(t, nil)
+	launch := func(args ...string) remoteFlags {
+		t.Helper()
+		f, err := parseRemoteFlags(args)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return f
+	}
+
+	plain, quiet := windowProcess(t, path, "remote", "box")
+	plain.holdLaunchLog(launch("--remote", "box"))
+	plain.ReplayLogRequests()
+	if n := len(quiet.named("remote:show-log")); n != 0 {
+		t.Errorf("a launch without --show-log asked for the log %d times", n)
+	}
+
+	win, sink := windowProcess(t, path, "remote", "box")
+	win.holdLaunchLog(launch("--remote", "box", "--open-session", "remote:box", "--show-log"))
+	if n := len(sink.named("remote:show-log")); n != 0 {
+		t.Fatalf("the launch asked for the log before the card listened (%d)", n)
+	}
+	win.ReplayLogRequests()
+	got := sink.named("remote:show-log")
+	if len(got) != 1 {
+		t.Fatalf("remote:show-log after the card listens = %d, want 1", len(got))
+	}
+	emit(win.newOperation(), "remote:show-log", any(nil))
+	running := sink.named("remote:show-log")[1]
+	if got[0].meta.Session != "" || got[0].meta.Session != running.meta.Session || !got[0].meta.Client {
+		t.Errorf("replayed request on session %q (client %v), want the window's untagged stream as a running window's %q (client %v)",
+			got[0].meta.Session, got[0].meta.Client, running.meta.Session, running.meta.Client)
+	}
+	win.ReplayLogRequests()
+	if n := len(sink.named("remote:show-log")); n != 2 {
+		t.Errorf("a second replay asked again (%d remote:show-log, want 2)", n)
 	}
 }

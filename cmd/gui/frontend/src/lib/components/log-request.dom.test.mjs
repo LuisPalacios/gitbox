@@ -167,3 +167,44 @@ test('in pill view a host that connects after its log opened shows no second log
   assert.ok(ui.logs().length <= 1, `${ui.logs().length} connection logs are open`)
   assert.deepEqual(ui.native.unexpected, [])
 })
+
+// remoteWindow mounts the window of alpha alone, as separate windows view
+// launches it (#391): alpha is still connecting, so its connection card
+// is on screen. showLog is a launch with --show-log, whose request Go
+// keeps until the card asks (ReplayLogRequests): the request of the
+// window's own session, untagged, from this computer's client.
+async function remoteWindow(t, { showLog }) {
+  const ui = await mount(t)
+  const { Window, render, fakeBridge, waitFor, window } = ui
+  let sequence = 100
+  const native = fakeBridge(window, {
+    MarkStartup: async () => {},
+    GetWindowMode: async () => 'remote',
+    GetLanguage: async () => 'en',
+    GetOS: async () => 'darwin',
+    GetRemoteTint: async () => '#8b5cf6',
+    RemoteInfo: async () => ({ state: 'connecting', alias }),
+    RemoteLog: async () => ['fixture: dialing alpha'],
+    ReplayLogRequests: async () => {
+      if (showLog) native.emit('remote:show-log', { schema: 1, sequence: ++sequence, operationID: String(sequence), configRevision: 1, payload: null, client: true })
+    },
+  })
+  render(Window)
+  await waitFor(() => assert.match(ui.screen.getByRole('heading', { level: 1 }).textContent, /Connecting to alpha/))
+  await waitFor(() => assert.ok(native.calls.some((c) => c.name === 'ReplayLogRequests')))
+  const logs = () => ui.screen.queryAllByRole('region', { name: 'Connection log' })
+  return { ...ui, native, logs }
+}
+
+test('a remote window launched with --show-log opens its log over the connection card', async (t) => {
+  const ui = await remoteWindow(t, { showLog: true })
+  await ui.waitFor(() => assert.equal(ui.logs().length, 1, 'alpha\'s connection log is open'))
+  assert.deepEqual(ui.native.unexpected, [])
+})
+
+test('a remote window launched without --show-log keeps its log closed', async (t) => {
+  const ui = await remoteWindow(t, { showLog: false })
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  assert.equal(ui.logs().length, 0)
+  assert.deepEqual(ui.native.unexpected, [])
+})
