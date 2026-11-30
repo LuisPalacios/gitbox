@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 )
 
 // BranchQuery asks for the default branch of one repository and the heads
@@ -39,8 +40,9 @@ type BranchHeads struct {
 type BranchHeadsProvider interface {
 	// BranchHeads answers every query, in order, with one request per
 	// batch of up to the provider's batch size (GitHubBranchBatch,
-	// GitLabBranchBatch). After a rate limit or a rejected credential it
-	// sends no further request and gives the remaining queries that error.
+	// GitLabBranchBatch). After a rate limit, a rejected credential or a
+	// request that timed out it sends no further request and gives the
+	// remaining queries that error. WithRequestTimeout bounds each request.
 	BranchHeads(ctx context.Context, baseURL, token, username string, queries []BranchQuery) []BranchHeads
 }
 
@@ -101,6 +103,16 @@ type graphQLBatch struct {
 	decode func(raw json.RawMessage, branches []string) (BranchHeads, bool)
 }
 
+// requestTimeoutKey carries WithRequestTimeout's bound.
+type requestTimeoutKey struct{}
+
+// WithRequestTimeout bounds each request of a batched call, one chunk of
+// BranchHeads, to d, within the provider's own bound for a request. The
+// whole call then takes at most d per chunk.
+func WithRequestTimeout(ctx context.Context, d time.Duration) context.Context {
+	return context.WithValue(ctx, requestTimeoutKey{}, d)
+}
+
 // branchHeads sends queries in batches and assembles the answers.
 func (b graphQLBatch) branchHeads(ctx context.Context, queries []BranchQuery) []BranchHeads {
 	out := make([]BranchHeads, len(queries))
@@ -148,10 +160,17 @@ func (b graphQLBatch) request(ctx context.Context, queries []BranchQuery, out []
 		return b.fail(out, requestError(http.MethodPost, b.endpoint))
 	}
 
+	if d, ok := ctx.Value(requestTimeoutKey{}).(time.Duration); ok && d > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, d)
+		defer cancel()
+	}
 	var resp graphQLResponse
 	headers, err := doPost(ctx, b.endpoint, b.headers, bytes.NewReader(body), &resp)
 	if err != nil {
-		if class := ErrorClass(err); class == ClassRateLimited || class == ClassUnauthorized {
+		// A server that let one request time out would let the next one
+		// too: the batch stops, so it costs one bound, not one per chunk.
+		if class := ErrorClass(err); class == ClassRateLimited || class == ClassUnauthorized || class == ClassTimeout {
 			return b.fail(out, err)
 		}
 		_ = b.fail(out, err)

@@ -1,6 +1,10 @@
 package main
 
-import "time"
+import (
+	"time"
+
+	"github.com/LuisPalacios/gitbox/pkg/freshness/probe"
+)
 
 // Background check and focus refresh intervals.
 const (
@@ -38,19 +42,17 @@ const (
 )
 
 // The quick check (#435). freshnessReadConcurrency bounds the local ref
-// reads of a cycle, one git process per clone. headsQueryTimeout bounds one
-// lightweight remote query (git ls-remote of two refs) or one provider
-// batch of branch heads, from when it holds its transfer slot. It is much
-// shorter than fetchTimeout because such a query moves no objects, and
-// because the cycle decides every host before any fetch starts, so a
-// server that accepts connections and never answers holds the others for
-// this long at most. A git query that reaches it marks its server lost for
-// the rest of the cycle, as a fetch that times out does; a batch that
-// reaches it only sends its clones to the fallback fetch, because the API
-// host is not the git host.
+// reads of a cycle, one git process per clone. headsQueryTimeout is the
+// bound of one lightweight query (probe.QueryTimeout, its only owner): the
+// limiter applies it to each git ls-remote from when it holds its transfer
+// slot, and a query that reaches it marks its server lost for the rest of
+// the cycle, as a fetch that times out does. A provider batch gets the same
+// bound per request from the probe, and a request that reaches it only
+// sends its clones to the fallback fetch, because the API host is not the
+// git host.
 const (
 	freshnessReadConcurrency = 8
-	headsQueryTimeout        = 10 * time.Second
+	headsQueryTimeout        = probe.QueryTimeout
 )
 
 // Cadences no fleet check runs faster than, whatever the quick check

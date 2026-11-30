@@ -16,6 +16,15 @@ import (
 	"github.com/LuisPalacios/gitbox/pkg/provider"
 )
 
+// QueryTimeout bounds one lightweight query of origin's heads: one git
+// ls-remote of a clone, which the session's Limiter applies, or one provider
+// request of a batch, which Batch applies to each chunk. Such a query moves
+// no objects, so it is far shorter than a fetch's bound. The session decides
+// every host before any fetch starts, so a server that accepts connections
+// and never answers holds the others this long at most: one query, or one
+// request of a batch, since a timed-out request stops the account's batch.
+const QueryTimeout = 10 * time.Second
+
 // Account is what a batch request needs of an account. The caller resolves
 // Token (credential.ResolveAPITokenContext); empty means none.
 type Account struct {
@@ -93,6 +102,7 @@ func (s *Sources) Batch(ctx context.Context, account string, queries []freshness
 	for i, q := range queries {
 		asks[i] = provider.BranchQuery{Repo: q.Repo, Branches: q.Branches}
 	}
+	ctx = provider.WithRequestTimeout(ctx, QueryTimeout)
 	for i, h := range bp.BranchHeads(ctx, acct.URL, acct.Token, acct.Username, asks) {
 		if i >= len(out) {
 			break

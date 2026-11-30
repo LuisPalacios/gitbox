@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"slices"
 	"time"
+
+	"github.com/LuisPalacios/gitbox/pkg/freshness/probe"
 )
 
 // perHostFetchLimit is fetchPerHostConcurrency in cmd/gui: at most that
@@ -15,12 +17,12 @@ import (
 // connection reuse opens no more fetch connections than this (#433).
 const perHostFetchLimit = 2
 
-// headsQueryBound is headsQueryTimeout in cmd/gui: the quick check waits no
-// longer for a server's lightweight query, so a blackholed server delays
-// the others by that much at most (#435). blackholeSlack covers the
-// fetches and the status sweep after it.
+// headsQueryBound is the quick check's bound on one lightweight query
+// (probe.QueryTimeout): a blackholed server delays the others by that much
+// at most (#435). blackholeSlack covers the fetches and the status sweep
+// after it.
 const (
-	headsQueryBound = 10 * time.Second
+	headsQueryBound = probe.QueryTimeout
 	blackholeSlack  = 2 * time.Second
 )
 

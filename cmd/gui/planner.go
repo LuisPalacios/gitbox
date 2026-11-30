@@ -360,9 +360,11 @@ func (l fetchLimiter) Run(ctx context.Context, account string, work func(context
 	return l.run(ctx, account, true, work)
 }
 
-// run runs work within headsQueryTimeout of taking its slot. A server held
-// down, or lost this cycle, refuses it at once. A git query that reaches
-// the bound marks its server lost for the cycle.
+// run runs work once it holds its slot. A server held down, or lost this
+// cycle, refuses it at once. A git query runs within headsQueryTimeout of
+// taking its slot, and one that reaches the bound marks its server lost for
+// the cycle. A batch has no bound of its own here: the probe bounds each of
+// its requests, so a batch of several chunks gets all its answers.
 func (l fetchLimiter) run(ctx context.Context, account string, gitQuery bool, work func(context.Context) error) error {
 	cfg := l.round.cfg
 	acct := cfg.Accounts[account]
@@ -379,10 +381,13 @@ func (l fetchLimiter) run(ctx context.Context, account string, gitQuery bool, wo
 		if fetchEndpointLost(&l.round.lost, addr) {
 			return errServerUnreachable // lost while this query waited for its slot
 		}
+		if !gitQuery {
+			return work(ctx)
+		}
 		ctx, cancel := context.WithTimeout(ctx, headsQueryTimeout)
 		defer cancel()
 		err = work(ctx)
-		if gitQuery && addr != "" && errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		if addr != "" && errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			l.round.lost.Store(addr, true)
 		}
 		return err

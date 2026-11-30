@@ -355,3 +355,59 @@ func TestGitHubGraphQLEndpoint(t *testing.T) {
 		}
 	}
 }
+
+// WithRequestTimeout bounds each request, not the call: a GitLab account of
+// three chunks, each under the bound and together over it, gets every
+// answer. A request that reaches the bound stops the batch, so a server
+// that never answers costs one bound, not one per chunk.
+func TestBranchHeadsRequestTimeoutPerChunk(t *testing.T) {
+	const bound = time.Second
+	repos, queries := fleet(2*GitLabBranchBatch + 5)
+	srv := &graphQLServer{gitlab: true, repos: repos, t: t}
+	srv.reply = func(http.ResponseWriter, int32) bool {
+		time.Sleep(2 * bound / 5)
+		return false
+	}
+	ts := httptest.NewServer(srv)
+	defer ts.Close()
+	ctx := WithRequestTimeout(context.Background(), bound)
+	began := time.Now()
+	out := (&GitLab{}).BranchHeads(ctx, ts.URL, "tok", "u", queries)
+	if took := time.Since(began); took <= bound {
+		t.Fatalf("three chunks took %v; the test needs them over the bound %v together", took, bound)
+	}
+	if srv.requests.Load() != 3 {
+		t.Fatalf("%d requests, want 3", srv.requests.Load())
+	}
+	for i, h := range out {
+		if h.Err != nil || h.Heads["main"] == "" {
+			t.Fatalf("query %d = %+v, want its answer", i, h)
+		}
+	}
+
+	slow := &graphQLServer{gitlab: true, repos: repos, t: t}
+	release := make(chan struct{})
+	slow.reply = func(http.ResponseWriter, int32) bool {
+		select {
+		case <-release:
+		case <-time.After(5 * time.Second):
+		}
+		return true
+	}
+	ts2 := httptest.NewServer(slow)
+	defer ts2.Close()
+	defer close(release) // before Close, which waits for the held handler
+	began = time.Now()
+	out = (&GitLab{}).BranchHeads(ctx, ts2.URL, "tok", "u", queries)
+	if took := time.Since(began); took > 3*bound {
+		t.Fatalf("a server that never answers held the batch %v, want about one bound (%v)", took, bound)
+	}
+	if n := slow.requests.Load(); n != 1 {
+		t.Fatalf("%d requests to a server that timed out, want 1", n)
+	}
+	for i, h := range out {
+		if ErrorClass(h.Err) != ClassTimeout {
+			t.Fatalf("query %d = %v, want a timeout", i, h.Err)
+		}
+	}
+}

@@ -45,6 +45,9 @@ type fakeOrigin struct {
 	lastFetch map[string]time.Time
 	batches   atomic.Int32
 	queries   atomic.Int32
+	// chunks and chunkDelay make a batch take several provider requests.
+	chunks     int
+	chunkDelay time.Duration
 }
 
 func newFakeOrigin() *fakeOrigin {
@@ -83,9 +86,19 @@ type fakeSources struct {
 	limiter probe.Limiter
 }
 
-func (f *fakeSources) Batch(_ context.Context, _ string, queries []freshness.Query) []freshness.Heads {
+func (f *fakeSources) Batch(ctx context.Context, _ string, queries []freshness.Query) []freshness.Heads {
 	f.o.batches.Add(1)
 	out := make([]freshness.Heads, len(queries))
+	for range f.o.chunks {
+		select {
+		case <-time.After(f.o.chunkDelay):
+		case <-ctx.Done():
+			for i := range out {
+				out[i].Failure = freshness.TimedOut
+			}
+			return out
+		}
+	}
 	for i, q := range queries {
 		out[i] = f.o.answer(q)
 	}
@@ -602,4 +615,21 @@ func TestQuickCheck_RemoteHostSessionRunsThePlanner(t *testing.T) {
 	if p, _ := l.priority(repoRef{"source-a", "org/repo-0"}); p != priorityExplicit {
 		t.Fatalf("host planner job priority %d, want explicit", p)
 	}
+}
+
+// A batch of several provider requests, each under the query bound and
+// together over it, gets every answer: the bound is per request.
+func TestQuickCheck_BatchOfSeveralChunksGetsAllAnswers(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a, _, o, l := quickCheckApp(t, 3)
+		defer a.stopRefresh()
+		a.cfg.Accounts["account-a"] = config.Account{Provider: "github", URL: "https://example.invalid", Username: "u", DefaultCredentialType: "token"}
+		o.chunks, o.chunkDelay = 3, headsQueryTimeout*3/5
+		if err := a.fetchAllRepos(); err != nil {
+			t.Fatal(err)
+		}
+		if got := l.paths(); len(got) != 0 {
+			t.Fatalf("fetched %v: the batch lost its answers to a bound on the whole account", got)
+		}
+	})
 }
