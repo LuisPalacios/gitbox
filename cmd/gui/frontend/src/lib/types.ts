@@ -42,6 +42,9 @@ export interface Account {
   name: string;
   email: string;
   default_credential_type: string;
+  // fetch_concurrency is how many fetches may run at once on the account's
+  // server; absent keeps the default.
+  fetch_concurrency?: number;
   ssh?: SSHConfig;
   gcm?: GCMConfig;
 }

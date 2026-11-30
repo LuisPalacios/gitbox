@@ -1674,7 +1674,7 @@
   <SshTokenModal bind:this={sshTokenDialog} {openDiscover} />
 
   <!-- ── EDIT ACCOUNT MODAL ── -->
-  <EditAccountModal bind:this={editAccountDialog} {reloadFromDisk} />
+  <EditAccountModal bind:this={editAccountDialog} {reloadFromDisk} advanced={!simple} />
 
   <!-- ── DELETE CONFIRMATION MODAL ── -->
   <DeleteCloneModal bind:this={deleteCloneDialog} bind:expandedRepo bind:repoDetail bind:deleteMode {simple} {reloadFromDisk} {setFolderDeleteFailure} />

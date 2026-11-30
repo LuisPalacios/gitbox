@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Edit an account's key, provider, URL, username and commit identity.
+  // Edit an account's key, provider, URL, username and commit identity,
+  // and in Advanced mode how many fetches may run at once on its server.
   import { fade, slide } from 'svelte/transition';
   import { bridgeFor } from '../bridge';
   import { get } from 'svelte/store';
@@ -12,12 +13,19 @@
   import { t } from '../i18n';
 
   export let reloadFromDisk: () => Promise<void>;
+  // advanced shows the Advanced-mode settings.
+  export let advanced = false;
+
+  // maxFetchConcurrency is the backend's global fetch cap
+  // (fetchAllConcurrency in cmd/gui/limits.go); a Go test keeps them equal.
+  const maxFetchConcurrency = 8;
+  const fetchLimits = Array.from({ length: maxFetchConcurrency }, (_, i) => i + 1);
 
   let editAccountModal: string | null = null;
   let editAccountError = '';
   let report: CredentialStepReport | null = null;
   let busy = false;
-  let editAcct = { key: '', provider: '', url: '', username: '', name: '', email: '' };
+  let editAcct = { key: '', provider: '', url: '', username: '', name: '', email: '', fetchConcurrency: 0 };
 
   export function openEditAccount(key: string) {
     const acct = $accounts[key];
@@ -29,6 +37,7 @@
       username: acct.username || '',
       name: acct.name || '',
       email: acct.email || '',
+      fetchConcurrency: acct.fetch_concurrency || 0,
     };
     editAccountError = '';
     report = null;
@@ -116,6 +125,18 @@
             <input class="form-input" id="ea-email" bind:value={editAcct.email} />
           </div>
         </fieldset>
+        {#if advanced}
+          <div class="form-row">
+            <label class="form-label" for="ea-fetch">{$t('editAccount.fetchConcurrency')}</label>
+            <select class="form-input" id="ea-fetch" bind:value={editAcct.fetchConcurrency}>
+              <option value={0}>{$t('editAccount.fetchConcurrencyDefault')}</option>
+              {#each fetchLimits as n}
+                <option value={n}>{n}</option>
+              {/each}
+            </select>
+            <p class="form-hint">{$t('editAccount.fetchConcurrencyHint')}</p>
+          </div>
+        {/if}
       </div>
       <div class="modal-foot">
         <button class="btn-cancel" on:click={() => { if (!busy) editAccountModal = null; }}>{$t('common.cancel')}</button>
