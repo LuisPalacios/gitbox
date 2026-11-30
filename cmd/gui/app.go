@@ -60,6 +60,9 @@ type App struct {
 	// launchArgs are the main window's launch arguments: domReady shows the
 	// session an --open-session among them asks for (#388).
 	launchArgs []string
+	// logs holds the connection-log requests the window may have missed
+	// (#461, handoff.go).
+	logs heldLogs
 
 	diagnostics        diag.Activity
 	diagnosticsMu      sync.Mutex

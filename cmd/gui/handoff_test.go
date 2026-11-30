@@ -261,6 +261,68 @@ func TestOwnerShowsTheHandedSession(t *testing.T) {
 	}
 }
 
+// A launch's own log request survives a window that listens late (#461):
+// domReady opens the requested session and asks for its log before the
+// page listens, so that event is lost. The window asks again once it
+// listens (ReplayLogRequests), and only then does the request reach it.
+// A second replay asks nothing more, a request once the window is heard
+// goes out live and only once, a new page (domReady's reset) waits again,
+// a session gone meanwhile asks for nothing, and a remote window, which
+// has no tabs, holds nothing.
+func TestLaunchLogRequestWaitsForTheWindow(t *testing.T) {
+	path := machine(t, "box", "nas")
+	var dials atomic.Int32
+	recordStarts(t, nil)
+	main, sink := windowProcess(t, path, "", "")
+	logs := func() int { return eventsOf(sink, "remote:show-log", "remote:box") }
+	ask := []string{"--open-session", "remote:box", "--show-log"}
+
+	main.openRequested(ask, countingDial(&dials))
+	lost := logs()
+	if lost != 1 {
+		t.Fatalf("remote:show-log on remote:box at launch = %d, want 1", lost)
+	}
+	main.ReplayLogRequests()
+	if n := logs(); n != lost+1 {
+		t.Fatalf("remote:show-log on remote:box after the window listens = %d, want %d: the launch's request was lost", n, lost+1)
+	}
+	main.ReplayLogRequests()
+	if n := logs(); n != lost+1 {
+		t.Errorf("a second replay asked again (%d remote:show-log, want %d)", n, lost+1)
+	}
+
+	main.openRequested(ask, countingDial(&dials))
+	main.ReplayLogRequests()
+	if n := logs(); n != lost+2 {
+		t.Errorf("a request to a window already heard = %d remote:show-log, want %d", n, lost+2)
+	}
+
+	main.logs.reset()
+	main.openRequested(ask, countingDial(&dials))
+	main.ReplayLogRequests()
+	if n := logs(); n != lost+4 {
+		t.Errorf("a request to a new page = %d remote:show-log, want %d", n, lost+4)
+	}
+
+	main.logs.reset()
+	main.openRequested(ask, countingDial(&dials))
+	if err := main.EndSession("remote:box"); err != nil {
+		t.Fatal(err)
+	}
+	main.ReplayLogRequests()
+	if n := logs(); n != lost+5 {
+		t.Errorf("a session gone before the window listened asked for its log (%d remote:show-log, want %d)", n, lost+5)
+	}
+
+	nas, quiet := windowProcess(t, path, "remote", "nas")
+	nas.openRequested([]string{"--open-session", "remote:nas", "--show-log"}, countingDial(&dials))
+	before := eventsOf(quiet, "remote:show-log", "remote:nas")
+	nas.ReplayLogRequests()
+	if n := eventsOf(quiet, "remote:show-log", "remote:nas"); n != before {
+		t.Errorf("a remote window held a log request (%d remote:show-log, want %d)", n, before)
+	}
+}
+
 // A launch of --remote box: beside a window of the same alias it lets
 // wails.Run reach that window's lock; beside an owner no window of this
 // build has, it refuses without a launch; alone it takes the owner lock.

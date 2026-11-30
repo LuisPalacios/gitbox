@@ -514,6 +514,10 @@ export function RepairRepoIdentity(arg1, arg2) {
   return window['go']['main']['App']['RepairRepoIdentity'](arg1, arg2);
 }
 
+export function ReplayLogRequests() {
+  return window['go']['main']['App']['ReplayLogRequests']();
+}
+
 export function RepoNesting() {
   return window['go']['main']['App']['RepoNesting']();
 }
