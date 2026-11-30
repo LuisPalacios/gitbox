@@ -398,7 +398,7 @@ Click the account name on its card, or pick **Edit account…** from the account
 - **Account key** — on a rename, Gitbox preserves clone folders, migrates managed credentials and updates account references. If a step fails, I resolve the problem and click **Retry**.
 - **Provider** — in case you picked the wrong one.
 - **All other fields** — URL, username, name, email, default branch.
-- **Fetches at once** (Advanced only) — how many fetches may run at the same time against the account's server. **Default** keeps 2, which keeps a slow or unreachable server from delaying the others. Accounts on the same server share its slots, and the lowest value any of them sets applies; an account left at **Default** doesn't count. Gitbox never runs more than 8 fetches at once in total.
+- **Fetches at once** (Advanced only) — how many fetches may run at the same time against the account's server. **Default (2)**, the recommended value shown in the list, keeps a slow or unreachable server from delaying the others. Accounts on the same server share its slots, and the lowest value any of them sets applies; an account left at **Default** doesn't count. Gitbox never runs more than 8 fetches at once in total.
 
 ### Managing credentials
 

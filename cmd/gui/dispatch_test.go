@@ -197,6 +197,9 @@ func TestSchemaFetchConcurrencyMatchesGlobalCap(t *testing.T) {
 	if want := fmt.Sprintf("const maxFetchConcurrency = %d;", fetchAllConcurrency); !strings.Contains(string(editor), want) {
 		t.Errorf("the account editor does not offer up to the global cap: want %q", want)
 	}
+	if want := fmt.Sprintf("const defaultFetchConcurrency = %d;", fetchPerHostConcurrency); !strings.Contains(string(editor), want) {
+		t.Errorf("the account editor names another default than the dispatcher's: want %q", want)
+	}
 	data, err := os.ReadFile(filepath.Join("..", "..", "json", "gitbox.schema.json"))
 	if err != nil {
 		t.Fatal(err)

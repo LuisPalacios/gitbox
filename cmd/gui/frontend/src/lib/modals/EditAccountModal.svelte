@@ -17,8 +17,11 @@
   export let advanced = false;
 
   // maxFetchConcurrency is the backend's global fetch cap
-  // (fetchAllConcurrency in cmd/gui/limits.go); a Go test keeps them equal.
+  // (fetchAllConcurrency in cmd/gui/limits.go) and defaultFetchConcurrency
+  // its per-server default (fetchPerHostConcurrency); a Go test keeps them
+  // equal.
   const maxFetchConcurrency = 8;
+  const defaultFetchConcurrency = 2;
   const fetchLimits = Array.from({ length: maxFetchConcurrency }, (_, i) => i + 1);
 
   let editAccountModal: string | null = null;
@@ -129,12 +132,12 @@
           <div class="form-row">
             <label class="form-label" for="ea-fetch">{$t('editAccount.fetchConcurrency')}</label>
             <select class="form-input" id="ea-fetch" bind:value={editAcct.fetchConcurrency}>
-              <option value={0}>{$t('editAccount.fetchConcurrencyDefault')}</option>
+              <option value={0}>{$t('editAccount.fetchConcurrencyDefault', { n: defaultFetchConcurrency })}</option>
               {#each fetchLimits as n}
                 <option value={n}>{n}</option>
               {/each}
             </select>
-            <p class="form-hint">{$t('editAccount.fetchConcurrencyHint')}</p>
+            <p class="form-hint">{$t('editAccount.fetchConcurrencyHint', { n: defaultFetchConcurrency })}</p>
           </div>
         {/if}
       </div>

@@ -398,7 +398,7 @@ Haz clic en el nombre de la cuenta en su tarjeta, o elige **Editar cuenta…** e
 - **Clave de cuenta** — al renombrarla, Gitbox conserva las carpetas de los clones, migra las credenciales administradas y actualiza las referencias a la cuenta. Si falla un paso, resuelvo el problema y hago clic en **Reintentar**.
 - **Proveedor** — por si elegiste el equivocado.
 - **Todos los demás campos** — URL, usuario, nombre, email, rama predeterminada.
-- **Fetches a la vez** (solo en Avanzado) — cuántos fetches pueden ejecutarse a la vez contra el servidor de la cuenta. **Predeterminado** mantiene 2, que evita que un servidor lento o inalcanzable retrase a los demás. Las cuentas del mismo servidor comparten sus turnos y se aplica el valor más bajo que fije cualquiera de ellas; una cuenta en **Predeterminado** no cuenta. Gitbox nunca ejecuta más de 8 fetches a la vez en total.
+- **Fetches a la vez** (solo en Avanzado) — cuántos fetches pueden ejecutarse a la vez contra el servidor de la cuenta. **Predeterminado (2)**, el valor recomendado que muestra la lista, evita que un servidor lento o inalcanzable retrase a los demás. Las cuentas del mismo servidor comparten sus turnos y se aplica el valor más bajo que fije cualquiera de ellas; una cuenta en **Predeterminado** no cuenta. Gitbox nunca ejecuta más de 8 fetches a la vez en total.
 
 ### Gestionar credenciales
 
