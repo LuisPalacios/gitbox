@@ -38,7 +38,11 @@ func TestEditorArgv(t *testing.T) {
 			t.Errorf("EditorArgv(%q) = %v", command, err)
 		}
 	}
-	for _, alias := range []string{"", "-oProxyCommand=id", "a b", "host;id", strings.Repeat("a", 65)} {
+	// user@host is one element of its own after ssh-remote+ (#485).
+	if got, err := EditorArgv("code", "me@my-host", "/srv"); err != nil || !reflect.DeepEqual(got, []string{"code", "--remote", "ssh-remote+me@my-host", "/srv"}) {
+		t.Errorf("EditorArgv(me@my-host) = %q, %v", got, err)
+	}
+	for _, alias := range []string{"", "-oProxyCommand=id", "a b", "host;id", strings.Repeat("a", 65), "a@b@host", "@host", "me@", "me@-oProxyCommand=id"} {
 		if _, err := EditorArgv("code", alias, "/srv"); codeOfErr(err) != CodeSSHConfig {
 			t.Errorf("alias %q accepted: %v", alias, err)
 		}
@@ -65,8 +69,15 @@ func TestTerminalArgvShape(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("TerminalArgv = %q", got)
 	}
-	if _, err := TerminalArgv("ssh", "-F/tmp/x", "true"); codeOfErr(err) != CodeSSHConfig {
-		t.Errorf("an alias that is an option was accepted: %v", err)
+	// user@host is the one element after "--" (#485).
+	got, err = TerminalArgv("/usr/bin/ssh", "me@my-host", "true")
+	if err != nil || !reflect.DeepEqual(got, []string{"/usr/bin/ssh", "-t", "--", "me@my-host", "true"}) {
+		t.Errorf("TerminalArgv(me@my-host) = %q, %v", got, err)
+	}
+	for _, alias := range []string{"-F/tmp/x", "me@-F/tmp/x", "a@b@host"} {
+		if _, err := TerminalArgv("ssh", alias, "true"); codeOfErr(err) != CodeSSHConfig {
+			t.Errorf("alias %q was accepted: %v", alias, err)
+		}
 	}
 	if _, err := TerminalArgv("ssh", "h", "a\nb"); codeOfErr(err) != CodeNotAvailablePath {
 		t.Errorf("a remote command with a newline was accepted: %v", err)

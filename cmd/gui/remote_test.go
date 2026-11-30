@@ -285,6 +285,12 @@ func TestParseRemoteFlags(t *testing.T) {
 		{[]string{"--remotes-window", "--experimental-remote"}, remoteFlags{remotesWindow: true}, ""},
 		{[]string{"--remote"}, remoteFlags{}, "needs the ssh_config alias"},
 		{[]string{"--remote", "-oProxyCommand=x"}, remoteFlags{}, "not a valid"},
+		// A remote typed as user@host in the + menu (#485).
+		{[]string{"--remote", "me@my-server"}, remoteFlags{alias: "me@my-server"}, ""},
+		{[]string{"--open-session", "remote:me@my-server"}, remoteFlags{openSession: "remote:me@my-server"}, ""},
+		{[]string{"--remote", "a@b@my-server"}, remoteFlags{}, "not a valid"},
+		{[]string{"--remote", "@my-server"}, remoteFlags{}, "not a valid"},
+		{[]string{"--remote", "me@-oProxyCommand=x"}, remoteFlags{}, "not a valid"},
 		{[]string{"--remote", "my-server", "--prefs-file=/tmp/x.json"}, remoteFlags{}, "--prefs-file is only for"},
 		{[]string{"--test-mode", "--prefs-file=/tmp/x.json"}, remoteFlags{}, "--prefs-file is only for"},
 		// The Remote hosts window and the log request (#330).
@@ -360,6 +366,9 @@ func TestRemotesSettings(t *testing.T) {
 	for _, bad := range []struct{ alias, dir, hint string }{
 		{"my-server", "", ""},        // duplicate
 		{"-oProxyCommand=x", "", ""}, // not an alias
+		{"a@b@host", "", ""},         // two users (#485)
+		{"@host", "", ""},            // an empty user
+		{"me@", "", ""},              // an empty host
 		{"other", "relative", ""},    // server_dir not absolute
 		{"other", "~/", "error.remote.server_dir_unsafe"},
 		{"broken", "", "error.remote.ssh_config"},
@@ -369,7 +378,14 @@ func TestRemotesSettings(t *testing.T) {
 			t.Errorf("AddRemote(%q, %q) = %+v", bad.alias, bad.dir, res)
 		}
 	}
-	if !slices.Equal(checked, []string{"my-server", "broken"}) {
+	// user@host is saved as typed, and ssh -G resolves it (#485).
+	if res := a.AddRemote("me@my-server", ""); res.Error != "" {
+		t.Fatalf("AddRemote(me@my-server) = %+v", res)
+	}
+	if res := a.RemoveRemote("me@my-server"); res.Error != "" {
+		t.Fatalf("RemoveRemote(me@my-server) = %+v", res)
+	}
+	if !slices.Equal(checked, []string{"my-server", "broken", "me@my-server"}) {
 		t.Errorf("ssh -G ran for %q, want only the aliases that passed validation", checked)
 	}
 	got := loadConfig(t, path).Global.Remotes

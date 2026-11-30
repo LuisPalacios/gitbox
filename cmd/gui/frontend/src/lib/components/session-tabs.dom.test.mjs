@@ -636,7 +636,7 @@ test('the + lists the open and saved hosts, opens or focuses them, and manages t
   assert.deepEqual(native.unexpected, [])
 })
 
-test('the + connects to an SSH host by its alias and hints at user@host', async (t) => {
+test('the + connects to an SSH host by its alias and hints at what is no alias', async (t) => {
   const ui = await openWindow(t, { ownedElsewhere: ['gamma', 'delta'] })
   const { screen, fireEvent, waitFor, within, native } = ui
   const added = () => native.calls.filter((c) => c.name === 'AddRemote').map((c) => c.args)
@@ -646,7 +646,7 @@ test('the + connects to an SSH host by its alias and hints at user@host', async 
   let menu = await openMenu(ui)
   await fireEvent.click(within(menu).getByRole('menuitem', { name: 'Connect to an SSH host…' }))
   await waitFor(() => assert.ok(within(menu).getByText('Hosts in my SSH configuration')))
-  assert.equal(within(menu).getByRole('textbox').getAttribute('placeholder'), 'SSH alias or host name')
+  assert.equal(within(menu).getByRole('textbox').getAttribute('placeholder'), 'SSH alias, host name or user@host')
   // A long SSH list scrolls on its own: the hosts sit in the menu's list,
   // while the field and Back stay outside it, always in reach.
   const list = menu.querySelector('.list')
@@ -658,11 +658,11 @@ test('the + connects to an SSH host by its alias and hints at user@host', async 
   assert.deepEqual(added(), [['gamma', '']])
   assert.deepEqual(connected(), ['gamma'])
 
-  // user@host is not an alias: a hint, and nothing saved.
+  // Two users are no alias (#485): a hint, and nothing saved.
   menu = await openMenu(ui)
   const field = within(menu).getByRole('textbox')
-  await fireEvent.input(field, { target: { value: 'me@host.example.invalid' } })
-  await fireEvent.click(within(menu).getByRole('menuitem', { name: 'Connect to me@host.example.invalid' }))
+  await fireEvent.input(field, { target: { value: 'a@b@host.example.invalid' } })
+  await fireEvent.click(within(menu).getByRole('menuitem', { name: 'Connect to a@b@host.example.invalid' }))
   await waitFor(() => assert.match(within(menu).getByRole('alert').textContent, /SSH alias/))
   assert.equal(added().length, 1)
 
@@ -862,4 +862,18 @@ test('dragging a host tab moves it, this computer stays first, and the + follows
   assert.deepEqual(order(), ['local', remoteID, 'remote:beta'])
   menu = await openMenu(ui)
   assert.deepEqual([...menu.querySelectorAll('[data-host]')].map((i) => i.dataset.host), [alias, 'beta'])
+})
+
+test('the + saves a typed user@host as it is and connects to it', async (t) => {
+  // Another process owns the host, so the connection opens no tab here.
+  const ui = await openWindow(t, { ownedElsewhere: ['me@host.example.invalid'] })
+  const { screen, fireEvent, waitFor, within, native } = ui
+  const menu = await openMenu(ui)
+  const field = within(menu).getByRole('textbox')
+  await fireEvent.input(field, { target: { value: ' me@host.example.invalid ' } })
+  await fireEvent.click(within(menu).getByRole('menuitem', { name: 'Connect to me@host.example.invalid' }))
+  await waitFor(() => assert.equal(screen.queryByRole('menu'), null))
+  assert.deepEqual(native.calls.filter((c) => c.name === 'AddRemote').map((c) => c.args), [['me@host.example.invalid', '']])
+  assert.deepEqual(native.calls.filter((c) => c.name === 'ConnectRemote').map((c) => c.args[0]), ['me@host.example.invalid'])
+  assert.deepEqual(native.unexpected, [])
 })

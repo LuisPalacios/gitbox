@@ -26,6 +26,7 @@ func TestNoConfigOverrideInProduction(t *testing.T) {
 	for _, args := range [][]string{
 		Argv("my-server", o, remoteCommand(probeScript)),
 		Argv("my-server", reuse, remoteCommand(startScript, "h", "x")),
+		Argv("me@my-server", o, remoteCommand(probeScript)),
 	} {
 		for i, a := range args {
 			low := strings.ToLower(a)
@@ -41,7 +42,7 @@ func TestNoConfigOverrideInProduction(t *testing.T) {
 		if i := slices.Index(args, "-e"); i < 0 || args[i+1] != "none" {
 			t.Errorf("argv lacks -e none: %q", args)
 		}
-		if args[len(args)-2] != "my-server" {
+		if a := args[len(args)-2]; a != "my-server" && a != "me@my-server" {
 			t.Errorf("alias is not the last argument before the command: %q", args)
 		}
 	}

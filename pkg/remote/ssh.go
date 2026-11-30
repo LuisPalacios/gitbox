@@ -106,7 +106,6 @@ const (
 // parsed: a login shell may print a banner before it.
 var marker = []byte("\x00GBX\x00")
 
-var aliasRE = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
 var clientIDRE = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
 
 // baseOptions are the options of every connection. Production code never

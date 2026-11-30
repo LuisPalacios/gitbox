@@ -295,6 +295,48 @@ func TestOpenAndCloseASession(t *testing.T) {
 	}
 }
 
+// A remote saved as user@host (#485) opens as remote:<user@host>, connects
+// and holds its presence under that alias, which names its files.
+func TestOpenAUserAtHostSession(t *testing.T) {
+	dial, _, _ := pipeServer(t, contractConfig(t))
+	path := seedConfig(t, "client.json", func(c *config.Config) {
+		c.Global.Remotes = []config.RemoteEntry{{Alias: "me@r1"}}
+	})
+	a := newTestApp(withEvents(&recordingSink{}), withCfgPath(path))
+	a.prefs = newFilePrefs(path)
+
+	got, err := a.openSession("remote:me@r1", dial)
+	if err != nil {
+		t.Fatalf("opening remote:me@r1: %v", err)
+	}
+	if got.ID != "remote:me@r1" || got.Alias != "me@r1" {
+		t.Errorf("opened %+v, want remote:me@r1", got)
+	}
+	s, _ := a.sessions().session("remote:me@r1")
+	deadline := time.Now().Add(10 * time.Second)
+	for s.remote.info().State != remoteConnected {
+		if time.Now().After(deadline) {
+			t.Fatalf("remote:me@r1 stayed %s", s.remote.info().State)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if open, st := config.WindowOpen(config.WindowsDir(path), "me@r1"); !open || st.Owner != a.presenceOwner() {
+		t.Errorf("remote:me@r1 presence open=%v %+v, want held by this window", open, st)
+	}
+	for _, id := range []string{"remote:a@b@r1", "remote:@r1", "remote:me@"} {
+		if _, err := a.openSession(id, dial); codeOf(err) != "session.unknown" {
+			t.Errorf("opening %q = %v, want session.unknown", id, err)
+		}
+	}
+	a.windowMode = "remote"
+	if err := a.CloseSession("remote:me@r1"); err != nil {
+		t.Fatal(err)
+	}
+	if open, _ := config.WindowOpen(config.WindowsDir(path), "me@r1"); open {
+		t.Error("closing remote:me@r1 kept its owner lock")
+	}
+}
+
 // A session whose lifetime ended refuses calls that come after it.
 func TestSessionCallRefusesAClosedLifetime(t *testing.T) {
 	a, _, _ := dispatchApp(t)
