@@ -650,6 +650,10 @@ export function SuggestAccountKey(arg1, arg2) {
   return window['go']['main']['App']['SuggestAccountKey'](arg1, arg2);
 }
 
+export function TitleBarDoubleClick() {
+  return window['go']['main']['App']['TitleBarDoubleClick']();
+}
+
 export function UpdateAccount(arg1) {
   return window['go']['main']['App']['UpdateAccount'](arg1);
 }

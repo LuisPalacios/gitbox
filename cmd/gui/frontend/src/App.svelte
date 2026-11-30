@@ -18,7 +18,8 @@
   import { resolveView, viewAccount, accountView, attentionCounts } from './lib/views';
   import { createTexts, languageStore, normalizeLanguage } from './lib/i18n';
   import { errorText } from './lib/notices';
-  import { Quit, WindowToggleMaximise } from '../wailsjs/runtime/runtime';
+  import { Quit } from '../wailsjs/runtime/runtime';
+  import { TitleBarDoubleClick } from '../wailsjs/go/main/App';
   import type { ConfigDTO, CredentialFinding, CredentialStatus, RepoState, MirrorCredentialCheck, EditorInfo, AIHarnessInfo, TerminalAppInfo, ShellInfo, TerminalProfileInfo, WorkspaceChoiceDTO, RepoDetailView, GlobalIdentityWarn, GCMWarn, GitignoreWarn, GitignoreInstalled, StartupSnapshot } from './lib/types';
   import Onboarding from './lib/Onboarding.svelte';
   import ConfigErrorScreen from './lib/components/ConfigErrorScreen.svelte';
@@ -1135,12 +1136,15 @@
     if (framed) document.documentElement.dataset.frame = '';
     else delete document.documentElement.dataset.frame;
   }
-  // A double click on the empty logo bar zooms the window on macOS, as a
-  // title bar does there; Wails' drag starts only on a single click.
+  // A double click on the empty logo bar does on macOS what a title bar
+  // does there: zoom, fill, minimise or nothing, as the system setting
+  // says, which Go reads at each click (#489). Its buttons, tabs and menus
+  // are not draggable and never trigger it; Wails' drag starts only on a
+  // single click.
   function zoomFromFrame(e: MouseEvent) {
     if (!('macInset' in document.documentElement.dataset) || !(e.target instanceof Element)) return;
     if (getComputedStyle(e.target).getPropertyValue('--wails-draggable').trim() !== 'drag') return;
-    try { WindowToggleMaximise(); } catch { /* no runtime */ }
+    try { void TitleBarDoubleClick().catch(() => {}); } catch { /* no runtime */ }
   }
 
   // loadCapabilities reads what the window's session offers (#382): the

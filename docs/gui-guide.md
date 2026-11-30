@@ -124,7 +124,7 @@ When a value doesn't match, the panel highlights its row and says why, for examp
 
 The dashboard shows the logo bar, the session tabs and, below them, a rounded card with the sidebar, the selected view and the summary footer. The logo bar holds the Pull all, Fetch all, Delete mode, theme and Preferences buttons; the GitBox logo at the far left folds the sidebar. The summary footer shows the repo counts, such as up to date and behind, and the [mirror count](#mirror-count) when mirrors are configured.
 
-The card carries a 4px band along its top edge: grey on this computer and the host's color on a remote host, so switching sessions never moves the content. On macOS the window has no title row: the window controls sit at the left of the logo bar, dragging the logo bar or the empty space around the tabs moves the window, and a double click there zooms it. On Windows and Linux the window keeps its system frame.
+The card carries a 4px band along its top edge: grey on this computer and the host's color on a remote host, so switching sessions never moves the content. On macOS the window has no title row: the window controls sit at the left of the logo bar, dragging the logo bar or the empty space around the tabs moves the window, and a double click there does what the system setting for a title bar double click says: zoom, fill, minimize or nothing. On Windows and Linux the window keeps its system frame.
 
 The window opens 1040 px wide the first time and can shrink to 640 × 480. It grows no wider than the sidebar plus 1100 px of content, and folding the sidebar gives its width to the content.
 
