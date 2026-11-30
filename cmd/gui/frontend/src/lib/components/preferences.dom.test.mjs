@@ -277,7 +277,7 @@ test('the gear opens Preferences in place of the clones and the back button retu
   assert.equal(gear.getAttribute('aria-pressed'), 'true')
   assert.ok(screen.getByRole('navigation', { name: 'Preference sections' }))
 
-  await fireEvent.click(main().getByRole('button', { name: /Back to clones/ }))
+  await fireEvent.click(main().getByRole('button', { name: 'Back' }))
   await waitFor(() => assert.ok(main().getByText(repo)))
   assert.equal(screen.queryByRole('heading', { level: 2, name: 'Preferences' }), null)
 
@@ -285,6 +285,15 @@ test('the gear opens Preferences in place of the clones and the back button retu
   await waitFor(() => assert.ok(main().getByRole('heading', { level: 2, name: 'Preferences' })))
   await fireEvent.click(gear)
   await waitFor(() => assert.ok(main().getByText(repo)), 'the gear toggles back to the clones')
+
+  // Back returns to the view I came from, not always to the clones.
+  await fireEvent.click(screen.getByRole('button', { name: /Mirrors/ }))
+  const viewHeading = await waitFor(() => main().getAllByRole('heading')[0].textContent)
+  await fireEvent.click(gear)
+  await waitFor(() => assert.ok(main().getByRole('heading', { level: 2, name: 'Preferences' })))
+  await fireEvent.click(main().getByRole('button', { name: 'Back' }))
+  await waitFor(() => assert.equal(main().getAllByRole('heading')[0].textContent, viewHeading))
+  assert.equal(main().queryByText(repo), null, 'Back returns to Mirrors')
   assert.deepEqual(native.unexpected, [])
 })
 

@@ -493,7 +493,7 @@ El layout estándar es `<root>/<account>/<org|user>/<repo>`. Un clon encontrado 
 
 ### Preferencias
 
-Haz clic en el **icono de engranaje** para abrir **Preferencias**. La página ocupa el lugar de la lista de clones dentro de la tarjeta de contenido, y la barra lateral sigue ahí. **Volver a los clones**, el engranaje otra vez, **Esc** o una vista de la barra lateral vuelven a los clones.
+Haz clic en el **icono de engranaje** para abrir **Preferencias**. La página ocupa el lugar de la vista actual dentro de la tarjeta de contenido, y la barra lateral sigue ahí. **Volver**, el engranaje otra vez o **Esc** regresan a la vista de la que vengo, y una vista de la barra lateral abre esa vista.
 
 El índice de la izquierda lista las secciones y sus grupos; al hacer clic en uno, la página se desplaza hasta él. El campo de búsqueda de arriba filtra las opciones por nombre, explicación y palabras relacionadas: al escribir `fetch` quedan la comprobación rápida, la antigüedad máxima del fetch y el barrido en reposo, y con `terminal` quedan los terminales. Cada opción tiene un botón **?** que abre debajo una explicación en lenguaje sencillo.
 

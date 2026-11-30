@@ -493,7 +493,7 @@ The standard layout is `<root>/<account>/<org|user>/<repo>`. A clone found at th
 
 ### Preferences
 
-Click the **gear icon** to open **Preferences**. The page takes the place of the clone list inside the content card, and the sidebar stays. **Back to clones**, the gear again, **Esc** or a view in the sidebar returns to the clones.
+Click the **gear icon** to open **Preferences**. The page takes the place of the current view inside the content card, and the sidebar stays. **Back**, the gear again or **Esc** returns to the view I came from, and a view in the sidebar opens that view.
 
 The left index lists the sections and their groups; clicking one scrolls to it. The search field at the top filters the options by name, explanation and related words: typing `fetch` leaves the quick check, the maximum fetch age and the idle sweep, and `terminal` leaves the terminals. Every option has a **?** button that opens a plain-language explanation below it.
 
