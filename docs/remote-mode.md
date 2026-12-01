@@ -49,7 +49,7 @@ A text that speaks of this computer names the host instead, because the action r
 These work, all run on the host:
 
 - the status of every repository, **Fetch all**, **Fetch** on one repository and the periodic status check, which the host runs on its own (see [The daemon](#the-daemon));
-- the repository details, the pull request badges and their lists, and the mirror status;
+- the repository details, the pull request badges and their lists;
 - **Find projects** of an account, which lists the repositories of the provider without adding them;
 - credential checks, the sweep preview;
 - **System check**, which shows the tools of the host;
@@ -60,7 +60,6 @@ These change the host's config, and also run there:
 
 - editing, renaming and deleting an account;
 - adding, removing and choosing the default root, and the nested scan depth;
-- mirror groups and their repositories;
 - adding discovered repositories to the config, and ignoring a clone;
 - the settings that live in the host's `gitbox.json`, such as the pull request badges and the global gitignore check;
 - the fixes of the host's git config (the global identity, the GCM helper and the global gitignore);
@@ -69,7 +68,7 @@ These change the host's config, and also run there:
 These change the host's clones and the providers, and also run there:
 
 - cloning, pulling, deleting clones and creating repositories;
-- the sweep of merged branches, mirror setup and adding the mirrors that discovery found;
+- the sweep of merged branches;
 - the reconcile with the clones on disk, which also runs when the window gets focus, and adopting the clones it finds.
 
 These set up the host's credentials, and also run there (see [Remote hosts](credentials.md#remote-hosts)):
@@ -98,7 +97,7 @@ If the connection drops while a change is being saved, the host's `gitbox.json` 
 
 ### When the connection drops during a long action
 
-A clone, pull, mirror setup or **Fetch all** runs on the host, in its daemon (see [The daemon](#the-daemon)). Closing the window, **Disconnect** or a dropped link only detaches the window: the action goes on there, together with its git processes, and nothing on this computer cancels it.
+A clone, pull or **Fetch all** runs on the host, in its daemon (see [The daemon](#the-daemon)). Closing the window, **Disconnect** or a dropped link only detaches the window: the action goes on there, together with its git processes, and nothing on this computer cancels it.
 
 When the link drops, the window connects again by itself, as [The host switcher and the connection](#the-host-switcher-and-the-connection) describes. The new connection gets the results of what finished meanwhile, and an action still in flight asks the host again with the same request id: the host answers with the outcome of the first attempt and never runs it twice. A **Fetch all** that the drop interrupted reports its result in the bottom status bar. Any other call the window makes while it connects again waits for the new connection instead of failing. After **Disconnect**, the next **Connect** does the same. An action fails in the window only when the window gives up connecting again or closes.
 
@@ -106,7 +105,6 @@ A session that the host serves without the daemon behaves as before: closing the
 
 - A clone stops, and git removes the folder it created. If the host killed git outright, the folder stays: the next reconcile reports it as a clone that stopped before it finished, and I delete the folder and clone again. Gitbox never deletes it for me.
 - A pull stops, and git leaves the clone as it was or fast-forwarded.
-- A mirror setup stops, and what the provider already created stays.
 
 The window then marks the action as failed with the connection error, so nothing waits for an answer that will not come.
 
@@ -202,7 +200,7 @@ This catches corruption, a truncated upload and a file replaced by mistake. It c
 The verified start runs `gitbox-server proxy`, not the server itself. The proxy connects to the daemon of its build through `state/rpc.sock`, and when none answers it starts `gitbox-server run` from the same verified file. Then it relays the session. There is one daemon per user and build, shared by every window of that build, and it keeps one copy of the host's state for all of them. When the session ends, the proxy exits and the daemon stays.
 
 - **What it keeps.** The work that a window started goes on when the window leaves. The result of a request that changes the host stays for 10 minutes after it finishes, kept per window, so a window that asks again gets the same answer. The last 1,000 events that ended an operation go to `state/events.log`, and a window that connects again gets those it missed. The file holds what the window would have shown, and never a token.
-- **Sync with no window connected.** The daemon runs fetch-all, the mirror status and the pull request refresh at the interval of the periodic status check. Each window sends its own interval when it connects and when I change it, and the last one wins. A window connected to a daemon runs no timer of its own. The fetch never touches a working tree.
+- **Sync with no window connected.** The daemon runs fetch-all and the pull request refresh at the interval of the periodic status check. Each window sends its own interval when it connects and when I change it, and the last one wins. A window connected to a daemon runs no timer of its own. The fetch never touches a working tree.
 - **How long it lives.** The daemon ends when no window has been connected for 24 hours and nothing is running. Uninstall, **Reinstall server** and the garbage collection of its build stop it first. To stop it by hand, I run `kill $(cat ~/.gitbox-server/<build>/state/daemon.pid)` on the host. The next connection starts a new daemon, which has none of the old one's events to give.
 - **Who can reach it.** The socket has mode 0600 and sits in a folder of mode 0700, both mine. The daemon also checks the user id of every connection, refuses any other user and logs only that id. It opens no TCP port. When it starts, it logs the SHA-256 of its own file; that value is informational only, because the process reports it about itself.
 - **When it cannot run.** When the state folder is not mine alone, or the daemon does not start or answer, the proxy serves the session in its own process, as before the daemon, and the work stops when the link drops. The server log says why, the connection log says **the host serves this session without the daemon (…): work stops if the link drops**, and **Run doctor** shows the reason. A Windows host has no daemon yet.

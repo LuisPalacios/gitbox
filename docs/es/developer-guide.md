@@ -201,7 +201,7 @@ Después de cambiar el harness, inicio una sesión nueva en cada herramienta y l
 
 Los proveedores viven en `pkg/provider/`. GitHub, GitLab, Gitea/Forgejo y Bitbucket están implementados. Para añadir uno:
 
-1. Crea `pkg/provider/newprovider.go` con un tipo que implemente `Provider` (`ListRepos`, paginado). Añade las interfaces opcionales de `provider.go` y `deleter.go` que el proveedor soporte: `RepoCreator` (crear repo, comprobar si existe), `OrgLister` (desplegable de propietario en Crear repo), `RepoDeleter`, `PushMirrorProvider`, `PullMirrorProvider`, `RepoInfoProvider` (comprobaciones de sincronización de mirrors) y `PRLister` (indicadores de PR). Los llamantes detectan cada una con una aserción de tipo y omiten o rechazan la función cuando falta.
+1. Crea `pkg/provider/newprovider.go` con un tipo que implemente `Provider` (`ListRepos`, paginado). Añade las interfaces opcionales de `provider.go` y `deleter.go` que el proveedor soporte: `RepoCreator` (crear repo, comprobar si existe), `OrgLister` (desplegable de propietario en Crear repo), `RepoDeleter` y `PRLister` (indicadores de PR). Los llamantes detectan cada una con una aserción de tipo y omiten o rechazan la función cuando falta.
 2. Regístralo en `ByName` en `pkg/provider/provider.go`, la factory que usa cada llamante para obtener un proveedor por su nombre en la config:
 
    ```go
@@ -235,7 +235,7 @@ Al añadir campos nuevos a la configuración:
 2. Añade el campo a `json/gitbox.schema.json` con una descripción clara.
 3. Añade un ejemplo a `json/gitbox.jsonc`.
 4. Si hay implicaciones CRUD, actualiza `pkg/config/crud.go`.
-5. Actualiza la [referencia de config](architecture.md#4-formato-de-config-v5) en `docs/architecture.md` y `docs/es/architecture.md`.
+5. Actualiza la [referencia de config](architecture.md#4-formato-de-config-v6) en `docs/architecture.md` y `docs/es/architecture.md`.
 6. Añade pruebas para el campo nuevo en `pkg/config/config_test.go`.
 
 **Los cambios aditivos nunca suben `config.CurrentVersion`.** La versión actual crece con campos opcionales. Solo un cambio incompatible (un renombre, una eliminación o un cambio de tipo) la sube, y entonces:
@@ -244,7 +244,7 @@ Al añadir campos nuevos a la configuración:
 2. Añade el paso de migración a `decode` en `pkg/config/load.go`, condicionado a la versión leída del archivo (`from < N`), y enuméralo en el comentario doc de `decode`. `decode` respalda tanto `Parse` como `LoadWithRepair`, así que todos los cargadores migran igual, en memoria; el siguiente guardado escribe la versión nueva.
 3. Actualiza la constante `version` en `json/gitbox.schema.json`, `json/gitbox.jsonc` y `json/test-gitbox.json.example`.
 4. Añade una prueba de migración (`pkg/config/migrate_v<N>_test.go`) que cargue un archivo de la versión anterior.
-5. Actualiza las notas de versionado en [architecture.md](architecture.md#4-formato-de-config-v5) y `ai/context/config-format.md`.
+5. Actualiza las notas de versionado en [architecture.md](architecture.md#4-formato-de-config-v6) y `ai/context/config-format.md`.
 
 El ring de backups siempre conserva una copia de un archivo escrito con una versión anterior, para que un usuario pueda volver a un release que todavía lo lee.
 

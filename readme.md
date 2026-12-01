@@ -59,17 +59,16 @@ To place the app yourself, each release also ships plain zips (`gitbox-<platform
 - **Needs attention**: one sidebar entry per account with its health, and a view that lists only the accounts and clones that need action.
 - **Pull requests**: open pull requests you authored and reviews waiting on you show on each row.
 - **Safe sync**: fetch everything and pull fast-forward only. Gitbox never touches dirty or conflicted clones.
-- **Mirrors**: push or pull mirrors between providers, for backups.
 - **Moves**: move a repo to another account or provider with a guided flow.
 - **Launchers**: open any clone in your terminal, editor, file manager or AI harness (Claude Code, Codex, …). A multi-repo container opens its VS Code workspace.
 - **Clones anywhere**: several clone roots, and adoption of clones outside the standard folder tree, including repos nested in a container.
 - **Self-healing setup**: a system check for required tools, one-click fixes for global Git settings that break per-account identity, and dated config backups you can restore.
 
-Discovery, cloning and repo creation work on all five providers. Mirroring is automated on Gitea, Forgejo and GitLab; for GitHub and Bitbucket, Gitbox shows the manual steps.
+Discovery, cloning and repo creation work on all five providers.
 
 ## The interface
 
-Gitbox shows every Git detail and tool on one screen: ahead, behind and changed counts, branch badges, a fetch button per row, the Mirrors view and delete mode. Switch between this computer and SSH hosts using tabs or the host switcher next to the title. Choose **Manage remote hosts…** from the **+** or the switcher to manage saved SSH hosts under **This computer**.
+Gitbox shows every Git detail and tool on one screen: ahead, behind and changed counts, branch badges, a fetch button per row and delete mode. Switch between this computer and SSH hosts using tabs or the host switcher next to the title. Choose **Manage remote hosts…** from the **+** or the switcher to manage saved SSH hosts under **This computer**.
 
 <p align="center">
   <img src="assets/screenshot-advanced.png" alt="Gitbox with the This computer tab, the account sidebar, and the Needs attention view, grouped into credentials, needs attention, local work, behind, and not cloned" width="820">

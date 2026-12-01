@@ -49,7 +49,7 @@ Un texto que habla de este ordenador nombra el host en su lugar, porque la acci�
 Esto funciona, y todo se ejecuta en el host:
 
 - el estado de cada repositorio, **Fetch de todo**, **Fetch** en un repositorio y la comprobación periódica del estado, que el host ejecuta por su cuenta (consulta [El daemon](#el-daemon));
-- los detalles del repositorio, las insignias de pull requests y sus listas, y el estado de los espejos;
+- los detalles del repositorio, las insignias de pull requests y sus listas;
 - **Buscar proyectos** de una cuenta, que lista los repositorios del proveedor sin añadirlos;
 - las comprobaciones de credenciales, la vista previa de la limpieza;
 - **Comprobación del sistema**, que muestra las herramientas del host;
@@ -60,7 +60,6 @@ Esto cambia la configuración del host, y también se ejecuta allí:
 
 - editar, renombrar y borrar una cuenta;
 - añadir y quitar raíces, elegir la raíz predeterminada y la profundidad de búsqueda anidada;
-- los grupos de espejos y sus repositorios;
 - añadir repositorios descubiertos a la configuración, e ignorar un clon;
 - los ajustes que viven en el `gitbox.json` del host, como las insignias de pull requests y la comprobación del gitignore global;
 - los arreglos de la configuración de git del host (la identidad global, el helper de GCM y el gitignore global);
@@ -69,7 +68,7 @@ Esto cambia la configuración del host, y también se ejecuta allí:
 Esto cambia los clones del host y los proveedores, y también se ejecuta allí:
 
 - clonar, actualizar, borrar clones y crear repositorios;
-- la limpieza de ramas fusionadas, la configuración de espejos y añadir los espejos que encontró el descubrimiento;
+- la limpieza de ramas fusionadas;
 - la reconciliación con los clones del disco, que también se ejecuta cuando la ventana recupera el foco, y adoptar los clones que encuentra.
 
 Esto configura las credenciales del host, y también se ejecuta allí (consulta [Hosts remotos](credentials.md#hosts-remotos)):
@@ -98,7 +97,7 @@ Si la conexión se cae mientras se guarda un cambio, el `gitbox.json` del host c
 
 ### Cuando la conexión se cae durante una acción larga
 
-Un clon, una actualización, una configuración de espejo o un **Fetch de todo** se ejecuta en el host, en su daemon (consulta [El daemon](#el-daemon)). Cerrar la ventana, **Desconectar** o una conexión caída solo separan la ventana: la acción sigue allí, junto con sus procesos de git, y nada en este ordenador la cancela.
+Un clon, una actualización o un **Fetch de todo** se ejecuta en el host, en su daemon (consulta [El daemon](#el-daemon)). Cerrar la ventana, **Desconectar** o una conexión caída solo separan la ventana: la acción sigue allí, junto con sus procesos de git, y nada en este ordenador la cancela.
 
 Cuando la conexión se cae, la ventana vuelve a conectarse por sí sola, como describe [El selector de equipo y la conexión](#el-selector-de-equipo-y-la-conexión). La nueva conexión recibe los resultados de lo que terminó mientras tanto, y una acción todavía en curso vuelve a preguntar al host con el mismo id de petición: el host responde con el resultado del primer intento y nunca la ejecuta dos veces. Un **Fetch de todo** que la caída interrumpió muestra su resultado en la franja de estado inferior. Cualquier otra llamada que la ventana hace mientras vuelve a conectarse espera a la nueva conexión en lugar de fallar. Después de **Desconectar**, el siguiente **Conectar** hace lo mismo. Una acción solo falla en la ventana cuando la ventana deja de intentar volver a conectarse o se cierra.
 
@@ -106,7 +105,6 @@ Una sesión que el host sirve sin el daemon se comporta como antes: cerrar la ve
 
 - Un clon se detiene, y git borra la carpeta que creó. Si el host mató a git de golpe, la carpeta se queda: la siguiente reconciliación la señala como un clon que se detuvo antes de terminar, y yo borro la carpeta y vuelvo a clonar. Gitbox nunca la borra por mí.
 - Una actualización se detiene, y git deja el clon como estaba o avanzado.
-- Una configuración de espejo se detiene, y lo que el proveedor ya creó se queda.
 
 La ventana marca entonces la acción como fallida con el error de la conexión, así que nada espera una respuesta que no va a llegar.
 
@@ -202,7 +200,7 @@ Esto detecta la corrupción, una subida truncada y un archivo sustituido por err
 El arranque verificado ejecuta `gitbox-server proxy`, no el servidor. El proxy se conecta al daemon de su build a través de `state/rpc.sock`, y cuando ninguno responde arranca `gitbox-server run` desde el mismo archivo verificado. Después retransmite la sesión. Hay un daemon por usuario y build, compartido por todas las ventanas de ese build, y guarda una sola copia del estado del host para todas ellas. Cuando la sesión termina, el proxy sale y el daemon se queda.
 
 - **Qué guarda.** El trabajo que empezó una ventana sigue cuando la ventana se va. El resultado de una petición que cambia el host se guarda durante 10 minutos después de terminar, por ventana, así que una ventana que vuelve a preguntar recibe la misma respuesta. Los últimos 1.000 eventos que terminaron una operación van a `state/events.log`, y una ventana que vuelve a conectarse recibe los que se perdió. El archivo contiene lo que la ventana habría mostrado, y nunca un token.
-- **Sincronizar sin ninguna ventana conectada.** El daemon ejecuta el fetch de todo, el estado de los espejos y la actualización de las pull requests con el intervalo de la comprobación periódica del estado. Cada ventana envía su propio intervalo cuando se conecta y cuando lo cambio, y gana el último. Una ventana conectada a un daemon no tiene temporizador propio. El fetch nunca toca un árbol de trabajo.
+- **Sincronizar sin ninguna ventana conectada.** El daemon ejecuta el fetch de todo y la actualización de las pull requests con el intervalo de la comprobación periódica del estado. Cada ventana envía su propio intervalo cuando se conecta y cuando lo cambio, y gana el último. Una ventana conectada a un daemon no tiene temporizador propio. El fetch nunca toca un árbol de trabajo.
 - **Cuánto vive.** El daemon termina cuando ninguna ventana ha estado conectada durante 24 horas y no hay nada en marcha. Desinstalar, **Reinstalar servidor** y la recolección de basura de su build lo detienen antes. Para detenerlo a mano, ejecuto `kill $(cat ~/.gitbox-server/<build>/state/daemon.pid)` en el host. La siguiente conexión arranca un daemon nuevo, que no tiene ninguno de los eventos del anterior para dar.
 - **Quién puede llegar a él.** El socket tiene modo 0600 y está en una carpeta de modo 0700, los dos míos. El daemon también comprueba el id de usuario de cada conexión, rechaza a cualquier otro usuario y solo registra ese id. No abre ningún puerto TCP. Al arrancar, registra el SHA-256 de su propio archivo; ese valor es solo informativo, porque el proceso lo dice de sí mismo.
 - **Cuando no puede funcionar.** Cuando la carpeta de estado no es solo mía, o el daemon no arranca o no responde, el proxy sirve la sesión en su propio proceso, como antes del daemon, y el trabajo se detiene cuando se cae la conexión. El registro del servidor dice por qué, el registro de conexión dice **the host serves this session without the daemon (…): work stops if the link drops**, y **Diagnosticar** muestra el motivo. Un host Windows todavía no tiene daemon.

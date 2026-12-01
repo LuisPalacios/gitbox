@@ -83,4 +83,4 @@ Notes:
 ## Non-interactive vs interactive tests
 
 - **Non-interactive** (`GitboxApp --version`, unit tests): The agent runs via `./scripts/smoke.sh` or directly via SSH.
-- **Interactive** (anything in the GUI window: onboarding, credential setup, clone, mirrors): The agent uses `./scripts/test-commands.sh` or `./scripts/run-commands.sh` to print the exact launch commands. The user runs them in a terminal inside each host's desktop session.
+- **Interactive** (anything in the GUI window: onboarding, credential setup, clone): The agent uses `./scripts/test-commands.sh` or `./scripts/run-commands.sh` to print the exact launch commands. The user runs them in a terminal inside each host's desktop session.

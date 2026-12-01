@@ -12,7 +12,7 @@ A multi-component project for managing Git multi-account environments across pro
 
 ## Product scope
 
-Keep new features focused on managing Git identities, credentials and clones. Hand staging, commits, general branch pushes, rebases, merges, conflict resolution and history rewriting to the user's terminal, editor or provider. Hand repository transfers to the provider or the user’s Git client. Set up mirrors through provider APIs.
+Keep new features focused on managing Git identities, credentials and clones. Hand staging, commits, general branch pushes, rebases, merges, conflict resolution and history rewriting to the user's terminal, editor or provider. Hand repository transfers to the provider or the user’s Git client. Hand mirrors to the provider.
 
 ## Core Principles
 
@@ -118,7 +118,7 @@ An error text that reaches the window, an event or the config file must never ho
 
 ## Config format
 
-Config file: `~/.config/gitbox/gitbox.json`, `version: 5`. Read `.claude/context/config-format.md` before touching config keys, versioning, migration, clone roots, reconcile or workspaces.
+Config file: `~/.config/gitbox/gitbox.json`, `version: 6`. Read `.claude/context/config-format.md` before touching config keys, versioning, migration, clone roots, reconcile or workspaces.
 
 ## Workflow orchestration
 

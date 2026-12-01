@@ -6,7 +6,7 @@
 
 | Doc                           | What's in it                                                                  |
 | ----------------------------- | ----------------------------------------------------------------------------- |
-| [GUI guide](gui-guide.md)     | Install, first launch, accounts, sync, actions, mirrors, containers, settings |
+| [GUI guide](gui-guide.md)     | Install, first launch, accounts, sync, actions, containers, settings          |
 | [Credentials](credentials.md) | GCM, token and SSH setup, token scopes, troubleshooting                       |
 | [Remote mode](remote-mode.md) | Repositories of another computer over SSH, setup, error codes                 |
 
@@ -33,6 +33,6 @@ Start with the developer guide, then testing. Multiplatform is optional but reco
 
 | Doc                                                         | What's in it                                    |
 | ----------------------------------------------------------- | ----------------------------------------------- |
-| [Config file reference](architecture.md#4-config-format-v5) | Every `gitbox.json` key, folder layout, backups |
+| [Config file reference](architecture.md#4-config-format-v6) | Every `gitbox.json` key, folder layout, backups |
 | [Annotated example](../json/gitbox.jsonc)                   | A complete `gitbox.json` with comments          |
 | [JSON Schema](../json/gitbox.schema.json)                   | Schema for editor validation and autocompletion |

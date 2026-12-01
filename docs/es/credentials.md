@@ -1,12 +1,11 @@
 # Configuración de credenciales
 
-Cada cuenta de Gitbox necesita credenciales para hacer dos cosas (y opcionalmente una tercera):
+Cada cuenta de Gitbox necesita credenciales para hacer dos cosas:
 
 - **Operaciones** — operaciones git como clone, fetch y pull.
 - **Discovery** — llamar a la API REST de tu proveedor para listar tus repositorios, crear otros nuevos y comprobar su estado de sincronización.
-- **Mirrors** (opcional) — un PAT portable que los servidores remotos usan para hacer push/pull en tu nombre.
 
-Eliges un tipo de credencial por cuenta. Según el tipo, y el proveedor, Gitbox puede necesitar uno o dos secretos para cubrir las tres cosas.
+Eliges un tipo de credencial por cuenta. Según el tipo, y el proveedor, Gitbox puede necesitar uno o dos secretos para cubrir ambas.
 
 <p align="center">
   <img src="../diagrams/credential-types.png" alt="Tipos de credenciales" width="850" />
@@ -14,17 +13,17 @@ Eliges un tipo de credencial por cuenta. Según el tipo, y el proveedor, Gitbox 
 
 ## ¿Qué tipo debo usar?
 
-| Tipo      | Secretos                                                            | Operaciones | Discovery / API                           | Mirrors         | Ideal para                                             |
-| --------- | ------------------------------------------------------------------- | ----------- | ----------------------------------------- | --------------- | ------------------------------------------------------ |
-| **GCM**   | 1 (credencial que GCM guarda en el almacén de credenciales del SO)  | Sí          | Depende del proveedor — ver nota de abajo | Necesita un PAT | Usuarios de escritorio (Windows, macOS, Linux con GUI) |
-| **Token** | 1 (PAT en `~/.config/gitbox/credentials/`)                          | Sí          | Sí                                        | El mismo PAT    | Todas las plataformas, CI/CD, Gitea/Forgejo            |
-| **SSH**   | 2 (clave SSH en `~/.ssh/` + PAT en `~/.config/gitbox/credentials/`) | Sí          | Necesita el PAT complementario            | El mismo PAT    | Usuarios que prefieren claves SSH                      |
+| Tipo      | Secretos                                                            | Operaciones | Discovery / API                           | Ideal para                                             |
+| --------- | ------------------------------------------------------------------- | ----------- | ----------------------------------------- | ------------------------------------------------------ |
+| **GCM**   | 1 (credencial que GCM guarda en el almacén de credenciales del SO)  | Sí          | Depende del proveedor — ver nota de abajo | Usuarios de escritorio (Windows, macOS, Linux con GUI) |
+| **Token** | 1 (PAT en `~/.config/gitbox/credentials/`)                          | Sí          | Sí                                        | Todas las plataformas, CI/CD, Gitea/Forgejo            |
+| **SSH**   | 2 (clave SSH en `~/.ssh/` + PAT en `~/.config/gitbox/credentials/`) | Sí          | Necesita el PAT complementario            | Usuarios que prefieren claves SSH                      |
 
 ### ¿Cuándo necesito un PAT junto a GCM?
 
 Depende del proveedor:
 
-- **GitHub, GitLab:** GCM guarda un **token OAuth** que también sirve como bearer válido para la API. GCM por sí solo cubre el discovery y la creación de repos. Solo necesitas un PAT para los mirrors push/pull, donde el token tiene que salir de tu máquina.
+- **GitHub, GitLab:** GCM guarda un **token OAuth** que también sirve como bearer válido para la API. GCM por sí solo cubre el discovery y la creación de repos.
 - **Gitea, Forgejo, Bitbucket (basic auth):** GCM te pide **usuario y contraseña** y guarda lo que pegues. Estos proveedores pueden rechazar contraseñas en su API REST y aceptar solo PATs. Elige uno de estos dos caminos de recuperación:
   1. **Pega un PAT cuando GCM te pida la contraseña** durante la configuración. GCM lo guarda, y tanto git como la API funcionan con una sola credencial. Es el camino más sencillo.
   2. **Mantén tu contraseña en GCM** (funciona para `git push`/`pull`) y guarda un **PAT separado** en el archivo de credenciales de Gitbox para las operaciones de API. El botón **Configurar token de API** del panel Estado actual de la cuenta hace esto.
@@ -38,7 +37,7 @@ Guardo cada Personal Access Token (PAT) en un archivo por cuenta, `~/.config/git
 Guardar un PAT o renombrar una cuenta escribe el **formato git-credential-store** (`https://user:token@host`):
 
 - Las **cuentas Token** permiten que git lea este archivo mediante `credential.helper = store --file <path>`. Gitbox lee el mismo archivo para las llamadas a la API.
-- Las **cuentas SSH y GCM** usan el archivo solo para las llamadas de Gitbox a la API (discovery, creación de repos) y las operaciones de mirror. SSH sigue autenticándose con las claves de `~/.ssh/`, y GCM guarda su propia credencial git en el almacén de credenciales del SO.
+- Las **cuentas SSH y GCM** usan el archivo solo para las llamadas de Gitbox a la API (discovery, creación de repos). SSH sigue autenticándose con las claves de `~/.ssh/`, y GCM guarda su propia credencial git en el almacén de credenciales del SO.
 
 Gitbox sigue leyendo los archivos existentes con el token en bruto (la cadena del PAT, en una línea). Primero interpreta el archivo como una URL y, si no lo es, como un token en bruto.
 
@@ -95,12 +94,6 @@ GCM abre un navegador para el inicio de sesión OAuth (GitHub, GitLab). Que se p
 - **Linux de escritorio:** funciona cuando hay un servidor gráfico disponible (X11 o Wayland).
 - **Linux por SSH / headless:** no hay navegador disponible. GitboxApp necesita una sesión de escritorio, así que esto solo importa en un host al que llegas por SSH. GCM sigue preguntando en el siguiente `git clone` o `git fetch` desde una terminal en ese host. Cuando el inicio de sesión con el navegador no sea práctico, cambia la cuenta al tipo de credencial Token.
 
-### Mirrors con GCM
-
-Los tokens OAuth de GCM son locales de la máquina, así que los servidores remotos no pueden usarlos para hacer mirroring. Si necesitas mirrors, guarda un PAT separado. Cuando un mirror lo necesita, su fila en la pestaña Mirrors muestra un botón **Arreglar credenciales** que abre la configuración del token de API de esa cuenta. Cuando la credencial de GCM no cubre la API, el panel Estado actual de los ajustes de credencial de la cuenta también ofrece **Configurar token de API**.
-
-Gitbox guarda este PAT en `~/.config/gitbox/credentials/`. El PAT se encarga de las operaciones de mirror y de API; GCM sigue encargándose de las operaciones git.
-
 ## Token (Personal Access Token)
 
 Un PAT es una cadena parecida a una contraseña que generas en el sitio web de tu proveedor. Un solo token se encarga tanto del discovery como de las operaciones git.
@@ -132,7 +125,7 @@ Las claves SSH **no pueden** llamar a la API de tu proveedor, así que el discov
 3. Te muestra la clave pública y un enlace directo a la página de claves SSH de tu proveedor.
 4. Pegas allí la clave pública y haces clic en guardar.
 5. Gitbox verifica la conexión SSH.
-6. Guardas un PAT para el acceso a la API (discovery, creación de repos, mirrors).
+6. Guardas un PAT para el acceso a la API (discovery, creación de repos).
 
 Eliminar una cuenta también elimina su par de claves y su entrada `Host`, así que una cuenta nueva con la misma clave recibe una clave nueva.
 
@@ -153,7 +146,6 @@ El PAT complementario cubre:
 
 - **Discovery** — listar repos desde la API del proveedor.
 - **Creación de repos** — crear repos nuevos mediante la API del proveedor.
-- **Mirrors** — servidores remotos que hacen push/pull en tu nombre.
 
 Necesita los mismos scopes que el PAT de una cuenta Token: ver [Scopes de token por capacidad](#scopes-de-token-por-capacidad).
 
@@ -162,18 +154,18 @@ Necesita los mismos scopes que el PAT de una cuenta Token: ver [Scopes de token 
 - **Operaciones** → par de claves SSH en `~/.ssh/` (clave privada + clave pública + entrada de config).
 - **Acceso a la API** → PAT en `~/.config/gitbox/credentials/<account>` (formato git-credential-store; Gitbox sigue leyendo los archivos existentes con tokens en bruto).
 
-Sin el PAT, la cuenta funciona para las operaciones git, pero no puede descubrir repos, crear repos ni configurar mirrors.
+Sin el PAT, la cuenta funciona para las operaciones git, pero no puede descubrir ni crear repos.
 
 ## Scopes de token por capacidad
 
-Esta es la referencia de cada PAT que usa Gitbox: cuentas Token, PATs complementarios de SSH y el PAT que una cuenta GCM guarda para mirrors o para la API. La primera columna es el mínimo que necesita cada cuenta. Cada una de las demás columnas añade lo que necesita una capacidad encima de ese mínimo. Da a cada cuenta solo los scopes que necesita.
+Esta es la referencia de cada PAT que usa Gitbox: cuentas Token, PATs complementarios de SSH y el PAT que una cuenta GCM guarda para la API. La primera columna es el mínimo que necesita cada cuenta. Cada una de las demás columnas añade lo que necesita una capacidad encima de ese mínimo. Da a cada cuenta solo los scopes que necesita.
 
-| Proveedor       | Discovery + clone + fetch                | Selectores de propietario (orgs) | Crear repo (**Crear repo**) | Mirror                                        |
-| --------------- | ---------------------------------------- | -------------------------------- | --------------------------- | --------------------------------------------- |
-| GitHub          | `repo`                                   | `read:org`                       | `repo`                      | `repo`                                        |
-| GitLab          | `api`                                    | `api`                            | `api`                       | `api`                                         |
-| Gitea / Forgejo | `read:repository`, `read:user`           | `read:organization`              | `write:repository`          | `write:repository`                            |
-| Bitbucket Cloud | Repositories: Read, Write, Account: Read | —                                | Repositories: Admin         | No disponible a través de la API de Bitbucket |
+| Proveedor       | Discovery + clone + fetch                | Selectores de propietario (orgs) | Crear repo (**Crear repo**) |
+| --------------- | ---------------------------------------- | -------------------------------- | --------------------------- |
+| GitHub          | `repo`                                   | `read:org`                       | `repo`                      |
+| GitLab          | `api`                                    | `api`                            | `api`                       |
+| Gitea / Forgejo | `read:repository`, `read:user`           | `read:organization`              | `write:repository`          |
+| Bitbucket Cloud | Repositories: Read, Write, Account: Read | —                                | Repositories: Admin         |
 
 En la página de tokens de Gitea o Forgejo, estos scopes aparecen como niveles de permiso: **repository** Read y Write, **user** Read y **organization** Read cubren todas las columnas. En Bitbucket, Gitbox abre la página de app passwords.
 

@@ -9,20 +9,19 @@ cmd/
   gui/                    Wails v2 + Svelte GUI (GitboxApp), the only binary
     frontend/src/         Svelte frontend: App.svelte composes the shell; style.css holds the theme tokens
       lib/                Shared modules (bridge, stores, status, views, activity, notices, theme, i18n, rich, repo-tree, repo-detail + *.test.mjs) and shared pieces (Card, Logo, Rich, LauncherMenu, CredentialResult, PrecheckBanner, …)
-      lib/components/     Dashboard parts (logo bar, activity strip, banners, Preferences page and System check under prefs/, sidebar, Needs attention / All / account / Mirrors views, account card and menu, repo tree/row/detail, footer, notices)
+      lib/components/     Dashboard parts (logo bar, activity strip, banners, Preferences page and System check under prefs/, sidebar, Needs attention / All / account views, account card and menu, repo tree/row/detail, footer, notices)
       lib/modals/         One component per modal + modals.css (the shared dialog kit)
       lib/session/        SessionController (a window's event listeners, run bookkeeping and session lifecycle), the per-session store bundle and activeSession, the methods SessionCall dispatches (+ controller.test.mjs, bundle.test.mjs, bridge.test.mjs)
     serverbin/            The gitbox-server binaries GitboxApp embeds with -tags serverbin, pinned by SHA-256; gen/ is the build tool that compresses them and writes the pins
 pkg/                      Shared Go library
   ops/                    Account, credential, clone and discovery service layer the GUI calls (+ TestScenario_FullLifecycle)
   pathkey/                Native filesystem comparison keys for local paths
-  config/                 Config v5 model (clone roots in roots.go), load/save, v2→v3→v4→v5 migration
+  config/                 Config v6 model (clone roots in roots.go), load/save, v2→v3→v4→v5→v6 migration
   credential/             Credential verification (GCM, SSH, token); global GCM helper check accepts any helper resolving to git-credential-manager (short name or absolute path)
   rpc/                    The JSON-RPC protocol between GitboxApp and gitbox-server: frames, handshake, server, client
   remote/                 SSH bootstrap of remote mode: probe, install, verify, start, garbage collection, uninstall; system ssh only, user config untouched
   git/                    Git subprocess operations (os/exec); global config get/get-all/set/unset; incoming.go reads incoming commit history from local upstream refs; remote_heads.go queries origin heads (ls-remote) and reads tracking refs and the last fetch time
-  provider/               Provider API clients + mirror interfaces (GitHub, GitLab, Gitea, Forgejo); branch_heads.go batches branch heads through GraphQL
-  mirror/                 Push/pull mirror setup, status, guides
+  provider/               Provider API clients (GitHub, GitLab, Gitea, Forgejo, Bitbucket); branch_heads.go batches branch heads through GraphQL
   workspace/              Container .code-workspace files: Sync (flag containers, record repo.workspace), Members, Placeholders; never writes them
   adopt/                  Orphan repo discovery + account scoring (multi-root scan, container nested-clone discovery, confident matches)
   recipe/                 Portable v1 fleet recipe, local export and add-only import planning
@@ -125,8 +124,8 @@ AGENTS.md, .codex/rules/, .codex/context/, .agents/skills/   Rendered from ai/ f
 allowed_signers           Release public key for manual ssh-keygen -Y verify (must match pkg/update/release-signing-key.pub)
 json/
   gitbox-recipe.schema.json  Portable fleet recipe v1
-  gitbox.schema.json      v5 JSON Schema
-  gitbox.jsonc            v5 annotated example (Spanish comments)
+  gitbox.schema.json      v6 JSON Schema
+  gitbox.jsonc            v6 annotated example (Spanish comments)
 go.mod / go.sum           Go module
 README.md                 Project overview
 ```
