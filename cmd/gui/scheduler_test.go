@@ -27,14 +27,14 @@ func TestSchedulerCadenceAndConcurrentRunNow(t *testing.T) {
 				return ctx.Err()
 			}
 		}}
-		mirrors := &scheduledTask{name: taskMirrors, run: func(context.Context) error { fast.Add(1); return nil }}
-		r.start(t.Context(), []*scheduledTask{slow, mirrors})
+		prs := &scheduledTask{name: taskPRs, run: func(context.Context) error { fast.Add(1); return nil }}
+		r.start(t.Context(), []*scheduledTask{slow, prs})
 		r.setFleetInterval(5 * time.Minute)
 		synctest.Wait()
 		time.Sleep(5 * time.Minute)
 		synctest.Wait()
 		if hits.Load() != 1 || fast.Load() != 1 {
-			t.Fatalf("at first period: fetch %d, mirrors %d", hits.Load(), fast.Load())
+			t.Fatalf("at first period: fetch %d, PRs %d", hits.Load(), fast.Load())
 		}
 		if result, err := r.runNow(taskFetch); result != "already-running" || err != nil {
 			t.Fatalf("duplicate = %q, %v", result, err)
@@ -58,7 +58,7 @@ func TestSchedulerCadenceAndConcurrentRunNow(t *testing.T) {
 		time.Sleep(time.Minute)
 		synctest.Wait()
 		if hits.Load() != 2 || fast.Load() != 3 {
-			t.Fatalf("after completion: fetch %d, mirrors %d", hits.Load(), fast.Load())
+			t.Fatalf("after completion: fetch %d, PRs %d", hits.Load(), fast.Load())
 		}
 	})
 }
@@ -271,8 +271,8 @@ func TestScheduledRemoteChecksStayOnConnectedHost(t *testing.T) {
 	a.backend = a.remote.backend
 	a.ensureWindowTasks()
 	t.Cleanup(func() { a.tasks.stop(); a.tasks.wait() })
-	if got := len(a.GetScheduledTasks()); got != 3 {
-		t.Fatalf("remote window has %d tasks; only the three fleet checks belong there", got)
+	if got := len(a.GetScheduledTasks()); got != len(fleetTaskNames) {
+		t.Fatalf("remote window has %d tasks; only the fleet checks belong there", got)
 	}
 	if _, err := a.RunTask(taskFetch); !errors.Is(err, errTaskOffline) {
 		t.Fatalf("disconnected remote tried to fetch: %v", err)

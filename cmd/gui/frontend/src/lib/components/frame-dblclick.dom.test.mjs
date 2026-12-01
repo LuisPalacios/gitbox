@@ -30,7 +30,6 @@ async function openWindow(t) {
         name: 'Demo User', email: 'demo@example.invalid', default_credential_type: 'token',
       } },
       sources: { [source]: { account, repos: {}, repoOrder: [] } },
-      mirrors: {},
     },
     nesting: {}, credentialFindings: [], configPath: '/fixture/config.json',
     appVersion: 'test', os: 'darwin', serverOS: 'darwin',

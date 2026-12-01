@@ -234,19 +234,6 @@ func IsUnauthorized(err error) bool { return hasStatus(err, http.StatusUnauthori
 // IsNotFound reports whether err came from an HTTP 404 response.
 func IsNotFound(err error) bool { return hasStatus(err, http.StatusNotFound) }
 
-// IsAlreadyExists reports whether a create request failed because the
-// resource is already there: a 409, or a 4xx whose body says so.
-func IsAlreadyExists(err error) bool {
-	e, ok := errors.AsType[*ProviderError](err)
-	if !ok {
-		return false
-	}
-	if e.Status == http.StatusConflict {
-		return true
-	}
-	return e.Status >= 400 && e.Status < 500 && strings.Contains(strings.ToLower(e.body), "already exist")
-}
-
 // ErrorClass returns why a provider request failed, or ClassUnknown for an
 // error that did not come from one.
 func ErrorClass(err error) ProviderClass {

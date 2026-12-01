@@ -26,14 +26,6 @@ func (a *App) AddDiscoveredRepos(key string, repoNames []string) error {
 	return a.defaultAPI().AddDiscoveredRepos(key, repoNames)
 }
 
-func (a *App) AddMirrorGroup(key, accountSrc, accountDst string) error {
-	return a.defaultAPI().AddMirrorGroup(key, accountSrc, accountDst)
-}
-
-func (a *App) AddMirrorRepo(mirrorKey, repoKey, direction, origin string) error {
-	return a.defaultAPI().AddMirrorRepo(mirrorKey, repoKey, direction, origin)
-}
-
 func (a *App) AddRoot(path string) error { return a.defaultAPI().AddRoot(path) }
 
 func (a *App) AdoptClones(reqs []AdoptRequestDTO) ReconcileDTO {
@@ -43,8 +35,6 @@ func (a *App) AdoptClones(reqs []AdoptRequestDTO) ReconcileDTO {
 func (a *App) AdoptFirstProject(account, repo, path string) (bool, error) {
 	return a.defaultAPI().AdoptFirstProject(account, repo, path)
 }
-
-func (a *App) ApplyDiscoveredMirrors() error { return a.defaultAPI().ApplyDiscoveredMirrors() }
 
 func (a *App) BeginStatus(passID uint64) error { return a.defaultAPI().BeginStatus(passID) }
 
@@ -62,10 +52,6 @@ func (a *App) CheckGlobalGitignore() (gitignore.Status, error) {
 
 func (a *App) CheckGlobalIdentity() identity.GlobalIdentityStatus {
 	return a.defaultAPI().CheckGlobalIdentity()
-}
-
-func (a *App) CheckMirrorCredentials(accountKey string) MirrorCredentialCheck {
-	return a.defaultAPI().CheckMirrorCredentials(accountKey)
 }
 
 func (a *App) CloneRepo(sourceKey, repoKey, root string) {
@@ -112,12 +98,6 @@ func (a *App) DeleteAccount(accountKey string, removeFolders bool) ([]string, er
 	return a.defaultAPI().DeleteAccount(accountKey, removeFolders)
 }
 
-func (a *App) DeleteMirrorGroup(key string) error { return a.defaultAPI().DeleteMirrorGroup(key) }
-
-func (a *App) DeleteMirrorRepo(mirrorKey, repoKey string) error {
-	return a.defaultAPI().DeleteMirrorRepo(mirrorKey, repoKey)
-}
-
 func (a *App) DeleteRepoFolder(sourceKey, repoKey string) error {
 	return a.defaultAPI().DeleteRepoFolder(sourceKey, repoKey)
 }
@@ -127,8 +107,6 @@ func (a *App) DiscardAccount(accountKey string) error {
 }
 
 func (a *App) Discover(accountKey string) { a.defaultAPI().Discover(accountKey) }
-
-func (a *App) DiscoverMirrors() { a.defaultAPI().DiscoverMirrors() }
 
 func (a *App) DoctorPrecheck(credentialType string) DoctorPrecheckDTO {
 	return a.defaultAPI().DoctorPrecheck(credentialType)
@@ -153,8 +131,6 @@ func (a *App) GetConfigPath() string { return a.defaultAPI().GetConfigPath() }
 func (a *App) GetIdentityProof(source, repo string) (IdentityProofDTO, error) {
 	return a.defaultAPI().GetIdentityProof(source, repo)
 }
-
-func (a *App) GetMirrorStatus(mirrorKey string) { a.defaultAPI().GetMirrorStatus(mirrorKey) }
 
 func (a *App) GetNestedScanDepth() int { return a.defaultAPI().GetNestedScanDepth() }
 
@@ -193,10 +169,6 @@ func (a *App) ListAccountOrgs(accountKey string) ([]string, error) {
 }
 
 func (a *App) ListConfigBackups() []ConfigBackupInfo { return a.defaultAPI().ListConfigBackups() }
-
-func (a *App) ListRemoteRepos(accountKey string) []DiscoverResult {
-	return a.defaultAPI().ListRemoteRepos(accountKey)
-}
 
 func (a *App) ListRoots() []RootDTO { return a.defaultAPI().ListRoots() }
 
@@ -310,10 +282,6 @@ func (a *App) SetRepoContainer(sourceKey, repoKey string, container bool) error 
 
 func (a *App) SetRepoWorkspace(sourceKey, repoKey, file string) error {
 	return a.defaultAPI().SetRepoWorkspace(sourceKey, repoKey, file)
-}
-
-func (a *App) SetupMirrorRepo(mirrorKey, repoKey string) {
-	a.defaultAPI().SetupMirrorRepo(mirrorKey, repoKey)
 }
 
 func (a *App) StopTrackingRepo(sourceKey, repoKey string) error {

@@ -23,7 +23,7 @@ import (
 // snapshot shows at once while the session reads every working tree again,
 // and seeds the network checks the rows rest on. Whether a clone fetches is
 // the quick check's decision alone (#435), as on any launch, and so are
-// credentials, mirrors and PR lists.
+// credentials and PR lists.
 //
 // The file holds what the window showed and no secret: no error text, no
 // problem detail, no URL and nothing a provider returned. A row that ended

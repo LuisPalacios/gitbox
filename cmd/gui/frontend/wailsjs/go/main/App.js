@@ -18,14 +18,6 @@ export function AddDiscoveredRepos(arg1, arg2) {
   return window['go']['main']['App']['AddDiscoveredRepos'](arg1, arg2);
 }
 
-export function AddMirrorGroup(arg1, arg2, arg3) {
-  return window['go']['main']['App']['AddMirrorGroup'](arg1, arg2, arg3);
-}
-
-export function AddMirrorRepo(arg1, arg2, arg3, arg4) {
-  return window['go']['main']['App']['AddMirrorRepo'](arg1, arg2, arg3, arg4);
-}
-
 export function AddRemote(arg1, arg2) {
   return window['go']['main']['App']['AddRemote'](arg1, arg2);
 }
@@ -40,10 +32,6 @@ export function AdoptClones(arg1) {
 
 export function AdoptFirstProject(arg1, arg2, arg3) {
   return window['go']['main']['App']['AdoptFirstProject'](arg1, arg2, arg3);
-}
-
-export function ApplyDiscoveredMirrors() {
-  return window['go']['main']['App']['ApplyDiscoveredMirrors']();
 }
 
 export function ApplyRecipeImport(arg1, arg2, arg3) {
@@ -72,10 +60,6 @@ export function CheckGlobalGitignore() {
 
 export function CheckGlobalIdentity() {
   return window['go']['main']['App']['CheckGlobalIdentity']();
-}
-
-export function CheckMirrorCredentials(arg1) {
-  return window['go']['main']['App']['CheckMirrorCredentials'](arg1);
 }
 
 export function CheckUpdateRecovery(arg1) {
@@ -134,14 +118,6 @@ export function DeleteAccount(arg1, arg2) {
   return window['go']['main']['App']['DeleteAccount'](arg1, arg2);
 }
 
-export function DeleteMirrorGroup(arg1) {
-  return window['go']['main']['App']['DeleteMirrorGroup'](arg1);
-}
-
-export function DeleteMirrorRepo(arg1, arg2) {
-  return window['go']['main']['App']['DeleteMirrorRepo'](arg1, arg2);
-}
-
 export function DeleteRepoFolder(arg1, arg2) {
   return window['go']['main']['App']['DeleteRepoFolder'](arg1, arg2);
 }
@@ -152,10 +128,6 @@ export function DiscardAccount(arg1) {
 
 export function Discover(arg1) {
   return window['go']['main']['App']['Discover'](arg1);
-}
-
-export function DiscoverMirrors() {
-  return window['go']['main']['App']['DiscoverMirrors']();
 }
 
 export function DoctorPrecheck(arg1) {
@@ -220,10 +192,6 @@ export function GetIdentityProof(arg1, arg2) {
 
 export function GetLanguage() {
   return window['go']['main']['App']['GetLanguage']();
-}
-
-export function GetMirrorStatus(arg1) {
-  return window['go']['main']['App']['GetMirrorStatus'](arg1);
 }
 
 export function GetNestedScanDepth() {
@@ -300,10 +268,6 @@ export function ListAccountOrgs(arg1) {
 
 export function ListConfigBackups() {
   return window['go']['main']['App']['ListConfigBackups']();
-}
-
-export function ListRemoteRepos(arg1) {
-  return window['go']['main']['App']['ListRemoteRepos'](arg1);
 }
 
 export function ListRemotes() {
@@ -624,10 +588,6 @@ export function SetViewMode(arg1) {
 
 export function SetWindowAway(arg1, arg2) {
   return window['go']['main']['App']['SetWindowAway'](arg1, arg2);
-}
-
-export function SetupMirrorRepo(arg1, arg2) {
-  return window['go']['main']['App']['SetupMirrorRepo'](arg1, arg2);
 }
 
 export function ShowLocalWindow() {

@@ -67,7 +67,7 @@ test('Preferences shows the plan before Pull all as On or Off', async (t) => {
   const ui = await mount(t)
   const { PreferencesPage, render, screen, defaultBundle } = ui
   const native = ui.fakeBridge(ui.window, { GetWindowMode: async () => 'main', SetShowPullPlan: async () => {} })
-  defaultBundle.configStore.set({ version: 5, global: { roots: ['/fixture/root'] }, accounts: {}, sources: {}, mirrors: {} })
+  defaultBundle.configStore.set({ version: 5, global: { roots: ['/fixture/root'] }, accounts: {}, sources: {} })
   render(PreferencesPage, { props: settingsProps() })
   await settled(ui)
 

@@ -14,8 +14,8 @@ func TestShutdownClosesEverySession(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.ensureWindowTasks()
-	if got := len(a.remote.tasks.snapshot()); got != 3 {
-		t.Fatalf("the remote session drives %d checks, want the three fleet checks", got)
+	if got := len(a.remote.tasks.snapshot()); got != len(fleetTaskNames) {
+		t.Fatalf("the remote session drives %d checks, want the fleet checks", got)
 	}
 	if got := len(a.tasks.snapshot()); got != 0 {
 		t.Fatalf("the shell of a remote window holds %d checks, want none", got)

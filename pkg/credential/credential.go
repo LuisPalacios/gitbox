@@ -243,25 +243,6 @@ func resolveGCMToken(ctx context.Context, accountURL, username string, settings 
 	return "", "", fmt.Errorf("GCM returned no password for %s", u.Host)
 }
 
-// ResolveMirrorToken resolves a portable PAT suitable for use by remote servers
-// (e.g., Forgejo pushing to GitHub). Unlike ResolveAPIToken, this never returns
-// GCM OAuth tokens since those are machine-local and can't be used by third-party
-// servers.
-//
-// For all credential types, it checks env vars and the credential file only (ResolveToken).
-// GCM accounts must have a separate PAT stored in the account's credential settings.
-func ResolveMirrorToken(acct config.Account, accountKey string) (token, source string, err error) {
-	tok, src, err := ResolveToken(acct, accountKey)
-	if err != nil {
-		if acct.DefaultCredentialType == "gcm" {
-			return "", "", fmt.Errorf("mirror token not found for GCM account %q: mirrors require a PAT stored in the account's credential settings (GCM OAuth tokens are machine-local and can't be used by remote servers)",
-				accountKey)
-		}
-		return "", "", err
-	}
-	return tok, src, nil
-}
-
 // ResolveAPIToken resolves an API token for the given account based on its
 // credential type:
 //   - token: resolves from env vars / the credential file (ResolveToken)

@@ -57,8 +57,7 @@ func (s repoSide) unfold(text string) string {
 	return text
 }
 
-// domain is the side's config domain with its folder named <dir> and the
-// time of a mirror setup left out.
+// domain is the side's config domain with its folder named <dir>.
 func (s repoSide) domain(t *testing.T) config.Hash {
 	t.Helper()
 	data, err := os.ReadFile(s.path)
@@ -71,19 +70,7 @@ func (s repoSide) domain(t *testing.T) config.Hash {
 	if err := os.WriteFile(neutral, []byte(strings.ReplaceAll(s.unfold(string(data)), "<dir>", same)), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	cfg := loadConfig(t, neutral)
-	// A mirror setup stamps the time it ran, to the second: the sides run
-	// it a moment apart.
-	for mk, m := range cfg.Mirrors {
-		for rk, r := range m.Repos {
-			if r.LastSync != "" {
-				r.LastSync = "<when>"
-			}
-			m.Repos[rk] = r
-		}
-		cfg.Mirrors[mk] = m
-	}
-	return config.DomainHash(cfg)
+	return config.DomainHash(loadConfig(t, neutral))
 }
 
 // repoHost builds a side: upstreams org/repo, org/fresh and org/orphan with
@@ -127,8 +114,6 @@ func repoHost(t *testing.T, serverURL string) repoSide {
 			"acct": {Account: "acct", Repos: map[string]config.Repo{"org/repo": {}, "org/fresh": {}}},
 			"bak":  {Account: "bak"},
 		},
-		Mirrors: map[string]config.Mirror{"mir": {AccountSrc: "acct", AccountDst: "bak",
-			Repos: map[string]config.MirrorRepo{"org/repo": {Direction: "push", Origin: "src"}}}},
 	}
 	clone := status.RepoPath(cfg, "acct", "org/repo", cfg.Sources["acct"].Repos["org/repo"])
 	run(s.dir, "clone", "-q", base+"org/repo.git", clone)
@@ -239,9 +224,6 @@ func repoMutationRows() []contractRow {
 		{name: "AdoptClones unknown account", call: func(b Backend) (any, error) {
 			return b.AdoptClones([]AdoptRequestDTO{{Path: "/nowhere/clone", Account: "nobody"}}), nil
 		}},
-		{name: "SetupMirrorRepo", until: []string{"mirror:setup:done"}, call: func(b Backend) (any, error) { b.SetupMirrorRepo("mir", "org/repo"); return nil, nil }},
-		{name: "SetupMirrorRepo unknown group", until: []string{"mirror:setup:done"}, call: func(b Backend) (any, error) { b.SetupMirrorRepo("none", "org/repo"); return nil, nil }},
-		{name: "ApplyDiscoveredMirrors", call: func(b Backend) (any, error) { return none(b.ApplyDiscoveredMirrors()) }},
 		{name: "CreateNewRepo", call: func(b Backend) (any, error) { return none(b.CreateNewRepo("acct", "", "made", "", true, false, "")) }},
 		{name: "CreateNewRepo unknown account", call: func(b Backend) (any, error) { return none(b.CreateNewRepo("nobody", "", "made", "", true, false, "")) }},
 		{name: "DeleteRepoFolder", call: func(b Backend) (any, error) { return none(b.DeleteRepoFolder("acct", "org/fresh")) }},

@@ -51,18 +51,14 @@ var servedMethods = []string{
 	"AddAccount",
 	"AddDiscoveredRepos",
 	"AddDiscoveredReposToFolder",
-	"AddMirrorGroup",
-	"AddMirrorRepo",
 	"AddRoot",
 	"AdoptClones",
 	"AdoptFirstProject",
-	"ApplyDiscoveredMirrors",
 	"BeginStatus",
 	"ChangeCredentialType",
 	"CheckGlobalGCMConfig",
 	"CheckGlobalGitignore",
 	"CheckGlobalIdentity",
-	"CheckMirrorCredentials",
 	"CloneRepo",
 	"ConfirmSweep",
 	"CreateNewRepo",
@@ -74,12 +70,9 @@ var servedMethods = []string{
 	"CredentialStoreToken",
 	"CredentialVerify",
 	"DeleteAccount",
-	"DeleteMirrorGroup",
-	"DeleteMirrorRepo",
 	"DeleteRepoFolder",
 	"DiscardAccount",
 	"Discover",
-	"DiscoverMirrors",
 	"DoctorPrecheck",
 	"DoctorRun",
 	"FetchAllRepos",
@@ -93,7 +86,6 @@ var servedMethods = []string{
 	"GetConfigLoadError",
 	"GetConfigPath",
 	"GetIdentityProof",
-	"GetMirrorStatus",
 	"GetNestedScanDepth",
 	"GetOS",
 	"GetPRSettings",
@@ -108,7 +100,6 @@ var servedMethods = []string{
 	"IsGlobalGCMConfigNeeded",
 	"ListAccountOrgs",
 	"ListConfigBackups",
-	"ListRemoteRepos",
 	"ListRoots",
 	"OpenAccountInBrowser",
 	"OpenRepoInBrowser",
@@ -143,7 +134,6 @@ var servedMethods = []string{
 	"SetPRIncludeDrafts",
 	"SetRepoContainer",
 	"SetRepoWorkspace",
-	"SetupMirrorRepo",
 	"StopTrackingRepo",
 	"SuggestAccountKey",
 	"SyncAIHarnesses",
@@ -213,12 +203,9 @@ var mutationIdempotence = map[string]string{
 	"AddAccount":                 "an existing key returns config.exists and changes nothing",
 	"AddDiscoveredRepos":         "a repo already in the source is skipped; the others are added",
 	"AddDiscoveredReposToFolder": "a repo already in the source is skipped; the others are added",
-	"AddMirrorGroup":             "an existing key returns config.exists and changes nothing",
-	"AddMirrorRepo":              "an existing repo in the group returns config.exists",
 	"AddRoot":                    "an existing root is a no-op",
 	"AdoptClones":                "a clone already adopted is tracked, so it is no longer offered; the pass that follows finds nothing to adopt",
 	"AdoptFirstProject":          "the same project stays at its selected path and its identity is checked again",
-	"ApplyDiscoveredMirrors":     "a mirror repo already in its group is skipped; the others are added",
 	"ChangeCredentialType":       "the type the account already has changes nothing; GCM is always refused and changes nothing",
 	"CloneRepo":                  "a clone already on disk fails with the clone error and changes nothing",
 	"ConfirmSweep":               "a branch already deleted is no longer stale, so a second sweep deletes nothing",
@@ -229,8 +216,6 @@ var mutationIdempotence = map[string]string{
 	"CredentialSetupSSH":         "an existing key and Host entry are kept; a second call only tests the connection again",
 	"CredentialStoreToken":       "storing the same token again writes the same file",
 	"DeleteAccount":              "a missing account returns config.not_found",
-	"DeleteMirrorGroup":          "a missing group returns config.not_found",
-	"DeleteMirrorRepo":           "a missing repo returns config.not_found",
 	"DeleteRepoFolder":           "a missing repo returns config.not_found",
 	"StopTrackingRepo":           "a missing repo returns config.not_found",
 	"DiscardAccount":             "a missing account returns config.not_found",
@@ -254,7 +239,6 @@ var mutationIdempotence = map[string]string{
 	"SetPRIncludeDrafts":         "setting the same value again changes nothing",
 	"SetRepoContainer":           "setting the same flag again changes nothing",
 	"SetRepoWorkspace":           "setting the same workspace again changes nothing",
-	"SetupMirrorRepo":            "a mirror already set up is found on the provider and kept",
 	"UpdateAccount":              "writing the same fields again changes nothing; a missing account returns config.not_found",
 }
 
@@ -292,7 +276,7 @@ func newRPCServer(h *headlessShell, log io.Writer) *rpc.Server {
 }
 
 // requestBoundHandlers serve the methods whose work a desktop starts in the
-// background and returns from at once: clone, pull and mirror setup.
+// background and returns from at once: clone and pull.
 // On a server that work runs inside its request (#295), so the client's
 // $/cancelRequest and the end of the connection cancel it, and the runner's
 // tree kill stops its git processes. Each answers once its done event is
@@ -308,9 +292,6 @@ func requestBoundHandlers(s *localSession) map[string]rpc.Handler {
 		}),
 		"PullRepo": rpc.Func(func(ctx context.Context, sourceKey, repoKey string) error {
 			return s.inRequest(ctx, func(ctx context.Context) { s.pullRepoRun(ctx, sourceKey, repoKey) })
-		}),
-		"SetupMirrorRepo": rpc.Func(func(ctx context.Context, mirrorKey, repoKey string) error {
-			return s.inRequest(ctx, func(ctx context.Context) { s.setupMirrorRepoRun(ctx, mirrorKey, repoKey) })
 		}),
 	}
 }

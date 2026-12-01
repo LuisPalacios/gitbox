@@ -77,7 +77,7 @@ type commandGraph map[string]*commandNode
 func loadCommandGraph(t *testing.T) commandGraph {
 	t.Helper()
 	graph := commandGraph{}
-	for _, dir := range []string{".", "../../pkg/git", "../../pkg/ops", "../../pkg/mirror"} {
+	for _, dir := range []string{".", "../../pkg/git", "../../pkg/ops"} {
 		files, err := filepath.Glob(filepath.Join(dir, "*.go"))
 		if err != nil {
 			t.Fatal(err)

@@ -25,12 +25,6 @@ func (r *RemoteBackend) AddDiscoveredRepos(key string, repoNames []string) error
 func (r *RemoteBackend) AddDiscoveredReposToFolder(key string, repoNames []string, cloneFolder string) error {
 	return r.callErr("AddDiscoveredReposToFolder", key, repoNames, cloneFolder)
 }
-func (r *RemoteBackend) AddMirrorGroup(key, accountSrc, accountDst string) error {
-	return r.callErr("AddMirrorGroup", key, accountSrc, accountDst)
-}
-func (r *RemoteBackend) AddMirrorRepo(mirrorKey, repoKey, direction, origin string) error {
-	return r.callErr("AddMirrorRepo", mirrorKey, repoKey, direction, origin)
-}
 func (r *RemoteBackend) PreviewRoot(path string) (OnboardingRootPreviewDTO, error) {
 	return remoteCall[OnboardingRootPreviewDTO](r, "PreviewRoot", path)
 }
@@ -47,7 +41,6 @@ func (r *RemoteBackend) AdoptClones(reqs []AdoptRequestDTO) ReconcileDTO {
 	capReconcile(r, &res)
 	return res
 }
-func (r *RemoteBackend) ApplyDiscoveredMirrors() error { return r.callErr("ApplyDiscoveredMirrors") }
 func (r *RemoteBackend) ChangeCredentialType(accountKey, newType, token string) (ops.StepReport, error) {
 	return remoteCall[ops.StepReport](r, "ChangeCredentialType", accountKey, newType, token)
 }
@@ -59,9 +52,6 @@ func (r *RemoteBackend) CheckGlobalGitignore() (gitignore.Status, error) {
 }
 func (r *RemoteBackend) CheckGlobalIdentity() identity.GlobalIdentityStatus {
 	return remoteValue[identity.GlobalIdentityStatus](r, "CheckGlobalIdentity")
-}
-func (r *RemoteBackend) CheckMirrorCredentials(accountKey string) MirrorCredentialCheck {
-	return remoteValue[MirrorCredentialCheck](r, "CheckMirrorCredentials", accountKey)
 }
 func (r *RemoteBackend) CloneRepo(sourceKey, repoKey, root string) {
 	r.goLong("CloneRepo", "clone:done", func(msg string) any {
@@ -103,12 +93,6 @@ func (r *RemoteBackend) CredentialVerify(key string) CredentialStatus {
 func (r *RemoteBackend) DeleteAccount(accountKey string, removeFolders bool) ([]string, error) {
 	return remoteCall[[]string](r, "DeleteAccount", accountKey, removeFolders)
 }
-func (r *RemoteBackend) DeleteMirrorGroup(key string) error {
-	return r.callErr("DeleteMirrorGroup", key)
-}
-func (r *RemoteBackend) DeleteMirrorRepo(mirrorKey, repoKey string) error {
-	return r.callErr("DeleteMirrorRepo", mirrorKey, repoKey)
-}
 func (r *RemoteBackend) DeleteRepoFolder(sourceKey, repoKey string) error {
 	return r.callErr("DeleteRepoFolder", sourceKey, repoKey)
 }
@@ -119,7 +103,6 @@ func (r *RemoteBackend) DiscardAccount(accountKey string) error {
 	return r.callErr("DiscardAccount", accountKey)
 }
 func (r *RemoteBackend) Discover(accountKey string) { r.callVoid("Discover", accountKey) }
-func (r *RemoteBackend) DiscoverMirrors()           { r.callVoid("DiscoverMirrors") }
 func (r *RemoteBackend) DoctorPrecheck(credentialType string) DoctorPrecheckDTO {
 	return remoteValue[DoctorPrecheckDTO](r, "DoctorPrecheck", credentialType)
 }
@@ -153,7 +136,6 @@ func (r *RemoteBackend) GetConfigLoadError() string {
 func (r *RemoteBackend) GetConfigPath() string {
 	return remoteValue[string](r, "GetConfigPath")
 }
-func (r *RemoteBackend) GetMirrorStatus(mirrorKey string) { r.callVoid("GetMirrorStatus", mirrorKey) }
 func (r *RemoteBackend) GetNestedScanDepth() int {
 	return remoteValue[int](r, "GetNestedScanDepth")
 }
@@ -203,9 +185,6 @@ func (r *RemoteBackend) ValidateRemotePath(p string) RemotePathDTO {
 }
 func (r *RemoteBackend) ListConfigBackups() []ConfigBackupInfo {
 	return remoteValue[[]ConfigBackupInfo](r, "ListConfigBackups")
-}
-func (r *RemoteBackend) ListRemoteRepos(accountKey string) []DiscoverResult {
-	return capList(r, "remote repos", remoteValue[[]DiscoverResult](r, "ListRemoteRepos", accountKey), maxRemoteRepos)
 }
 func (r *RemoteBackend) ListRoots() []RootDTO {
 	return remoteValue[[]RootDTO](r, "ListRoots")
@@ -309,11 +288,6 @@ func (r *RemoteBackend) SetRepoContainer(sourceKey, repoKey string, container bo
 }
 func (r *RemoteBackend) SetRepoWorkspace(sourceKey, repoKey, file string) error {
 	return r.callErr("SetRepoWorkspace", sourceKey, repoKey, file)
-}
-func (r *RemoteBackend) SetupMirrorRepo(mirrorKey, repoKey string) {
-	r.goLong("SetupMirrorRepo", "mirror:setup:done", func(msg string) any {
-		return MirrorSetupResult{MirrorKey: mirrorKey, RepoKey: repoKey, Error: msg}
-	}, mirrorKey, repoKey)
 }
 func (r *RemoteBackend) SuggestAccountKey(provider, username string) string {
 	return remoteValue[string](r, "SuggestAccountKey", provider, username)

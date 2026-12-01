@@ -169,7 +169,7 @@ func canonJSON(t *testing.T, v any) string {
 }
 
 // contractHost extends contractConfig with what the rest of the table needs:
-// a second account, a mirror between the two, and a saved backup. Provider
+// a second account and a saved backup. Provider
 // requests go to fakeProvider, so nothing leaves the process.
 func contractHost(t *testing.T) string {
 	t.Helper()
@@ -177,8 +177,6 @@ func contractHost(t *testing.T) string {
 	cfg := loadConfig(t, path)
 	cfg.Accounts["other"] = config.Account{Provider: "github", URL: "https://github.com", Username: "bob", Name: "Bob", Email: "b@e"}
 	cfg.Sources["other"] = config.Source{Account: "other"}
-	cfg.Mirrors = map[string]config.Mirror{"mir": {AccountSrc: "acct", AccountDst: "other",
-		Repos: map[string]config.MirrorRepo{"org/repo": {Direction: "push", Origin: "src"}}}}
 	if err := config.Save(cfg, path); err != nil {
 		t.Fatal(err)
 	}
@@ -329,7 +327,7 @@ func contractRows(clone string, revision uint64) []contractRow {
 		{name: "GetCheckGlobalGitignore", call: func(b Backend) (any, error) { return b.GetCheckGlobalGitignore(), nil }},
 		{name: "GetTokenGuide", call: func(b Backend) (any, error) { return b.GetTokenGuide("acct"), nil }},
 		{name: "Discover", call: func(b Backend) (any, error) { b.Discover("acct"); return nil, nil }, until: []string{"discover:done"}},
-		{name: "RunFleetCheck mirror status", call: func(b Backend) (any, error) { return nil, b.RunFleetCheck(context.Background(), taskMirrors) }, until: []string{"mirror:status"}},
+		{name: "RunFleetCheck PR refresh", call: func(b Backend) (any, error) { return nil, b.RunFleetCheck(context.Background(), taskPRs) }, until: []string{"pr:refreshed"}},
 		{name: "FleetSchedule", call: func(b Backend) (any, error) { return b.FleetSchedule(), nil }, empty: "a server for one session has no fleet checks of its own"},
 		{name: "SetFreshness", call: func(b Backend) (any, error) {
 			return nil, b.SetFreshness(config.FreshnessPrefs{PeriodicSync: "15m", MaxFetchAge: "6h", IdleSweep: "off"})
@@ -339,30 +337,7 @@ func contractRows(clone string, revision uint64) []contractRow {
 		}},
 		{name: "SetClientAway", call: func(b Backend) (any, error) { return nil, b.SetClientAway("client-a", true) }, empty: "a client that is not attached changes nothing"},
 		{name: "SetClientAway refused", call: func(b Backend) (any, error) { return nil, b.SetClientAway("not a client", true) }},
-		{name: "GetMirrorStatus", call: func(b Backend) (any, error) { b.GetMirrorStatus("mir"); return nil, nil }, until: []string{"mirror:status"}},
-		{name: "ListRemoteRepos", call: func(b Backend) (any, error) { return b.ListRemoteRepos("acct"), nil }},
 		{name: "ListAccountOrgs", call: func(b Backend) (any, error) { return b.ListAccountOrgs("acct") }},
-		{name: "DiscoverMirrors", call: func(b Backend) (any, error) { b.DiscoverMirrors(); return nil, nil }, until: []string{"mirror:discover:done"},
-			// Which account of a pair comes first follows map order, so
-			// only the number of pairs and repos found is stable.
-			project: func(t *testing.T, events []contractEvent) any {
-				var done struct {
-					Results []struct{ Discovered []any }
-				}
-				for _, e := range events {
-					if e.Name == "mirror:discover:done" && len(e.Args) == 1 {
-						if err := json.Unmarshal([]byte(asJSON(t, e.Args[0])), &done); err != nil {
-							t.Fatal(err)
-						}
-					}
-				}
-				found := 0
-				for _, r := range done.Results {
-					found += len(r.Discovered)
-				}
-				return []int{len(done.Results), found}
-			}},
-		{name: "CheckMirrorCredentials", call: func(b Backend) (any, error) { return b.CheckMirrorCredentials("acct"), nil }},
 		{name: "DoctorRun", call: func(b Backend) (any, error) { return b.DoctorRun(), nil }},
 		{name: "DoctorPrecheck", call: func(b Backend) (any, error) { return b.DoctorPrecheck("token"), nil }},
 		{name: "GetPRSettings", call: func(b Backend) (any, error) { return b.GetPRSettings(), nil }},
@@ -1142,7 +1117,6 @@ func TestRepositoryEventsAreRelayed(t *testing.T) {
 		{"status:one", StatusResult{Source: "acct", Repo: "org/repo", State: "dirty", Untracked: 1}},
 		{"pull:done", map[string]any{"source": "acct", "repo": "org/repo", "skipped": "dirty", "state": "dirty", "modified": 2, "untracked": 1, "ahead": 0, "behind": 3}},
 		{"pull:done", map[string]any{"source": "acct", "repo": "org/other", "error": "offline", "code": "git.offline", "skipped": true, "host": "github.com"}},
-		{"mirror:setup:done", MirrorSetupResult{MirrorKey: "mir", RepoKey: "org/repo", Created: true, Mirrored: true, Method: "api"}},
 		{"reconcile:done", ReconcileDTO{Adopted: 1, Unmatched: []OrphanRepoDTO{}, Ignored: []OrphanRepoDTO{}, Incomplete: []IncompleteCloneDTO{{Source: "acct", Repo: "org/x", Path: "/h/x"}}}},
 	}
 	op := link.Host.newOperation().atRevision(7)

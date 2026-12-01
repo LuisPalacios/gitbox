@@ -74,13 +74,6 @@ func mutationRows(root, firstRoot string) []mutationRow {
 			return none(b.UpdateAccount(UpdateAccountRequest{Key: "third", Provider: "gitea", URL: "https://third.example.invalid", Username: "third", Name: "Third T", Email: "third@e"}))
 		}},
 		{name: "RenameAccount", call: func(b Backend, _ mutationSide) (any, error) { return b.RenameAccount("third", "fourth") }},
-		{name: "AddMirrorGroup", call: func(b Backend, _ mutationSide) (any, error) { return none(b.AddMirrorGroup("m2", "acct", "fourth")) }},
-		{name: "AddMirrorRepo", call: func(b Backend, _ mutationSide) (any, error) {
-			return none(b.AddMirrorRepo("m2", "org/repo", "push", "src"))
-		}},
-		{name: "DeleteMirrorRepo", call: func(b Backend, _ mutationSide) (any, error) { return none(b.DeleteMirrorRepo("m2", "org/repo")) }},
-		{name: "DeleteMirrorGroup", call: func(b Backend, _ mutationSide) (any, error) { return none(b.DeleteMirrorGroup("m2")) }},
-		{name: "DeleteMirrorGroup missing", code: "config.not_found", call: func(b Backend, _ mutationSide) (any, error) { return none(b.DeleteMirrorGroup("m2")) }},
 		{name: "DiscardAccount", call: func(b Backend, _ mutationSide) (any, error) { return none(b.DiscardAccount("fourth")) }},
 		{name: "AddAccount to delete", call: func(b Backend, _ mutationSide) (any, error) {
 			return none(b.AddAccount(acct("fifth", "https://fifth.example.invalid")))
@@ -259,8 +252,8 @@ func mutationRowMethods() map[string]bool {
 	return m
 }
 
-// TestReplayRequestID: through the real server, AddMirrorGroup sent twice
-// with one request id adds one group and answers both calls alike: the
+// TestReplayRequestID: through the real server, AddAccount sent twice
+// with one request id adds one account and answers both calls alike: the
 // second is replayed, not run (it would fail with config.exists). The same
 // id on another method runs (#294).
 func TestReplayRequestID(t *testing.T) {
@@ -272,19 +265,21 @@ func TestReplayRequestID(t *testing.T) {
 		defer cancel()
 		return client.Call(ctx, method, params, nil, rpc.WithRequestID("11111111-1111-4111-8111-111111111111"))
 	}
+	before := len(loadConfig(t, path).Accounts)
+	req := AddAccountRequest{Key: "replayed", Provider: "gitea", URL: "https://replayed.example.invalid", Username: "replayed", Name: "replayed", Email: "replayed@e", CredentialType: "token"}
 	for i := range 2 {
-		if err := call("AddMirrorGroup", []any{"m3", "acct", "other"}); err != nil {
-			t.Fatalf("AddMirrorGroup #%d with one id = %v, want both answered alike", i+1, err)
+		if err := call("AddAccount", []any{req}); err != nil {
+			t.Fatalf("AddAccount #%d with one id = %v, want both answered alike", i+1, err)
 		}
 	}
-	if n := len(loadConfig(t, path).Mirrors); n != 2 {
-		t.Errorf("%d mirror groups after a replayed add, want the fixture's one plus m3", n)
+	if n := len(loadConfig(t, path).Accounts); n != before+1 {
+		t.Errorf("%d accounts after a replayed add, want the fixture's %d plus replayed", n, before)
 	}
-	if err := call("DeleteMirrorGroup", []any{"m3"}); err != nil {
-		t.Fatalf("the same id on DeleteMirrorGroup = %v, want it to run", err)
+	if err := call("DiscardAccount", []any{"replayed"}); err != nil {
+		t.Fatalf("the same id on DiscardAccount = %v, want it to run", err)
 	}
-	if _, ok := loadConfig(t, path).Mirrors["m3"]; ok {
-		t.Error("DeleteMirrorGroup with a reused id did not run")
+	if _, ok := loadConfig(t, path).Accounts["replayed"]; ok {
+		t.Error("DiscardAccount with a reused id did not run")
 	}
 }
 

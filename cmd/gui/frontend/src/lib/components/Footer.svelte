@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
-  import { summary, mirrorSummary, themeStore } from '../stores';
+  import { summary, themeStore } from '../stores';
   import { statusColor } from '../status';
   import { t } from '../i18n';
   import { statusLines, type StatusMessage } from '../status-messages';
@@ -117,7 +117,6 @@
         {#if $summary.wip > 0}<span style:color={sc('dirty')}>{$t('footer.localChanges', { n: $summary.wip })}</span>{/if}
         {#if $summary.online > 0}<span style:color={sc('not cloned')}>{$t('footer.notCloned', { n: $summary.online })}</span>{/if}
         {#if $summary.help > 0}<span style:color={sc('error')}>{$t('footer.needAttention', { n: $summary.help })}</span>{/if}
-        {#if $mirrorSummary.total > 0}<span style:color={sc($mirrorSummary.error > 0 ? 'error' : 'clean')}>{$t('footer.mirrors', { active: $mirrorSummary.active, total: $mirrorSummary.total })}</span>{/if}
       </div>
     </div>
   {/if}

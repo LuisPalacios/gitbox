@@ -20,9 +20,7 @@ var secretMetadataTypes = map[secretcheck.Field]secretcheck.Allowed{
 	// Empty credential settings carry no token; I still inspect nested fields.
 	{Owner: reflect.TypeFor[config.GlobalConfig](), Name: "CredentialToken"}: {Type: reflect.TypeFor[*config.TokenGlobal](), JSONName: "credential_token"},
 	// These flags describe credential presence or a required setup action.
-	{Owner: reflect.TypeFor[MirrorCredentialCheck](), Name: "HasMirrorToken"}: {Type: reflect.TypeFor[bool](), JSONName: "hasMirrorToken"},
-	{Owner: reflect.TypeFor[MirrorCredentialCheck](), Name: "NeedsPAT"}:       {Type: reflect.TypeFor[bool](), JSONName: "needsPat"},
-	{Owner: reflect.TypeFor[CredentialSetupResult](), Name: "NeedsPAT"}:       {Type: reflect.TypeFor[bool](), JSONName: "needsPAT"},
+	{Owner: reflect.TypeFor[CredentialSetupResult](), Name: "NeedsPAT"}: {Type: reflect.TypeFor[bool](), JSONName: "needsPAT"},
 	// PAT is a status label (ok/warning/error/none), not the credential value.
 	{Owner: reflect.TypeFor[CredentialStatus](), Name: "PAT"}: {Type: reflect.TypeFor[string](), JSONName: "pat"},
 }

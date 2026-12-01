@@ -129,9 +129,6 @@ func TestProviderErrorClassifiers(t *testing.T) {
 		_, err := doPost(context.Background(), srv.URL+"/repos", nil, strings.NewReader(`{}`), nil)
 		return fmt.Errorf("github create repo: %w", err)
 	}
-	unprocessable := respond(http.StatusUnprocessableEntity, `{"errors":[{"message":"name already exists on this account"}]}`)
-	conflict := respond(http.StatusConflict, `{}`)
-	invalid := respond(http.StatusUnprocessableEntity, `{"message":"name is too long"}`)
 	serverSaysExists := respond(http.StatusInternalServerError, `already exists`)
 	forbidden := respond(http.StatusForbidden, `already exists 401 404`)
 	unauthorized := respond(http.StatusUnauthorized, `403 404`)
@@ -144,7 +141,6 @@ func TestProviderErrorClassifiers(t *testing.T) {
 		yes  []error
 		no   []error
 	}{
-		{"IsAlreadyExists", IsAlreadyExists, []error{unprocessable, conflict}, []error{invalid, serverSaysExists, notFound, plain, nil}},
 		{"IsForbiddenError", IsForbiddenError, []error{forbidden}, []error{unauthorized, notFound, plain, nil}},
 		{"IsUnauthorized", IsUnauthorized, []error{unauthorized}, []error{forbidden, notFound, plain, nil}},
 		{"IsNotFound", IsNotFound, []error{notFound}, []error{forbidden, unauthorized, serverSaysExists, plain, nil}},

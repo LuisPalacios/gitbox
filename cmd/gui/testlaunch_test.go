@@ -55,7 +55,7 @@ func TestForwardedTestLaunchLeavesNoFixture(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	data := `{"version":5,"global":{"roots":["~/fixture"]},"accounts":{},"sources":{},"mirrors":{}}`
+	data := `{"version":5,"global":{"roots":["~/fixture"]},"accounts":{},"sources":{}}`
 	if err := os.WriteFile(filepath.Join(fixture, "test-gitbox.json"), []byte(data), 0o600); err != nil {
 		t.Fatal(err)
 	}

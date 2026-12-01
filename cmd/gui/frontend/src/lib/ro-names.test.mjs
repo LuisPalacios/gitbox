@@ -65,7 +65,7 @@ test('every use:ro names bridge calls', async () => {
       for (const name of names) assert.ok(bridgeCalls.has(name), `${rel}:${line}: ${name} is not a bridge call`);
     }
   }
-  assert.ok(count >= 64, `only ${count} use:ro sites found`);
+  assert.ok(count >= 60, `only ${count} use:ro sites found`);
 });
 
 test('every extra menu item names the bridge calls it ends in', async () => {

@@ -3,7 +3,7 @@
 // Kept free of runtime imports so lib/views.test.mjs can load it on its
 // own: the status rules come in as functions (rankOf) from lib/presentation.ts.
 
-export type View = 'attention' | 'all' | 'mirrors' | `account:${string}`;
+export type View = 'attention' | 'all' | `account:${string}`;
 
 export const ACCOUNT_VIEW = 'account:';
 
@@ -11,7 +11,7 @@ export const ACCOUNT_VIEW = 'account:';
 // anything unknown shows Needs attention. The saved value itself stays, so
 // the account coming back restores it.
 export function resolveView(view: string | null | undefined, accountKeys: string[]): View {
-  if (view === 'attention' || view === 'all' || view === 'mirrors') return view;
+  if (view === 'attention' || view === 'all') return view;
   if (view && view.startsWith(ACCOUNT_VIEW) && accountKeys.includes(view.slice(ACCOUNT_VIEW.length))) return view as View;
   return 'attention';
 }

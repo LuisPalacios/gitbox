@@ -17,7 +17,7 @@ async function firstRun(t, { preview = {}, initRoot, withTabs = false } = {}) {
     config: {
       version: 5, revision: 1,
       global: { roots: [saved], language: 'en', collapsed: { view: 'attention' } },
-      accounts: {}, sources: {}, mirrors: {},
+      accounts: {}, sources: {},
     },
     nesting: {}, credentialFindings: [], configPath: '/fixture/config.json',
     appVersion: 'test', os: 'darwin', serverOS: 'darwin',

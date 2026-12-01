@@ -88,7 +88,6 @@ FetchRepo - Fetch a single tracked clone.
 GetAllStatus - Read the current fleet status results.
 GetRepoDetail - Show a clone's branch, working tree and incoming history.
 ListAccountOrgs - List organizations the account can select as repository owners.
-ListRemoteRepos - List provider repositories visible to an account.
 PreviewPullAll - Prepare a pull plan with eligible and skipped clones.
 PreviewSweep - Inspect a clone and prepare a branch sweep preview.
 PullAll - Run the reviewed pull plan for the fleet.
@@ -110,17 +109,6 @@ SetPRBadgesEnabled - Toggle PR badges for tracked clones.
 SetPRIncludeDrafts - Toggle draft PRs in badge summaries.
 SetRepoContainer - Mark a repository as containing other clone folders.
 SetRepoWorkspace - Select the workspace file to open for a container.
-
-# Mirrors
-AddMirrorGroup - Define a mirror group for two accounts.
-AddMirrorRepo - Add a repository and direction to a mirror group.
-ApplyDiscoveredMirrors - Save mirror relationships found during discovery.
-CheckMirrorCredentials - Check the credentials and scopes needed for mirroring.
-DeleteMirrorGroup - Remove a mirror group from configuration.
-DeleteMirrorRepo - Remove a repository from a mirror group.
-DiscoverMirrors - Look for existing provider mirror relationships.
-GetMirrorStatus - Request status for a mirror group.
-SetupMirrorRepo - Set up the configured mirror through the provider.
 
 # Launchers and terminal manager
 MissingModernTerminal - Decide whether to show the Windows Terminal notice.

@@ -17,7 +17,7 @@ async function firstRunWindow(t) {
     config: {
       version: 5, revision: 1,
       global: { roots: [root], language: 'en', collapsed: { view: 'attention' } },
-      accounts: {}, sources: {}, mirrors: {},
+      accounts: {}, sources: {},
     },
     nesting: {}, credentialFindings: [], configPath: '/home/demo/.config/gitbox/gitbox.json',
     appVersion: 'test', os: 'darwin', serverOS: 'linux',

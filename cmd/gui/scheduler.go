@@ -9,7 +9,6 @@ import (
 
 const (
 	taskFetch   = "fetch-all"
-	taskMirrors = "mirror-status"
 	taskPRs     = "pr-refresh"
 	taskUpdate  = "update-check"
 	taskHarness = "harness-detect"
@@ -211,14 +210,14 @@ func (r *taskRegistry) setFleetInterval(every time.Duration) {
 }
 
 // setFleetIntervalLocked gives the fleet checks the quick check interval
-// every. Mirror status and PR refresh keep their own cadence, never
+// every. PR refresh keeps its own cadence, never
 // shorter than fleetSideMinInterval (#435).
 func (r *taskRegistry) setFleetIntervalLocked(every time.Duration) {
 	for _, t := range r.tasks {
 		interval := every
 		switch t.name {
 		case taskFetch:
-		case taskMirrors, taskPRs:
+		case taskPRs:
 			if every > 0 {
 				interval = max(every, fleetSideMinInterval)
 			}

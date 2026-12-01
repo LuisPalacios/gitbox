@@ -1,6 +1,6 @@
 // The store bundle of one session (#353, #381): the config and what derives
-// from it, the repository states and their summaries, mirrors, pull
-// requests, workspaces, the remote state and the notices. Each session
+// from it, the repository states and their summaries, pull requests,
+// workspaces, the remote state and the notices. Each session
 // controller writes to its own bundle; the shell reads the active one
 // through the proxies in lib/stores.ts.
 import { derived, get, writable } from 'svelte/store';
@@ -11,7 +11,7 @@ import type { CallName } from '../bridge';
 import type { Placeholder } from '../repo-tree';
 import { CALM_RANK, derivePresentation } from '../presentation';
 import { createNotices } from '../notice-list';
-import type { ConfigDTO, Account, SourceDTO, MirrorDTO, MirrorStatusResult, RepoState, StatusResult, PRSummaryDTO, PRAccountUpdateDTO, WorkspaceDiagnosticDTO } from '../types';
+import type { ConfigDTO, Account, SourceDTO, RepoState, StatusResult, PRSummaryDTO, PRAccountUpdateDTO, WorkspaceDiagnosticDTO } from '../types';
 
 export type StoreBundle = ReturnType<typeof createStoreBundle>;
 
@@ -117,37 +117,6 @@ export function createStoreBundle(id = '') {
     return stats;
   });
 
-  // ── Mirrors ──
-  const mirrors = derived(configStore, ($cfg) => $cfg?.mirrors ?? {} as Record<string, MirrorDTO>);
-  // Per-mirror-repo live status (populated by mirror:status events).
-  // Key format: "mirrorKey/repoKey"
-  const mirrorStates = writable<Record<string, MirrorStatusResult>>({});
-
-  function applyMirrorStatusResults(results: MirrorStatusResult[]) {
-    mirrorStates.update((states) => {
-      const next = { ...states };
-      for (const r of results) {
-        next[`${r.mirrorKey}/${r.repoKey}`] = r;
-      }
-      return next;
-    });
-  }
-
-  // Mirror summary counts (from live status results).
-  const mirrorSummary = derived([mirrors, mirrorStates], ([$m, $ms]) => {
-    let active = 0, unchecked = 0, error = 0, total = 0;
-    for (const [mirrorKey, mir] of Object.entries($m)) {
-      for (const repoKey of Object.keys(mir.repos)) {
-        total++;
-        const live = $ms[`${mirrorKey}/${repoKey}`];
-        if (!live) unchecked++;
-        else if (live.error) error++;
-        else active++;
-      }
-    }
-    return { active, unchecked, error, total };
-  });
-
   // ── PR indicators (issue #29) ──
   // Keyed by accountKey → (repoFull lowercase → PRSummaryDTO).
   // A nested map avoids collisions when two accounts share the same owner/repo
@@ -211,9 +180,6 @@ export function createStoreBundle(id = '') {
     repoStates,
     summary,
     accountStats,
-    mirrors,
-    mirrorStates,
-    mirrorSummary,
     prsByAccount,
     prSettings,
     workspacePlaceholders,
@@ -227,7 +193,6 @@ export function createStoreBundle(id = '') {
     remoteTextHost,
     notices,
     applyStatusResults,
-    applyMirrorStatusResults,
     applyPRUpdate,
     pushNotice,
     dismissNotice,

@@ -47,7 +47,6 @@ async function launch(t, { resume, start, windowed = false }) {
         account, repos: Object.fromEntries(lastLaunch.map(({ repo }) => [repo, {}])),
         repoOrder: lastLaunch.map(({ repo }) => repo),
       } },
-      mirrors: {},
     },
     nesting: {}, credentialFindings: [], configPath: '/fixture/config.json',
     appVersion: 'test', os: 'darwin', serverOS: 'darwin',
