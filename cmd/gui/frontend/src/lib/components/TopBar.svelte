@@ -3,8 +3,8 @@
   // outside tabs view, the action buttons and the gear, which opens the
   // Preferences page in place of the clones (#475). Every
   // session shares its place at the top of the window; the session tabs
-  // sit below it. bare keeps only the logo and the title, over the screens
-  // without a dashboard. The status counts live in the footer.
+  // sit below it. The status slot follows the title, even on screens
+  // without a dashboard. Those screens hide the session's action buttons.
   import { onMount } from 'svelte';
   import { accounts, summary } from '../stores';
   import { t } from '../i18n';
@@ -14,15 +14,12 @@
   import { sessionTabs } from '../session/tabs';
   import type { RemoteState } from '../bridge';
 
-  /** Only the logo and the title: onboarding, a config error, the connection card. */
+  /** No session actions during onboarding, config recovery or first connection. */
   export let bare = false;
-  /** A remote session after a disconnect (#240): the actions stay off under the banner. */
+  /** A disconnected remote session keeps its actions off. */
   export let dimmed = false;
   export let syncing = false;
   export let fetchingAll = false;
-  // A cold start is checking the status again (#360): the rows may still
-  // show the last launch's.
-  export let refreshing = false;
   export let themeChoice: 'system' | 'light' | 'dark' = 'system';
   export let deleteMode = false;
   export let showSettings = false;
@@ -64,19 +61,18 @@
     {#if bare}
       <span class="logo-btn"><Logo class="logo-svg" /></span>
     {:else}
-      <button class="logo-btn" on:click={toggleSidebar} aria-expanded={!rail} aria-label={sideTip} title={sideTip}><Logo class="logo-svg" /></button>
+      <button class="logo-btn" on:click={toggleSidebar} disabled={dimmed} aria-expanded={!rail} aria-label={sideTip} title={sideTip}><Logo class="logo-svg" /></button>
     {/if}
     <span class="title" translate="no">GitBox</span>
-    {#if HostSwitcher && !bare && !tabbed}<svelte:component this={HostSwitcher} state={remote} />{/if}
-    {#if CardLog && cardLog}<svelte:component this={CardLog} remote />{/if}
   </div>
+  <div class="topbar-status"><slot /></div>
+  {#if HostSwitcher && !bare && !tabbed}<svelte:component this={HostSwitcher} state={remote} />{/if}
+  {#if CardLog && cardLog}<svelte:component this={CardLog} remote />{/if}
   {#if !bare}
-  <div class="topbar-actions">
-    {#if refreshing}
-      <span class="refreshing" role="status" title={$t('top.refreshingTip')}>{$t('top.refreshing')}</span>
-    {/if}
+  <div class="topbar-actions" inert={dimmed}>
     <button class="icon-btn" use:ro={'pullAll'} on:click={syncAll}
       disabled={syncing || pullPlanBusy || ($summary.update === 0 && $summary.online === 0)}
+      aria-label={syncing ? $t('top.pulling') : $t('top.pullAll')}
       title={syncing ? $t('top.pulling') : $t('top.pullAll')}>
       <span class="icon-spin" class:spinning={syncing}><UIIcon name="pull" /></span>
     </button>
@@ -84,7 +80,7 @@
       title={fetchingAll ? $t('top.fetching') : $t('top.fetchAll')}>
       <span class="icon-spin" class:spinning={fetchingAll}><UIIcon name="fetch" /></span>
     </button>
-    <button class="icon-btn" use:ro={['stopTrackingRepo']} class:delete-active={deleteMode} on:click={() => deleteMode = !deleteMode} disabled={Object.keys($accounts).length === 0} title={deleteMode ? $t('top.exitDeleteMode') : $t('top.deleteMode')}><UIIcon name="trash" /></button>
+    <button class="icon-btn" use:ro={['stopTrackingRepo']} class:delete-active={deleteMode} on:click={() => deleteMode = !deleteMode} disabled={Object.keys($accounts).length === 0} aria-label={deleteMode ? $t('top.exitDeleteMode') : $t('top.deleteMode')} title={deleteMode ? $t('top.exitDeleteMode') : $t('top.deleteMode')}><UIIcon name="trash" /></button>
     <button class="icon-btn" on:click={cycleTheme} title={$t('top.themeTip', { name: $t(`theme.${themeChoice}`) })}><UIIcon name={themeChoice === 'light' || themeChoice === 'dark' ? `theme-${themeChoice}` : 'theme-system'} /></button>
     <button class="icon-btn" on:click={() => showSettings = !showSettings} title={$t('top.settings')} aria-label={$t('top.settings')} aria-pressed={showSettings} class:active-gear={showSettings}><UIIcon name="gear" /></button>
   </div>
@@ -95,13 +91,13 @@
   /* The 38px logo button is centred on the 52px sidebar rail (7px + 19px),
      and the bar is as tall as the macOS title bar it replaces (#474). */
   .topbar {
-    display: flex; align-items: center; gap: 16px; height: var(--logo-h, 52px); box-sizing: border-box;
+    display: flex; align-items: center; gap: 12px; height: var(--logo-h, 52px); box-sizing: border-box;
     padding: 0 24px 0 16px;
   }
-  /* A remote session after a disconnect (#240): the bar stays, inert. */
-  .topbar.dimmed { opacity: 0.45; pointer-events: none; filter: grayscale(0.6); transition: opacity 0.2s; }
+  /* A remote disconnect suspends session actions, including keyboard input. */
+  .topbar.dimmed :is(button.logo-btn, .topbar-actions) { opacity: 0.45; pointer-events: none; filter: grayscale(0.6); transition: opacity 0.2s; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand { display: flex; align-items: center; gap: 10px; flex: none; }
   .logo-btn {
     flex: none; width: 38px; height: 38px; padding: 0; border: none; border-radius: 8px; background: none;
     display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.12s;
@@ -111,15 +107,12 @@
   .logo-btn:focus-visible { outline: 1px solid var(--border-hover); outline-offset: 1px; }
   .brand :global(.logo-svg) { width: 32px; height: 32px; }
   .title { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
-  .topbar-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+  .topbar-status { min-width: 0; }
+  .topbar-status:empty { display: none; }
+  .topbar > :global(.switcher) { min-width: 0; }
+  .topbar > :global(.switcher .trigger) { max-width: 100%; }
+  .topbar-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; flex: none; }
   .icon-spin { display: inline-flex; align-items: center; }
-  /* The cold-start mark (#360): a quiet pulse in the spinner's colour. */
-  .refreshing {
-    margin-right: 4px; font-size: 11px; font-weight: 600; color: var(--spin-color);
-    animation: refresh-pulse 1.6s ease-in-out infinite; white-space: nowrap;
-  }
-  @keyframes refresh-pulse { 50% { opacity: 0.45; } }
-  @media (prefers-reduced-motion: reduce) { .refreshing { animation: none; } }
   .spinning { animation: spin 0.8s linear infinite; color: var(--spin-color) !important; stroke: var(--spin-color); stroke-width: 2.5; font-weight: 900; }
   .active-gear { color: var(--text-primary) !important; }
   /* ── Delete mode ── */

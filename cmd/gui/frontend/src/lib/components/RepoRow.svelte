@@ -2,6 +2,7 @@
   import type { CredentialStatus, RepoState, RepoDetailView, EditorInfo, AIHarnessInfo, TerminalProfileInfo } from '../types';
 
   import type { ErrorActions } from '../explain';
+  import type { PRSelection } from '../pr-status';
 
   // RowProps is what every row shares with its list: App builds it once and
   // each view passes it down unchanged. The detail fields feed RepoTree, the
@@ -33,8 +34,7 @@
     fetchRepo: (sourceKey: string, repoKey: string) => void;
     toggleActionMenu: (repoKey: string) => void;
     closeActionMenu: () => void;
-    togglePRPopover: (key: string) => void;
-    closePRPopover: () => void;
+    togglePRPopover: (selection: PRSelection) => void;
     sweepBranches: (sourceKey: string, repoKey: string) => void;
     toggleContainer: (sourceKey: string, repoName: string) => Promise<void>;
     rescanContainer: () => Promise<void>;
@@ -49,11 +49,12 @@
 <script lang="ts">
   // One clone of the repo list: status shape, PR badges, branch, its words,
   // launchers, fetch and ⋯.
+  import { tick } from 'svelte';
   import { fade } from 'svelte/transition';
   import { bridge } from '../bridge';
-  import { openExternal, openRepoExternal } from '../external';
+  import { openRepoExternal } from '../external';
   import { pushNotice, errorText } from '../notices';
-  import { accounts, repoStates, prSettings, prsByAccount, lookupPRSummary, sources, workspaceMembers, workspaceUnknown, workspaceDiagnostics, themeStore } from '../stores';
+  import { repoStates, prSettings, prsByAccount, lookupPRSummary, sources, workspaceMembers, workspaceUnknown, workspaceDiagnostics, themeStore } from '../stores';
   import { statusColor, rowGlyph, COUNT_BADGES } from '../status';
   import { derivePresentation, CALM_RANK } from '../presentation';
   import { t } from '../i18n';
@@ -62,7 +63,6 @@
   import { editorOff } from '../remotehost';
   import { onActivateKey } from '../keyboard';
   import LauncherMenu from '../LauncherMenu.svelte';
-  import PRPopover from '../PRPopover.svelte';
   import BrandIcon, { terminalLogo, harnessLogo, editorLogo } from '../BrandIcon.svelte';
   import UIIcon from '../UIIcon.svelte';
 
@@ -107,8 +107,7 @@
   export let fetchRepo: (sourceKey: string, repoKey: string) => void;
   export let toggleActionMenu: (repoKey: string) => void;
   export let closeActionMenu: () => void;
-  export let togglePRPopover: (key: string) => void;
-  export let closePRPopover: () => void;
+  export let togglePRPopover: (selection: PRSelection) => void;
   export let sweepBranches: (sourceKey: string, repoKey: string) => void;
   export let toggleContainer: (sourceKey: string, repoName: string) => Promise<void>;
   export let rescanContainer: () => Promise<void>;
@@ -205,23 +204,14 @@
     closeActionMenu();
   }
 
-  // Build the provider-native "all PRs" URL for a given repo full name.
-  function providerPRsURL(providerName: string, baseURL: string, repoFull: string): string {
-    const base = (baseURL || '').replace(/\/+$/, '') || defaultProviderBase(providerName);
-    if (!base || !repoFull) return '';
-    switch (providerName) {
-      case 'github':   return `${base}/${repoFull}/pulls`;
-      case 'gitlab':   return `${base}/${repoFull}/-/merge_requests`;
-      case 'gitea':
-      case 'forgejo':  return `${base}/${repoFull}/pulls`;
-      default:         return '';
+  async function showPRs(kind: PRSelection['kind'], event: MouseEvent) {
+    const key = `${repoKey}|${kind}`;
+    const opened = openPRPopover !== key;
+    togglePRPopover({ key, accountKey: rowAccountKey, repoName, kind });
+    if (opened && event.detail === 0) {
+      await tick();
+      document.querySelector<HTMLElement>('#pr-status button')?.focus();
     }
-  }
-
-  function defaultProviderBase(providerName: string): string {
-    if (providerName === 'github') return 'https://github.com';
-    if (providerName === 'gitlab') return 'https://gitlab.com';
-    return '';
   }
 
   // The words' tooltip splits local changes into changed and untracked files.
@@ -300,47 +290,26 @@
 {#snippet prBadges()}
   {#if !deleteMode && $prSettings.enabled}
     {@const prSummary = lookupPRSummary($prsByAccount, rowAccountKey, repoName)}
-    {@const acctForPRs = $accounts[rowAccountKey]}
     {#if prSummary.authored.length > 0}
-      <div class="action-menu-container pr-badge-wrap">
-        <button class="pr-badge pr-badge-authored" on:click|stopPropagation={() => togglePRPopover(`${repoKey}|authored`)} title={$t(prSummary.authored.length === 1 ? 'row.prAuthoredOne' : 'row.prAuthored', { n: prSummary.authored.length })}>
+      <div class="pr-badge-wrap">
+        <button type="button" class="pr-badge pr-badge-authored"
+          aria-expanded={openPRPopover === `${repoKey}|authored`}
+          aria-controls={openPRPopover === `${repoKey}|authored` ? 'pr-status' : undefined}
+          on:click|stopPropagation={(e) => showPRs('authored', e)}
+          title={$t(prSummary.authored.length === 1 ? 'row.prAuthoredOne' : 'row.prAuthored', { n: prSummary.authored.length })}>
           &#128221; {prSummary.authored.length}
         </button>
-        {#if openPRPopover === `${repoKey}|authored`}
-          <div transition:fade={{ duration: 80 }}>
-            <PRPopover
-              kind="authored"
-              prs={prSummary.authored}
-              partial={prSummary.partial}
-              providerName={acctForPRs?.provider || ''}
-              providerAllURL={providerPRsURL(acctForPRs?.provider || '', acctForPRs?.url || '', repoName)}
-              onOpenPR={(url) => { openExternal(url); closePRPopover(); }}
-              onOpenAll={() => { const u = providerPRsURL(acctForPRs?.provider || '', acctForPRs?.url || '', repoName); if (u) openExternal(u); closePRPopover(); }}
-            />
-          </div>
-        {/if}
       </div>
     {/if}
     {#if prSummary.reviewRequested.length > 0}
-      <div class="action-menu-container pr-badge-wrap">
-        <button class="pr-badge pr-badge-review"
-          on:click|stopPropagation={() => togglePRPopover(`${repoKey}|review`)}
+      <div class="pr-badge-wrap">
+        <button type="button" class="pr-badge pr-badge-review"
+          aria-expanded={openPRPopover === `${repoKey}|review`}
+          aria-controls={openPRPopover === `${repoKey}|review` ? 'pr-status' : undefined}
+          on:click|stopPropagation={(e) => showPRs('review', e)}
           title={$t(prSummary.reviewRequested.length === 1 ? 'row.prReviewOne' : 'row.prReview', { n: prSummary.reviewRequested.length })}>
           &#128064; {prSummary.reviewRequested.length}
         </button>
-        {#if openPRPopover === `${repoKey}|review`}
-          <div transition:fade={{ duration: 80 }}>
-            <PRPopover
-              kind="review"
-              prs={prSummary.reviewRequested}
-              partial={prSummary.partial}
-              providerName={acctForPRs?.provider || ''}
-              providerAllURL={providerPRsURL(acctForPRs?.provider || '', acctForPRs?.url || '', repoName)}
-              onOpenPR={(url) => { openExternal(url); closePRPopover(); }}
-              onOpenAll={() => { const u = providerPRsURL(acctForPRs?.provider || '', acctForPRs?.url || '', repoName); if (u) openExternal(u); closePRPopover(); }}
-            />
-          </div>
-        {/if}
       </div>
     {/if}
   {/if}
@@ -560,7 +529,7 @@
   .branch-badge { font-size: 10px; padding: 1px 5px; border-radius: 3px; background: var(--bg-hover); color: var(--text-dim); white-space: nowrap; }
   .branch-badge.detached { color: var(--status-error, #D81E5B); }
   /* PR indicators (issue #29) */
-  .pr-badge-wrap { position: relative; display: inline-flex; align-items: center; }
+  .pr-badge-wrap { display: inline-flex; align-items: center; }
   .pr-badge {
     display: inline-flex;
     align-items: center;

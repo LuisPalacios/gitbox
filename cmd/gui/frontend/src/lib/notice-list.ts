@@ -1,6 +1,5 @@
-// Result cards and messages (issue #138): what a finished operation did,
-// or why an action failed. They replace window.alert() and the native error
-// dialog. Info and success notices dismiss themselves after a few seconds;
+// Session status notices: what a finished operation did or why an action
+// failed. Info and success notices dismiss themselves after a few seconds;
 // errors stay until I dismiss them.
 //
 // Each session keeps its own list (#381): createNotices makes one. Kept

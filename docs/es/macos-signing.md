@@ -71,4 +71,4 @@ Como las releases no están firmadas, macOS muestra un aviso de Gatekeeper cuand
 - Ejecutar `bash "/Volumes/gitbox/Install Gitbox.command"` desde Terminal. El script incluido en el DMG copia `GitboxApp.app` a `/Applications/` y elimina el atributo de cuarentena.
 - Eliminar el atributo de cuarentena a mano: `xattr -cr /Applications/GitboxApp.app`.
 - Instalar con `scripts/bootstrap.sh`, que verifica la versión y elimina la cuarentena solo en compilaciones sin firma o con firma ad hoc.
-- Actualizar desde la propia app (la píldora de actualización del pie). El actualizador descarga el zip por sí mismo, así que macOS nunca lo pone en cuarentena.
+- Actualizar desde la propia app (la píldora de actualización en la barra del logo). El actualizador descarga el zip por sí mismo, así que macOS nunca lo pone en cuarentena.

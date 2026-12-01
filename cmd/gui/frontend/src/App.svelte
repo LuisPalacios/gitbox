@@ -7,7 +7,7 @@
   import PullPlanModal from './lib/modals/PullPlanModal.svelte';
   import type { DoctorPrecheckDTO } from './lib/bridge';
   import { backgroundAllowed } from './lib/readonly';
-  import { themeStore } from './lib/stores';
+  import { lookupPRSummary, themeStore } from './lib/stores';
   import { activeSession, defaultBundle } from './lib/session/active';
   import { detailLocked, accountHealth } from './lib/status';
   import { derivePresentation, CALM_RANK } from './lib/presentation';
@@ -24,13 +24,8 @@
   import type { ConfigDTO, CredentialFinding, CredentialStatus, RepoState, MirrorCredentialCheck, EditorInfo, AIHarnessInfo, TerminalAppInfo, ShellInfo, TerminalProfileInfo, WorkspaceChoiceDTO, RepoDetailView, GlobalIdentityWarn, GCMWarn, GitignoreWarn, GitignoreInstalled, StartupSnapshot } from './lib/types';
   import Onboarding from './lib/Onboarding.svelte';
   import ConfigErrorScreen from './lib/components/ConfigErrorScreen.svelte';
-  import ReloadErrorBanner from './lib/components/ReloadErrorBanner.svelte';
-  import OfflineBanner from './lib/components/OfflineBanner.svelte';
-  import DeleteModeBanner from './lib/components/DeleteModeBanner.svelte';
   import TopBar from './lib/components/TopBar.svelte';
   import SessionTabs from './lib/components/SessionTabs.svelte';
-  import Banners from './lib/components/Banners.svelte';
-  import CredentialWarning from './lib/components/CredentialWarning.svelte';
   import PreferencesPage from './lib/components/prefs/PreferencesPage.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
   import AttentionView from './lib/components/AttentionView.svelte';
@@ -39,15 +34,17 @@
   import type { RowProps } from './lib/components/RepoRow.svelte';
   import MirrorsTab from './lib/components/MirrorsTab.svelte';
   import Footer from './lib/components/Footer.svelte';
-  import ActivityStrip from './lib/components/ActivityStrip.svelte';
-  import Notices from './lib/components/Notices.svelte';
+  import UpdatePill from './lib/components/UpdatePill.svelte';
+  import { prStatus, type PRSelection } from './lib/pr-status';
+  import { sessionStatus } from './lib/status-messages';
+  import { blockedActionHint } from './lib/ro';
   import type { StoreBundle } from './lib/session/bundle';
   import { sessionTabs } from './lib/session/tabs';
   import type { TabStrip } from './lib/session/tabs';
   import type { SessionController, UpdateStores } from './lib/session/controller';
   import type { SessionInfo } from './lib/bridge';
   import ExternalConfirm from './lib/components/ExternalConfirm.svelte';
-  import { setLinkNoticeTitle } from './lib/external';
+  import { openExternal, setLinkNoticeTitle } from './lib/external';
   import DiscoverModal from './lib/modals/DiscoverModal.svelte';
   import SshTokenModal from './lib/modals/SshTokenModal.svelte';
   import EditAccountModal from './lib/modals/EditAccountModal.svelte';
@@ -158,7 +155,7 @@
   const bridge: typeof ownBridge = primary ? ownBridge : { ...ownBridge, markStartup: async () => {} };
   const { t } = createTexts(sessionStores.remoteTextHost);
   const pushNotice = sessionStores.pushNotice;
-  const { configStore, accounts, sources, mirrors, repoStates, prSettings, workspacePlaceholders, remoteHost } = sessionStores;
+  const { configStore, accounts, sources, mirrors, repoStates, prSettings, workspacePlaceholders, remoteHost, notices, prsByAccount } = sessionStores;
   const session = createSessionController({
     bridge,
     subscribe: sessionEvents.forSession(info?.id ?? ''),
@@ -203,7 +200,7 @@
     }
   }
   const {
-    syncing, fetchRun, pullRun, fetchingAll, refreshing, fetchingRepos, lastFetchTime, networkDown, credStatuses,
+    syncing, fetchRun, pullRun, fetchingAll, fetchingRepos, lastFetchTime, networkDown, credStatuses,
     mirrorChecking, mirrorSettingUp, mirrorSetupResultModal, mirrorDiscoverLoading, mirrorDiscoverResults,
     mirrorDiscoverError, mirrorDiscoverProgress, rollbackVersion, remoteTint,
     firstRun, cfgLoadErrorModal, cfgLoadErrorMsg, cfgLoadErrorBusy, cfgRepairFailure, cfgBackups, configPath, serverOS,
@@ -214,7 +211,7 @@
   } = session;
 
   // ── Update state ──
-  // Footer shows the update of the app, the same in every tab: the default
+  // The logo bar shows the update of the app, the same in every tab: the default
   // session hears of it, and another tab shows that session's. The error
   // of applying it stays here.
   const { updateInfo, updateApplying, updateProgress, updateDone, updateDismissed } = update ?? session;
@@ -634,7 +631,7 @@
     repoDetail = null;
     actionMenuRepo = null;
     actionMenuAccount = null;
-    openPRPopover = null;
+    closePRPopover();
     expandedCard = null;
     saveLayout();
   }
@@ -1242,14 +1239,43 @@
     } catch (e) { settingsSaveFailed(e, () => setPRIncludeDrafts(include)); }
   }
 
-  // Which PR popover is open: key is `${sourceKey}/${repoName}|${kind}` or null.
-  let openPRPopover: string | null = null;
-  function togglePRPopover(key: string) {
-    openPRPopover = openPRPopover === key ? null : key;
+  // The PR badge whose items the status area is showing.
+  let prSelection: PRSelection | null = null;
+  let prPage = 0;
+  $: selectedPR = prSelection && !remoteOffline && !deleteMode && !showSettings ? prStatus(
+    prSelection, lookupPRSummary($prsByAccount, prSelection.accountKey, prSelection.repoName), $accounts[prSelection.accountKey], prPage, $t,
+    { open: (url) => { void openExternal(url); closePRAndFocusBadge(); }, next: (page) => { prPage = page; }, close: closePRAndFocusBadge },
+  ) : null;
+  $: openPRPopover = selectedPR ? prSelection?.key ?? null : null;
+  function togglePRPopover(selection: PRSelection) {
+    prSelection = prSelection?.key === selection.key ? null : selection;
+    prPage = 0;
   }
   function closePRPopover() {
-    openPRPopover = null;
+    prSelection = null;
   }
+  function closePRAndFocusBadge() {
+    const badge = document.querySelector<HTMLButtonElement>('[aria-controls="pr-status"][aria-expanded="true"]');
+    closePRPopover();
+    badge?.focus();
+  }
+  $: if (remoteOffline || deleteMode || showSettings) closePRPopover();
+
+  $: statusMessages = sessionStatus({
+    remoteOffline, remote: windowMode === 'remote', remoteState: $remoteState,
+    reloadError: $reloadError, networkDown: $networkDown, fetching: $fetchingAll, deleteMode,
+    credentialFindings: $credentialFindings, runs: [$pullRun, $fetchRun], identity: globalIdentityWarn,
+    gcm: globalGCMWarn, fixingGCM: globalGCMFixing, gitignore: gitignoreWarn, installingGitignore: gitignoreInstalling,
+    gitignoreInstalled, gitignoreError, notices: $notices, hint: $blockedActionHint,
+  }, $t, {
+    reconnect: () => { void bridge.remoteReconnect().catch(console.error); }, retryFetch: () => { void runFetchAll(true); },
+    exitDelete: () => { deleteMode = false; }, reviewCredentials: openSystemCheck,
+    fixIdentity: fixGlobalIdentity, fixGCM: fixGlobalGCM, installGitignore: installGlobalGitignore,
+    dismissReload: () => { $reloadError = ''; }, dismissIdentity: () => { globalIdentityWarn = null; },
+    dismissGCM: () => { globalGCMWarn = null; }, dismissGitignore: () => { gitignoreWarn = null; },
+    dismissGitignoreInstalled: () => { gitignoreInstalled = null; }, dismissGitignoreError: () => { gitignoreError = ''; },
+    dismissNotice: sessionStores.dismissNotice,
+  });
 
   async function setFetchInterval(val: string) {
     try {
@@ -1274,7 +1300,7 @@
     revealLabel, configEditors, configProfiles, configAIHarnesses, actionMenuRepo, openPRPopover,
     expandedRepo, repoDetail, detailLoading, repoActions, credentialStatuses: $credStatuses, fixProofCredential,
     activateRepoRow, askDelete, syncRepo, cloneRepo, fetchRepo, toggleActionMenu, closeActionMenu,
-    togglePRPopover, closePRPopover, sweepBranches,
+    togglePRPopover, sweepBranches,
     toggleContainer, rescanContainer, chooseWorkspace, findWorkspaceFolder, toggleRepoCollapsed, isContainerRepo, showAccountView,
   };
 
@@ -1526,15 +1552,15 @@
 
 <svelte:window bind:innerWidth on:click={(e) => {
   const inMenu = e.target instanceof Element && e.target.closest('.action-menu-container');
-  const inPRPopover = e.target instanceof Element && e.target.closest('.pr-badge-wrap');
+  const inPRPopover = e.target instanceof Element && e.target.closest('.pr-badge-wrap, .status-footer');
   if (actionMenuRepo && !inMenu) closeActionMenu();
   if (actionMenuAccount && !inMenu) closeAccountMenu();
   if (expandedCard && !(e.target instanceof Element && e.target.closest('.card-open'))) expandedCard = null;
-  if (openPRPopover && !inPRPopover) openPRPopover = null;
+  if (prSelection && !inPRPopover) closePRPopover();
 }} on:keydown={(e) => {
   sidebarKey(e);
   if (e.key === 'Escape' && expandedCard) expandedCard = null;
-  if (e.key === 'Escape' && openPRPopover) openPRPopover = null;
+  if (e.key === 'Escape' && prSelection && active) closePRAndFocusBadge();
 }} />
 
 <!-- ════════════════════════════════════════════════════════════ -->
@@ -1566,8 +1592,10 @@
 {#if active && framed}
   <!-- svelte-ignore a11y-no-static-element-interactions -->
   <div class="frame-head" on:dblclick={zoomFromFrame}>
-    <TopBar bare={!dashboard} dimmed={dashboard && remoteOffline} syncing={$syncing} pullPlanBusy={loadingPullPlan || !!pullPlan} fetchingAll={$fetchingAll} refreshing={$refreshing} {themeChoice} bind:deleteMode bind:showSettings remote={windowMode === 'remote' ? $remoteState : null}
-      {syncAll} runFetchAll={() => runFetchAll(true)} {cycleTheme} {rail} {sidebarShortcut} {toggleSidebar} />
+    <TopBar bare={!dashboard} dimmed={dashboard && remoteOffline} syncing={$syncing} pullPlanBusy={loadingPullPlan || !!pullPlan} fetchingAll={$fetchingAll} {themeChoice} bind:deleteMode bind:showSettings remote={windowMode === 'remote' ? $remoteState : null}
+      {syncAll} runFetchAll={() => runFetchAll(true)} {cycleTheme} {rail} {sidebarShortcut} {toggleSidebar}>
+      <UpdatePill bind:updateInfo={$updateInfo} bind:updateApplying={$updateApplying} bind:updateError bind:updateDismissed={$updateDismissed} updateProgress={$updateProgress} updateDone={$updateDone} />
+    </TopBar>
     {#if strip}
       <SessionTabs {...strip} remote={windowMode === 'remote' ? $remoteState : null} mac={hostOS === 'darwin'} />
     {/if}
@@ -1611,33 +1639,7 @@
 
   {#if active}
   <!-- ══════ DASHBOARD ══════ -->
-  <!-- The card (#474): the session's banners first, under its band. -->
-  {#if remoteOffline && $remoteState}
-    <div class="remote-offline-banner" role="status">
-      {#if $remoteState.state === 'connected'}
-        <span>{$t('remote.syncing', { alias: $remoteState.alias })}</span>
-      {:else}
-        <span>{$t('remote.offline', { alias: $remoteState.alias })}</span>
-        {#if $remoteState.state === 'connecting' && $remoteState.waiting}<span class="remote-waiting" role="status"><span aria-hidden="true">&#9888;</span> {$t(`remote.waiting.${$remoteState.waiting}`)}</span>{/if}
-        {#if $remoteState.state === 'connecting' && $remoteState.attempt}<span class="remote-attempt">{$t('remote.reconnecting', { attempt: $remoteState.attempt, attempts: $remoteState.attempts ?? $remoteState.attempt })}</span>{/if}
-        <button class="remote-reconnect" disabled={$remoteState.state === 'connecting' || $remoteState.state === 'installing'}
-          on:click={() => bridge.remoteReconnect().catch(console.error)}>{$t('remote.reconnect')}</button>
-      {/if}
-    </div>
-  {/if}
-  <ReloadErrorBanner bind:reloadError={$reloadError} remote={windowMode === 'remote'} />
-  <OfflineBanner hosts={$networkDown} retrying={$fetchingAll} onRetry={() => runFetchAll(true)} />
-  <DeleteModeBanner {deleteMode} onExit={() => deleteMode = false} />
-  <CredentialWarning findings={$credentialFindings} onReview={openSystemCheck} />
-
-  <!-- ── ACTIVITY STRIP (Fetch all / Pull all) ── -->
-  <ActivityStrip run={$pullRun || $fetchRun} />
-
-  <!-- ── GLOBAL WARNINGS (identity, GCM helper, gitignore) ── -->
-  <Banners bind:globalIdentityWarn bind:globalGCMWarn bind:gitignoreWarn bind:gitignoreInstalled bind:gitignoreError
-    {globalGCMFixing} {gitignoreInstalling} {fixGlobalIdentity} {fixGlobalGCM} {installGlobalGitignore} />
-
-  <div class="body">
+  <div class="body" inert={remoteOffline}>
     <!-- ── SIDEBAR ── -->
     <Sidebar view={currentView} {rail} credStatuses={$credStatuses} {attention} {totalRepos} orphanCount={$orphanCount} scanIncomplete={$skippedFolders > 0} ignoredCount={$ignoredClones.length}
       {setView} onAddAccount={addAccount} {showOrphanModal} />
@@ -1672,8 +1674,7 @@
     </main>
   </div>
 
-  <!-- ── SUMMARY FOOTER ── -->
-  <Footer bind:updateInfo={$updateInfo} bind:updateApplying={$updateApplying} bind:updateError bind:updateDismissed={$updateDismissed} updateProgress={$updateProgress} updateDone={$updateDone} />
+  <Footer messages={selectedPR ? [...statusMessages, { ...selectedPR, foreground: true }] : statusMessages} />
   {/if}
 
   {#if pullPlan}
@@ -1741,9 +1742,7 @@
   <!-- ── CREATE REPO MODAL ── -->
   <CreateRepoModal bind:this={createRepoDialog} />
 
-  <!-- ── RESULT CARDS AND MESSAGES ── -->
   {#if active}
-    <Notices />
     <ExternalConfirm />
   {/if}
 
@@ -1782,24 +1781,8 @@
   }
   /* A shell in the background: its modals stay mounted, out of sight. */
   .inactive { display: none !important; }
-  /* A remote window after a disconnect (#240): the last state stays,
-     dimmed and inert, under the banner. */
-  .app.remote-offline > :global(:not(.remote-offline-banner)) { opacity: 0.45; pointer-events: none; filter: grayscale(0.6); transition: opacity 0.2s; }
-  .remote-offline-banner {
-    display: flex; align-items: center; gap: 12px; padding: 8px 24px; font-size: 13px;
-    color: var(--text-primary); background: rgba(216, 30, 91, 0.10); border-bottom: 1px solid rgba(216, 30, 91, 0.35);
-  }
-  .remote-reconnect {
-    margin-left: auto; padding: 4px 14px; border-radius: 6px; border: 1px solid #2563eb; background: #2563eb;
-    color: #fff; font-size: 12px; font-weight: 500; cursor: pointer;
-  }
-  .remote-reconnect:disabled { opacity: 0.55; cursor: default; }
-  /* The colors of the global warnings (Banners.svelte): an action waits. */
-  .remote-waiting {
-    padding: 4px 10px; background: #431407; border: 1px solid #c2410c; border-radius: 6px;
-    font-size: 12px; color: #fdba74; line-height: 1.4;
-  }
-  :global([data-theme="light"]) .remote-waiting { background: #fff7ed; border-color: #c2410c; color: #7c2d12; }
+  /* The status area keeps Reconnect and error details usable during an SSH outage. */
+  .app.remote-offline > :global(:not(.status-footer)) { opacity: 0.45; pointer-events: none; filter: grayscale(0.6); transition: opacity 0.2s; }
   /* Sidebar next to the view; each view scrolls on its own. */
   .body { flex: 1; min-height: 0; display: flex; position: relative; }
   .content { flex: 1; min-width: 0; display: flex; flex-direction: column; container: content / inline-size; }

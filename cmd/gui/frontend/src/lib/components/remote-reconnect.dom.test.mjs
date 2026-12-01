@@ -43,6 +43,7 @@ async function remoteWindow(t) {
     MarkStartup: async () => {},
     GetWindowMode: async () => 'remote',
     RemoteInfo: async () => connected,
+    RemoteReconnect: async () => ({}),
     // The top bar asks whether remote mode is on before the window knows it is a remote one (#330).
     ListRemotes: async () => ({ current: alias, remotes: [{ alias, open: true, state: 'connected' }], remoteEditors: [] }),
     GetConfigLoadError: async () => '',
@@ -94,7 +95,7 @@ test('a resumed reconnect during Fetch all keeps the view and shows the complete
   emit('fetch:alldone', 13, '8', {})
   ui.finishFetchAll('finished')
   await waitFor(() => assert.equal(screen.getByTitle('Fetch all').disabled, false))
-  assert.equal(screen.queryByText('Fetch finished'), null)
+  assert.equal(screen.queryByText(/^Fetch finished/), null)
 
   await fireEvent.click(screen.getByRole('button', { name: /All repos/ }))
   assert.equal(screen.getByRole('button', { name: /All repos/ }).getAttribute('aria-current'), 'true')
@@ -103,10 +104,24 @@ test('a resumed reconnect during Fetch all keeps the view and shows the complete
   await waitFor(() => assert.equal(fetchAllCalls(), 2))
   emit('fetch:allstart', 14, '9', null)
 
-  // The link drops: the window connects again, and the daemon replays
+  const footer = window.document.querySelector('footer.status-footer')
+  const body = window.document.querySelector('.app > .body')
+  assert.ok(body.compareDocumentPosition(footer) & window.Node.DOCUMENT_POSITION_FOLLOWING)
+
+  // The link drops. Reconnect remains available below the dashboard.
+  emit('remote:state', 99, '40', { state: 'disconnected', alias, remoteEditors: [] }, true)
+  const reconnect = await screen.findByRole('button', { name: /^(?:Connect|Reconnect)$/ })
+  assert.ok(footer.contains(reconnect))
+  assert.equal(reconnect.disabled, false)
+  await fireEvent.click(reconnect)
+  assert.equal(native.calls.filter((call) => call.name === 'RemoteReconnect').length, 1)
+
+  // The window connects again and the daemon replays
   // what the window missed before it says connected.
   emit('remote:state', 100, '40', { state: 'connecting', alias, attempt: 1, attempts: 3, remoteEditors: [] }, true)
-  await waitFor(() => assert.ok(screen.getByText(/attempt 1 of 3/)))
+  const attempting = await screen.findByText(/1\s*(?:of|\/)\s*3/)
+  assert.ok(footer.contains(attempting))
+  assert.equal(screen.getByRole('button', { name: /^(?:Connect|Reconnect)$/ }).disabled, true)
   for (const [i, repo] of repos.entries()) emit('fetch:done', 15 + i, String(10 + i), { source, repo })
   emit('fetch:alldone', 17, '9', {})
   ui.setWatermark(20)
@@ -115,8 +130,7 @@ test('a resumed reconnect during Fetch all keeps the view and shows the complete
   ui.finishFetchAll('finished')
 
   // The replayed run ends with its result card.
-  await waitFor(() => assert.ok(screen.getByText('Fetch finished')))
-  assert.ok(screen.getByText('2 clones fetched'))
+  assert.ok(footer.contains(await screen.findByText(/^Fetch finished.*2 clones fetched/)))
   assert.equal(screen.queryByText(/Not connected to the host/), null)
   // Status is read again; nothing else is reloaded, and the view stays.
   const sinceReconnect = () => native.calls.slice(reconnected).map((call) => call.name)
@@ -124,6 +138,7 @@ test('a resumed reconnect during Fetch all keeps the view and shows the complete
   const reload = sinceReconnect().slice(0, sinceReconnect().indexOf('RefreshStatus'))
   assert.ok(!['IsFirstRun', 'BeginStatus'].some((name) => reload.includes(name)), `the resumed reconnect reloaded everything: ${reload}`)
   await waitFor(() => assert.equal(window.document.querySelector('.remote-offline-banner'), null))
+  assert.equal(window.document.querySelector('.app > .body'), body)
   assert.equal(screen.getByRole('button', { name: /All repos/ }).getAttribute('aria-current'), 'true', 'the view changed')
   assert.equal(fetchAllCalls(), 2, 'the reconnect started another fetch-all')
   assert.deepEqual(native.unexpected, [])
@@ -137,11 +152,12 @@ test('a reconnect that cannot resume reloads everything but keeps the view', asy
   const before = snapshots()
 
   emit('remote:state', 100, '40', { state: 'connecting', alias, attempt: 1, attempts: 3, remoteEditors: [] }, true)
-  await waitFor(() => assert.ok(screen.getByText(/attempt 1 of 3/)))
+  await waitFor(() => assert.ok(screen.getByText(/1\s*(?:of|\/)\s*3/)))
   emit('remote:state', 101, '41', connected, true)
 
   await waitFor(() => assert.equal(snapshots(), before + 1))
   await waitFor(() => assert.ok(native.calls.filter((call) => call.name === 'BeginStatus').length >= 2))
+  assert.ok((await screen.findByText(/Reconnected to/)).closest('footer.status-footer'))
   const [passID] = native.calls.findLast((call) => call.name === 'BeginStatus').args
   emit('status:batch', 30, '50', { passID, revision: 1, items: repos.map(status), done: true })
   await waitFor(() => assert.equal(window.document.querySelector('.remote-offline-banner'), null))

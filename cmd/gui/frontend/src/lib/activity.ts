@@ -1,5 +1,5 @@
 // Long-running operations (Fetch all, Pull all) as data: what a run covers,
-// how far it got, and the summary its result card shows (issue #138).
+// how far it got, and the summary it shows in the status bar.
 //
 // Kept free of runtime imports so lib/activity.test.mjs can load it on its
 // own: statuses and accounts come in as functions.

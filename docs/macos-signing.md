@@ -71,4 +71,4 @@ Because releases are unsigned, macOS shows a Gatekeeper warning when a user open
 - Run `bash "/Volumes/gitbox/Install Gitbox.command"` from Terminal. The script bundled in the DMG copies `GitboxApp.app` to `/Applications/` and removes the quarantine attribute.
 - Remove the quarantine attribute by hand: `xattr -cr /Applications/GitboxApp.app`.
 - Install with `scripts/bootstrap.sh`, which verifies the release and clears quarantine only for unsigned or ad-hoc-signed builds.
-- Update from inside the app (the update pill in the footer). The updater downloads the zip itself, so macOS never quarantines it.
+- Update from inside the app (the update pill in the logo bar). The updater downloads the zip itself, so macOS never quarantines it.

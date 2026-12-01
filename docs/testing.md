@@ -303,7 +303,7 @@ I let the opening transition and result update finish before reading element siz
 I run permission checks against a temporary `XDG_CONFIG_HOME` with synthetic accounts and dummy credential files. I never relax production credential permissions or copy real credential files into an exposure fixture.
 
 - I open **Preferences → Tools → Diagnostics → System check** and confirm that credential findings show the affected path, problem and suggested action without token contents. A clean fixture passes; an unreadable or unsupported permission state reports a finding rather than success.
-- In the fixture only, I give a dummy file mode `0644` on Unix or a Windows ACL grant outside owner/SYSTEM/Administrators. After restarting, the exposure warning appears above the dashboard and opens System check. The audit leaves permissions unchanged. After repairing the fixture permissions, **Re-check** clears the finding and warning.
+- In the fixture only, I give a dummy file mode `0644` on Unix or a Windows ACL grant outside owner/SYSTEM/Administrators. After restarting, the exposure warning appears in the bottom status bar and opens System check. The audit leaves permissions unchanged. After repairing the fixture permissions, **Re-check** clears the finding and warning.
 - I save and rename a dedicated test account, then confirm its credential still works after restarting. The isolated automated checks verify that both actions write git-credential-store format directly, including accounts without clones, and keep reading legacy raw-token files. I never print a real token or credential-file contents in test output.
 
 ### Clone identity proof
@@ -375,7 +375,7 @@ I launch GitboxApp on each platform with the commands `./scripts/run-commands.sh
 - [ ] Account edit and rename keep the clones, the view and the credential
 - [ ] Credential setup works for token, GCM and SSH
 - [ ] Discovery: **Find** → select repos → **Add & Pull** clones them into the account's root
-- [ ] Clone, **Pull all** and **Fetch all** update the status dots; the activity strip shows the scope while they run, and a result card sums them up
+- [ ] Clone, **Pull all** and **Fetch all** update the status dots. The bottom status bar shows the scope and progress of bulk operations, followed by their results
 - [ ] In a test repo whose checkout leaves an untracked file, I clone the repo and check that the row goes from **Checking…** to **1 local change · protected**. I repeat in Spanish.
 - [ ] The repo detail panel shows branch, ahead/behind and changed files; a clone with incoming updates opens a scrollable list of every commit with author and message, keeps local-file details, and refreshes after an update
 - [ ] Incoming preview: a long list fits a small window; switching clones or closing and reopening while loading never shows another clone's results; opening the panel alone does not fetch or pull
@@ -386,7 +386,8 @@ I launch GitboxApp on each platform with the commands `./scripts/run-commands.sh
 - [ ] Containers: a clone with nested clones shows an outlined ▾ chevron in place of its status dot; the chevron folds everything below, the name opens available details or otherwise folds the children, and folds survive a restart
 - [ ] Workspaces: a `.code-workspace` dropped at a clone's root makes it a container on the next window focus, with its nested clones below and missing listed folders as dimmed **not cloned** rows; a second file asks which one to use; the editor button opens the workspace file in VS Code
 - [ ] One interface: the logo bar has no mode switch, and a config with a leftover `ui_mode` opens with Mirrors, delete mode, the theme button, and rows with every detail and the per-row fetch button. Check native rendering at narrow and wide content widths in light and dark themes.
-- [ ] The window frame: the logo bar has no rings and the footer keeps the up-to-date, behind and mirror counts; the session tabs sit below the logo bar; switching between this computer and a host keeps the content card's top edge and height; the + after the tabs lists the open and saved hosts, connects a typed alias, hints at `user@host`, and opens the connection log and the Remote hosts window; a host's ✕ disconnects it. On macOS the window controls sit in the logo bar, and the window still drags, zooms on a double click, resizes, minimises and closes; on Windows and Linux the native frame stays. Check light and dark themes
+- [ ] The window frame: the logo bar has no rings or startup refresh text. The session tabs sit below the logo bar. Switching between this computer and a host keeps the content card's top edge and height. The + after the tabs lists the open and saved hosts, connects a typed alias, hints at `user@host`, and opens the connection log and the Remote hosts window. A host's ✕ disconnects it. On macOS the window controls sit in the logo bar, and the window still drags, zooms on a double click, resizes, minimises and closes. On Windows and Linux the native frame stays. Check light and dark themes
+- [ ] The bottom status bar reserves two lines from startup. At rest the first is empty and the second shows live counts. Start Fetch all, disconnect a remote host and toggle Delete mode. Check that the session's blocking state takes priority and that urgent messages and deliberately opened details can use the second line. Close the details or clear the condition and check that current counts return. Check a PR badge and the hint for an unavailable remote action. In narrow and wide windows the list keeps its top edge and the bar keeps its height as messages change
 - [ ] Mirrors view shows its groups with **Discover** and **Check all** in the header; a mirror chip opens into its card and folds back on an outside click or Escape
 - [ ] Preferences: System check and the Terminals Manager open; the theme follows the OS, light or dark, and survives a restart
 
@@ -398,7 +399,7 @@ I launch GitboxApp on each platform with the commands `./scripts/run-commands.sh
 
 ### Update and upgrade (at least one platform)
 
-- [ ] With a newer signed release published, the update pill appears in the footer; clicking it verifies the signature and checksum, applies the update, and the app restarts on the new version
+- [ ] With a newer signed release published, the update pill appears next to the GitBox title in the logo bar. Clicking it verifies the signature and checksum, applies the update, and restarts the app on the new version
 - [ ] On Windows, I update a test installation under `Program Files` from a signed test release. The User Account Control prompt names `GitboxApp.exe`, the new version opens with my user's permissions, and the update creates no `.cmd` file
 - [ ] The Linux AppImage pill opens the release page instead of updating
 - [ ] A v1 install upgrades to v2 and keeps its `gitbox.json`

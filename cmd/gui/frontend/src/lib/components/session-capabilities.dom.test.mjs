@@ -45,3 +45,49 @@ test('Preferences follow the capabilities of the active session', async (t) => {
   assert.deepEqual(dimmed(), [false, false])
   assert.deepEqual(native.unexpected, [])
 })
+
+test('a remote action explains itself on focus or hover and clears on session change', async (t) => {
+  const { window, activeSession, createStoreBundle, REMOTE_CAPABILITIES, get, blockedActionHint, ro, remoteOff } = await mount(t)
+  const local = get(activeSession)
+  const remote = createStoreBundle('remote:fixture')
+  remote.capabilities.set(REMOTE_CAPABILITIES)
+  const button = window.document.createElement('button')
+  button.title = 'Open repository configuration'
+  window.document.body.append(button)
+  const block = ro(button, 'openRepoConfigInEditor')
+  const launcher = window.document.createElement('button')
+  launcher.title = 'Open in editor'
+  window.document.body.append(launcher)
+  const disableLauncher = remoteOff(launcher, 'editor')
+  t.after(() => { block.destroy(); disableLauncher.destroy() })
+
+  activeSession.set(remote)
+  assert.equal(button.hasAttribute('title'), false)
+  assert.equal(button.getAttribute('aria-disabled'), 'true')
+  button.focus()
+  assert.equal(get(blockedActionHint), 'Not available in a remote window')
+  assert.equal(button.getAttribute('aria-description'), get(blockedActionHint))
+  assert.equal(button.dispatchEvent(new window.MouseEvent('click', { cancelable: true })), false)
+
+  launcher.dispatchEvent(new window.Event('pointerenter'))
+  assert.equal(get(blockedActionHint), "This editor can't open folders on remote hosts")
+  launcher.dispatchEvent(new window.Event('pointerleave'))
+  assert.equal(get(blockedActionHint), 'Not available in a remote window')
+
+  // CSS/title from a reactive control can change while the hint is active.
+  button.title = 'Open config'
+  await Promise.resolve()
+  assert.equal(button.hasAttribute('title'), false)
+  activeSession.set(local)
+  assert.equal(get(blockedActionHint), '')
+  assert.equal(button.title, 'Open config')
+  assert.equal(button.hasAttribute('aria-disabled'), false)
+  assert.equal(button.hasAttribute('aria-description'), false)
+  assert.equal(button.dispatchEvent(new window.MouseEvent('click', { cancelable: true })), true)
+
+  launcher.focus()
+  assert.equal(get(blockedActionHint), "This editor can't open folders on remote hosts")
+  disableLauncher.destroy()
+  assert.equal(get(blockedActionHint), '')
+  assert.equal(launcher.title, 'Open in editor')
+})
