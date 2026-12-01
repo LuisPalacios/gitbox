@@ -107,7 +107,7 @@ A terminal profile opens a local terminal that runs:
 ssh -t -- my-server 'cd -- '\''/srv/my repo'\'' && exec "$SHELL" -l'
 ```
 
-The `cd` is quoted for the host's login shell, fish included. Gitbox adds no `ssh` option, so a passphrase or host key prompt shows in the terminal. On macOS, Terminal and iTerm run it through the login shell, and a profile that cannot run a command, such as `open -a Warp`, is refused. On Linux the terminal runs `ssh` directly. On Windows, WezTerm or Alacritty with default arguments run `ssh` directly; every other profile, Windows Terminal included, starts `ssh.exe` in a new console.
+The `cd` is quoted for the host's login shell, fish included. On a host without a UTF-8 locale, fish shows non-ASCII letters of the folder name garbled in its prompt and `pwd`, but the terminal is in the right folder. Gitbox adds no `ssh` option, so a passphrase or host key prompt shows in the terminal. On macOS, Terminal and iTerm run it through the login shell, and a profile that cannot run a command, such as `open -a Warp`, is refused. On Linux the terminal runs `ssh` directly. On Windows, WezTerm or Alacritty with default arguments run `ssh` directly; every other profile, Windows Terminal included, starts `ssh.exe` in a new console.
 
 ### AI harnesses
 

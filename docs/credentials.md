@@ -116,7 +116,7 @@ If verification or the save fails, the old method stays. If a later step fails, 
 
 The red **Delete current {type} credential** button runs the same cleanup with no replacement; the account then reads **No credential set up**.
 
-Renaming the account key in **Edit account…** keeps clone folders and moves managed credentials; retry there if it stops. Before each fetch, Gitbox repairs each clone's identity, remote and credential settings; when a Git include overrides them, it warns and skips that clone.
+Renaming the account key in **Edit account…** keeps clone folders and moves managed credentials, while custom SSH identities stay in place; retry there if it stops. Before each fetch, Gitbox repairs each clone's identity, remote and credential settings; when a Git include overrides them, it warns and skips that clone.
 
 ## Fetch remotes
 

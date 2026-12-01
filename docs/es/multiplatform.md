@@ -1,199 +1,126 @@
 # Desarrollo multiplataforma
 
-Gitbox funciona en Windows, macOS y Linux. Los scripts de `scripts/` automatizan el ciclo de build, envío y smoke test, así que el trabajo se hace en una máquina y `GitboxApp` se ejecuta en las demás por SSH.
+> Para contribuidores: cómo compilo, envío y hago smoke tests de GitboxApp en Windows, macOS y Linux desde una sola máquina por SSH.
 
-La GUI no se puede cross-compilar: cada plataforma necesita su propio webview nativo (WebView2 en Windows, WebKit en macOS, WebKitGTK en Linux). Por eso los scripts envían el código fuente a cada remoto y ejecutan `wails build` allí.
+La GUI no se puede compilar de forma cruzada: cada plataforma necesita su propio webview nativo (WebView2 en Windows, WebKit en macOS, WebKitGTK en Linux). Los scripts de `scripts/` envían el código fuente a cada remoto por SSH y ejecutan `wails build` allí.
 
-Sin máquinas remotas, las pruebas unitarias y la prueba de escenario siguen ejecutándose en local, y CI cubre las demás plataformas. Consulta [Pruebas solo locales](#pruebas-solo-locales).
+Sin remotos, las pruebas y el build local siguen ejecutándose aquí. El check de PR de GitHub solo cubre Linux; el [gate local](local-gate.md) y los builds de release cubren macOS y Windows.
 
-## Qué necesitas
+## Qué necesito
 
-- Los requisitos de build de [developer-guide.md](developer-guide.md#requisitos-previos) (Go, Node.js, la Wails CLI y las librerías de cada OS) en la máquina de desarrollo y en cada remoto que compile la GUI.
-- Autenticación SSH basada en clave en todos los remotos (sin contraseñas).
+- Los [requisitos previos de compilación](developer-guide.md#requisitos-previos) en esta máquina y en cada remoto que compila la GUI.
+- SSH por clave a cada remoto, sin peticiones de contraseña.
 - Git Bash en Windows (viene con Git for Windows).
-- `jq` y `curl` en todas las máquinas, para la configuración de credenciales.
-- Una sesión de escritorio en cada máquina donde se lance la GUI de forma interactiva.
+- `jq` y `curl` en cada máquina, para la configuración de credenciales.
+- Una sesión de escritorio en cada máquina donde lanzo la GUI de forma interactiva.
 
-## Configuración inicial
-
-### 1. Configurar hosts SSH
+## Hosts SSH
 
 ```bash
 cp docs/.env.example .env
 ```
 
-Edita `.env` con tus hosts SSH remotos. Los scripts detectan el OS local, así que deja vacía la variable de esa plataforma y define las demás como `user@hostname`. Windows y macOS se dividen cada uno en dos targets por arquitectura, para que máquinas amd64 y arm64 puedan coexistir en un mismo `.env`:
+Los scripts detectan el SO local, así que dejo su variable vacía y pongo las demás como `user@hostname`:
 
-| Variable             | Target      | Plataforma                  |
-| -------------------- | ----------- | --------------------------- |
-| `SSH_WIN_INTEL_HOST` | `win-intel` | Windows amd64               |
-| `SSH_WIN_ARM_HOST`   | `win-arm`   | Windows arm64               |
-| `SSH_MAC_ARM_HOST`   | `mac-arm`   | macOS Apple Silicon (arm64) |
-| `SSH_MAC_INTEL_HOST` | `mac-intel` | macOS Intel (amd64)         |
-| `SSH_LINUX_HOST`     | `linux`     | Linux amd64                 |
+| Variable | Destino | Plataforma |
+| --- | --- | --- |
+| `SSH_WIN_INTEL_HOST` | `win-intel` | Windows amd64 |
+| `SSH_WIN_ARM_HOST` | `win-arm` | Windows arm64 |
+| `SSH_MAC_ARM_HOST` | `mac-arm` | macOS Apple silicon |
+| `SSH_MAC_INTEL_HOST` | `mac-intel` | macOS Intel |
+| `SSH_LINUX_HOST` | `linux` | Linux amd64 |
 
-Por ejemplo, en una máquina Windows amd64 con dos Macs y un equipo Linux como remotos:
-
-```bash
-SSH_WIN_INTEL_HOST=""
-SSH_WIN_ARM_HOST=""
-SSH_MAC_ARM_HOST="user@mac-arm-host"
-SSH_MAC_INTEL_HOST="user@mac-intel-host"
-SSH_LINUX_HOST="user@linux-host"
-```
-
-`docs/.env.example` incluye más escenarios. Deja una variable vacía u omítela para saltar esa plataforma. Un `.env` antiguo con un único `SSH_WIN_HOST` sigue funcionando: los scripts recurren a él cuando `SSH_WIN_INTEL_HOST` no está definido.
-
-Comprueba SSH antes de continuar:
+Una variable vacía o ausente omite esa plataforma. `SSH_REMOTE_MAC_HOST` y `SSH_REMOTE_MAC_KNOWN_HOSTS` indican la cuenta de macOS desechable de las pruebas del modo remoto. Un `.env` antiguo con un único `SSH_WIN_HOST` sigue funcionando como `SSH_WIN_INTEL_HOST`. `docs/.env.example` recoge más escenarios. Un worktree enlazado usa el `.env` del clon principal. Primero compruebo cada host:
 
 ```bash
 ssh -o ConnectTimeout=5 user@mac-arm-host 'echo ok'
 ```
 
-### 2. Preparar el fixture de pruebas
+## Fixture de pruebas y credenciales
 
-Copia `json/test-gitbox.json.example` a `test-gitbox.json` en la raíz del repo y rellena cuentas y tokens reales. [testing.md](testing.md#el-fixture-de-pruebas) explica el fixture y su clave `_test`, y [credentials.md](credentials.md#cómo-crear-un-pat) muestra cómo crear el token de cada proveedor.
-
-### 3. Configurar credenciales en todas las máquinas
+Creo `test-gitbox.json` como describe [Pruebas › El fixture de pruebas](testing.md#el-fixture-de-pruebas) y después lo preparo en cada máquina:
 
 ```bash
 ./scripts/setup-credentials.sh all
 ```
 
-Para cada target, el script copia `test-gitbox.json` y `scripts/test-setup-credentials.sh` al remoto y lo ejecuta allí. En cada máquina:
+Para cada destino, el script copia allí el fixture y `scripts/test-setup-credentials.sh` y:
 
-1. Verifica el token API de cada cuenta que tiene clave `_test`.
-2. Genera un par de claves SSH único para esa máquina, llamado `test-<hostname>-<account>-sshkey` (conserva las claves existentes).
-3. Añade una entrada `Host` por cuenta a `~/.ssh/config` (conserva las entradas existentes).
+1. Verifica el token de API de cada cuenta con una clave `_test`.
+2. Genera un par de claves SSH único para esa máquina, `test-<hostname>-<account>-sshkey`, y conserva las claves existentes.
+3. Añade una entrada `Host` por cuenta a la config SSH de `credential_ssh.ssh_folder` del fixture, nunca a `~/.ssh/config`.
 4. Prueba cada conexión SSH.
 
-Después registra las claves públicas de cada máquina en tus proveedores. Para cada clave que falla la verificación, el script imprime la página que debes abrir y la clave exacta que debes pegar:
+Para cada clave que falla imprime la página del proveedor y la clave pública que hay que pegar. Registro las claves y lo vuelvo a ejecutar hasta que cada línea muestra un `ok` verde.
 
-```text
-  FAIL  gitbox-github-myaccount — public key not registered
-        Add key at https://github.com/settings/keys: ssh-ed25519 AAAAC3... test-<hostname>-github-MyAccount
-```
+## Envío
 
-Vuelve a ejecutar `./scripts/setup-credentials.sh all` después de registrar las claves. Todas las líneas deberían mostrar un `ok` verde. El script es idempotente.
-
-## Flujo diario
-
-### Build local
-
-Empieza en la máquina donde trabajas: compila la GUI como se describe en [developer-guide.md](developer-guide.md#compilar-desde-el-código-fuente) y lánzala allí primero. La salida queda en `cmd/gui/build/bin/`.
-
-### Enviar a remotos
+Primero compilo y lanzo aquí ([Compilar desde el código fuente](developer-guide.md#compilar-desde-el-código-fuente)) y después:
 
 ```bash
 ./scripts/ship.sh            # todos los remotos configurados, en paralelo
 ./scripts/ship.sh myhost     # solo el host cuyo nombre corto coincide
 ```
 
-El nombre corto es la parte de host de `user@host` sin su dominio; el valor completo `user@host` también funciona. Antes de enviar nada, `ship.sh` construye los binarios de `gitbox-server` en esta máquina con `scripts/build-server.sh` (los targets de Linux y Apple silicon, salvo que `GITBOX_SERVER_TARGETS` diga otra cosa), así que todos los remotos embeben los mismos. Después, para cada remoto, `ship.sh`:
+`ship.sh` compila aquí los binarios `gitbox-server` (`GITBOX_SERVER_TARGETS` cambia el conjunto), así que todos los remotos embeben los mismos. Después, para cada remoto:
 
-1. Envía el código fuente con `tar | ssh` a `~/gitbox-remote-build`, sin `.git`, `.env`, `node_modules` ni la salida de build. Los binarios del servidor viajan dentro.
-2. Compila el frontend y después ejecuta `wails build -s -tags serverbin` con la versión y el commit del checkout local, tomados de `scripts/stamp.sh` y estampados mediante `-ldflags`, para que el binario remoto no muestre `dev-none`. Después ejecuta `scripts/check-gui-artifact.sh --no-size` en el remoto: la app debe informar de ese sello y llevar los binarios del servidor del mismo build.
-3. Deja el resultado preparado en `/tmp/GitboxApp.app` en macOS, `/tmp/GitboxApp` en Linux y `~/GitboxApp.exe` en Windows.
-4. Copia `test-gitbox.json` a `~/test-gitbox.json` cuando existe en la raíz del repo.
+1. Envía el código fuente con `tar | ssh` a `~/gitbox-remote-build`, sin `.git`, `.env`, `node_modules` ni la salida del build.
+2. Ejecuta `wails build -s -tags serverbin` sellado con la versión y el commit locales, y lo comprueba con `scripts/check-gui-artifact.sh --no-size`.
+3. Deja la app en `/tmp/GitboxApp.app` en macOS, `/tmp/GitboxApp` en Linux y `~/GitboxApp.exe` en Windows. Las rutas difieren porque `scp` y Git Bash no coinciden en dónde está `/tmp`.
+4. Copia `test-gitbox.json` a `~/test-gitbox.json` cuando existe.
 
-Los logs de cada host van a `/tmp/gitbox-ship-<platform>.log`, y el resumen muestra las últimas líneas de cada log fallido. Después de enviar a un Mac, `ship.sh` imprime los pasos únicos que permiten a una app preparada en `/tmp` alcanzar servidores de la red local; [credentials.md](credentials.md#macos-permiso-de-red-local) explica por qué.
+Los logs por host van a `/tmp/gitbox-ship-<platform>.log`. Tras enviar a un Mac, `ship.sh` imprime los pasos únicos que permiten a una app dejada en `/tmp` alcanzar servidores de la red local; [credentials.md](credentials.md#macos-permiso-de-red-local) explica por qué.
 
-### Smoke test
+## Smoke test
 
 ```bash
 ./scripts/smoke.sh all
-```
-
-Ejecuta `GitboxApp --version` en todas las plataformas: la salida local de `wails build` y las copias que `ship.sh` dejó preparadas en los remotos. El flag imprime `GitboxApp <version> (<sha>)` y sale sin abrir ninguna ventana, así que funciona por SSH normal. El script informa de éxito o fallo por plataforma y sale con código distinto de cero ante cualquier fallo.
-
-```bash
 ./scripts/smoke.sh remote-mac
 ```
 
-Ejecuta el smoke remoto del [modo remoto](remote-mode.md) desde esta máquina contra el host macOS de `SSH_REMOTE_MAC_HOST`, un alias de una cuenta desechable preparada como describe [testing.md](testing.md#pruebas-del-modo-remoto). Construye los servidores embebidos, conecta, lo que instala el servidor en un `server_dir` de prueba, lee el log, ejecuta el doctor, desconecta y desinstala. `./scripts/smoke.sh all` lo incluye cuando `SSH_REMOTE_MAC_HOST` está definido.
+`all` ejecuta `GitboxApp --version` sobre el build local y sobre cada copia enviada. Imprime `GitboxApp <version> (<sha>)` sin abrir ninguna ventana, así que funciona por SSH simple, y termina con código distinto de cero ante cualquier fallo. `remote-mac` ejecuta el smoke del modo remoto contra `SSH_REMOTE_MAC_HOST`, una cuenta desechable preparada como describe [Pruebas › Pruebas del modo remoto](testing.md#pruebas-del-modo-remoto); `all` lo incluye cuando esa variable está definida.
 
-### Pruebas interactivas (modo de prueba)
-
-```bash
-./scripts/test-commands.sh
-```
-
-Imprime el comando que lanza `GitboxApp --test-mode` en cada plataforma. La GUI necesita la sesión de escritorio del target, así que el script imprime los comandos en vez de ejecutarlos. Ejecuta cada uno en un terminal de ese host:
-
-```text
-  Windows (amd64) (user@win-host):  cd ~ && ~/GitboxApp.exe --test-mode
-  macOS (arm64):  cd "<repo>" && "<repo>/cmd/gui/build/bin/GitboxApp.app/Contents/MacOS/GitboxApp" --test-mode
-  Linux (user@linux-host):  cd ~ && /tmp/GitboxApp --test-mode
-```
-
-El modo de prueba ejecuta la app contra `test-gitbox.json` en un directorio desechable y nunca toca la config ni los clones reales; [testing.md](testing.md#ejecutar-las-pruebas) tiene los detalles. La app encuentra el fixture subiendo desde su directorio de trabajo, por eso los comandos remotos empiezan con `cd ~`. El script avisa cuando un remoto no tiene `~/test-gitbox.json`.
-
-### Pruebas interactivas (producción)
+## Pruebas interactivas
 
 ```bash
-./scripts/run-commands.sh
+./scripts/test-commands.sh     # GitboxApp --test-mode en cada plataforma
+./scripts/run-commands.sh      # GitboxApp contra la config real
 ```
 
-La misma idea, pero los comandos impresos lanzan `GitboxApp` contra el `~/.config/gitbox/gitbox.json` real de cada máquina. En macOS usan `open` sobre el bundle.
+La GUI necesita la sesión de escritorio de cada destino, así que los scripts imprimen los comandos y ejecuto cada uno en un terminal de ese host. El modo de prueba se ejecuta contra `test-gitbox.json` en un directorio desechable y nunca toca la config ni los clones reales. La app encuentra el fixture subiendo desde su directorio de trabajo, así que los comandos remotos empiezan con `cd ~`; el script avisa cuando un remoto no tiene `~/test-gitbox.json`. En macOS, `run-commands.sh` lanza el bundle con `open`.
 
-[testing.md](testing.md#ejecuciones-de-regresión-enfocadas) describe cómo medir el arranque en un escritorio nativo.
-
-### Sincronizar la config de producción a un remoto
+## Sincronización de la config de producción
 
 ```bash
 ./scripts/send-my-production-config.sh mac-arm
 ```
 
-Copia el `~/.config/gitbox/gitbox.json` local a un remoto. Primero muestra un diff y pide confirmación, porque sobrescribe la config del remoto. Acepta un único target y rechaza `all`.
+Copia mi `~/.config/gitbox/gitbox.json` a un remoto y sobrescribe la config de ese remoto, así que muestra un diff y pregunta antes. Acepta un único destino y rechaza `all`.
 
-## Referencia de scripts
+## Scripts
 
-| Script                                  | Qué hace                                                                       |
-| --------------------------------------- | ------------------------------------------------------------------------------ |
-| `ship.sh [short-name]`                  | Compila la GUI en cada remoto y la deja preparada para pruebas                 |
-| `smoke.sh [target]`                     | Smoke test no interactivo (`GitboxApp --version`, `remote-mac`)                |
-| `gate.sh [--only/--skip lane]`          | Verifica HEAD en todos los carriles en paralelo ([Gate local](local-gate.md))  |
-| `remote-it.sh`                          | Pruebas de integración con sshd del modo remoto (Docker en Linux)              |
-| `remote-host-it.sh [alias]`             | Pruebas de integración del modo remoto contra un host real (macOS)             |
-| `test-commands.sh [target]`             | Imprime los comandos de lanzamiento en modo de prueba                          |
-| `run-commands.sh [target]`              | Imprime los comandos de lanzamiento en modo producción                         |
-| `setup-credentials.sh [target]`         | Verifica tokens y configura claves SSH en cada target                          |
-| `send-my-production-config.sh <target>` | Copia la config local de producción a un remoto                                |
-| `test-setup-credentials.sh [path]`      | Configuración de credenciales de bajo nivel que ejecuta `setup-credentials.sh` |
+| Script | Qué hace |
+| --- | --- |
+| `ship.sh [short-name]` | Compila la GUI en cada remoto y la deja preparada |
+| `smoke.sh [target]` | `GitboxApp --version` en todas partes, o `remote-mac` |
+| `gate.sh` | Verifica `HEAD` en todos los carriles ([Gate local](local-gate.md)) |
+| `remote-it.sh` | Pruebas de integración sshd del modo remoto (Docker en Linux) |
+| `remote-host-it.sh [alias]` | Pruebas del modo remoto contra un host macOS real |
+| `test-commands.sh [target]` | Imprime los comandos de lanzamiento del modo de prueba |
+| `run-commands.sh [target]` | Imprime los comandos de lanzamiento de producción |
+| `setup-credentials.sh [target]` | Verifica los tokens y prepara las claves SSH por destino |
+| `send-my-production-config.sh <target>` | Copia mi config de producción a un remoto |
+| `test-setup-credentials.sh [path]` | El paso por máquina que ejecuta `setup-credentials.sh` |
 
-**Targets:** `win-intel`, `win-arm`, `mac-arm`, `mac-intel`, `linux` o `all`. Los alias `win` y `mac` equivalen a `win-intel` y `mac-arm`. Los scripts que aceptan `[target]` usan `all` por defecto y saltan las plataformas sin host en `.env`. `ship.sh` acepta en su lugar el nombre corto de un host y por defecto usa todos los remotos configurados. `ship.sh -h` imprime su ayuda.
+Los destinos son `win-intel`, `win-arm`, `mac-arm`, `mac-intel`, `linux` o `all`; `win` y `mac` significan `win-intel` y `mac-arm`. `[target]` vale `all` por defecto y omite las plataformas sin host. `ship.sh` acepta en su lugar el nombre corto de un host, la parte host de `user@host` sin su dominio; `ship.sh -h` imprime su ayuda.
 
-## Cómo funciona
-
-Los scripts cargan `scripts/_common.sh`, que detecta el OS local y carga `.env`. Los comandos para la plataforma local se ejecutan directamente; los comandos para las demás se ejecutan por SSH con los hosts de `.env`.
-
-- La GUI se compila localmente en `cmd/gui/build/bin/`. En los remotos se compila en `~/gitbox-remote-build` y queda preparada en `/tmp/GitboxApp[.app]` en Unix y en `~/GitboxApp.exe` en Windows, porque `scp` y Git Bash no coinciden en dónde está `/tmp`.
-- `test-gitbox.json` va a `~/test-gitbox.json` en los remotos.
-- Las claves SSH se llaman `test-<hostname>-<account>-sshkey`, así que cada máquina tiene sus propias claves y todas se pueden registrar a la vez en un proveedor.
-- Las shells SSH sin login no cargan el perfil de la shell, así que los scripts añaden a `PATH` las ubicaciones habituales de Go, Wails y Homebrew antes de compilar en un remoto. En remotos Windows también ponen las carpetas de apps de Scoop por delante de sus shims, que fallan en sesiones SSH.
-- En una máquina de desarrollo Windows, los scripts prefieren el OpenSSH nativo de `C:\Windows\System32\OpenSSH`, que alcanza los agentes SSH detrás de la named pipe de Windows.
-
-## Pruebas solo locales
-
-Sin acceso SSH a otras máquinas:
-
-- Ejecuta las pruebas unitarias: `go test -short ./...`
-- Ejecuta la prueba de escenario: `go test ./pkg/ops/` (requiere `test-gitbox.json`)
-- Compila para el OS local: consulta [developer-guide.md](developer-guide.md#compilar-desde-el-código-fuente)
-- Configura las credenciales locales: `./scripts/setup-credentials.sh`
-
-CI detecta las regresiones multiplataforma incluso sin remotos: `pr.yml` ejecuta la comprobación de salud y un build de la GUI en Linux en cada pull request, y `ci.yml` compila Linux y Windows en cada tag de release (`scripts/release-macos.sh` compila macOS en local). Consulta [developer-guide.md](developer-guide.md#integración-continua).
+`scripts/_common.sh` detecta el SO local y carga `.env`. Las shells SSH que no son de login se saltan el perfil, así que los scripts añaden las rutas de Go, Wails y Homebrew en los remotos, y en Windows colocan las carpetas de apps de Scoop por delante de sus shims, que fallan por SSH.
 
 ## Resolución de problemas
 
-**"Permission denied" en SSH.** Comprueba que tu clave pública está en `~/.ssh/authorized_keys` en el remoto. Los scripts requieren autenticación basada en clave. Prueba con `ssh -o ConnectTimeout=5 user@host 'echo ok'`.
-
-**"error in libcrypto" seguido de "Permission denied" desde Git Bash en Windows.** Las claves viven en un agente SSH (un gestor de contraseñas como 1Password o Bitwarden, o el servicio ssh-agent de Windows) y en disco solo existen ficheros `.pub`. El `ssh` MSYS propio de Git Bash no puede alcanzar el agente de la named pipe de Windows, así que intenta cargar el `.pub` como clave privada y falla. Los scripts ya usan el OpenSSH nativo de Windows cuando existe. Si ejecutas `ssh` a mano desde Git Bash, ponlo primero en `PATH`: `PATH="/c/Windows/System32/OpenSSH:$PATH" ssh host`.
-
-**"command not found: jq" en un remoto.** Instala `jq` allí (`apt install jq` en Debian o Ubuntu, `brew install jq` en macOS).
-
-**"wails: command not found" durante el envío.** El build remoto se ejecuta en una shell sin login. Instala la Wails CLI en el remoto con `go install github.com/wailsapp/wails/v2/cmd/wails@latest` y comprueba que `$HOME/go/bin` existe. El log del host en `/tmp/gitbox-ship-<platform>.log` muestra el error exacto.
-
-**El modo de prueba no encuentra `test-gitbox.json`.** Ejecuta `./scripts/ship.sh` o `./scripts/setup-credentials.sh <target>`; ambos copian el fixture a `~/test-gitbox.json` en los remotos. Lanza la app desde el directorio home (`cd ~`) para que la búsqueda hacia arriba lo encuentre.
-
-**Timeout de SSH.** Añade `ConnectTimeout 10` a la entrada de ese host en `~/.ssh/config`.
+- **"Permission denied" en SSH:** mi clave pública tiene que estar en `~/.ssh/authorized_keys` del remoto.
+- **"error in libcrypto" y luego "Permission denied" desde Git Bash en Windows:** las claves viven en un agente (1Password, Bitwarden o el servicio ssh-agent de Windows) y en disco solo hay archivos `.pub`. El `ssh` MSYS de Git Bash no alcanza el agente de named pipe de Windows. Los scripts prefieren `C:\Windows\System32\OpenSSH`; a mano ejecuto `PATH="/c/Windows/System32/OpenSSH:$PATH" ssh host`.
+- **"command not found: jq" en un remoto:** `apt install jq` en Debian o Ubuntu, `brew install jq` en macOS.
+- **"wails: command not found" durante el envío:** instalo la CLI fijada en el remoto con `go install github.com/wailsapp/wails/v2/cmd/wails@v2.16.0` y compruebo que existe `$HOME/go/bin`. El log por host muestra el error exacto.
+- **El modo de prueba no encuentra `test-gitbox.json`:** `./scripts/ship.sh` o `./scripts/setup-credentials.sh <target>` lo copian a `~/test-gitbox.json`; lanzo desde `~`.
+- **Tiempo de espera de SSH agotado:** añado `ConnectTimeout 10` a la entrada de ese host en `~/.ssh/config`.
