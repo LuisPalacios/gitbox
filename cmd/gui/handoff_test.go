@@ -391,8 +391,7 @@ func TestOwnerArgs(t *testing.T) {
 	}
 }
 
-// A remote window's own launch with --show-log (#461), which the main
-// window starts in separate windows view: the window opens before its
+// A remote window launched with --show-log (#461) opens before its
 // connection card listens, so it keeps the request until the card asks
 // (ReplayLogRequests). The request then goes out once, on the window's
 // own untagged stream, where a request that reaches a running remote

@@ -505,7 +505,7 @@ The left index lists the sections and their groups; clicking one scrolls to it. 
 
 - **Appearance → Language** — English or Español. The change applies at once.
 - **Appearance → Theme** — System, Light or Dark, chosen from thumbnails that show each theme.
-- **Appearance → Sessions** — Tabs, Pill or Windows, chosen from thumbnails: how the main window shows the computers it manages (see [Sessions and tabs](#sessions-and-tabs)). Tabs and Pill apply at once; a change to or from Windows applies the next time Gitbox starts, and the option says so until then. Only the main window has this option.
+- **Appearance → Sessions** — I choose **Tabs** or **Pill** to display the computers the main window manages. The change applies immediately. Only the main window offers this option (see [Sessions and tabs](#sessions-and-tabs)).
 - **Startup → Run at startup** — launch Gitbox when you log in, where the platform supports it.
 
 **This computer** holds the preferences of the config the session manages. In a host's tab or window the section reads **Host** and the alias, and its options belong to that host. **Quick check**, **Maximum fetch age**, **Idle sweep** and **Show plan before Pull all** belong to the session on screen: changing them leaves the other sessions alone, and a session that never changed them uses the general value or the default.
@@ -567,9 +567,9 @@ On the destination machine, configure its clone roots and choose **Import recipe
 
 ### Remotes
 
-Remote mode manages the repositories of another computer over SSH. It is always on: in tabs view the **+** after the tabs opens and manages the hosts, and in pill view and in separate windows the host switcher next to the title does. Preferences list no hosts: I manage the hosts from the **+** menu or the switcher. The **Host** section of Preferences belongs to the host on screen, in its tab or its window (see [Preferences](#preferences)).
+Remote mode manages the repositories of another computer over SSH. It is always on: in tabs view the **+** after the tabs opens and manages the hosts, and in pill view and in a standalone remote window the host switcher next to the title does. Preferences list no hosts: I manage the hosts from the **+** menu or the switcher. The **Host** section of Preferences belongs to the host on screen, in its tab or its window (see [Preferences](#preferences)).
 
-Outside tabs view, the host switcher says which computer the window shows: **This computer**, or the alias and the connection state of a host. Its menu lists this computer and the hosts already added, each with its state. Choosing a host shows it in the window, or in a window of its own in separate windows, without a second connection (see [Sessions and tabs](#sessions-and-tabs)). Choosing **This computer** shows this computer, or, in a remote window, brings the main window to the front. **Manage remote hosts…** opens the Remote hosts window. The switcher adds no host.
+Outside tabs view, the host switcher says which computer the window shows: **This computer**, or the alias and the connection state of a host. Its menu lists this computer and the hosts already added, each with its state. When I choose an open host, Gitbox shows its session and reuses its connection (see [Sessions and tabs](#sessions-and-tabs)). Choosing **This computer** shows this computer, or, in a remote window, brings the main window to the front. **Manage remote hosts…** opens the Remote hosts window. The switcher adds no host.
 
 The Remote hosts window is a window of its own, which **Manage remote hosts…** in the **+** menu or the switcher opens. It opens with the hosts already added and reads the SSH configuration meanwhile. Closing it only hides it, so it opens again at once; Gitbox ends it after ten minutes hidden. It shows, for the selected host, its system, the version of its server and its last connection, which Gitbox records each time the window of that host connects. After **Connect**, and while a host connects, it follows the host's state every second; when the login waits for the SSH agent, it says so, and for 1Password it tells me to approve the request from its menu bar or tray icon.
 
@@ -600,7 +600,7 @@ Once connected, the remote window, or the host's tab, is the full Gitbox window,
 
 The main window shows each computer it manages in a tab of its own, a session. It opens with one tab, **This computer**, and each host I open adds a tab beside it. The tabs run below the logo bar. Each tab shows its session's name and how many of its clones need attention. The tab on screen takes its session's color and joins the band of the content card below it; the other tabs are rounded, darken on hover, and a host's tab shows a mark of its color. The arrow keys, **Home** and **End** move between tabs. In tabs view, ⌘1 to ⌘8 on macOS (Ctrl+1 to Ctrl+8 elsewhere) choose the first to the eighth tab and ⌘9 (Ctrl+9) the last one, ⌘T (Ctrl+T) opens the **+** menu with its search field ready, and ⌘W (Ctrl+W) disconnects the host on screen, as its ✕ does; on **This computer** it does nothing, and it never closes the window. These keys do nothing in pill view, in a separate window, while I type in a field or while a dialog is open.
 
-**Preferences → General → Appearance → Sessions** picks how the main window shows its sessions: **Tabs**, the default, **Pill** or **Windows**. Tabs and Pill keep every session in the main window. **Windows** opens each host in a window of its own, as `GitboxApp --remote <alias>` does, and the main window keeps **This computer** alone. Each window is a process of its own, so a change to or from Windows applies the next time Gitbox starts. Gitbox keeps the choice in `global.session_view`. In every view a host is open in one window at a time: asking for a host that another window has open brings that window to the front.
+In **Preferences → General → Appearance → Sessions**, I choose how to move between sessions in the main window. **Tabs** is the default. **Pill** lists the sessions in the switcher next to the title. Gitbox applies the change immediately and saves my choice in `global.session_view`. If I previously used **Windows**, Gitbox starts in **Tabs** after the upgrade.
 
 - **Opening a host** — choosing a host in the **+** menu after the tabs, or **Connect** in the Remote hosts window, opens the host as a tab, or shows its tab when it is already open. A host's tab works as the remote window above: its tint, what works and what is disabled.
 - **The + menu** — the field at its top searches the hosts, or takes an SSH alias, a host name or `user@host`: **Connect to** saves it as I typed it and connects, and with `user@host` ssh logs in as that user. A value that starts with `-` or holds more than one `@` asks me to add a `Host` entry for it to `~/.ssh/config` and type its alias. The menu lists the hosts open in this window and the saved hosts, each with its state. **Connect to an SSH host…** lists the `Host` entries of my SSH configuration not added yet, **Show connection log** opens the log of the host on screen, and **Manage remote hosts…** opens the Remote hosts window.
@@ -620,13 +620,6 @@ With **Pill** chosen in **Preferences → General → Appearance → Sessions**,
 - **What the menu says** — the session on screen says **On screen**, a host with no session says **Not open**, and a closed one still connected says **Closed, still connected**.
 - **Closing** — **Close this session** in the menu closes the session on screen, and **This computer** shows. The host stays connected for 10 minutes: choosing it again within that time brings it back as I left it, with no new load. After 10 minutes the connection ends. **This computer** never closes.
 - **Changing the view** — switching between tabs and the session pill applies at once, keeps the session on screen and reloads nothing.
-
-#### Separate windows
-
-With **Windows** chosen in **Preferences → General → Appearance → Sessions**, each host gets a window of its own, and the main window shows **This computer** alone, with no tab bar.
-
-- **Opening a host** — choosing a host in the host switcher, or **Connect** in the Remote hosts window, opens the host in a window of its own, titled `gitbox · <alias>`, or brings its window to the front when it is already open. The host's window works as the remote window above.
-- **Changing the view** — each window is a process of its own, so a change to or from **Windows** applies the next time Gitbox starts. Until then the **Sessions** option of Preferences says so, and the open windows keep their view.
 
 ### Update notification
 

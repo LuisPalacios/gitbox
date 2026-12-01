@@ -549,11 +549,6 @@ test('the window follows Go\'s view mode at once, between tabs and the pill', as
   assert.ok(window.document.querySelector('.window').classList.contains('tabbed'))
   assert.ok(shows('worksrc'))
 
-  // Separate windows apply at the next launch (#391): the tabs stay.
-  setView('windows')
-  await waitFor(() => assert.equal(native.calls.filter((c) => c.name === 'GetViewMode').length, 4))
-  assert.ok(tab(remoteID))
-
   // The switch reloaded nothing.
   const reloaded = native.calls.slice(before).map((c) => c.name)
   for (const name of ['RemoteInfo', 'GetStartupSnapshot', 'BeginStatus', 'GetAllStatus', 'Reconcile', 'OpenSession']) {

@@ -85,10 +85,9 @@
   }
 
   // ── View of the main window's sessions (#391): only the main window
-  // reports one (mode), so only it shows the option. A change to or from
-  // separate windows waits for the next launch. ──
+  // reports one (mode), so only it shows the option. ──
   const viewLabels: Record<SessionView, string> = {
-    tabs: 'settings.sessionViewTabs', pill: 'settings.sessionViewPill', windows: 'settings.sessionViewWindows',
+    tabs: 'settings.sessionViewTabs', pill: 'settings.sessionViewPill',
   };
   const viewChoices: ThumbChoice[] = SESSION_VIEWS.map((v) => ({ value: v, label: viewLabels[v], art: v }));
   let view: ViewModeInfo | null = null;
@@ -96,7 +95,7 @@
     try { view = await bridge.getViewMode(); } catch (e) { console.error(e); }
   }
   async function setViewMode(mode: string) {
-    if (view?.saved === mode) return;
+    if (view?.mode === mode) return;
     try {
       await bridge.setViewMode(mode as SessionView);
       await loadViewMode();
@@ -227,10 +226,7 @@
                         </PrefOption>
                       {:else if opt.id === 'sessionView' && view}
                         <PrefOption option={opt}>
-                          <ChoiceThumbs choices={viewChoices} selected={view.saved} labelledBy="pref-sessionView-label" onSelect={setViewMode} />
-                          {#if view.saved !== view.mode}
-                            <span class="pref-note">{$t('settings.sessionViewRestart')}</span>
-                          {/if}
+                          <ChoiceThumbs choices={viewChoices} selected={view.mode} labelledBy="pref-sessionView-label" onSelect={setViewMode} />
                         </PrefOption>
                       {:else if opt.id === 'runAtStartup'}
                         <PrefOption option={opt} group>

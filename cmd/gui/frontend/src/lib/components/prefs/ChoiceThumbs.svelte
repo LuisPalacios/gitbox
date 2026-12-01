@@ -1,5 +1,5 @@
 <script lang="ts" context="module">
-  export type ThumbArt = 'system' | 'light' | 'dark' | 'tabs' | 'pill' | 'windows';
+  export type ThumbArt = 'system' | 'light' | 'dark' | 'tabs' | 'pill';
   export interface ThumbChoice { value: string; label: string; art: ThumbArt }
 </script>
 
@@ -65,12 +65,6 @@
           <rect class="v-pill" x="6" y="4" width="20" height="6" rx="3" />
           <rect class="v-card" x="4" y="13" width="56" height="23" rx="3" />
           <rect class="v-band" x="4" y="13" width="56" height="2.5" />
-        {:else}
-          <rect class="v-chrome" x="2" y="2" width="40" height="27" rx="3" />
-          <rect class="v-card" x="5" y="8" width="34" height="18" rx="2" />
-          <rect class="v-chrome v-front" x="22" y="11" width="40" height="27" rx="3" />
-          <rect class="v-card" x="25" y="17" width="34" height="18" rx="2" />
-          <rect class="v-band v-tint" x="25" y="17" width="34" height="2.5" />
         {/if}
       </svg>
       <span class="thumb-label">{$t(choice.label)}</span>
@@ -99,12 +93,10 @@
   .scheme-dark .s-line { fill: #52525b; } .scheme-dark .s-dot { fill: #4abdd4; }
   /* The session views draw in the current theme. */
   .v-chrome { fill: var(--chrome-bg, var(--bg-hover)); stroke: var(--border-hover); stroke-width: 0.6; }
-  .v-front { stroke: var(--text-muted); }
   .v-card { fill: var(--bg-card); stroke: var(--border-hover); stroke-width: 0.6; }
   .v-tab { fill: var(--bg-card); stroke: var(--border-hover); stroke-width: 0.6; }
   .v-tab-off { fill: var(--bg-hover); }
   .v-pill { fill: var(--bg-card); stroke: var(--text-muted); stroke-width: 0.8; }
   .v-band { fill: var(--border-hover); }
-  .v-tint { fill: #3b82f6; }
   .thumb-label { line-height: 1.2; }
 </style>

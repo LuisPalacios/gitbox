@@ -102,6 +102,11 @@ func decode(data []byte, repair bool) (*Config, []Repair, error) {
 	// save persists the new shape and drops the legacy block.
 	MigrateLegacyTerminals(&cfg.Global)
 
+	// The retired separate-windows preference now uses the default tabs.
+	if strings.EqualFold(strings.TrimSpace(cfg.Global.SessionView), "windows") {
+		cfg.Global.SessionView = ""
+	}
+
 	return &cfg, repairs, nil
 }
 

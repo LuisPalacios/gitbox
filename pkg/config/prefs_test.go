@@ -69,15 +69,15 @@ func fullPrefs() ClientPrefs {
 // unknown (#391), and a known view reads as itself whatever its case.
 func TestSessionViewOf(t *testing.T) {
 	for saved, want := range map[string]string{
-		"": "tabs", "tabs": "tabs", "pill": "pill", "windows": "windows",
-		" Windows ": "windows", "PILL": "pill", "compact": "tabs", "window": "tabs",
+		"": "tabs", "tabs": "tabs", "pill": "pill", "windows": "tabs",
+		" Windows ": "tabs", "PILL": "pill", "compact": "tabs", "window": "tabs",
 	} {
 		if got := SessionViewOf(saved); got != want {
 			t.Errorf("SessionViewOf(%q) = %q, want %q", saved, got, want)
 		}
 	}
-	if SessionViews[0] != SessionViewTabs || len(SessionViews) != 3 {
-		t.Errorf("views = %v, want tabs first of three", SessionViews)
+	if SessionViews[0] != SessionViewTabs || len(SessionViews) != 2 {
+		t.Errorf("views = %v, want tabs first of two", SessionViews)
 	}
 }
 

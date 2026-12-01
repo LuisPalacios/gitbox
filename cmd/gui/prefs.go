@@ -165,9 +165,8 @@ func (a *sessionAPI) overlayPrefs(dto *ConfigDTO) {
 // windowPerSession reports whether a window stores its geometry with the
 // preferences of its default session (#385): the main window under the
 // local session (global.local.window, falling back to global.window), a
-// remote window in its remote's entry. It does in every view mode (#391):
-// tabs, pill and separate windows show the local session in the same main
-// window, so a change of view finds its last geometry.
+// remote window in its remote's entry. Tabs and pill share the main
+// window's geometry.
 func (a *App) windowPerSession() bool { return true }
 
 // windowAlias is the alias of the window's default session, whose
