@@ -69,7 +69,7 @@ Discovery, cloning and repo creation work on all five providers. Mirroring is au
 
 ## The interface
 
-Gitbox shows every Git detail and tool on one screen: ahead, behind and changed counts, branch badges, a fetch button per row, the Mirrors view and delete mode. Switch between this computer and SSH hosts using tabs or the host switcher next to the title.
+Gitbox shows every Git detail and tool on one screen: ahead, behind and changed counts, branch badges, a fetch button per row, the Mirrors view and delete mode. Switch between this computer and SSH hosts using tabs or the host switcher next to the title. Choose **Manage remote hosts…** from the **+** or the switcher to manage saved SSH hosts under **This computer**.
 
 <p align="center">
   <img src="assets/screenshot-advanced.png" alt="Gitbox with the This computer tab, the account sidebar, and the Needs attention view, grouped into credentials, needs attention, local work, behind, and not cloned" width="820">

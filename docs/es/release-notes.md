@@ -1,4 +1,3 @@
-# Gitbox v2.13.0
+# Notas de la próxima versión
 
-- En **Preferencias → General → Apariencia → Sesiones**, elige **Pestañas** o **Píldora** para cambiar de equipo en la ventana principal. Si usabas ventanas separadas, Gitbox se abre con pestañas tras la actualización. Puedes cambiar de vista con las sesiones abiertas.
-- Los avisos de sesión y el progreso de las operaciones aparecen ahora en una barra de estado fija al pie de la ventana.
+- **Gestionar equipos remotos…** abre la lista de equipos en **Este ordenador** dentro de la ventana principal, incluso si parto de una sesión remota. **Volver** o **Esc** recuperan mi panel local.

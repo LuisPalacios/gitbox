@@ -18,25 +18,25 @@ Host my-server
 
 Remote mode runs `ssh` with `BatchMode=yes`, so it never answers a prompt. Before I add a remote, `ssh my-server` must log in without asking anything:
 
-- The key is loaded in an agent, or it has no passphrase. A host that only accepts passwords, or an encrypted key with no agent, fails with `ssh_auth`. An agent that asks for approval for each app, such as 1Password, shows the request of Gitbox in its menu bar or tray icon rather than in a window; an unanswered one fails with `ssh_agent` after about a minute. When the login takes more than 3 seconds, the connecting window, or the Remote hosts window during an uninstall, says so and, for 1Password, points at its icon. A login still waiting after 75 seconds stops with `ssh_login`.
+- The key is loaded in an agent, or it has no passphrase. A host that only accepts passwords, or an encrypted key with no agent, fails with `ssh_auth`. An agent that asks for approval for each app, such as 1Password, shows the request of Gitbox in its menu bar or tray icon rather than in a window; an unanswered one fails with `ssh_agent` after about a minute. When the login takes more than 3 seconds, the connecting window, or the Remote hosts page during an uninstall, says so and, for 1Password, points at its icon. A login still waiting after 75 seconds stops with `ssh_login`.
 - The host key is already in `known_hosts`. If it is not, the connection fails at once with `ssh_hostkey`. I run `ssh my-server` once in a terminal and accept the key.
 - The same holds for every hop of a `ProxyJump`.
 
 ## The host switcher
 
-Remote mode is always on. In the main window, each remote I open gets a tab of its own beside this computer's, and the **+** after the tabs lists my remotes and opens the Remote hosts window with **Manage remote hosts…** (see [Sessions and tabs](gui-guide.md#sessions-and-tabs)). In pill view and in a remote window, the host switcher next to the title lists this computer and my remotes, and its **Manage remote hosts…** does the same.
+To manage the SSH hosts saved on this computer, I choose **Manage remote hosts…** from the **+** beside the tabs or from the host switcher in pill view. The page opens under **This computer** in the main window, including when I choose the action from a remote session or a standalone remote window. **Back** or **Esc** returns to the previous local dashboard. I can also choose another view in the local sidebar. The shortcut `GitboxApp --remotes-window` opens this same page at startup or in the running main window. See [Sessions and tabs](gui-guide.md#sessions-and-tabs).
 
 Older versions needed the `--experimental-remote` flag or `"experimental_remote": true` in `global`. GitboxApp now ignores both, and the next save drops the key from `gitbox.json`. A `gitbox.json` without `remotes` simply has no remotes yet.
 
 ## Adding a remote
 
-In the Remote hosts window, which **Manage remote hosts…** also opens, I type the alias, or pick a line of my SSH configuration, and, if I need one, a server folder (`server_dir`), then **Add**. The window shows one line per `Host` entry of `~/.ssh/config` and the files it includes, and a line fills its first name, the one after `Host`; entries whose first name is a pattern or a host already added stay out. Typing filters the lines and completes the alias inline. GitboxApp only reads that configuration.
+On the **Remote hosts** page, I type the alias, or pick a line of my SSH configuration, and, if I need one, a server folder (`server_dir`), then **Add**. The page shows one line per `Host` entry of `~/.ssh/config` and the files it includes, and a line fills its first name, the one after `Host`; entries whose first name is a pattern or a host already added stay out. Typing filters the lines and completes the alias inline. GitboxApp only reads that configuration.
 
 GitboxApp checks the alias with `ssh -G <alias>`, which reads the configuration without connecting. That catches a broken `ssh_config`, not an unknown host: `ssh` resolves any name. A wrong host only shows when I connect. The remote is saved in the `remotes` list of this computer's `gitbox.json`.
 
 ## Connecting
 
-**Connect** opens the session in the main window, in a tab or in the host switcher in pill view. When the main window is not running, it opens the remote in a window of its own: a new GitboxApp process started as `GitboxApp --remote <alias>`, which keeps running when I close the main window. A second **Connect** shows the open tab or brings the open window to the front. A remote is open in one place at a time, so this computer never holds two connections to it: `GitboxApp --remote <alias>` started while the main window has the remote shows its tab, and the main window brings the remote's own window to the front instead of opening a tab.
+**Connect** opens the session in the main window, in a tab or in the host switcher in pill view. I can also open a host in a standalone window with `GitboxApp --remote <alias>`. **Go to session** shows the open session or focuses its standalone window. A remote is open in one place at a time, so this computer never holds two connections to it: `GitboxApp --remote <alias>` started while the main window has the remote shows its tab, and the main window brings the remote's own window to the front instead of opening a tab.
 
 The tab or the window appears at once and connects in the background. It reads **Connecting to my-server…** and **Installing gitbox on my-server…** on the first connection, with **Disconnect** and **Show log**. Until the repositories arrive, it follows the light or dark theme of the system. When the server answers, it shows the repositories of the host: see [What a remote window can do](#what-a-remote-window-can-do). A window of its own keeps the title `gitbox · my-server`.
 
@@ -112,9 +112,9 @@ The window then marks the action as failed with the connection error, so nothing
 
 ### The host switcher and the connection
 
-A remote window or a remote's tab tints its sidebar with the color chosen in the Remote hosts window, blue by default, and fills the band over the content, the selected tab and the alias badge with a solid shade of it, so it never looks like the local window.
+A remote window or a remote's tab tints its sidebar with the color chosen on the Remote hosts page, blue by default, and fills the band over the content, the selected tab and the alias badge with a solid shade of it, so it never looks like the local window.
 
-In a remote window, or in pill view, the host switcher next to the title shows the alias, the system of the host, and the connection state. Its menu opens the connection log, another remote host already added, this computer (its session, or the main window from a remote window), and the Remote hosts window. In a remote's tab, the **+** after the tabs opens the connection log, the other hosts and the Remote hosts window, and the ✕ of the tab disconnects it. The **Connection log** button of the Remote hosts window brings the host's open tab or window to the front with its log, and each window records its connection state so the switcher of every other window can show it.
+In a remote window, or in pill view, the host switcher next to the title shows the alias, the system of the host, and the connection state. Its menu opens the connection log, another remote host already added, this computer (its session, or the main window from a remote window), and the Remote hosts page. In a remote's tab, the **+** after the tabs opens the connection log, the other hosts and the Remote hosts page, and the ✕ of the tab disconnects it. The **Connection log** button of the Remote hosts page brings the host's open tab or window to the front with its log, and each window records its connection state so the switcher of every other window can show it.
 
 When the link to the daemon drops, from a dead `ssh`, a closed laptop lid or three missed heartbeats 10 seconds apart, the window connects again by itself. The bottom status bar shows the reconnect attempt and the session's actions stay off until the connection returns and Gitbox refreshes the host's clones. It makes three attempts, after 2, 5 and 10 seconds. A new connection must reach the same build of the server, as a first one does. When every attempt fails, or when the host serves the session without the daemon, the window shows the failure as follows.
 
@@ -134,7 +134,7 @@ VS Code (`code`) and VS Code Insiders (`code-insiders`) open the folder with `co
 
 Every other editor, such as Zed or VSCodium, shows disabled with "This editor can't open folders on remote hosts". The remote smoke test from macOS and Windows covers the VS Code entry; the Insiders entry takes the same command line from the Remote-SSH documentation.
 
-Each remote can have its own editor. In the Remote hosts window, the editor list of a remote offers **Auto** and the configured editors that open remote folders. With an editor chosen, the window of that remote opens folders only in it: the other editors stay visible, dimmed with "This remote opens in the editor chosen in the Remote hosts window", and a call that names another editor fails with `remote_editor_not_chosen`. **Auto** offers every editor that opens remote folders. The choice is saved in the `editor` field of the remote's entry in this computer's `gitbox.json`, and an open remote window uses it from its next launch. If the chosen editor is no longer installed, the Remote hosts window shows it as not installed.
+Each remote can have its own editor. On the Remote hosts page, the editor list of a remote offers **Auto** and the configured editors that open remote folders. With an editor chosen, the window of that remote opens folders only in it: the other editors stay visible and dimmed, with a hint about the editor chosen in Remote hosts, and a call that names another editor fails with `remote_editor_not_chosen`. **Auto** offers every editor that opens remote folders. The choice is saved in the `editor` field of the remote's entry in this computer's `gitbox.json`, and an open remote window uses it from its next launch. If the chosen editor is no longer installed, the Remote hosts page shows it as not installed.
 
 On Windows, `code` is a batch file that `cmd.exe` reads again, so a folder with `%`, `!`, `^`, `&`, `|`, `<`, `>` or `"` fails with `not_available_remote_path`.
 
@@ -220,13 +220,13 @@ A connected session refreshes its marker every minute and deletes its own marker
 
 ## Uninstalling
 
-**Uninstall the gitbox server…**, in the context menu of the host in the Remote hosts window, disconnects and removes the server from the host. If another window still uses the server there, GitboxApp asks again first. The host stays in the list, and its card reads **Not installed** until the next connection installs the server again; **Remove from this list** forgets it.
+**Uninstall the gitbox server…**, in the context menu of the host on the Remote hosts page, disconnects and removes the server from the host. If any session still uses the server, including a tab opened with another alias for the same host, GitboxApp asks for a second confirmation before stopping it. The host stays in the list, and its card reads **Not installed** until the next connection installs the server again; **Remove from this list** forgets it.
 
 With several hosts selected, it uninstalls them one after the other. When the login to a host waits for my SSH agent, the window says so with the host's name; for 1Password, I approve the request from its menu bar or tray icon. A login still waiting after 75 seconds fails that host with `ssh_login`, and the uninstall goes on with the next one.
 
 It stops the daemon of every build first. It deletes only what gitbox put there: the build folders, the build logs in `logs/`, `.gc.lock/` and temporary upload files. It removes `logs/` and then the server root only when they are empty. A file I put in the server root myself stays, and so does the root that holds it. The repositories and the `gitbox.json` of the host are not touched.
 
-**Remove from this list**, in the same context menu, asks first and then only forgets the remote on this computer.
+**Remove from this list**, in the same context menu, asks for confirmation, forgets the remote on this computer and keeps current sessions open.
 
 ## Reading the connection log
 

@@ -8,7 +8,7 @@
   // Only the active shell renders its dashboard. In pill view (#390) the
   // window holds the same shells with no tab bar: the host switcher in the
   // top bar, the pill, chooses the session on screen. A window without tabs
-  // (a remote window, the Remote hosts window) is the default shell alone.
+  // shows its default shell alone.
   import { onDestroy, onMount } from 'svelte';
   import { derived, get, writable } from 'svelte/store';
   import App from './App.svelte';
@@ -39,6 +39,7 @@
     return left;
   });
 
+  let localShell: App;
   let registry: SessionRegistry | null = null;
   let opened: OpenedSession[] = [];
   // The order I dragged the host tabs to (#460), by session id; a session
@@ -145,7 +146,19 @@
       });
       // A session Go opened before the window listened, from a launch with
       // --open-session (#388), gets its tab.
-      void showHeldSessions({ open: r.open, listSessions: calls.listSessions, replayLogRequests: calls.replayLogRequests });
+      await showHeldSessions({ open: r.open, listSessions: calls.listSessions, replayLogRequests: calls.replayLogRequests });
+      if (destroyed) return;
+      // A launch or a menu can ask before this listener exists. Go holds
+      // the request until this shell takes it, including during catch-up.
+      const manageRemotes = async () => {
+        try {
+          if (!(await calls.takeManageRemotesRequest()) || destroyed) return;
+          if (get(r.active) !== own.id) await r.open(own.id);
+          if (!destroyed) localShell.openRemoteHosts();
+        } catch (e) { failed('tabs.openFailed', e); }
+      };
+      offs.push(sessionEvents.everySession('remote:manage', (id) => { if (id === '') void manageRemotes(); }));
+      void manageRemotes();
       // A closed tab ends in Go after its lifetime: following Go's list now
       // and then unmounts its shell, which stops its controller.
       timer = setInterval(() => { void r.sync().catch(() => {}); }, 30_000);
@@ -196,7 +209,7 @@
 </script>
 
 <div class="window" class:tabbed={!!strip}>
-  <App active={!registry || activeID === registry.defaultID} onSession={ownController} {strip} />
+  <App bind:this={localShell} active={!registry || activeID === registry.defaultID} onSession={ownController} {strip} />
   {#each opened as s (s.info.id)}
     <App stores={s.stores} info={s.info} active={activeID === s.info.id} update={primaryController} onSession={tabController(s.info.id)} {strip} />
   {/each}

@@ -2,7 +2,7 @@
   // The connection log of the remote session on screen, in a drawer over the
   // window (#239). The host switcher (#330) and the + menu of the tabs
   // (#474) open it, and both keep listening for a request to show it: the
-  // Remote hosts window asks an open remote window for its log, and in a
+  // Remote hosts page asks an open remote window for its log, and in a
   // window with tabs the window keeps the request until this tab shows
   // (#388). remote is false in a local session, which has no log, and in a
   // tab whose shell has not learned yet that its session is remote: the

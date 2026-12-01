@@ -650,6 +650,10 @@ export function SuggestAccountKey(arg1, arg2) {
   return window['go']['main']['App']['SuggestAccountKey'](arg1, arg2);
 }
 
+export function TakeManageRemotesRequest() {
+  return window['go']['main']['App']['TakeManageRemotesRequest']();
+}
+
 export function TitleBarDoubleClick() {
   return window['go']['main']['App']['TitleBarDoubleClick']();
 }

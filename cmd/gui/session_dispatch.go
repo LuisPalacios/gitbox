@@ -198,7 +198,7 @@ func (a *App) openSession(id string, dial remoteDialer) (SessionDTO, error) {
 	if !ok || !remote.ValidAlias(alias) {
 		return SessionDTO{}, &sessionRefusal{sessionUnknown, "this window cannot open that session"}
 	}
-	if _, ok := findRemote(a.clientPrefs().Get().Remotes, alias); !ok {
+	if _, ok := findRemote(a.freshPrefs().Remotes, alias); !ok {
 		return SessionDTO{}, &remoteError{remoteUnknownAlias, "this remote is not configured on this computer"}
 	}
 	s := newRemoteEntry(a, alias, false)
@@ -291,7 +291,7 @@ func (a *App) loadViewMode(saved string) {
 type ViewModeDTO struct {
 	// Mode is the view the window shows now: tabs or pill. It is
 	// empty in a window that only ever has its own session (a remote
-	// window, the Remote hosts window, the terminals manager).
+	// window or the terminals manager).
 	Mode string `json:"mode"`
 	// Saved is the configured view, including in an auxiliary window.
 	Saved string `json:"saved"`

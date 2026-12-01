@@ -123,7 +123,7 @@ type RemoteEntryDTO struct {
 	LastConnected string `json:"lastConnected,omitempty"`
 }
 
-// RemotesDTO is what the host switcher and the Remote hosts window show
+// RemotesDTO is what the host switcher and the Remote hosts page show
 // (#330). Current is the alias this window shows, empty in the local
 // window.
 type RemotesDTO struct {
@@ -135,7 +135,7 @@ type RemotesDTO struct {
 }
 
 // RemoteWaitingDTO is the remote:waiting payload: an uninstall from the
-// Remote hosts window whose login to Alias waits for the ssh agent,
+// Remote hosts page whose login to Alias waits for the ssh agent,
 // "agent" or "1password" (#336).
 type RemoteWaitingDTO struct {
 	Alias   string `json:"alias"`
@@ -244,7 +244,7 @@ func openRemoteSession(m *managedSession) *remoteSession {
 // options are the pkg/remote options of this remote, read from the client
 // preferences now, so an edit of server_dir applies to the next connect.
 func (a *App) remoteOptions(alias, clientID string, log *remote.Log) (remote.Options, error) {
-	entry, ok := findRemote(a.clientPrefs().Get().Remotes, alias)
+	entry, ok := findRemote(a.freshPrefs().Remotes, alias)
 	if !ok {
 		return remote.Options{}, &remoteError{remoteUnknownAlias, fmt.Sprintf("no remote named %s is configured", alias)}
 	}
@@ -285,7 +285,7 @@ func (s *remoteSession) set(gen int, change func(*RemoteStateDTO)) {
 }
 
 // rememberFacts saves what the host reported to this remote's entry, for
-// the Remote hosts window (#330). A failed save is only logged.
+// the Remote hosts page (#330). A failed save is only logged.
 func (s *remoteSession) rememberFacts(st RemoteStateDTO) {
 	f := config.RemoteFacts{ServerOS: st.ServerOS, ServerArch: st.ServerArch, ServerVersion: st.ServerVersion, LastConnected: time.Now()}
 	if err := s.session.shell.clientPrefs().Update(func(p *config.ClientPrefs) { p.SetRemoteFacts(s.alias, f) }); err != nil {
@@ -743,23 +743,26 @@ func (a *App) RemoteReinstall() RemoteResultDTO {
 	return RemoteResultDTO{}
 }
 
-// RemoteUninstall removes the server from a remote. When this process holds
-// the session of that alias it disconnects it first. When another client has a live server
-// there, it stops and asks, unless force is set.
+// RemoteUninstall removes the server from a remote. The main window's
+// manager uses a separate client ID so every live tab counts toward its
+// confirmation, including a tab connected through another alias.
 func (a *App) RemoteUninstall(alias string, force bool) RemoteUninstallDTO {
 	log, clientID := remote.NewLog(nil), newClientID()
-	if m, ok := a.sessions().session(remoteSessionID(alias)); ok && m.remote != nil {
-		s := m.remote
-		s.disconnect()
-		log, clientID = s.log, s.clientID
+	var ownClients []string
+	if a.sessions().defaultSession().remote != nil {
+		// An explicit remote window uninstalls as its own session.
+		if m, ok := a.sessions().session(remoteSessionID(alias)); ok && m.remote != nil {
+			s := m.remote
+			s.disconnect()
+			log, clientID = s.log, s.clientID
+		}
+		ownClients = a.ownClientIDs()
 	}
 	o, err := a.remoteOptions(alias, clientID, log)
 	if err != nil {
 		return RemoteUninstallDTO{RemoteResultDTO: resultOf(err)}
 	}
-	// Another alias of this process may reach the same host: its sessions
-	// are not other clients (#377).
-	o.OwnClients = a.ownClientIDs()
+	o.OwnClients = ownClients
 	// A login that waits for the ssh agent says so in the window that asked
 	// (#336); the login limit of pkg/remote ends it when nobody approves.
 	o.OnSlowLogin = func(agent string) {
@@ -773,7 +776,7 @@ func (a *App) RemoteUninstall(alias string, force bool) RemoteUninstallDTO {
 		return RemoteUninstallDTO{RemoteResultDTO: resultOf(err)}
 	}
 	// The host keeps its entry, but no longer a server: the Remote hosts
-	// window then reads "Not installed" instead of the old version (#336).
+	// page then reads "Not installed" instead of the old version (#336).
 	if res.Done {
 		if err := a.clientPrefs().Update(func(p *config.ClientPrefs) { p.ForgetRemoteServer(alias) }); err != nil {
 			log.Printf("uninstall: the host's facts were not saved: %s", userMsg(err))
@@ -894,11 +897,10 @@ func (a *App) freshPrefs() config.ClientPrefs {
 	return a.clientPrefs().Get()
 }
 
-// ListRemotes is what the host switcher and the Remote hosts window show
+// ListRemotes is what the host switcher and the Remote hosts page show
 // (#330): every configured remote, whether a window of it is open and how
 // its connection is, and what the host reported last.
 func (a *App) ListRemotes() RemotesDTO {
-	a.touchRemotesWindow()
 	out := RemotesDTO{Current: a.activeAlias(), Remotes: []RemoteEntryDTO{}, RemoteEditors: remote.RemoteEditorCommands()}
 	dir := config.WindowsDir(a.prefsPath())
 	for _, r := range a.freshPrefs().Remotes {
@@ -921,33 +923,9 @@ type SSHHostDTO struct {
 	Names []string `json:"names"`
 }
 
-// The Remote hosts window hides when it is closed, so it opens again at
-// once (#330). While it shows, its view reads ListRemotes every minute; once
-// no read has come for remotesIdleTimeout it is hidden, and its process
-// ends.
-var remotesIdleTimeout = 10 * time.Minute
-
-// quitRemotesWindow ends the Remote hosts window's process. runRemotesWindow
-// sets it, since the server build carries no Wails; tests replace it.
-var quitRemotesWindow = func(*App) {}
-
-// touchRemotesWindow restarts the idle countdown of the Remote hosts
-// window. Other windows have none.
-func (a *App) touchRemotesWindow() {
-	if a.windowMode != "remotes" {
-		return
-	}
-	a.remotesIdleMu.Lock()
-	defer a.remotesIdleMu.Unlock()
-	if a.remotesIdle != nil {
-		a.remotesIdle.Stop()
-	}
-	a.remotesIdle = time.AfterFunc(remotesIdleTimeout, func() { quitRemotesWindow(a) })
-}
-
 // ListSSHHosts suggests the Host lines of this computer's ssh configuration
 // whose alias is not a remote yet, one per line, for the add form of the
-// Remote hosts window (#330). It never fails: no configuration means no
+// Remote hosts page (#330). It never fails: no configuration means no
 // suggestions.
 func (a *App) ListSSHHosts() []SSHHostDTO {
 	out := []SSHHostDTO{}
@@ -970,7 +948,7 @@ func (a *App) ListSSHHosts() []SSHHostDTO {
 // computer's gitbox.json.
 func (a *App) SetRemoteEditor(alias, editor string) RemoteResultDTO {
 	editor = strings.TrimSpace(editor)
-	if _, ok := findRemote(a.clientPrefs().Get().Remotes, alias); !ok {
+	if _, ok := findRemote(a.freshPrefs().Remotes, alias); !ok {
 		return resultOf(&remoteError{remoteUnknownAlias, fmt.Sprintf("no remote named %s is configured", alias)})
 	}
 	if editor != "" && (remote.EditorName(editor) != editor || !remote.EditorSupportsRemote(editor)) {
@@ -1063,7 +1041,7 @@ func (a *App) announceRemoteTint(tint string) {
 // check catches a broken ssh config, not an unknown host.
 func (a *App) AddRemote(alias, serverDir string) RemoteResultDTO {
 	alias, serverDir = strings.TrimSpace(alias), strings.TrimSpace(serverDir)
-	remotes := a.clientPrefs().Get().Remotes
+	remotes := a.freshPrefs().Remotes
 	entry := config.RemoteEntry{Alias: alias, ServerDir: serverDir}
 	if err := config.ValidateRemotes(append(slices.Clone(remotes), entry)); err != nil {
 		return resultOf(err)
@@ -1093,7 +1071,7 @@ func (a *App) AddRemote(alias, serverDir string) RemoteResultDTO {
 // RemoveRemote forgets a remote. It does not touch the host: Uninstall
 // does that.
 func (a *App) RemoveRemote(alias string) RemoteResultDTO {
-	if _, ok := findRemote(a.clientPrefs().Get().Remotes, alias); !ok {
+	if _, ok := findRemote(a.freshPrefs().Remotes, alias); !ok {
 		return resultOf(&remoteError{remoteUnknownAlias, fmt.Sprintf("no remote named %s is configured", alias)})
 	}
 	return resultOf(a.clientPrefs().Update(func(p *config.ClientPrefs) {
@@ -1114,7 +1092,7 @@ func (a *App) ConnectRemote(alias string) RemoteResultDTO { return a.connectRemo
 // connectRemote is ConnectRemote with the dialer of a session it opens in
 // this process.
 func (a *App) connectRemote(alias string, dial remoteDialer) RemoteResultDTO {
-	if _, ok := findRemote(a.clientPrefs().Get().Remotes, alias); !ok {
+	if _, ok := findRemote(a.freshPrefs().Remotes, alias); !ok {
 		return resultOf(&remoteError{remoteUnknownAlias, fmt.Sprintf("no remote named %s is configured", alias)})
 	}
 	if id := remoteSessionID(alias); a.opensHere(id) {
@@ -1146,18 +1124,34 @@ func (a *App) ShowRemoteLog(alias string) RemoteResultDTO {
 	return RemoteResultDTO{}
 }
 
-// OpenRemotesWindow opens the Remote hosts window (#330): a process of its
-// own, like a remote window, so it outlives the window that opened it. A
-// second call reaches its single-instance lock, which focuses it.
+// OpenRemotesWindow shows Remote hosts in the main window. An auxiliary
+// process asks the matching main instance to show it, starting it if needed.
 func (a *App) OpenRemotesWindow() RemoteResultDTO {
-	if err := startWindow(remotesWindowArgs(a.testMode, a.cfgPath)); err != nil {
-		return resultOf(fmt.Errorf("the Remote hosts window could not be started"))
+	if a.multiSession() {
+		a.requestManageRemotes()
+		return RemoteResultDTO{}
+	}
+	args := []string{"--remotes-window"}
+	if a.testMode {
+		args = append(args, "--test-mode")
+	}
+	if err := startWindow(args); err != nil {
+		return resultOf(errors.New("the local window could not be opened"))
 	}
 	return RemoteResultDTO{}
 }
 
+func (a *App) requestManageRemotes() {
+	a.manageRemotes.Store(true)
+	emit(a.newOperation(), "remote:manage", any(nil))
+}
+
+// TakeManageRemotesRequest consumes a request once, including one made
+// before the renderer subscribed to remote:manage.
+func (a *App) TakeManageRemotesRequest() bool { return a.manageRemotes.Swap(false) }
+
 // ShowLocalWindow brings the local window to the front, or starts it, from
-// a remote window or the Remote hosts window (#330): a plain launch reaches
+// a remote window (#330): a plain launch reaches
 // the local window's single-instance lock.
 func (a *App) ShowLocalWindow() RemoteResultDTO {
 	var args []string
@@ -1189,16 +1183,6 @@ var startWindow = func(args []string) error {
 // showLogFlag asks the open window of a remote to show its connection log.
 const showLogFlag = "--show-log"
 
-// remotesWindowArgs are the arguments of the Remote hosts window's process.
-// In test mode it reads the remotes of the test window that opened it.
-func remotesWindowArgs(testMode bool, cfgPath string) []string {
-	args := []string{"--remotes-window"}
-	if testMode && cfgPath != "" {
-		args = append(args, "--test-mode", "--prefs-file="+cfgPath)
-	}
-	return args
-}
-
 // remoteWindowArgs are the arguments of a remote window's process. In test
 // mode it reads the remotes from the test config of this window.
 func remoteWindowArgs(alias string, testMode bool, cfgPath string) []string {
@@ -1214,8 +1198,8 @@ type remoteFlags struct {
 	alias     string
 	prefsFile string
 	testMode  bool
-	// remotesWindow runs the Remote hosts window (#330).
-	remotesWindow bool
+	// manageRemotes asks the main window to show its Remote hosts page.
+	manageRemotes bool
 	// showLog asks a remote window to show its connection log (#330), or
 	// the owner of openSession that session's (#388).
 	showLog bool
@@ -1248,7 +1232,7 @@ func parseRemoteFlags(args []string) (remoteFlags, error) {
 			remoteSeen = true
 			f.alias = strings.TrimPrefix(arg, "--remote=")
 		case arg == "--remotes-window":
-			f.remotesWindow = true
+			f.manageRemotes = true
 		case arg == showLogFlag:
 			f.showLog = true
 		case arg == openSessionFlag:
@@ -1271,14 +1255,14 @@ func parseRemoteFlags(args []string) (remoteFlags, error) {
 		return f, errors.New("--remote needs the ssh_config alias of a remote")
 	case remoteSeen && config.ValidateRemotes([]config.RemoteEntry{{Alias: f.alias}}) != nil:
 		return f, fmt.Errorf("--remote %q is not a valid ssh_config alias", f.alias)
-	case remoteSeen && f.remotesWindow:
-		return f, errors.New("--remote and --remotes-window open different windows")
+	case remoteSeen && f.manageRemotes:
+		return f, errors.New("--remote and --remotes-window request different destinations")
 	case openSeen && (f.openSession == "" || strings.HasPrefix(f.openSession, "-")):
 		return f, errors.New("--open-session needs the id of a session")
 	case f.showLog && !remoteSeen && !openSeen:
 		return f, errors.New("--show-log is only for a remote window (--remote) or a session request (--open-session)")
-	case f.prefsFile != "" && (!f.testMode || (!remoteSeen && !f.remotesWindow)):
-		return f, errors.New("--prefs-file is only for a remote or Remote hosts window in test mode (--remote or --remotes-window, --test-mode)")
+	case f.prefsFile != "" && (!f.testMode || (!remoteSeen && !f.manageRemotes)):
+		return f, errors.New("--prefs-file is only for a remote launch or legacy Remote hosts request in test mode (--remote or --remotes-window, --test-mode)")
 	}
 	return f, nil
 }

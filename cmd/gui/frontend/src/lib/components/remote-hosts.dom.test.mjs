@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { mount } from '../testing/mount.mjs'
 
-// The host switcher and the Remote hosts window (#330). The hosts are
+// The host switcher and the Remote hosts page (#330). The hosts are
 // fixtures: no ssh, no server.
 const hosts = [
   { alias: 'my-server', open: true, state: 'connected', serverOS: 'linux', serverArch: 'amd64', serverVersion: 'v2.9.0', lastConnected: '2026-11-24T17:30:00Z' },
@@ -21,7 +21,7 @@ function bridge(ui, extra = {}) {
 const called = (native, name) => native.calls.filter((c) => c.name === name).map((c) => c.args)
 const menuItems = (screen) => screen.getAllByRole('menuitem').map((el) => el.textContent.replace(/\s+/g, ' ').trim())
 
-test('the local switcher lists only the added hosts and opens them or the Remote hosts window', async (t) => {
+test('the local switcher lists only the added hosts and opens them or the Remote hosts page', async (t) => {
   const ui = await mount(t)
   const { HostSwitcher, render, screen, fireEvent, waitFor } = ui
   const native = bridge(ui, { ConnectRemote: ok, OpenRemotesWindow: ok })
@@ -77,16 +77,16 @@ test('the switcher of a remote window shows its host, goes back to this computer
   await fireEvent.click(screen.getByRole('menuitem', { name: /This computer/ }))
   await waitFor(() => assert.equal(called(native, 'ShowLocalWindow').length, 1))
 
-  // The Remote hosts window asks this window for its log.
+  // The Remote hosts page asks this window for its log.
   native.emit('remote:show-log', { schema: 1, sequence: 1, operationID: '1', configRevision: 1, payload: null, client: true })
   await waitFor(() => assert.equal(called(native, 'RemoteLog').length, 1))
   await waitFor(() => assert.ok(screen.getByText('connect: my-server')))
   assert.deepEqual(native.unexpected, [])
 })
 
-test('the Remote hosts window keeps every remote action and suggests ssh aliases', async (t) => {
+test('the Remote hosts page keeps every remote action and suggests ssh aliases', async (t) => {
   const ui = await mount(t)
-  const { RemoteHostsWindow, render, screen, fireEvent, waitFor, within } = ui
+  const { RemoteHostsPage, render, screen, fireEvent, waitFor, within } = ui
   let uninstalls = 0
   // The ssh lines arrive late: the configured hosts never wait for them.
   const sshRead = Promise.withResolvers()
@@ -103,7 +103,7 @@ test('the Remote hosts window keeps every remote action and suggests ssh aliases
       ? { needsConfirm: true, otherClients: 2, done: false, rootKept: false }
       : { needsConfirm: false, otherClients: 0, done: true, rootKept: false }),
   })
-  render(RemoteHostsWindow)
+  render(RemoteHostsPage, { props: { onClose: () => {} } })
 
   await waitFor(() => assert.ok(screen.getByRole('heading', { name: 'my-server' })))
   assert.ok(screen.getByText('Reading your ssh configuration…'))
@@ -114,7 +114,7 @@ test('the Remote hosts window keeps every remote action and suggests ssh aliases
   const list = within(screen.getByRole('listbox'))
   assert.equal(list.getAllByRole('option').length, 2)
 
-  await fireEvent.click(screen.getByRole('button', { name: 'Go to its window' }))
+  await fireEvent.click(screen.getByRole('button', { name: 'Go to session' }))
   await waitFor(() => assert.deepEqual(called(native, 'ConnectRemote'), [['my-server']]))
   await fireEvent.click(screen.getByRole('button', { name: 'Connection log' }))
   await waitFor(() => assert.deepEqual(called(native, 'ShowRemoteLog'), [['my-server']]))
@@ -195,11 +195,42 @@ test('the Remote hosts window keeps every remote action and suggests ssh aliases
   assert.deepEqual(native.unexpected, [])
 })
 
+test('Escape dismisses the host menu and confirmations before leaving the page', async (t) => {
+  const ui = await mount(t)
+  const { RemoteHostsPage, render, screen, fireEvent, within } = ui
+  const native = bridge(ui, { ListSSHHosts: async () => [] })
+  let closed = 0
+  render(RemoteHostsPage, { props: { onClose: () => { closed++ } } })
+  const host = await screen.findByRole('option', { name: /my-server/ })
+  await fireEvent.keyDown(host, { key: 'F10', shiftKey: true })
+  const menu = await screen.findByRole('menu')
+  await fireEvent.keyDown(menu, { key: 'Escape' })
+  assert.equal(screen.queryByRole('menu'), null)
+  assert.equal(ui.window.document.activeElement, host)
+  assert.equal(closed, 0)
+
+  for (const action of [/Remove from this list/, /Uninstall the gitbox server/]) {
+    await fireEvent.contextMenu(host)
+    await fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: action }))
+    const cancel = await screen.findByRole('button', { name: 'Cancel' })
+    await fireEvent.keyDown(cancel, { key: 'Escape' })
+    assert.equal(screen.queryByRole('button', { name: 'Cancel' }), null)
+    assert.equal(closed, 0)
+  }
+  assert.deepEqual(called(native, 'RemoveRemote'), [])
+  assert.deepEqual(called(native, 'RemoteUninstall'), [])
+  await fireEvent.keyDown(host, { key: 'Escape' })
+  assert.equal(closed, 1)
+  await fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+  assert.equal(closed, 2)
+  assert.deepEqual(native.unexpected, [])
+})
+
 // Several hosts selected with Ctrl-click (⌘ on a Mac) or Shift-click share
 // one context menu: its Uninstall and Remove act on all of them.
-test('the Remote hosts window uninstalls and removes several hosts at once', async (t) => {
+test('the Remote hosts page uninstalls and removes several hosts at once', async (t) => {
   const ui = await mount(t)
-  const { RemoteHostsWindow, render, screen, fireEvent, waitFor, within } = ui
+  const { RemoteHostsPage, render, screen, fireEvent, waitFor, within } = ui
   const three = [{ alias: 'alpha', open: false }, { alias: 'beta', open: false }, { alias: 'gamma', open: false }]
   const native = bridge(ui, {
     ListRemotes: async () => ({ remoteEditors: [], remotes: three }),
@@ -209,7 +240,7 @@ test('the Remote hosts window uninstalls and removes several hosts at once', asy
       : { needsConfirm: false, otherClients: 0, done: true, rootKept: false }),
     RemoveRemote: ok,
   })
-  render(RemoteHostsWindow)
+  render(RemoteHostsPage, { props: { onClose: () => {} } })
   const list = within(await waitFor(() => screen.getByRole('listbox')))
   await waitFor(() => assert.equal(list.getAllByRole('option').length, 3))
   assert.ok(screen.getByText(/Right-click a host for more/))
@@ -254,7 +285,7 @@ test('the Remote hosts window uninstalls and removes several hosts at once', asy
 })
 
 // The connection card of a remote window keeps Connect and the log, and
-// no Uninstall: that lives in the Remote hosts window's context menu.
+// no Uninstall: that lives in the Remote hosts page's context menu.
 test('the connection card of a remote window offers no uninstall', async (t) => {
   const ui = await mount(t)
   const { RemoteConnected, render, screen, waitFor } = ui
@@ -272,16 +303,16 @@ test('the connection card of a remote window offers no uninstall', async (t) => 
 
 // The color of remote windows: six presets, a reset to blue and a preview
 // that follows the choice (#331).
-test('the Remote hosts window chooses the color of remote windows', async (t) => {
+test('the Remote hosts page chooses the color of remote windows', async (t) => {
   const ui = await mount(t)
-  const { RemoteHostsWindow, render, screen, fireEvent, waitFor, within } = ui
+  const { RemoteHostsPage, render, screen, fireEvent, waitFor, within } = ui
   let saved = '#3b82f6'
   const native = bridge(ui, {
     ListSSHHosts: async () => [],
     GetRemoteTint: async () => saved,
     SetRemoteTint: async (c) => (c === '#f43f5e' ? { error: 'no', hint: 'error.remote.tint_unsupported' } : ((saved = c), {})),
   })
-  render(RemoteHostsWindow)
+  render(RemoteHostsPage, { props: { onClose: () => {} } })
   const group = within(await waitFor(() => screen.getByRole('radiogroup', { name: 'Remote window color' })))
   const swatches = group.getAllByRole('radio')
   assert.deepEqual(swatches.map((s) => s.getAttribute('aria-label')), ['Blue', 'Teal', 'Violet', 'Amber', 'Rose', 'Green'])
@@ -322,21 +353,20 @@ test('the Remote hosts window chooses the color of remote windows', async (t) =>
   assert.deepEqual(native.unexpected, [])
 })
 
-// After Connect the window reads the states every second, so the host's
-// window that opens and a login waiting for 1Password show here too.
-test('the Remote hosts window shows a login that waits for approval', async (t) => {
+// After Connect the page polls for the host's new session and login state.
+test('the Remote hosts page shows a login that waits for approval', async (t) => {
   const ui = await mount(t)
-  const { RemoteHostsWindow, render, screen, fireEvent, waitFor } = ui
+  const { RemoteHostsPage, render, screen, fireEvent, waitFor } = ui
   let opened = false
   const native = bridge(ui, {
     ListRemotes: async () => ({ remoteEditors: [], remotes: [
       opened ? { alias: 'nas', open: true, state: 'connecting', waiting: '1password' } : { alias: 'nas', open: false },
     ] }),
     ListSSHHosts: async () => [],
-    // The window comes up after the reload that follows Connect.
+    // The session opens after the reload that follows Connect.
     ConnectRemote: async () => { setTimeout(() => { opened = true }, 300); return {} },
   })
-  render(RemoteHostsWindow)
+  render(RemoteHostsPage, { props: { onClose: () => {} } })
   await waitFor(() => assert.ok(screen.getByRole('heading', { name: 'nas' })))
   await fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
   await waitFor(() => assert.ok(screen.getByText(/1Password is waiting for your approval/)), { timeout: 3000 })
@@ -346,16 +376,16 @@ test('the Remote hosts window shows a login that waits for approval', async (t) 
 
 // An uninstall whose login waits for 1Password says so with the host while
 // it waits, and its login limit ends it with the approval hint (#336).
-test('the Remote hosts window shows an uninstall that waits for approval and its timeout', async (t) => {
+test('the Remote hosts page shows an uninstall that waits for approval and its timeout', async (t) => {
   const ui = await mount(t)
-  const { RemoteHostsWindow, render, screen, fireEvent, waitFor, within } = ui
+  const { RemoteHostsPage, render, screen, fireEvent, waitFor, within } = ui
   let finish
   const native = bridge(ui, {
     ListRemotes: async () => ({ remoteEditors: [], remotes: [{ alias: 'nas', open: false }] }),
     ListSSHHosts: async () => [],
     RemoteUninstall: () => new Promise((resolve) => { finish = resolve }),
   })
-  render(RemoteHostsWindow)
+  render(RemoteHostsPage, { props: { onClose: () => {} } })
   const list = within(await waitFor(() => screen.getByRole('listbox')))
   await fireEvent.contextMenu(await waitFor(() => list.getByRole('option', { name: /nas/ })))
   await fireEvent.click(within(await waitFor(() => screen.getByRole('menu'))).getByRole('menuitem', { name: /Uninstall/ }))
@@ -373,9 +403,9 @@ test('the Remote hosts window shows an uninstall that waits for approval and its
 // After an uninstall the host keeps its place in the list, and its card
 // says the server is not installed instead of the old version (#336). A
 // host that never connected still reads as unknown.
-test('the Remote hosts window shows a host without a server as not installed', async (t) => {
+test('the Remote hosts page shows a host without a server as not installed', async (t) => {
   const ui = await mount(t)
-  const { RemoteHostsWindow, render, screen, fireEvent, waitFor, within } = ui
+  const { RemoteHostsPage, render, screen, fireEvent, waitFor, within } = ui
   let removed = false
   const native = bridge(ui, {
     ListRemotes: async () => ({ remoteEditors: [], remotes: [
@@ -385,7 +415,7 @@ test('the Remote hosts window shows a host without a server as not installed', a
     ListSSHHosts: async () => [],
     RemoteUninstall: async () => { removed = true; return { needsConfirm: false, otherClients: 0, done: true, rootKept: false } },
   })
-  render(RemoteHostsWindow)
+  render(RemoteHostsPage, { props: { onClose: () => {} } })
   const list = within(await waitFor(() => screen.getByRole('listbox')))
   await fireEvent.click(await waitFor(() => list.getByRole('option', { name: /nas/ })))
   await waitFor(() => assert.ok(screen.getByText('v2.8.1')))

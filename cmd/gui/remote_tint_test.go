@@ -85,7 +85,7 @@ func TestRemoteWindowWatchesTint(t *testing.T) {
 		t.Fatalf("tint events before any change: %q", got)
 	}
 
-	// The Remote hosts window, another process, saves a new color.
+	// Another process saves a new color.
 	if _, err := config.UpdateFile(prefsFile, func(c *config.Config) error {
 		c.Global.RemoteTint = "#22c55e"
 		return nil
@@ -171,7 +171,7 @@ func TestMainWindowTintReachesHostTabs(t *testing.T) {
 		t.Fatalf("%d tint events before any change", n)
 	}
 
-	// The Remote hosts window, another process, saves green.
+	// Another process saves green.
 	if _, err := config.UpdateFile(path, func(c *config.Config) error {
 		c.Global.RemoteTint = "#22c55e"
 		return nil

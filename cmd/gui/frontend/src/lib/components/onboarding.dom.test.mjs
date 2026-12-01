@@ -7,10 +7,11 @@ import { mount } from '../testing/mount.mjs'
 // account, no token.
 const root = '/fixture/00.git'
 
-async function firstRun(t, { preview = {}, initRoot } = {}) {
+async function firstRun(t, { preview = {}, initRoot, withTabs = false } = {}) {
   const ui = await mount(t)
-  const { App, render, fakeBridge, waitFor, window } = ui
+  const { App, Window, render, fakeBridge, waitFor, window } = ui
   let saved = ''
+  let pendingManage = false
   const snapshot = () => ({
     eventWatermark: 10,
     config: {
@@ -23,6 +24,19 @@ async function firstRun(t, { preview = {}, initRoot } = {}) {
   })
   const native = fakeBridge(window, {
     MarkStartup: async () => {},
+    OpenRemotesWindow: async () => {
+      pendingManage = true
+      native.emit('remote:manage', { schema: 1, sequence: 1, operationID: '1', configRevision: 0, payload: null })
+      return {}
+    },
+    TakeManageRemotesRequest: async () => {
+      const requested = pendingManage
+      pendingManage = false
+      return requested
+    },
+    ListRemotes: async () => ({ remotes: [] }),
+    GetRemoteTint: async () => '#8b5cf6',
+    ListSSHHosts: async () => [],
     GetWindowMode: async () => 'main',
     CheckUpdateRecovery: async () => '',
     GetConfigLoadError: async () => '',
@@ -44,7 +58,7 @@ async function firstRun(t, { preview = {}, initRoot } = {}) {
     SetCollapsed: async () => {},
     GetOS: async () => 'darwin',
   })
-  render(App)
+  render(withTabs ? Window : App)
   await waitFor(() => assert.ok(ui.screen.getByText('Welcome to gitbox')))
   const calls = (name) => native.calls.filter((call) => call.name === name)
   return { ...ui, native, calls }
@@ -63,6 +77,22 @@ test('step 1 offers the guided setup, says what it covers, and goes on to connec
   await waitFor(() => assert.ok(screen.getByText('Connect where your projects are stored')))
   assert.deepEqual(calls('InitRoot').map((call) => call.args), [[root]])
   assert.equal(calls('GetStartupSnapshot').length, 0, 'the guide opened the dashboard')
+  assert.deepEqual(native.unexpected, [])
+})
+
+test('managing remote hosts during local setup keeps the folder being edited', async (t) => {
+  const { screen, fireEvent, waitFor, within, native, calls } = await firstRun(t, { withTabs: true })
+  const folder = screen.getByRole('textbox')
+  await fireEvent.input(folder, { target: { value: '/fixture/other' } })
+  await fireEvent.click(await screen.findByRole('button', { name: 'Open a remote host' }))
+  await fireEvent.click(await screen.findByRole('menuitem', { name: 'Manage remote hosts…' }))
+
+  const heading = await screen.findByRole('heading', { name: 'Remote hosts' })
+  assert.equal(screen.queryByRole('button', { name: 'Guided setup' }), null)
+  await fireEvent.click(within(heading.closest('main')).getByRole('button', { name: /Back/ }))
+  await waitFor(() => assert.equal(screen.getByRole('textbox').value, '/fixture/other'))
+  assert.ok(guided(screen))
+  assert.equal(calls('InitRoot').length, 0)
   assert.deepEqual(native.unexpected, [])
 })
 

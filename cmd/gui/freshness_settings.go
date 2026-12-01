@@ -22,9 +22,8 @@ import (
 // the host's session takes them the same way. The planner's tiers and the
 // idle sweep read them from the session (localSession.freshness).
 //
-// Away is apart from the process lifetimes (daemonIdle,
-// remotesIdleTimeout, --idle): it says whether anybody is using gitbox. A
-// session is away when no viewer is attached or every attached viewer said
+// Away describes whether anybody is using gitbox. A session is away
+// when no viewer is attached or every attached viewer said
 // it is away. The window is the local session's viewer; on a host, each
 // connected client is one.
 
@@ -207,10 +206,9 @@ func (t *awayTracker) isAway() bool {
 // is when the window saw the state, strictly increasing across reports and
 // reloads (performance.timeOrigin + performance.now()): binding calls may
 // run in any order, and a report older than the last one changes nothing.
-// The terminals and Remote hosts windows run no worker (shell.go), so they
-// tell no session: their local session must never sweep.
+// The terminals window runs no worker and never starts a sweep.
 func (a *App) SetWindowAway(away bool, at float64) {
-	if a.windowMode == "terminals" || a.windowMode == "remotes" {
+	if a.windowMode == "terminals" {
 		return
 	}
 	sessions := a.sessions() // built outside the lock: a remote session reads the state when it opens

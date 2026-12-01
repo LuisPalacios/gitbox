@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -13,6 +14,7 @@ import (
 	"time"
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
+	"github.com/LuisPalacios/gitbox/pkg/remote"
 )
 
 // recordStarts replaces startWindow and returns the argument lists it got.
@@ -41,25 +43,6 @@ func remoteHostsApp(t *testing.T, remotes ...config.RemoteEntry) (*App, string) 
 	return newTestApp(withCfg(loadConfig(t, path)), withCfgPath(path), withCfgLoaded()), path
 }
 
-func TestRemotesWindowArgs(t *testing.T) {
-	if got := remotesWindowArgs(false, "/home/me/gitbox.json"); !slices.Equal(got, []string{"--remotes-window"}) {
-		t.Errorf("production args = %q", got)
-	}
-	got := remotesWindowArgs(true, "/tmp/test/gitbox.json")
-	if !slices.Equal(got, []string{"--remotes-window", "--test-mode", "--prefs-file=/tmp/test/gitbox.json"}) {
-		t.Errorf("test-mode args = %q", got)
-	}
-	for _, args := range [][]string{got, remotesWindowArgs(false, "")} {
-		f, err := parseRemoteFlags(args)
-		if err != nil || !f.remotesWindow {
-			t.Errorf("the spawned window would refuse its own args %q: %+v, %v", args, f, err)
-		}
-		if slices.ContainsFunc(args, func(s string) bool { return strings.HasPrefix(s, "--parent-pid") }) {
-			t.Errorf("the Remote hosts window must outlive the window that opened it: %q", args)
-		}
-	}
-}
-
 // ListRemotes reads the file each time, so a remote another window added
 // shows at once, and it says which remotes have a window open (#330).
 func TestListRemotesFreshAndOpen(t *testing.T) {
@@ -79,6 +62,15 @@ func TestListRemotesFreshAndOpen(t *testing.T) {
 	want := RemoteEntryDTO{Alias: "nas", ServerOS: "linux", ServerArch: "arm64", ServerVersion: "v2.9.0", LastConnected: "2026-11-22T10:00:00Z"}
 	if list.Remotes[1] != want {
 		t.Errorf("nas = %+v, want %+v", list.Remotes[1], want)
+	}
+
+	// The embedded manager can act on the externally added entry as soon
+	// as it appears, while the main window still has its older config.
+	if res := a.SetRemoteEditor("nas", "code"); res.Error != "" {
+		t.Fatalf("SetRemoteEditor on an externally added host = %+v", res)
+	}
+	if got := loadConfig(t, path).Global.Remotes[1].Editor; got != "code" {
+		t.Errorf("saved editor for nas = %q, want code", got)
 	}
 
 	// A running window of my-server marks it open with its state.
@@ -165,6 +157,102 @@ func TestListSSHHosts(t *testing.T) {
 	}
 }
 
+// A request in the main window, even while a remote tab is active, stays
+// in that process. The renderer can consume it after mounting, or when
+// the untagged window event arrives. Repeated reads do not replay it.
+func TestManageRemotesRequests(t *testing.T) {
+	a, sink, _ := multiSessionApp(t, "box")
+	dial, _, _ := pipeServer(t, contractConfig(t))
+	starts := recordStarts(t, nil)
+	if a.TakeManageRemotesRequest() {
+		t.Fatal("a normal launch requested Remote hosts")
+	}
+	cold := []string{"--remotes-window"}
+	flags, err := parseRemoteFlags(cold)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.rememberMainLaunch(cold, flags)
+	if !a.TakeManageRemotesRequest() {
+		t.Fatal("a cold launch lost the Remote hosts request")
+	}
+	a.openRequested(a.launchArgs, dial)
+	if a.TakeManageRemotesRequest() {
+		t.Fatal("a renderer reload replayed the cold launch")
+	}
+	openConnected(t, a, "remote:box", dial)
+	if res := a.OpenRemotesWindow(); res.Error != "" {
+		t.Fatalf("OpenRemotesWindow = %+v", res)
+	}
+	for i := 1; i <= 2; i++ {
+		events := sink.named("remote:manage")
+		if len(events) != i || events[i-1].meta.Session != "" || !events[i-1].meta.Client {
+			t.Fatalf("remote:manage = %+v, want an untagged local event", events)
+		}
+		if !a.TakeManageRemotesRequest() || a.TakeManageRemotesRequest() {
+			t.Fatal("a Remote hosts request must be consumed exactly once")
+		}
+		if i == 1 {
+			a.openRequested([]string{"--remotes-window", "--test-mode"}, dial)
+		}
+	}
+	if got := starts(); len(got) > 0 {
+		t.Errorf("the main window started another process: %q", got)
+	}
+}
+
+// An explicit remote window sends the legacy argument to the matching
+// main instance. A cold test instance prepares its own isolated fixture.
+func TestRemoteWindowForwardsManageRemotes(t *testing.T) {
+	win, _ := windowProcess(t, machine(t, "box"), "remote", "box")
+	starts := recordStarts(t, nil)
+	for _, testMode := range []bool{false, true} {
+		win.testMode = testMode
+		if res := win.OpenRemotesWindow(); res.Error != "" || win.TakeManageRemotesRequest() {
+			t.Fatalf("remote window in test mode %v: OpenRemotesWindow = %+v", testMode, res)
+		}
+	}
+	want := [][]string{{"--remotes-window"}, {"--remotes-window", "--test-mode"}}
+	if got := starts(); !sameLaunches(got, want) {
+		t.Errorf("forwarded arguments = %q, want %q", got, want)
+	}
+}
+
+// The integrated manager probes with its own client identity. Both the
+// selected host's tab and other tabs remain live during confirmation, and
+// forgetting the selected entry changes only the client preferences.
+func TestManageRemotesPreservesOpenSessions(t *testing.T) {
+	a, _, path := multiSessionApp(t, "box", "nas")
+	dial, _, _ := pipeServer(t, contractConfig(t))
+	box := openConnected(t, a, "remote:box", dial)
+	nas := openConnected(t, a, "remote:nas", dial)
+	if _, err := a.OpenSession(localSessionID); err != nil {
+		t.Fatal(err)
+	}
+	prev := uninstallRemote
+	t.Cleanup(func() { uninstallRemote = prev })
+	uninstallRemote = func(_ context.Context, alias string, opts remote.Options, force bool) (remote.UninstallResult, error) {
+		if alias != "box" || force || opts.ClientID == "" || opts.ClientID == box.remote.clientID || opts.ClientID == nas.remote.clientID || len(opts.OwnClients) != 0 {
+			t.Fatalf("uninstall probe for %q excluded a live tab or skipped confirmation", alias)
+		}
+		return remote.UninstallResult{OtherClients: 2}, nil
+	}
+	if got := a.RemoteUninstall("box", false); !got.NeedsConfirm || got.OtherClients != 2 || got.Done {
+		t.Fatalf("RemoteUninstall = %+v, want confirmation for two clients", got)
+	}
+	if res := a.RemoveRemote("box"); res.Error != "" {
+		t.Fatalf("RemoveRemote = %+v", res)
+	}
+	if got := loadConfig(t, path).Global.Remotes; len(got) != 1 || got[0].Alias != "nas" {
+		t.Errorf("remaining host entries = %+v, want nas", got)
+	}
+	for _, tab := range []*managedSession{box, nas} {
+		if tab.remoteInfo().State != remoteConnected {
+			t.Errorf("%s is no longer connected", tab.id)
+		}
+	}
+}
+
 func TestRemoteHostsWindowBindings(t *testing.T) {
 	starts := recordStarts(t, nil)
 	// A remote that is not configured starts nothing.
@@ -199,7 +287,6 @@ func TestRemoteHostsWindowBindings(t *testing.T) {
 		t.Errorf("ShowLocalWindow = %+v", res)
 	}
 	want := [][]string{
-		remotesWindowArgs(true, path),
 		// An owner that recorded no lock is reached as before, with the
 		// session request of #388.
 		append(remoteWindowArgs("my-server", true, path), "--open-session", "remote:my-server", "--show-log"),
@@ -208,50 +295,14 @@ func TestRemoteHostsWindowBindings(t *testing.T) {
 	if got := starts(); !slices.EqualFunc(got, want, slices.Equal[[]string]) {
 		t.Errorf("started windows = %q, want %q", got, want)
 	}
-	if f, err := parseRemoteFlags(want[1]); err != nil || !f.showLog {
-		t.Errorf("the remote window would refuse the log request %q: %+v, %v", want[1], f, err)
+	if f, err := parseRemoteFlags(want[0]); err != nil || !f.showLog {
+		t.Errorf("the remote window would refuse the log request %q: %+v, %v", want[0], f, err)
 	}
 
 	// A failed start reaches the caller as a plain error.
+	a.windowMode = "remote"
 	recordStarts(t, errors.New("exec failed"))
 	if res := a.OpenRemotesWindow(); res.Error == "" || strings.Contains(res.Error, "exec failed") {
 		t.Errorf("OpenRemotesWindow with a failing start = %+v", res)
-	}
-}
-
-// The Remote hosts window ends once no read has come for the idle timeout;
-// every read restarts the countdown, and other windows have none (#330).
-func TestRemotesWindowIdleQuit(t *testing.T) {
-	prevTimeout, prevQuit := remotesIdleTimeout, quitRemotesWindow
-	t.Cleanup(func() { remotesIdleTimeout, quitRemotesWindow = prevTimeout, prevQuit })
-	quits := make(chan *App, 4)
-	quitRemotesWindow = func(a *App) { quits <- a }
-	remotesIdleTimeout = 400 * time.Millisecond
-
-	local, _ := remoteHostsApp(t)
-	local.ListRemotes()
-	select {
-	case <-quits:
-		t.Fatal("a local window quit on idle")
-	case <-time.After(600 * time.Millisecond):
-	}
-
-	a, _ := remoteHostsApp(t)
-	a.windowMode = "remotes"
-	a.ListRemotes()
-	time.Sleep(250 * time.Millisecond)
-	a.ListRemotes() // a read before the timeout restarts the countdown
-	select {
-	case <-quits:
-		t.Fatal("the window quit although a read restarted the countdown")
-	case <-time.After(200 * time.Millisecond):
-	}
-	select {
-	case got := <-quits:
-		if got != a {
-			t.Fatal("another App quit")
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("the hidden window never quit")
 	}
 }

@@ -29,7 +29,6 @@ const openSessionFlag = "--open-session"
 const (
 	mainLock         = "com.luispalacios.gitbox"
 	remoteLockPrefix = mainLock + ".remote."
-	remotesLock      = mainLock + ".remotes"
 	testLockSuffix   = ".test"
 )
 
@@ -56,9 +55,6 @@ func remoteLockID(alias string, test bool) string {
 	}
 	return withTestSuffix(remoteLockPrefix+alias, test)
 }
-
-// remotesLockID is the lock of the Remote hosts window.
-func remotesLockID(test bool) string { return withTestSuffix(remotesLock, test) }
 
 // ownerArgs are the launch arguments that reach the single-instance lock of
 // owner: a plain launch for the main window, and --remote <alias> for the
@@ -238,13 +234,32 @@ func (a *App) ReplayLogRequests() {
 	}
 }
 
+// rememberMainLaunch queues the first launch before Wails starts. The
+// renderer consumes a Remote hosts request once. A session request opens
+// in domReady when the main window can own the session.
+func (a *App) rememberMainLaunch(args []string, f remoteFlags) {
+	if f.manageRemotes {
+		a.manageRemotes.Store(true)
+		return
+	}
+	a.launchArgs = args
+}
+
 // openRequested shows the session that a launch of the main window asks
-// for with --open-session <id> (and --show-log): a second launch that
+// for with --open-session <id> (and --show-log), or its Remote hosts page
+// with --remotes-window. It handles a second launch that
 // reached its single-instance lock, or its own launch. Arguments without
 // the request do nothing.
 func (a *App) openRequested(args []string, dial remoteDialer) {
 	f, err := parseRemoteFlags(args)
-	if err != nil || f.openSession == "" {
+	if err != nil {
+		return
+	}
+	if f.manageRemotes {
+		a.requestManageRemotes()
+		return
+	}
+	if f.openSession == "" {
 		return
 	}
 	if err := a.focusSession(f.openSession, f.showLog, dial); err != nil {

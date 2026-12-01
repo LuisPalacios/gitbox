@@ -39,6 +39,7 @@ var eventPayloadTypes = map[string]reflect.Type{
 	"pull:start":               reflect.TypeFor[repoRunDTO](),
 	"pull:done":                reflect.TypeFor[pullDoneDTO](),
 	"reconcile:done":           reflect.TypeFor[ReconcileDTO](),
+	"remote:manage":            nil,
 	"remote:log":               reflect.TypeFor[string](),
 	"remote:show-log":          nil,
 	"remote:tint":              reflect.TypeFor[string](),
