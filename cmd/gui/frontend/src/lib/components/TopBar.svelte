@@ -23,6 +23,7 @@
   export let themeChoice: 'system' | 'light' | 'dark' = 'system';
   export let deleteMode = false;
   export let showSettings = false;
+  export let toggleSettings: () => void = () => {};
   export let pullPlanBusy = false;
   export let syncAll: () => Promise<void> = async () => {};
   export let runFetchAll: () => Promise<void> = async () => {};
@@ -82,7 +83,7 @@
     </button>
     <button class="icon-btn" use:ro={['stopTrackingRepo']} class:delete-active={deleteMode} on:click={() => deleteMode = !deleteMode} disabled={Object.keys($accounts).length === 0} aria-label={deleteMode ? $t('top.exitDeleteMode') : $t('top.deleteMode')} title={deleteMode ? $t('top.exitDeleteMode') : $t('top.deleteMode')}><UIIcon name="trash" /></button>
     <button class="icon-btn" on:click={cycleTheme} title={$t('top.themeTip', { name: $t(`theme.${themeChoice}`) })}><UIIcon name={themeChoice === 'light' || themeChoice === 'dark' ? `theme-${themeChoice}` : 'theme-system'} /></button>
-    <button class="icon-btn" on:click={() => showSettings = !showSettings} title={$t('top.settings')} aria-label={$t('top.settings')} aria-pressed={showSettings} class:active-gear={showSettings}><UIIcon name="gear" /></button>
+    <button class="icon-btn" on:click={toggleSettings} title={$t('top.settings')} aria-label={$t('top.settings')} aria-pressed={showSettings} class:active-gear={showSettings}><UIIcon name="gear" /></button>
   </div>
   {/if}
 </header>

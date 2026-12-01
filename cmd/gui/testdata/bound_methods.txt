@@ -143,11 +143,11 @@ SaveTerminalProfilesDTO - Persist terminal apps, shells and profiles from the te
 
 # Remote hosts and windows
 AddRemote - Save a new SSH host in the remote host list.
-ConnectRemote - Open or focus a window for the selected SSH host.
+ConnectRemote - Open or focus the selected SSH host’s session.
 GetRemoteTint - Read the local tint preference for remote windows.
 ListRemotes - Read saved remotes and their client-side status.
 ListSSHHosts - List SSH config aliases that can be added as remote hosts.
-OpenRemotesWindow - Show the standalone remote hosts manager.
+OpenRemotesWindow - Show Remote hosts in the main window.
 RemoteDisconnect - End this window's connection to its host.
 RemoteInfo - Read the remote window's connection state and host metadata.
 RemoteLog - Read recent connection log lines for the current remote window.
@@ -159,7 +159,8 @@ RemoveRemote - Forget a remote host from the local list.
 SetRemoteEditor - Save the editor command used for a specific remote host.
 SetRemoteTint - Save the tint color for remote windows.
 ShowLocalWindow - Bring the local fleet window to the front.
-ShowRemoteLog - Open the selected host's window with its connection log visible.
+ShowRemoteLog - Show the selected host's session and its connection log.
+TakeManageRemotesRequest - Consume a pending request to show Remote hosts.
 ValidateRemotePath - Check whether a typed path is valid on the connected host.
 
 # Sessions of the window

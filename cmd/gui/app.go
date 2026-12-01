@@ -15,6 +15,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"time"
 
@@ -101,10 +102,8 @@ type App struct {
 	// its sessions' presence records for other processes (#377).
 	instanceLock string
 
-	// remotesIdle ends the Remote hosts window's process once it has been
-	// hidden for remotesIdleTimeout (#330); see touchRemotesWindow.
-	remotesIdleMu sync.Mutex
-	remotesIdle   *time.Timer
+	// manageRemotes holds a request until the main renderer handles it.
+	manageRemotes atomic.Bool
 
 	// windowAway is whether the window is out of use (#436), apart from
 	// the process lifetimes above, as of windowAwayAt: SetWindowAway sets

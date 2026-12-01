@@ -165,14 +165,10 @@ func (a *App) domReady(_ context.Context) {
 		s.start()
 		return
 	}
-	// The Remote hosts window (#330) shows itself like the terminals
-	// window, and runs no worker either.
-	if a.windowMode == "terminals" || a.windowMode == "remotes" {
+	if a.windowMode == "terminals" {
 		// Refresh the detected terminal/shell list before painting so the
 		// editor opens with a real table on first show.
-		if a.windowMode == "terminals" {
-			a.syncProfiles()
-		}
+		a.syncProfiles()
 		// runTerminalsWindow sets StartHidden so the user doesn't see a
 		// dark-empty-webview flash before Svelte paints. We *don't*
 		// reveal the window here — domReady fires before the browser
@@ -238,8 +234,7 @@ func (a *App) domReady(_ context.Context) {
 	go a.openRequested(a.launchArgs, dialSSH)
 }
 
-// ShowWindow makes the window visible. The Remote hosts and Terminals
-// windows call it once their first frame is painted.
+// ShowWindow reveals the Terminals window after its first frame.
 func (a *App) ShowWindow() {
 	wailsrt.WindowShow(a.ctx)
 }

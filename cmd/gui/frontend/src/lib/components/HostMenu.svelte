@@ -3,7 +3,7 @@
   // the host switcher. Its menu searches the hosts or takes a typed one,
   // lists the hosts open in this window and the saved ones, connects to an
   // SSH host, opens the connection log of the remote session on screen and
-  // the Remote hosts window. An open host shows its tab; a saved one goes
+  // the Remote hosts page. An open host shows its tab; a saved one goes
   // through Connect (#388), so Go opens its tab, shows it, or hands the
   // request to the process that owns the host. A typed host that is not
   // saved yet is added by its alias first (sshtarget.ts).

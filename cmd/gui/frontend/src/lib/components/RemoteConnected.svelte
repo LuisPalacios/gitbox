@@ -3,7 +3,7 @@
   // window setting up a host without a config is not connected (#239,
   // #240, #349): who it talks to and how the connection is doing, with
   // Disconnect, Show log and Run doctor (in the log). Uninstalling the
-  // server lives in the context menu of the Remote hosts window (#330).
+  // server lives in the context menu of the Remote hosts page (#330).
   // Error codes appear only in the connection log.
   import { onMount, onDestroy } from 'svelte';
   import { fade } from 'svelte/transition';
@@ -41,7 +41,7 @@
     const api = bridgeFor(get(activeSession));
     offs.push(events.on('remote:state', (s) => { st = s as RemoteState; if (s.state === 'failed') showLog = true; }));
     offs.push(events.on('remote:log', (line: string) => { lines = [...lines.slice(-1999), line]; }));
-    // The Remote hosts window asks a remote window for the log (#330). In
+    // The Remote hosts page asks a remote window for the log (#330). In
     // a window with tabs the drawer of the window frame takes the request
     // instead (#388, #461): it stays when this card gives way to the
     // host's dashboard.

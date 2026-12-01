@@ -178,7 +178,7 @@ func TestNoWindowKindCheckOutsideTheSessionLayer(t *testing.T) {
 func (a *App) one() bool { return a.remoteWindow() }
 func (a *App) two() error { return a.refuseInRemote() }
 func (a *App) three() bool { return "remote" != a.windowMode }
-func (a *App) fine() bool { return a.windowMode == "remotes" || a.capabilities().SSHLaunch }
+func (a *App) fine() bool { return a.windowMode == "terminals" || a.capabilities().SSHLaunch }
 `)
 	found := windowKindChecks(t, "fixture.go", bad)
 	if len(found) != 3 || !strings.Contains(found[0], "remoteWindow") ||

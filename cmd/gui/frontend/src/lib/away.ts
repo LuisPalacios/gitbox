@@ -1,9 +1,8 @@
 // The window's away signal (#436): whether nobody is using this window.
 // The window is away while it is hidden, minimized or unfocused, or after
 // AWAY_AFTER_NO_INPUT_MS without keyboard, pointer or wheel input. It is
-// apart from the process lifetimes (the daemon's idle time, the Remote
-// hosts window's timeout): those end a process, this lets gitbox use the
-// time I am elsewhere to sweep its clones. Window.svelte reports each change
+// independent of the daemon's idle timeout and lets gitbox sweep clones
+// while I am elsewhere. Window.svelte reports each change
 // to Go (SetWindowAway), which tells every session the window holds. It has
 // no runtime imports, so away.test.mjs can load it alone.
 

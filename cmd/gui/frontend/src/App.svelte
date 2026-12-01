@@ -625,7 +625,7 @@
 
   // setView switches views; the detail panel and any open menu close.
   function setView(next: string) {
-    showSettings = false;
+    page = 'dashboard';
     view = next;
     expandedRepo = null;
     repoDetail = null;
@@ -1101,7 +1101,11 @@
   }
 
   // ── Settings ──
-  let showSettings = false;
+  let page: 'dashboard' | 'preferences' | 'remoteHosts' = 'dashboard';
+  // Window calls this only on This computer, once that session is active.
+  export function openRemoteHosts() { page = 'remoteHosts'; }
+  const closePage = () => { page = 'dashboard'; };
+  const toggleSettings = () => { page = page === 'preferences' ? 'dashboard' : 'preferences'; };
   let appVersion = '';
   // The system of this computer, "darwin" | "windows" | "linux"; the
   // session's serverOS is the host's whose data the window shows (#240).
@@ -1112,16 +1116,13 @@
   // standalone Profile editor window spawned by openTerminalsManagerWindow
   // (issue #69 — keeps the editor in its own OS window so the parent
   // stays interactive).
-  // "remote" is the window of one remote (#239), which shows only the
-  // connected view until P4. "remotes" is the Remote hosts window (#330).
-  let windowMode: 'main' | 'terminals' | 'remote' | 'remotes' = 'main';
+  // "remote" is the window of one remote (#239).
+  let windowMode: 'main' | 'terminals' | 'remote' = 'main';
   // The remote view loads only in a remote window, so the main bundle
   // does not carry it.
   let RemoteConnected: typeof import('./lib/components/RemoteConnected.svelte').default | null = null;
   // Likewise the Profile editor loads only in the terminals window.
   let TerminalsModal: typeof import('./lib/TerminalsModal.svelte').default | null = null;
-  // And the Remote hosts window's view only in that window (#330).
-  let RemoteHostsWindow: typeof import('./lib/components/RemoteHostsWindow.svelte').default | null = null;
   // A remote window (#240) shows the connection card until the host's data
   // first arrives, then the full UI, limited to what its server serves
   // (#294). After a disconnect it keeps
@@ -1182,8 +1183,8 @@
   // page under Tools › Diagnostics, which the options page summarises.
   let doctorSummary = '';
   let prefsPage: 'options' | 'systemCheck' = 'options';
-  $: if (!showSettings) prefsPage = 'options';
-  const openSystemCheck = () => { prefsPage = 'systemCheck'; showSettings = true; };
+  $: if (page !== 'preferences') prefsPage = 'options';
+  const openSystemCheck = () => { prefsPage = 'systemCheck'; page = 'preferences'; };
 
   async function loadAutostart() {
     try {
@@ -1242,7 +1243,7 @@
   // The PR badge whose items the status area is showing.
   let prSelection: PRSelection | null = null;
   let prPage = 0;
-  $: selectedPR = prSelection && !remoteOffline && !deleteMode && !showSettings ? prStatus(
+  $: selectedPR = prSelection && !remoteOffline && !deleteMode && page === 'dashboard' ? prStatus(
     prSelection, lookupPRSummary($prsByAccount, prSelection.accountKey, prSelection.repoName), $accounts[prSelection.accountKey], prPage, $t,
     { open: (url) => { void openExternal(url); closePRAndFocusBadge(); }, next: (page) => { prPage = page; }, close: closePRAndFocusBadge },
   ) : null;
@@ -1259,7 +1260,7 @@
     closePRPopover();
     badge?.focus();
   }
-  $: if (remoteOffline || deleteMode || showSettings) closePRPopover();
+  $: if (remoteOffline || deleteMode || page !== 'dashboard') closePRPopover();
 
   $: statusMessages = sessionStatus({
     remoteOffline, remote: windowMode === 'remote', remoteState: $remoteState,
@@ -1400,8 +1401,6 @@
           windowMode = 'terminals';
         } else if (mode === 'remote') {
           windowMode = 'remote';
-        } else if (mode === 'remotes') {
-          windowMode = 'remotes';
         }
       } catch { /* fall back to main mode */ }
     }
@@ -1421,38 +1420,6 @@
       // Go side tells of a change any process saves (#331).
       await session.loadRemoteTint();
       RemoteConnected = (await import('./lib/components/RemoteConnected.svelte')).default;
-    }
-
-    if (windowMode === 'remotes') {
-      // The Remote hosts window (#330): the language and theme of this
-      // computer and its editors, then the view, which loads the remotes
-      // itself and again on every focus. Shown after the first paint, as in
-      // the terminals window below.
-      try { languageStore.set(normalizeLanguage(await bridge.getLanguage())); } catch (e) { console.error(e); }
-      const hydrate = async () => {
-        try {
-          const cfg = await bridge.reloadConfig();
-          sessionStores.configStore.set(cfg);
-          themeChoice = themeChoiceOf(cfg.global?.theme);
-        } catch (e) { console.error(e); }
-        applyTheme();
-      };
-      try { hostOS = await bridge.getOS(); } catch (e) { console.error(e); }
-      RemoteHostsWindow = (await import('./lib/components/RemoteHostsWindow.svelte')).default;
-      await hydrate();
-      if (lifetime.signal.aborted) return;
-      session.markStartup('finished');
-      window.addEventListener('focus', () => { hydrate(); }, { signal: lifetime.signal });
-      await tick();
-      // A hidden WebKit view runs no animation frames, so waiting for two
-      // of them left the window to the 1.5 s safety net of DomReady. The
-      // first paint is done shortly after the tick; whichever comes first
-      // shows the window.
-      let shown = false;
-      const show = () => { if (!shown) { shown = true; bridge.showWindow(); } };
-      requestAnimationFrame(() => requestAnimationFrame(show));
-      setTimeout(show, 30);
-      return;
     }
 
     if (windowMode === 'terminals') {
@@ -1583,16 +1550,11 @@
   </div>
 {/if}
 
-<!-- ── REMOTE HOSTS WINDOW (#330) ── -->
-{#if windowMode === 'remotes' && RemoteHostsWindow}
-  <svelte:component this={RemoteHostsWindow} />
-{/if}
-
 <!-- ── WINDOW FRAME (#474): the logo bar and, below it, the tab bar ── -->
 {#if active && framed}
   <!-- svelte-ignore a11y-no-static-element-interactions -->
   <div class="frame-head" on:dblclick={zoomFromFrame}>
-    <TopBar bare={!dashboard} dimmed={dashboard && remoteOffline} syncing={$syncing} pullPlanBusy={loadingPullPlan || !!pullPlan} fetchingAll={$fetchingAll} {themeChoice} bind:deleteMode bind:showSettings remote={windowMode === 'remote' ? $remoteState : null}
+    <TopBar bare={!dashboard} dimmed={dashboard && remoteOffline} syncing={$syncing} pullPlanBusy={loadingPullPlan || !!pullPlan} fetchingAll={$fetchingAll} {themeChoice} bind:deleteMode showSettings={page === 'preferences'} {toggleSettings} remote={windowMode === 'remote' ? $remoteState : null}
       {syncAll} runFetchAll={() => runFetchAll(true)} {cycleTheme} {rail} {sidebarShortcut} {toggleSidebar}>
       <UpdatePill bind:updateInfo={$updateInfo} bind:updateApplying={$updateApplying} bind:updateError bind:updateDismissed={$updateDismissed} updateProgress={$updateProgress} updateDone={$updateDone} />
     </TopBar>
@@ -1629,11 +1591,13 @@
 {/if}
 
 <!-- ── ONBOARDING ── -->
-{:else if $firstRun}
-<div class="session-layer" class:inactive={!active}>
+{:else}
+{#if $firstRun}
+<div class="session-layer" class:inactive={!active || page === 'remoteHosts'}>
 <Onboarding onDone={finishOnboarding} />
 </div>
-{:else}
+{/if}
+{#if !$firstRun || page === 'remoteHosts'}
 
 <div class="app" class:remote-offline={remoteOffline} class:inactive={!active}>
 
@@ -1641,13 +1605,19 @@
   <!-- ══════ DASHBOARD ══════ -->
   <div class="body" inert={remoteOffline}>
     <!-- ── SIDEBAR ── -->
+    {#if !$firstRun}
     <Sidebar view={currentView} {rail} credStatuses={$credStatuses} {attention} {totalRepos} orphanCount={$orphanCount} scanIncomplete={$skippedFolders > 0} ignoredCount={$ignoredClones.length}
       {setView} onAddAccount={addAccount} {showOrphanModal} />
+    {/if}
 
     <main class="content">
-    {#if showSettings}
+    {#if page === 'remoteHosts'}
+      {#await import('./lib/components/RemoteHostsPage.svelte') then manager}
+        <svelte:component this={manager.default} onClose={closePage} />
+      {/await}
+    {:else if page === 'preferences'}
       <!-- ── PREFERENCES (#475) ── -->
-      <PreferencesPage bind:page={prefsPage} onClose={() => { showSettings = false; }} {onRecipeImported} configPath={$configPath}
+      <PreferencesPage bind:page={prefsPage} onClose={closePage} {onRecipeImported} configPath={$configPath}
         {languageChoice} {themeChoice} {fetchInterval} lastFetchTime={$lastFetchTime} {autostartSupported} {autostartOn}
         {checkGitignorePref} bind:doctorSummary bind:credentialFindings={$credentialFindings} {terminalsManagerOpening} {appVersion}
         {openRoots} {setLanguage} {setTheme} {setFetchInterval} {toggleAutostart} {setPRBadgesEnabled}
@@ -1747,6 +1717,7 @@
   {/if}
 
 </div>
+{/if}
 {/if}
 
 {/if}

@@ -282,7 +282,7 @@ func TestParseRemoteFlags(t *testing.T) {
 		// shortcuts and windows started by an older parent pass it.
 		{[]string{"--experimental-remote"}, remoteFlags{}, ""},
 		{[]string{"--remote", "my-server", "--experimental-remote"}, remoteFlags{alias: "my-server"}, ""},
-		{[]string{"--remotes-window", "--experimental-remote"}, remoteFlags{remotesWindow: true}, ""},
+		{[]string{"--remotes-window", "--experimental-remote"}, remoteFlags{manageRemotes: true}, ""},
 		{[]string{"--remote"}, remoteFlags{}, "needs the ssh_config alias"},
 		{[]string{"--remote", "-oProxyCommand=x"}, remoteFlags{}, "not a valid"},
 		// A remote typed as user@host in the + menu (#485).
@@ -293,12 +293,12 @@ func TestParseRemoteFlags(t *testing.T) {
 		{[]string{"--remote", "me@-oProxyCommand=x"}, remoteFlags{}, "not a valid"},
 		{[]string{"--remote", "my-server", "--prefs-file=/tmp/x.json"}, remoteFlags{}, "--prefs-file is only for"},
 		{[]string{"--test-mode", "--prefs-file=/tmp/x.json"}, remoteFlags{}, "--prefs-file is only for"},
-		// The Remote hosts window and the log request (#330).
-		{[]string{"--remotes-window"}, remoteFlags{remotesWindow: true}, ""},
+		// The Remote hosts page and the log request (#330).
+		{[]string{"--remotes-window"}, remoteFlags{manageRemotes: true}, ""},
 		{[]string{"--remotes-window", "--test-mode", "--prefs-file=/tmp/x.json"},
-			remoteFlags{remotesWindow: true, testMode: true, prefsFile: "/tmp/x.json"}, ""},
+			remoteFlags{manageRemotes: true, testMode: true, prefsFile: "/tmp/x.json"}, ""},
 		{[]string{"--remote", "my-server", "--show-log"}, remoteFlags{alias: "my-server", showLog: true}, ""},
-		{[]string{"--remotes-window", "--remote", "my-server"}, remoteFlags{}, "open different windows"},
+		{[]string{"--remotes-window", "--remote", "my-server"}, remoteFlags{}, "request different destinations"},
 		{[]string{"--show-log"}, remoteFlags{}, "only for a remote window"},
 		// A session request that reached the owner's lock (#388), beside
 		// the retired --multi-session (#389), which old shortcuts may pass.

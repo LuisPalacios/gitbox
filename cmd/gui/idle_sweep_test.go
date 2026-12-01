@@ -532,16 +532,13 @@ func TestConfigCarriesTheSessionFreshness(t *testing.T) {
 	}
 }
 
-// The terminals and Remote hosts windows run no worker: their away state
-// reaches no session, so their local session never sweeps.
+// The terminals window runs no worker, so its local session never sweeps.
 func TestWindowAwayOnlyFromWorkerWindows(t *testing.T) {
-	for _, mode := range []string{"terminals", "remotes"} {
-		a := newTestApp(withWindowMode(mode))
-		a.sessions()
-		setAway(a, true)
-		if a.localSession.viewers.isAway() {
-			t.Errorf("the %s window made its local session away", mode)
-		}
+	terminals := newTestApp(withWindowMode("terminals"))
+	terminals.sessions()
+	setAway(terminals, true)
+	if terminals.localSession.viewers.isAway() {
+		t.Error("the terminals window made its local session away")
 	}
 	a := newTestApp()
 	defer a.stopRefresh()

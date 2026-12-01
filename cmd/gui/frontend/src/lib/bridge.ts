@@ -41,6 +41,7 @@ const callsOf = (app: Bindings) => ({
   // Tells Go the window hears remote:show-log (#461): Go sends again the
   // connection-log requests a launch made before the window listened.
   replayLogRequests: (): Promise<void> => app.ReplayLogRequests(),
+  takeManageRemotesRequest: (): Promise<boolean> => app.TakeManageRemotesRequest(),
   // The main window switches between tabs and the pill on session:view.
   getViewMode: (): Promise<ViewModeInfo> => app.GetViewMode() as Promise<ViewModeInfo>,
   setViewMode: (mode: SessionView): Promise<void> => app.SetViewMode(mode),
@@ -204,7 +205,7 @@ const callsOf = (app: Bindings) => ({
   removeRemote: (alias: string): Promise<RemoteResult> => app.RemoveRemote(alias) as Promise<RemoteResult>,
   setRemoteEditor: (alias: string, editor: string): Promise<RemoteResult> => app.SetRemoteEditor(alias, editor) as Promise<RemoteResult>,
   connectRemote: (alias: string): Promise<RemoteResult> => app.ConnectRemote(alias) as Promise<RemoteResult>,
-  // ── The host switcher and the Remote hosts window (#330) ──
+  // ── The host switcher and the Remote hosts page (#330) ──
   openRemotesWindow: (): Promise<RemoteResult> => app.OpenRemotesWindow() as Promise<RemoteResult>,
   showLocalWindow: (): Promise<RemoteResult> => app.ShowLocalWindow() as Promise<RemoteResult>,
   showRemoteLog: (alias: string): Promise<RemoteResult> => app.ShowRemoteLog(alias) as Promise<RemoteResult>,

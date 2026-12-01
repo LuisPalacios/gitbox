@@ -426,6 +426,7 @@ export interface EventPayloads {
   "pull:start": repoRunDTO;
   "reconcile:done": ReconcileDTO;
   "remote:log": string;
+  "remote:manage": null;
   "remote:show-log": null;
   "remote:state": RemoteStateDTO;
   "remote:tint": string;

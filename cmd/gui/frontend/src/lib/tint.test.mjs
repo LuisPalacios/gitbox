@@ -108,13 +108,13 @@ test('a saved value reads as its preset, anything else as blue', () => {
 
 // The window draws the band and the selected tab with --session-band, the
 // sidebar with --tint-side and --tint-border (style.css), and the Remote
-// hosts window previews the same surfaces (#487).
+// hosts page previews the same surfaces (#487).
 test('the band, the selected tab and the sidebar take the surfaces the preview draws', async () => {
   const css = await readFile(new URL('../style.css', import.meta.url), 'utf8');
   assert.match(css, /html\[data-remote-tint\] \{ --session-band: var\(--tint-chip-bg\); --session-band-fg: var\(--tint-chip-fg\); \}/);
   assert.match(css, /html\[data-remote-tint\] \.side \{ background: var\(--tint-side\); border-right-color: var\(--tint-border\); \}/);
-  const win = await readFile(new URL('./components/RemoteHostsWindow.svelte', import.meta.url), 'utf8');
-  assert.match(win, /--pv-band: \{preview\.chipBg\}; --pv-band-fg: \{preview\.chipFg\}; --pv-side: \{preview\.side\}; --pv-border: \{preview\.border\}/);
+  const page = await readFile(new URL('./components/RemoteHostsPage.svelte', import.meta.url), 'utf8');
+  assert.match(page, /--pv-band: \{preview\.chipBg\}; --pv-band-fg: \{preview\.chipFg\}; --pv-side: \{preview\.side\}; --pv-border: \{preview\.border\}/);
 });
 
 // Every --tint-* color applyTint publishes is drawn somewhere, and every

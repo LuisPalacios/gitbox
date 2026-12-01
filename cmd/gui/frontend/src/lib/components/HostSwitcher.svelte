@@ -1,8 +1,8 @@
 <script lang="ts">
   // The host switcher next to the title (#330): which computer this window
   // shows, and a menu that opens a remote host already added, goes back to
-  // this computer, or opens the Remote hosts window. It adds no host: that
-  // happens in the Remote hosts window. In a remote window the trigger is
+  // this computer, or opens the Remote hosts page. It adds no host: that
+  // happens in the Remote hosts page. In a remote window the trigger is
   // the former badge of #240 (alias, system, connection state),
   // and the menu also opens the connection log. A tinted remote window
   // fills that badge with its color (#338).
@@ -43,7 +43,7 @@
   let trigger: HTMLButtonElement;
   let menu: HTMLDivElement;
 
-  // The connection log, which a request from the Remote hosts window also
+  // The connection log, which a request from the Remote hosts page also
   // opens (#388).
   let logDrawer: SessionLogDrawer;
 

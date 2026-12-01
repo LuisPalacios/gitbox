@@ -70,7 +70,7 @@ const remoteSession = (id) => ({ id, kind: 'remote', alias: id.slice('remote:'.l
 // local one at start, ownedElsewhere the hosts another process owns, and
 // view Go's view mode at start (#390), which setView changes as
 // SetViewMode does.
-async function openWindow(t, { held = [], ownedElsewhere = [], view = 'tabs' } = {}) {
+async function openWindow(t, { held = [], ownedElsewhere = [], view = 'tabs', pendingManage = false } = {}) {
   const ui = await mount(t)
   const { Window, render, fakeBridge, waitFor, window } = ui
   // The sessions Go holds: the local default one, and alpha once opened.
@@ -79,6 +79,7 @@ async function openWindow(t, { held = [], ownedElsewhere = [], view = 'tabs' } =
   let sequence = 100
   let mode = view
   const emit = (name, payload, session) => native.emit(name, { schema: 1, sequence: ++sequence, operationID: String(sequence), configRevision: 1, payload, ...(session ? { session } : {}) })
+  const requestManage = () => { pendingManage = true; emit('remote:manage', null) }
   // goOpen is Go's openSession: it opens id, or reopens its closed tab.
   const goOpen = (id) => {
     let s = go.find((x) => x.id === id)
@@ -123,9 +124,14 @@ async function openWindow(t, { held = [], ownedElsewhere = [], view = 'tabs' } =
     GetRemoteTint: async () => '#8b5cf6',
     RemoteLog: async () => [],
     ListRemotes: async () => ({ remotes: [{ alias, state: 'connected' }, { alias: 'beta', state: 'connected', open: true }], remoteEditors: [] }),
-    // The + menu (#474): the Remote hosts window, my SSH configuration, and
+    // The + menu (#474): the Remote hosts page, my SSH configuration, and
     // saving a typed host.
-    OpenRemotesWindow: async () => ({}),
+    OpenRemotesWindow: async () => { requestManage(); return {} },
+    TakeManageRemotesRequest: async () => {
+      const requested = pendingManage
+      pendingManage = false
+      return requested
+    },
     ListSSHHosts: async () => [{ alias: 'gamma', names: ['gamma', 'gamma.example.invalid'] }],
     AddRemote: async () => ({}),
     // This computer's own answers.
@@ -175,7 +181,7 @@ async function openWindow(t, { held = [], ownedElsewhere = [], view = 'tabs' } =
   }
   // setView is SetViewMode: Go records the mode and tells the window.
   const setView = (next) => { mode = next; emit('session:view', next) }
-  return { ...ui, native, go, emit, tab, tablist, pill, alphaLoads, setView }
+  return { ...ui, native, go, emit, tab, tablist, pill, alphaLoads, setView, requestManage }
 }
 
 // chooseHost picks alias in the + menu of the tabs (#474), or in pill view
@@ -621,20 +627,82 @@ test('the + lists the open and saved hosts, opens or focuses them, and manages t
   await fireEvent.input(within(menu).getByRole('textbox'), { target: { value: 'bet' } })
   assert.deepEqual([...menu.querySelectorAll('[data-host]')].map((i) => i.dataset.host), ['beta'])
 
-  // Manage remote hosts opens the Remote hosts window.
+  // Manage remote hosts switches from alpha to the page on This computer.
   await fireEvent.click(within(menu).getByRole('menuitem', { name: 'Manage remote hosts…' }))
   await waitFor(() => assert.equal(screen.queryByRole('menu'), null))
   assert.ok(native.calls.some((c) => c.name === 'OpenRemotesWindow'))
 
+  const manager = await screen.findByRole('heading', { name: 'Remote hosts' })
+  assert.ok(manager.closest('main.content'))
+  assert.equal(tab('local').getAttribute('aria-selected'), 'true')
+  assert.equal(ui.get(ui.activeSession), ui.defaultBundle)
+  await fireEvent.click(within(manager.closest('main')).getByRole('button', { name: /Back/ }))
+  await waitFor(() => assert.match(text(ui.window), /homesrc/))
+
   // On this computer the log is not offered; an open host shows its tab.
-  await fireEvent.click(tab('local'))
-  await waitFor(() => assert.equal(tab('local').getAttribute('aria-selected'), 'true'))
   menu = await openMenu(ui)
   assert.ok(!names(menu).includes('Show connection log'))
   const connects = native.calls.filter((c) => c.name === 'ConnectRemote').length
   await fireEvent.click(within(menu).getByRole('menuitem', { name: /alpha/ }))
   await waitFor(() => assert.equal(tab(remoteID).getAttribute('aria-selected'), 'true'))
   assert.equal(native.calls.filter((c) => c.name === 'ConnectRemote').length, connects, 'an open host is focused, not connected again')
+  assert.deepEqual(native.unexpected, [])
+})
+
+test('Manage remote hosts in the pill opens the local page and preserves the remote session', async (t) => {
+  const ui = await pillWindow(t)
+  const { screen, within, waitFor, fireEvent, window, native, pill, requestManage } = ui
+  const heading = () => screen.queryByRole('heading', { name: 'Remote hosts' })
+  await fireEvent.click(await menuItem(ui, 'Manage remote hosts…'))
+  await waitFor(() => assert.ok(heading()?.closest('main.content')))
+  assert.match(pill().getAttribute('aria-label'), /^This computer/)
+  assert.equal(ui.get(ui.activeSession), ui.defaultBundle)
+  assert.ok(ui.go.some((s) => s.id === remoteID && !s.closed))
+
+  const menu = await menuItem(ui, /alpha/)
+  await fireEvent.keyDown(menu, { key: 'Escape' })
+  await waitFor(() => assert.equal(screen.queryByRole('menu'), null))
+  assert.ok(heading(), 'Escape in the pill closes only its menu')
+
+  await fireEvent.click(screen.getByTitle('Preferences'))
+  await screen.findByRole('heading', { name: 'Preferences' })
+  assert.equal(heading(), null)
+  requestManage()
+  await waitFor(() => assert.ok(heading()))
+  assert.equal(screen.queryByRole('heading', { name: 'Preferences' }), null)
+  await fireEvent.click(within(window.document.querySelector('nav.side')).getByRole('button', { name: /All repos/ }))
+  await waitFor(() => assert.match(text(window), /homesrc/))
+  assert.equal(heading(), null)
+
+  assert.equal(native.calls.filter((c) => c.name === 'ConnectRemote').length, 1, 'managing hosts kept the connection')
+  await fireEvent.click(await menuItem(ui, /alpha/))
+  await waitFor(() => assert.match(text(window), /worksrc/))
+  assert.equal(heading(), null)
+  assert.equal(native.calls.filter((c) => c.name === 'GetStartupSnapshot' && c.session === remoteID).length, 1)
+  assert.deepEqual(native.unexpected, [])
+})
+
+test('a pending launch opens Remote hosts on This computer after held sessions are restored', async (t) => {
+  const ui = await openWindow(t, { held: [remoteSession(remoteID)], pendingManage: true })
+  const { screen, fireEvent, tab, waitFor, native, emit, window } = ui
+  const scan = await waitFor(() => {
+    const call = native.calls.find((c) => c.name === 'BeginStatus' && c.session === remoteID)
+    assert.ok(call)
+    return call
+  })
+  emit('status:batch', { passID: scan.args[0], revision: 1, items: workRows, done: true }, remoteID)
+  await waitFor(() => assert.ok(native.calls.some((c) => c.name === 'RefreshStatus' && c.session === remoteID)))
+  await screen.findByRole('heading', { name: 'Remote hosts' })
+  assert.equal(tab('local').getAttribute('aria-selected'), 'true')
+  assert.equal(tab(remoteID).getAttribute('aria-selected'), 'false')
+  assert.deepEqual(native.calls.filter((c) => c.name === 'OpenSession').map((c) => c.args[0]), [remoteID, 'local'])
+  await fireEvent.keyDown(window, { key: 'Escape' })
+  await waitFor(() => assert.match(text(window), /homesrc/))
+  // A repeated notification has no pending request; a remote event cannot route this window.
+  emit('remote:manage', null, remoteID)
+  emit('remote:manage', null)
+  await waitFor(() => assert.equal(native.calls.filter((c) => c.name === 'TakeManageRemotesRequest').length, 2))
+  assert.equal(screen.queryByRole('heading', { name: 'Remote hosts' }), null)
   assert.deepEqual(native.unexpected, [])
 })
 

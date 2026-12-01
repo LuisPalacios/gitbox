@@ -40,6 +40,7 @@ function sessionDefaults(responses: Partial<Calls>, run: (name: Call, args: unkn
     SetWindowAway: (async () => {}) as Calls['SetWindowAway'],
     // The main window asks Go for the log requests it missed (#461).
     ReplayLogRequests: (async () => {}) as Calls['ReplayLogRequests'],
+    TakeManageRemotesRequest: async () => false,
   }
 }
 

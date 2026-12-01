@@ -2,13 +2,13 @@
 // weight into the sidebar, and a solid shade of it in the band over the
 // content, the selected tab and the alias badge (#338, #474), so I tell a
 // remote session from the local one at a glance. The window's chrome is
-// shared by every session and never tinted. The Remote hosts window
+// shared by every session and never tinted. The Remote hosts page
 // previews these same values (#487). It is computed here, not with CSS
 // color-mix(), which older WebKitGTK builds lack. The text of the sidebar
 // is nudged away from its background where the tint would bring it under
 // 4.5:1.
 
-// The presets, in the order the Remote hosts window shows them; the first
+// The presets, in the order the Remote hosts page shows them; the first
 // is the default. They mirror config.RemoteTintPresets.
 export const TINT_PRESETS = [
   { color: '#3b82f6', key: 'blue' },
