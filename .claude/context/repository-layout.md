@@ -103,6 +103,7 @@ ai/                       Agent harness masters: the only hand-edited agent guid
     guideline_skills.md   Skill-authoring quick reference
     testing-patterns.md   Which tests to run, test levels, helpers, naming conventions
   skills/
+    auditing-ai-harness/  Audit instruction discovery and fresh-session behavior
     wu-container/        Define a work-unit container or independent issue; shared issue rules
     wu-tasks/            Decompose one work unit into native task sub-issues with AC coverage
     wu-coordinate-tasks/ Finite work-unit queue, dependency-aware dispatch and shared reservations
@@ -124,8 +125,8 @@ AGENTS.md, .codex/rules/, .codex/context/, .agents/skills/   Rendered from ai/ f
 allowed_signers           Release public key for manual ssh-keygen -Y verify (must match pkg/update/release-signing-key.pub)
 json/
   gitbox-recipe.schema.json  Portable fleet recipe v1
-  gitbox.schema.json      v3 JSON Schema
-  gitbox.jsonc            v3 annotated example (Spanish comments)
+  gitbox.schema.json      v5 JSON Schema
+  gitbox.jsonc            v5 annotated example (Spanish comments)
 go.mod / go.sum           Go module
 README.md                 Project overview
 ```
