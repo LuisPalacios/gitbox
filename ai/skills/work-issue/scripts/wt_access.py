@@ -27,6 +27,7 @@ import difflib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -270,12 +271,16 @@ def go_cache_roots() -> list[str]:
     return [posix(line.strip()) for line in done.stdout.splitlines() if line.strip()]
 
 
+def commit_args() -> list[str]:
+    return ["git", "-c", f"core.hooksPath={posix(codex_home() / NO_HOOKS)}", "commit"]
+
+
 def codex_rules() -> list[str]:
-    pattern = ", ".join(toml_string(part) for part in commit_prefix().split(" "))
+    pattern = json.dumps(commit_args(), ensure_ascii=False)
     return [
         'prefix_rule(pattern=["git", "add"], decision="allow")',
         'prefix_rule(pattern=["git", "fetch", "origin"], decision="allow")',
-        f'prefix_rule(pattern=[{pattern}], decision="allow")',
+        f'prefix_rule(pattern={pattern}, decision="allow")',
     ]
 
 
@@ -371,14 +376,10 @@ def atomic_write(path: Path, text: str) -> None:
         raise
 
 
-def commit_prefix() -> str:
-    return f"git -c core.hooksPath={posix(codex_home() / NO_HOOKS)} commit"
-
-
 def cmd_check(harness: str) -> int:
     plan = plan_for(harness)
     if harness == "codex":
-        print(f"commit with: {commit_prefix()}")
+        print(f"commit with: {shlex.join(commit_args())}")
     if not plan.missing:
         print(f"{harness}: granted")
         return EXIT_OK

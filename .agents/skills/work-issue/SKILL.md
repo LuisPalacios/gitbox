@@ -40,7 +40,7 @@ Decide the mode at the start of Step 1 and say which one applies.
 
 Never claim that no permission prompt appeared: the agent cannot see the prompts the user approves.
 
-The session is unattended with `approval_policy = "never"` or `--yolo`. Otherwise Codex asks for approvals; the relaunch hint is `codex --yolo`.
+For unattended CLI work, use `codex -a never` with the intended sandbox. A denied operation stays blocked. Publication still needs current-session authorization.
 
 ## Resumability
 
@@ -97,7 +97,7 @@ Read `.agents/skills/wu-container/issue-rules.md` to distinguish an independent 
   - `feat` if label `enhancement`.
   - `chore` otherwise.
 - Derive `<repo>` from the last segment of `remote.origin.url` without `.git`, and get the root with `wt_access.py root --repo <repo>`. Propose `WT` = `<root>/<N>-<slug>`.
-- **Grant check.** Run `wt_access.py check --harness <this harness>`. When it reports missing items, run `apply --dry-run` and show the diff with the offer below. The grant is optional: when the user declines, the per-session fallback in Step 2b applies.
+- **Access.** Use the active session permissions. With full filesystem access, report `Grant: granted (session access)` and continue to the Step 2b probes. For a named permission profile or a session already scoped to the worktree, use the same probes. Offer the optional persistent grant only for legacy `workspace-write` configuration: run `wt_access.py check --harness codex` and show `apply --harness codex --dry-run` if it reports missing items.
 
 **Gate:** show the user the following block verbatim so they can confirm I fetched the right issue, then wait for explicit confirmation before touching the filesystem.
 
@@ -134,7 +134,9 @@ Prove, before any implementation, that every capability Steps 3–6 need is avai
 
 Collect every missing item into one grouped request for the user and wait; unattended, stop with the report instead. When a probe cannot be proved, because access was denied or the result is ambiguous, stop before Step 3 and say what could not be proved. Never continue on the assumption that a capability exists. After the preflight passes, Steps 3–6 must not need a new permission.
 
-When file probes fail, ask the user to relaunch Codex with `--add-dir <WT>`, or to accept the grant. The commit form is the `commit with:` line printed by `check --harness codex`; always commit through it, so a commit never runs hooks from the worktree. Tell the user which prompts remain expected in Codex: `npm ci` (network), `./scripts/gate.sh` (SSH and the gate marker in the common git directory) and the Step 8 rebase.
+Run `git commit` with the configured hooks when the active session permits the commit directly. If using the persistent grant for writes to protected Git metadata, use the helper’s `commit with:` prefix in a POSIX shell (Git Bash on Windows). For a real commit through that prefix, run `.githooks/commit-msg <message-file>` inside the sandbox first, then commit with `-F <message-file>` using the same contents. Keep hook execution inside the sandbox.
+
+On a file-write denial in an attended session, offer `--add-dir <WT>` at relaunch and repeat the probes. Git metadata, network, SSH and gate-marker access have their own permissions. In unattended mode, report the specific blocked operation.
 
 ## Step 3: Understand
 

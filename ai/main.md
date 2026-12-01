@@ -93,7 +93,7 @@ You do not load rules automatically. **Before editing a file that matches a patt
 
 ## Skills
 
-Codex discovers repository skills from `.agents/skills/` and supplies their names, descriptions and paths. Read the selected `SKILL.md` before using it. This table is a compact repository index, not the discovery mechanism.
+Open the selected `SKILL.md` at its catalog path. If discovery omits a repository skill, look under `{{SKILLS}}/`.
 
 <!-- index:skills -->
 <!-- /index:skills -->
@@ -216,6 +216,7 @@ After any code change, run the focused tests for the package that changed. Read 
 
 **Run `go vet ./...` before committing** — it catches issues the test suite doesn't.
 
+<!-- harness:claude -->
 **Health check:** `./scripts/health.sh` runs every checker read-only (Go analyzers at pinned versions, svelte-check with unused-code errors, frontend build and npm ci warnings, npm audit, shellcheck, actionlint, markdownlint). The macOS lane of `./scripts/gate.sh` runs it with fuzzing and fails on any finding (including new govulncheck / npm audit advisories); `pr.yml` still runs it as an informational Linux check. The shared Markdown lint config is read-only by default; use `--fix` only for approved editable targets, never generated files.
 
 **Local gate:** `./scripts/gate.sh` verifies the committed HEAD in parallel on macOS, Linux and Windows (this machine plus the SSH hosts in `.env`): health check, unit and coordination tests, Wails build and `--version` smoke, each in a clean clone. It replaces the GitHub PR checks as the merge gate. A pass records a per-SHA marker; `--report` posts it as an informational `local-gate` commit status after the push. `--only`/`--skip` record a partial marker. See `docs/local-gate.md`.
@@ -225,6 +226,12 @@ After any code change, run the focused tests for the package that changed. Read 
 **AI attribution guard:** `.githooks/commit-msg` and `pre-push` reject AI co-author trailers and "generated with" footers (`.githooks/ai-attribution.sh`). Reword the message; never use `--no-verify`.
 
 **Test plan:** The full pre-PR and release verification workflow is documented in `docs/testing.md`. The `{{INVOKE}}test-plan` skill automates the automated steps and guides through interactive ones.
+<!-- /harness -->
+<!-- harness:codex -->
+Run `gofmt -s -w` on changed Go files. Use the read-only Markdown lint config and format only editable sources. Fix rejected commit messages and keep hooks enabled.
+
+For check selection and release verification, read `{{CONTEXT}}/testing-patterns.md` and use `{{INVOKE}}test-plan`. Before publishing, verify the committed HEAD with `./scripts/gate.sh`. Read `docs/local-gate.md` for lanes, markers, partial runs and pre-push behavior.
+<!-- /harness -->
 
 ### Update stakeholder documents
 
@@ -251,6 +258,7 @@ Every English doc under `docs/` has a counterpart under `docs/es/`; update both 
 
 ## Worktree-based parallel workflow
 
+<!-- harness:claude -->
 I use two work modes: an independent issue without children, or a top-level `work-unit` container with native task sub-issues. `{{INVOKE}}wu-container` defines the purpose, problem, HLR and acceptance criteria (`--independent` selects the first mode); `{{INVOKE}}wu-tasks <N>` creates the container's task breakdown. There is no umbrella above work units and no task nesting.
 
 Use `{{INVOKE}}wu-coordinate-tasks <N> --count 30 --concurrency 20 --active none` to authorize up to 30 tasks of one work unit and request 20 simultaneous workers. With only the work-unit number, use `--count 3 --concurrency 3 --active none`. Always announce the effective options before starting. Concurrency is capped at 25 and falls with session capacity, dependencies and file conflicts. The container number is required; if missing, ask. Never select from the global backlog or infer membership from body references. Declare other sessions with `--active <issues>`; the skill combines that information with live evidence and atomic local reservations. Its default authority covers local work. `--publish` explicitly adds push and PR publication for the selected batch; merge remains separate.
@@ -258,6 +266,10 @@ Use `{{INVOKE}}wu-coordinate-tasks <N> --count 30 --concurrency 20 --active none
 For multi-issue work where several agent sessions run in parallel, use the `{{INVOKE}}work-issue <N>` skill. It creates a worktree at `~/.wt/<repo>/<N>-<slug>`, drives the plan → code → auto-test → user-smoke-test → sync → push → PR flow, and stops before merge. Without permission prompts it runs unattended, stopping only before publication. `{{INVOKE}}merge-pr <PR#>` handles rebase check, local gate check, merge, and worktree cleanup as a separate, deliberate action.
 
 If I already have a plan written (in the issue body, a local file, or a URL), I can pass it with `{{INVOKE}}work-issue <N> <plan-source>`. The skill evaluates completeness: adopts it if it covers files-to-change, verification, and key decisions; extends it with a plan if partial; creates a full plan if absent, using the available planning capability.
+<!-- /harness -->
+<!-- harness:codex -->
+Read the selected skill for its workflow and options. Use `{{INVOKE}}work-issue` for an independent issue or a leaf task, `{{INVOKE}}wu-container` to define work and `{{INVOKE}}wu-tasks` to split a work unit. For a batch, require the work-unit number, use only its native direct tasks and announce the effective options before starting. The batch authorizes local work by default. Publication requires current-session authority and merging requires separate approval.
+<!-- /harness -->
 
 Cross-cutting rules when a session is running inside a worktree:
 
