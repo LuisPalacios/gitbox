@@ -115,6 +115,7 @@ Open the selected `SKILL.md` at its catalog path. If discovery omits a repositor
 
 | Skill | Purpose |
 | --- | --- |
+| `$auditing-ai-harness` | Audits the repository's instruction system when asked to assess or improve the active harness. |
 | `$fixing-markdown` | Validate and fix markdown formatting in files and folders. |
 | `$merge-pr` | Merge a verified PR and clean up its worktree and branch. |
 | `$preparing-brand-logos` | Finds, downloads and prepares tool logos (terminals, editors, AI harnesses, shells) for assets/svg/brand/ in gitbox's 150x150 template, and drafts their single-colour -dark versions. |
