@@ -420,16 +420,15 @@ func RemoteTintOf(saved string) string {
 }
 
 // The views of the main window's sessions (#356, #391): one tab per
-// session, a pill that switches in place, or a window per session.
+// session, or a pill that switches in place.
 const (
-	SessionViewTabs    = "tabs"
-	SessionViewPill    = "pill"
-	SessionViewWindows = "windows"
+	SessionViewTabs = "tabs"
+	SessionViewPill = "pill"
 )
 
 // SessionViews are the values of global.session_view; the first one is the
 // view of a configuration without the key.
-var SessionViews = []string{SessionViewTabs, SessionViewPill, SessionViewWindows}
+var SessionViews = []string{SessionViewTabs, SessionViewPill}
 
 // SessionViewOf is the view a saved global.session_view stands for: the
 // value when it is one of SessionViews, otherwise tabs. A hand-edited

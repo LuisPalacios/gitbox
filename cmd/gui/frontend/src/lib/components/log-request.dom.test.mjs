@@ -168,8 +168,8 @@ test('in pill view a host that connects after its log opened shows no second log
   assert.deepEqual(ui.native.unexpected, [])
 })
 
-// remoteWindow mounts the window of alpha alone, as separate windows view
-// launches it (#391): alpha is still connecting, so its connection card
+// remoteWindow mounts the window from an explicit --remote launch.
+// Alpha is still connecting, so its connection card
 // is on screen. showLog is a launch with --show-log, whose request Go
 // keeps until the card asks (ReplayLogRequests): the request of the
 // window's own session, untagged, from this computer's client.

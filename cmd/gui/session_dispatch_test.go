@@ -353,8 +353,7 @@ func TestSessionCallRefusesAClosedLifetime(t *testing.T) {
 
 // The view of the sessions is a preference of this computer (#391):
 // SetViewMode saves global.session_view and leaves every other key alone.
-// Tabs and pill switch at once; a change to or from separate windows waits
-// for the next launch, and GetViewMode tells the two apart.
+// Tabs and pill switch immediately.
 func TestSetViewMode(t *testing.T) {
 	path := seedConfig(t, "gitbox.json", func(c *config.Config) {
 		c.Global.Theme = "dark"
@@ -370,14 +369,13 @@ func TestSetViewMode(t *testing.T) {
 	}
 	// emits is the session:view the window has heard after each change: one
 	// per change of the view on screen, untagged, since the view belongs to
-	// the window, not to one of its sessions (#390). Windows only saves.
+	// the window, not to one of its sessions (#390).
 	for _, c := range []struct {
 		mode, disk string
 		want       ViewModeDTO
 		emits      []string
 	}{
 		{viewPill, "pill", ViewModeDTO{Mode: viewPill, Saved: viewPill}, []string{viewPill}},
-		{viewWindows, "windows", ViewModeDTO{Mode: viewPill, Saved: viewWindows}, []string{viewPill}},
 		{viewTabs, "", ViewModeDTO{Mode: viewTabs, Saved: viewTabs}, []string{viewPill, viewTabs}},
 		{viewPill, "pill", ViewModeDTO{Mode: viewPill, Saved: viewPill}, []string{viewPill, viewTabs, viewPill}},
 		{viewPill, "pill", ViewModeDTO{Mode: viewPill, Saved: viewPill}, []string{viewPill, viewTabs, viewPill}},
@@ -405,8 +403,10 @@ func TestSetViewMode(t *testing.T) {
 			t.Errorf("after SetViewMode(%s) session:view = %v, want %v", c.mode, heard, c.emits)
 		}
 	}
-	if err := a.SetViewMode("compact"); codeOf(err) != "session.unknown_view_mode" || saved() != "pill" || a.sessionView() != viewPill {
-		t.Errorf("SetViewMode(compact) = %v, saved %q, shown %q; want a refusal that keeps pill", err, saved(), a.sessionView())
+	for _, mode := range []string{"windows", "compact"} {
+		if err := a.SetViewMode(mode); codeOf(err) != "session.unknown_view_mode" || saved() != "pill" || a.GetViewMode().Mode != viewPill {
+			t.Errorf("SetViewMode(%q) = %v, saved %q, shown %q; want a refusal that keeps pill", mode, err, saved(), a.GetViewMode().Mode)
+		}
 	}
 	if n := len(sink.named("session:view")); n != 3 {
 		t.Errorf("a refused mode emitted session:view (%d events)", n)

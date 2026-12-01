@@ -153,7 +153,7 @@ test('thumbnails choose the theme and the session view', async (t) => {
   assert.deepEqual(themes, ['dark', 'light'])
 
   const view = within(screen.getByRole('radiogroup', { name: 'Sessions' }))
-  assert.deepEqual(view.getAllByRole('radio').map((r) => r.textContent.trim()), ['Tabs', 'Pill', 'Windows'])
+  assert.deepEqual(view.getAllByRole('radio').map((r) => r.textContent.trim()), ['Tabs', 'Pill'])
   await fireEvent.click(view.getByRole('radio', { name: 'Pill' }))
   await settled(ui)
   assert.deepEqual(native.calls.filter((c) => c.name === 'SetViewMode').map((c) => c.args[0]), ['pill'])

@@ -180,7 +180,6 @@ var (
 	accountStatuses = []string{"unknown", "checking", "ok", "warning", "offline", "error", "none"}
 	cloneStates     = []string{"clean", "dirty", "behind", "ahead", "diverged", "conflict", "not cloned",
 		"no upstream", "error", "upstream gone", "root offline", "unknown"}
-	sessionViews = []string{"tabs", "pill", "windows"}
 	pullPlans    = []string{"on", "off", "auto"}
 	serverOSes   = []string{"linux", "darwin", "windows", "freebsd", "openbsd", "netbsd"}
 	serverArches = []string{"amd64", "arm64", "386", "arm"}
@@ -398,7 +397,7 @@ func projectGlobal(g config.GlobalConfig) GlobalInfo {
 		PRBadgesEnabled:      g.PRBadgesOn(),
 		PRIncludeDrafts:      g.PRDraftsIncluded(),
 		CheckGlobalGitignore: g.ShouldCheckGlobalGitignore(),
-		SessionView:          "tabs",
+		SessionView:          config.SessionViewTabs,
 		RemoteTint:           choice(g.RemoteTint, config.RemoteTintPresets),
 		Local:                sessionPrefs(g.Local),
 		CredentialSSH:        g.CredentialSSH != nil,
@@ -419,7 +418,7 @@ func projectGlobal(g config.GlobalConfig) GlobalInfo {
 		v := *g.ShowPullPlan
 		info.ShowPullPlan = &v
 	}
-	if v := choice(g.SessionView, sessionViews); v != "" {
+	if v := choice(g.SessionView, []string{config.SessionViewTabs, config.SessionViewPill}); v != "" {
 		info.SessionView = v
 	}
 	if g.CredentialSSH != nil {

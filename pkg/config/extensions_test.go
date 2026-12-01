@@ -256,10 +256,9 @@ func TestRetiredUIModeKey(t *testing.T) {
 	}
 }
 
-// The view of the main window's sessions (#391) is global.session_view: a
-// save keeps it and every other key, and still drops the retired view_mode
-// of the compact view, even beside the new key.
-func TestSessionViewRoundTrip(t *testing.T) {
+// Loading the retired windows view restores the default. The next save
+// omits it and preserves unrelated preferences and extensions.
+func TestRetiredWindowsViewUsesTabs(t *testing.T) {
 	const fixture = `{
 		"version": 5,
 		"global": {
@@ -278,8 +277,8 @@ func TestSessionViewRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if got := ExtractPrefs(cfg).SessionView; got != SessionViewWindows {
-		t.Fatalf("session_view = %q, want windows", got)
+	if got := ExtractPrefs(cfg).SessionView; got != "" {
+		t.Fatalf("session_view = %q, want the default", got)
 	}
 	if err := Save(cfg, path); err != nil {
 		t.Fatalf("Save: %v", err)
@@ -291,7 +290,10 @@ func TestSessionViewRoundTrip(t *testing.T) {
 	if bytes.Contains(data, []byte(`"view_mode"`)) {
 		t.Errorf("view_mode survived the save:\n%s", data)
 	}
-	for _, kept := range []string{`"session_view": "windows"`, `"theme": "dark"`, `"remote_tint": "#14b8a6"`, `"my_extension"`, `"periodic_sync": "5m"`, `"periodic_sync": "15m"`, `"build-host"`} {
+	if bytes.Contains(data, []byte(`"session_view"`)) {
+		t.Errorf("retired session_view survived the save:\n%s", data)
+	}
+	for _, kept := range []string{`"theme": "dark"`, `"remote_tint": "#14b8a6"`, `"my_extension"`, `"periodic_sync": "5m"`, `"periodic_sync": "15m"`, `"build-host"`} {
 		if !bytes.Contains(data, []byte(kept)) {
 			t.Errorf("the save lost %s:\n%s", kept, data)
 		}
@@ -300,8 +302,8 @@ func TestSessionViewRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reload: %v", err)
 	}
-	if got := again.Global.SessionView; got != SessionViewWindows {
-		t.Errorf("session_view after a save = %q, want windows", got)
+	if got := again.Global.SessionView; got != "" {
+		t.Errorf("session_view after a save = %q, want the default", got)
 	}
 	// The view is this computer's, not the domain's: changing it keeps the
 	// domain hash, so the status snapshot of #360 stays fresh.

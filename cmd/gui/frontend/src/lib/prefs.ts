@@ -37,7 +37,7 @@ export const PREF_SECTIONS: PrefSection[] = [
       { id: 'appearance', title: 'prefs.group.appearance', options: [
         option('language', 'settings.language', ['english', 'español', 'idioma']),
         option('theme', 'settings.theme', ['dark', 'light', 'oscuro', 'claro', 'color']),
-        option('sessionView', 'settings.sessionView', ['tabs', 'pill', 'windows', 'pestañas', 'ventanas', 'remote']),
+        option('sessionView', 'settings.sessionView', ['tabs', 'pill', 'pestañas', 'píldora', 'remote']),
       ] },
       { id: 'startup', title: 'prefs.group.startup', options: [
         option('runAtStartup', 'settings.runAtStartup', ['login', 'autostart', 'inicio']),

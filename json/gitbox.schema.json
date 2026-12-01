@@ -228,8 +228,8 @@
                 },
                 "session_view": {
                     "type": "string",
-                    "enum": ["tabs", "pill", "windows"],
-                    "description": "How the main window shows its sessions: one tab per session, a pill that switches in place, or a window per session. Absent means tabs. A change to or from windows applies at the next launch. A client preference."
+                    "enum": ["tabs", "pill"],
+                    "description": "The main window shows one tab per session or a pill to switch sessions. The default is tabs. Changes take effect immediately. A client preference."
                 },
                 "collapsed": {
                     "type": "object",

@@ -41,11 +41,7 @@ const callsOf = (app: Bindings) => ({
   // Tells Go the window hears remote:show-log (#461): Go sends again the
   // connection-log requests a launch made before the window listened.
   replayLogRequests: (): Promise<void> => app.ReplayLogRequests(),
-  // How the main window shows its sessions: tabs (the default), the pill
-  // (#390) or separate windows (#391). mode is the view on screen, empty
-  // outside the main window, and saved the preference. Tabs and pill switch
-  // at once, and session:view tells the window; separate windows waits for
-  // the next launch.
+  // The main window switches between tabs and the pill on session:view.
   getViewMode: (): Promise<ViewModeInfo> => app.GetViewMode() as Promise<ViewModeInfo>,
   setViewMode: (mode: SessionView): Promise<void> => app.SetViewMode(mode),
   beginStatus: app.BeginStatus,
@@ -311,9 +307,9 @@ export interface SessionInfo {
 }
 
 // SessionView is a view of the main window's sessions (#391): one tab per
-// session, a pill that switches in place, or a window per session.
-export type SessionView = 'tabs' | 'pill' | 'windows';
-export const SESSION_VIEWS: readonly SessionView[] = ['tabs', 'pill', 'windows'];
+// session or a pill that switches between sessions.
+export type SessionView = 'tabs' | 'pill';
+export const SESSION_VIEWS: readonly SessionView[] = ['tabs', 'pill'];
 
 // ViewModeInfo is the view of the window's sessions, as GetViewMode
 // reports it (mirror cmd/gui/session_dispatch.go ViewModeDTO): mode is the
