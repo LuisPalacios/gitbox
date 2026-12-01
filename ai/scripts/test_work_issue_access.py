@@ -12,6 +12,7 @@ import io
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -286,7 +287,21 @@ class CodexGrantTest(IsolatedHome):
         self.assertIn(f'"core.hooksPath={hooks}"', commit)
         self.assertFalse(Path(hooks).exists())
         _, out, _ = self.run_main("check", "--harness", "codex")
-        self.assertIn(f"commit with: git -c core.hooksPath={hooks} commit", out)
+        self.assertEqual(shlex.split(out.splitlines()[0].removeprefix("commit with: ")),
+                         ["git", "-c", f"core.hooksPath={hooks}", "commit"])
+
+    def test_commit_rule_matches_printed_command_with_spaces_in_config_path(self):
+        config_dir = self.home / "Project owner's config"
+        expected = ["git", "-c", f"core.hooksPath={(config_dir / '.no-hooks').as_posix()}", "commit"]
+        with patch.dict(os.environ, {"CODEX_HOME": str(config_dir)}):
+            code, _, err = self.run_main("apply", "--harness", "codex", "--yes")
+            self.assertEqual(code, 0, err)
+            code, out, err = self.run_main("check", "--harness", "codex")
+            self.assertEqual(code, 0, err)
+        rules = (config_dir / "rules" / "default.rules").read_text(encoding="utf-8").splitlines()
+        self.assertIn(f'prefix_rule(pattern={json.dumps(expected, ensure_ascii=False)}, decision="allow")', rules)
+        command = next(line.removeprefix("commit with: ") for line in out.splitlines() if line.startswith("commit with: "))
+        self.assertEqual(shlex.split(command), expected)
 
     def test_existing_rules_are_kept(self):
         self.rules().parent.mkdir(parents=True)

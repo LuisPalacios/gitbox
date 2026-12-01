@@ -51,19 +51,11 @@ Use the available agent creation, messaging, inspection and waiting capabilities
 <!-- harness:codex -->
 ### Codex mechanics
 
-Read the current session's concurrency announcement and inspect its active agent tree before dispatch. If the announcement counts the supervisor, subtract it once and account for other active agents. The trusted project's `.codex/config.toml` configures new sessions on versions that accept these settings:
-
-```toml
-[agents]
-max_threads = 40
-max_depth = 1
-```
-
-The installed CLI counts spawned threads in `max_threads`. For example, its corresponding announcement includes 41 total slots. Live availability can be lower. To check another installation, run `codex app-server --strict-config --print-startup-config` and inspect the concurrency line from `codex debug prompt-input` in the checkout. Use the limit announced by the running session. If the client requires a user-level setting, show the user the same table to merge into `~/.codex/config.toml` before starting a fresh session.
+Use the running session’s announced capacity and active agent tree. Subtract the supervisor once if the announcement includes it. Apply the batch concurrency cap and account for other occupied slots. For a configuration mismatch, inspect the trusted project’s `.codex/config.toml` and validate it with `codex app-server --strict-config --print-startup-config`.
 
 Default to `gpt-6.2-sol` for each worker unless the user specifies another model. Check the spawn tool's accepted models (the CLI also lists them in `codex debug models`). With the collaboration tools, pass `model: "gpt-6.2-sol"` and `fork_turns: "none"` for a fresh worker. Give it the full contract and paths to this skill and `{{SKILLS}}/work-issue/SKILL.md`. A full-history fork inherits the parent's model. When selection is unavailable, report the inherited or configured worker model if exposed, otherwise report it as unverified.
 
-Before the first dispatch, run `{{SKILLS}}/work-issue/scripts/wt_access.py check --harness codex` and offer the one-time grant as `work-issue` Step 1 does; a new grant needs a relaunch before workers start. Workers set the shell working directory to their worktree and commit through the `commit with:` form that `check` prints.
+Before dispatch, follow the Codex access check in `{{SKILLS}}/work-issue/SKILL.md` Step 1. Each worker uses its assigned worktree as the shell working directory and proves its own access and commit form in Step 2b.
 
 Record each returned worker ID. Use agent inspection, messages and completion events to refill a free slot. If this client's completed threads still occupy slots, close the finished worker through its lifecycle tool after saving its result. Retain its issue claim for review or an open PR.
 <!-- /harness -->

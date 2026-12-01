@@ -473,7 +473,7 @@ run_markdown() {
     # The shared config is read-only; never pass --fix in a health check.
     local out="$tmp/markdown.full" rc=0
     pnpm --silent dlx "$MARKDOWNLINT" --config "$MD_CONFIG" \
-        "**/*.md" "#**/node_modules" "#CONTINUITY*.md" >"$out" 2>&1 || rc=$?
+        "**/*.md" "#**/.git" "#**/node_modules" "#CONTINUITY*.md" >"$out" 2>&1 || rc=$?
     # Keep lint findings concise, but retain diagnostics for tool/config failures.
     if ! grep -E ' error MD[0-9]+' "$out" && [[ $rc -ne 0 ]]; then
         cat "$out"
