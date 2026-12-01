@@ -100,62 +100,6 @@ func TestDoPost422(t *testing.T) {
 	}
 }
 
-// --- doDelete tests ---
-
-func TestDoDeleteSuccess200(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodDelete {
-			t.Errorf("method = %s, want DELETE", r.Method)
-		}
-		if r.Header.Get("Authorization") != "token abc" {
-			t.Error("missing auth header")
-		}
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer srv.Close()
-
-	err := doDelete(context.Background(), srv.URL, map[string]string{"Authorization": "token abc"})
-	if err != nil {
-		t.Fatalf("doDelete: %v", err)
-	}
-}
-
-func TestDoDeleteSuccess204(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusNoContent)
-	}))
-	defer srv.Close()
-
-	err := doDelete(context.Background(), srv.URL, nil)
-	if err != nil {
-		t.Fatalf("doDelete: %v", err)
-	}
-}
-
-func TestDoDelete401(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
-	}))
-	defer srv.Close()
-
-	err := doDelete(context.Background(), srv.URL, nil)
-	if err == nil || !strings.Contains(err.Error(), "401") {
-		t.Errorf("expected 401 error, got %v", err)
-	}
-}
-
-func TestDoDelete404(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.Error(w, "not found", http.StatusNotFound)
-	}))
-	defer srv.Close()
-
-	err := doDelete(context.Background(), srv.URL, nil)
-	if err == nil || !strings.Contains(err.Error(), "404") {
-		t.Errorf("expected 404 error, got %v", err)
-	}
-}
-
 // doerFunc answers requests without a network.
 type doerFunc func(*http.Request) (*http.Response, error)
 
@@ -183,12 +127,9 @@ func TestRequestsGoThroughTheDoer(t *testing.T) {
 		if _, err := doPost(context.Background(), unreachable, nil, strings.NewReader(`{}`), nil); err != nil {
 			t.Errorf("doPost: %v", err)
 		}
-		if err := doDelete(context.Background(), unreachable, nil); err != nil {
-			t.Errorf("doDelete: %v", err)
-		}
 	})
-	if strings.Join(methods, " ") != "GET POST DELETE" {
-		t.Errorf("the fake saw %v, want GET POST DELETE", methods)
+	if strings.Join(methods, " ") != "GET POST" {
+		t.Errorf("the fake saw %v, want GET POST", methods)
 	}
 	if httpDoer != before {
 		t.Errorf("the Doer was not restored after the test")

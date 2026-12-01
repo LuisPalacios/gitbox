@@ -27,17 +27,15 @@
     },
     "mirrors": {
       "type": "array",
-      "items": {
-        "$ref": "#/$defs/mirror"
-      }
+      "items": {},
+      "description": "Read and ignored. Recipes exported before the Mirrors feature was removed list mirror groups here; import accepts the member and imports nothing from it. Export never writes it."
     }
   },
   "required": [
     "version",
     "accounts",
     "roots",
-    "sources",
-    "mirrors"
+    "sources"
   ],
   "additionalProperties": false,
   "$defs": {
@@ -165,62 +163,6 @@
       "required": [
         "accountRef",
         "rootSlot",
-        "repos"
-      ],
-      "additionalProperties": false
-    },
-    "mirrorRepo": {
-      "type": "object",
-      "properties": {
-        "key": {
-          "type": "string",
-          "minLength": 1,
-          "description": "Portable slash-separated folder components; the runtime also checks reserved device names and path containment."
-        },
-        "direction": {
-          "enum": [
-            "push",
-            "pull"
-          ]
-        },
-        "origin": {
-          "enum": [
-            "src",
-            "dst"
-          ]
-        },
-        "target": {
-          "type": "string",
-          "minLength": 1,
-          "description": "Portable slash-separated folder components; the runtime also checks reserved device names and path containment."
-        }
-      },
-      "required": [
-        "key",
-        "direction",
-        "origin"
-      ],
-      "additionalProperties": false
-    },
-    "mirror": {
-      "type": "object",
-      "properties": {
-        "from": {
-          "$ref": "#/$defs/ref"
-        },
-        "to": {
-          "$ref": "#/$defs/ref"
-        },
-        "repos": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/mirrorRepo"
-          }
-        }
-      },
-      "required": [
-        "from",
-        "to",
         "repos"
       ],
       "additionalProperties": false

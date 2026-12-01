@@ -228,7 +228,7 @@ func operationKey(name string, payload []any) string {
 	if id := fields["operationID"]; len(id) != 0 {
 		return eventOperationPrefix + string(id) + "|" + eventPrefix(name)
 	}
-	for _, f := range [...]string{"source", "repo", "accountKey", "account", "mirror", "mirrorKey", "key"} {
+	for _, f := range [...]string{"source", "repo", "accountKey", "account", "key"} {
 		if v, ok := fields[f]; ok {
 			key += "|" + f + "=" + string(v)
 		}

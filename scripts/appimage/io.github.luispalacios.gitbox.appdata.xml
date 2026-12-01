@@ -14,8 +14,8 @@
       gitbox manages Git multi-account environments across GitHub, GitLab,
       Gitea, Forgejo and Bitbucket. It keeps each account's clones under its
       own folder, wires the right credential (Git Credential Manager, SSH or
-      token) per account, discovers repositories you already have on disk,
-      and sets up push and pull mirrors between providers.
+      token) per account, and discovers repositories you already have on
+      disk.
     </p>
   </description>
   <launchable type="desktop-id">io.github.luispalacios.gitbox.desktop</launchable>

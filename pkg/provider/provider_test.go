@@ -379,85 +379,6 @@ func TestGiteaRepoExists(t *testing.T) {
 	}
 }
 
-// --- Gitea PushMirrorProvider tests ---
-
-func TestGiteaCreatePushMirror(t *testing.T) {
-	srv := httptest.NewServer(giteaTestHandler(func(w http.ResponseWriter, r *http.Request) {
-		switch {
-		case r.Method == "POST" && r.URL.Path == "/api/v1/repos/me/project/push_mirrors":
-			w.WriteHeader(http.StatusCreated)
-			w.Write([]byte(`{"id":1}`))
-		case r.Method == "POST" && r.URL.Path == "/api/v1/repos/me/project/push_mirrors-sync":
-			w.WriteHeader(http.StatusOK) // sync trigger — best effort
-		default:
-			t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
-		}
-	}))
-	defer srv.Close()
-
-	gt := &Gitea{}
-	if err := gt.CreatePushMirror(context.Background(), srv.URL, "tok", "me", "me", "project", "https://github.com/me/project.git", "gh-tok"); err != nil {
-		t.Fatalf("CreatePushMirror: %v", err)
-	}
-}
-
-func TestGiteaListPushMirrors(t *testing.T) {
-	mirrors := []giteaPushMirror{
-		{ID: 1, RemoteAddr: "https://github.com/me/project.git", Interval: "8h", SyncOnCommit: true},
-		{ID: 2, RemoteAddr: "https://gitlab.com/me/project.git", Interval: "12h"},
-	}
-	srv := httptest.NewServer(giteaTestHandler(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(mirrors)
-	}))
-	defer srv.Close()
-
-	gt := &Gitea{}
-	result, err := gt.ListPushMirrors(context.Background(), srv.URL, "tok", "me", "me", "project")
-	if err != nil {
-		t.Fatalf("ListPushMirrors: %v", err)
-	}
-	if len(result) != 2 {
-		t.Fatalf("expected 2 mirrors, got %d", len(result))
-	}
-	if result[0].ID != 1 || result[0].SyncOnCommit != true {
-		t.Errorf("mirror[0] = %+v", result[0])
-	}
-}
-
-func TestGiteaDeletePushMirror(t *testing.T) {
-	srv := httptest.NewServer(giteaTestHandler(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != "DELETE" || r.URL.Path != "/api/v1/repos/me/project/push_mirrors/42" {
-			t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
-		}
-		w.WriteHeader(http.StatusNoContent)
-	}))
-	defer srv.Close()
-
-	gt := &Gitea{}
-	if err := gt.DeletePushMirror(context.Background(), srv.URL, "tok", "me", "me", "project", 42); err != nil {
-		t.Fatalf("DeletePushMirror: %v", err)
-	}
-}
-
-// --- Gitea PullMirrorProvider tests ---
-
-func TestGiteaCreatePullMirror(t *testing.T) {
-	srv := httptest.NewServer(giteaTestHandler(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != "POST" || r.URL.Path != "/api/v1/repos/migrate" {
-			t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
-		}
-		w.WriteHeader(http.StatusCreated)
-		w.Write([]byte(`{"full_name":"me/dotfiles"}`))
-	}))
-	defer srv.Close()
-
-	gt := &Gitea{}
-	if err := gt.CreatePullMirror(context.Background(), srv.URL, "tok", "me", "dotfiles", "https://github.com/user/dotfiles.git", "src-tok", true); err != nil {
-		t.Fatalf("CreatePullMirror: %v", err)
-	}
-}
-
 // --- GitLab RepoCreator tests ---
 
 func TestGitLabCreateRepo(t *testing.T) {
@@ -509,102 +430,18 @@ func TestGitLabRepoExists(t *testing.T) {
 	}
 }
 
-// --- GitLab PushMirrorProvider tests ---
-
-func TestGitLabCreatePushMirror(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch {
-		case r.Method == "GET" && r.URL.Path == "/api/v4/projects/owner/repo":
-			w.Header().Set("Content-Type", "application/json")
-			w.Write([]byte(`{"id":99}`))
-		case r.Method == "POST" && r.URL.Path == "/api/v4/projects/99/remote_mirrors":
-			w.WriteHeader(http.StatusCreated)
-			w.Write([]byte(`{"id":1}`))
-		default:
-			t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
-			http.Error(w, "not found", http.StatusNotFound)
-		}
-	}))
-	defer srv.Close()
-
-	gl := &GitLab{}
-	if err := gl.CreatePushMirror(context.Background(), srv.URL, "tok", "", "owner", "repo", "https://github.com/owner/repo.git", "gh-tok"); err != nil {
-		t.Fatalf("CreatePushMirror: %v", err)
-	}
-}
-
-func TestGitLabListPushMirrors(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch {
-		case r.Method == "GET" && r.URL.Path == "/api/v4/projects/owner/repo":
-			w.Header().Set("Content-Type", "application/json")
-			w.Write([]byte(`{"id":99}`))
-		case r.Method == "GET" && r.URL.Path == "/api/v4/projects/99/remote_mirrors":
-			w.Header().Set("Content-Type", "application/json")
-			w.Write([]byte(`[{"id":1,"url":"https://github.com/x.git","enabled":true}]`))
-		default:
-			t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
-			http.Error(w, "not found", http.StatusNotFound)
-		}
-	}))
-	defer srv.Close()
-
-	gl := &GitLab{}
-	mirrors, err := gl.ListPushMirrors(context.Background(), srv.URL, "tok", "", "owner", "repo")
-	if err != nil {
-		t.Fatalf("ListPushMirrors: %v", err)
-	}
-	if len(mirrors) != 1 || mirrors[0].ID != 1 {
-		t.Errorf("mirrors = %+v", mirrors)
-	}
-}
-
-func TestGitLabDeletePushMirror(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch {
-		case r.Method == "GET" && r.URL.Path == "/api/v4/projects/owner/repo":
-			w.Header().Set("Content-Type", "application/json")
-			w.Write([]byte(`{"id":99}`))
-		case r.Method == "DELETE" && r.URL.Path == "/api/v4/projects/99/remote_mirrors/7":
-			w.WriteHeader(http.StatusNoContent)
-		default:
-			t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
-			http.Error(w, "not found", http.StatusNotFound)
-		}
-	}))
-	defer srv.Close()
-
-	gl := &GitLab{}
-	if err := gl.DeletePushMirror(context.Background(), srv.URL, "tok", "", "owner", "repo", 7); err != nil {
-		t.Fatalf("DeletePushMirror: %v", err)
-	}
-}
-
-// --- InjectTokenInURL test ---
-
-func TestInjectTokenInURL(t *testing.T) {
-	result := InjectTokenInURL("https://github.com/user/repo.git", "my-token")
-	expected := "https://token:my-token@github.com/user/repo.git"
-	if result != expected {
-		t.Errorf("got %q, want %q", result, expected)
-	}
-}
-
 // --- Interface assertions ---
 
-func TestGiteaImplementsMirrorInterfaces(t *testing.T) {
+func TestGiteaImplementsRepoCreator(t *testing.T) {
 	var _ RepoCreator = (*Gitea)(nil)
-	var _ PushMirrorProvider = (*Gitea)(nil)
-	var _ PullMirrorProvider = (*Gitea)(nil)
 }
 
 func TestGitHubImplementsRepoCreator(t *testing.T) {
 	var _ RepoCreator = (*GitHub)(nil)
 }
 
-func TestGitLabImplementsMirrorInterfaces(t *testing.T) {
+func TestGitLabImplementsRepoCreator(t *testing.T) {
 	var _ RepoCreator = (*GitLab)(nil)
-	var _ PushMirrorProvider = (*GitLab)(nil)
 }
 
 // --- PRLister tests ---

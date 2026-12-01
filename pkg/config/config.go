@@ -2,26 +2,23 @@
 package config
 
 // CurrentVersion is the config schema version this build reads and writes.
-// v5 dropped the workspaces cache: a container clone now records its own
+// v6 dropped the mirrors section with the Mirrors feature. v5 dropped the workspaces cache: a container clone now records its own
 // .code-workspace file in repo.workspace. v4 replaced global.folder + global.extra_folders with the global.roots
 // list and added source.root and repo.root (issue #149). v3 introduced
 // read-only workspaces (discovered cache only), nested-scan depth and the
-// repo container flag. v2 and v3 files migrate on load (see decode).
-const CurrentVersion = 5
+// repo container flag. v2 to v5 files migrate on load (see decode).
+const CurrentVersion = 6
 
-// Config represents the top-level gitbox configuration (v5 format).
+// Config represents the top-level gitbox configuration (v6 format).
 type Config struct {
 	Schema   string             `json:"$schema,omitempty"`
 	Version  int                `json:"version"`
 	Global   GlobalConfig       `json:"global"`
 	Accounts map[string]Account `json:"accounts"`
 	Sources  map[string]Source  `json:"sources"`
-	Mirrors  map[string]Mirror  `json:"mirrors,omitempty"`
 
 	// SourceOrder preserves the JSON key order for deterministic iteration.
 	SourceOrder []string `json:"-"`
-	// MirrorOrder preserves the JSON key order for deterministic iteration.
-	MirrorOrder []string `json:"-"`
 }
 
 // OrderedSourceKeys returns source keys in JSON order (falling back to map order).
@@ -422,51 +419,6 @@ func (r *Repo) EffectiveCredentialType(acct *Account) string {
 		return acct.DefaultCredentialType
 	}
 	return ""
-}
-
-// OrderedMirrorKeys returns mirror keys in JSON order (falling back to map order).
-func (c *Config) OrderedMirrorKeys() []string {
-	if len(c.MirrorOrder) > 0 {
-		return c.MirrorOrder
-	}
-	keys := make([]string, 0, len(c.Mirrors))
-	for k := range c.Mirrors {
-		keys = append(keys, k)
-	}
-	return keys
-}
-
-// Mirror groups repos mirrored between two accounts.
-// The map key in Config.Mirrors is a human-friendly ID (e.g., "forgejo-github").
-type Mirror struct {
-	AccountSrc string                `json:"account_src"`
-	AccountDst string                `json:"account_dst"`
-	Repos      map[string]MirrorRepo `json:"repos"`
-
-	// RepoOrder preserves the JSON key order for deterministic iteration.
-	RepoOrder []string `json:"-"`
-}
-
-// OrderedRepoKeys returns mirror repo keys in JSON order (falling back to map order).
-func (m *Mirror) OrderedRepoKeys() []string {
-	if len(m.RepoOrder) > 0 {
-		return m.RepoOrder
-	}
-	keys := make([]string, 0, len(m.Repos))
-	for k := range m.Repos {
-		keys = append(keys, k)
-	}
-	return keys
-}
-
-// MirrorRepo tracks a single repo mirror relationship.
-// The map key is the repo full name on its origin account (e.g., "org/repo").
-type MirrorRepo struct {
-	Direction  string `json:"direction"`             // "push" or "pull"
-	Origin     string `json:"origin"`                // "src" or "dst" — which account owns the source of truth
-	TargetRepo string `json:"target_repo,omitempty"` // target full name; defaults to same as key
-	LastSync   string `json:"last_sync,omitempty"`   // RFC3339 from last known sync
-	Error      string `json:"error,omitempty"`
 }
 
 // GetAccount resolves the account for a source. Returns nil if not found.

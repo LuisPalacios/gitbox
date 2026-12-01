@@ -1,6 +1,6 @@
 // Command fakeforge is the provider of the token canary over ssh (#242):
-// the Gitea API calls gitbox makes for a clone, a credential check and a
-// mirror setup, and git's smart HTTP through git http-backend, both behind
+// the Gitea API calls gitbox makes for a clone and a credential check, and
+// git's smart HTTP through git http-backend, both behind
 // the tokens of a file. It runs inside the gitbox-sshd test container,
 // whose network has no egress, and keeps nothing but bare repositories.
 //
@@ -151,8 +151,6 @@ func (f *forge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		f.create(w, owner, body.Name)
-	case r.Method == http.MethodPost && len(parts) == 2 && parts[0] == "repos" && parts[1] == "migrate":
-		reply(w, http.StatusCreated, map[string]string{})
 	case r.Method == http.MethodPost:
 		reply(w, http.StatusCreated, map[string]string{})
 	default:

@@ -75,7 +75,7 @@
       {/if}
     </section>
 
-    <!-- Secondary: in-place auto-repair (drops dangling refs only). -->
+    <!-- Secondary: in-place auto-repair (reload and save in the current format). -->
     <section class="cfg-error-section">
       <h3 class="cfg-error-section-title">{$t('configError.repairTitle')}</h3>
       <p class="cfg-error-section-desc">

@@ -92,7 +92,7 @@ func Collect(state State, now time.Time) Bundle {
 	}
 	for _, task := range state.Scheduler {
 		switch task.Name {
-		case "fetch-all", "mirror-status", "pr-refresh", "update-check", "harness-detect":
+		case "fetch-all", "pr-refresh", "update-check", "harness-detect":
 			b.Scheduler = append(b.Scheduler, Task{
 				Name:       task.Name,
 				NextInMS:   task.NextInMS,

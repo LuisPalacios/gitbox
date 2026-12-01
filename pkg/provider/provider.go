@@ -16,7 +16,6 @@ type RemoteRepo struct {
 	Private     bool   `json:"private"`
 	Fork        bool   `json:"fork"`
 	Archived    bool   `json:"archived"`
-	Mirror      bool   `json:"mirror"`
 }
 
 // Provider can list repositories visible to an authenticated user.
@@ -45,41 +44,6 @@ type OrgLister interface {
 type OrgList struct {
 	Names    []string
 	Complete bool
-}
-
-// PushMirrorInfo describes a server-side push mirror on a repository.
-type PushMirrorInfo struct {
-	ID           int64  `json:"id"`
-	RemoteURL    string `json:"remote_url"`
-	Interval     string `json:"interval"`
-	SyncOnCommit bool   `json:"sync_on_commit"`
-}
-
-// PushMirrorProvider can set up server-side push mirrors.
-// Implemented by Forgejo/Gitea and GitLab.
-type PushMirrorProvider interface {
-	CreatePushMirror(ctx context.Context, baseURL, token, username, owner, repo, targetURL, targetToken string) error
-	ListPushMirrors(ctx context.Context, baseURL, token, username, owner, repo string) ([]PushMirrorInfo, error)
-	DeletePushMirror(ctx context.Context, baseURL, token, username, owner, repo string, mirrorID int64) error
-}
-
-// PullMirrorProvider can create pull mirrors (repos that sync from an external source).
-// Implemented by Forgejo/Gitea.
-type PullMirrorProvider interface {
-	CreatePullMirror(ctx context.Context, baseURL, token, username, repoName, sourceURL, sourceToken string, private bool) error
-}
-
-// RepoInfo contains basic repository metadata for sync comparison.
-type RepoInfo struct {
-	DefaultBranch string `json:"default_branch"`
-	HeadCommit    string `json:"head_commit"` // SHA of latest commit on default branch
-	CommitTime    int64  `json:"commit_time"` // Unix timestamp of HEAD commit (0 if unknown)
-	Private       bool   `json:"private"`
-}
-
-// RepoInfoProvider can fetch basic repo metadata. Used for mirror sync checks.
-type RepoInfoProvider interface {
-	GetRepoInfo(ctx context.Context, baseURL, token, username, owner, repo string) (RepoInfo, error)
 }
 
 // PullRequest is a normalized representation of an open PR / merge request.

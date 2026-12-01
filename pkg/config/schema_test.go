@@ -92,7 +92,6 @@ func TestMarshalUsesTheKnownJSONShape(t *testing.T) {
 	cfg := &Config{Schema: "schema-uri", Version: CurrentVersion, Global: GlobalConfig{Roots: []string{"~/repos"}},
 		Accounts: map[string]Account{"account": {Name: "name"}},
 		Sources:  map[string]Source{"source": {Account: "account", Repos: map[string]Repo{"org/repo": {Email: "x@example.org"}}}},
-		Mirrors:  map[string]Mirror{"mirror": {AccountSrc: "account"}},
 	}
 	got, err := Marshal(cfg)
 	if err != nil {

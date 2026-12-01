@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// Gitea implements Provider, RepoCreator, PushMirrorProvider, and PullMirrorProvider
+// Gitea implements Provider and RepoCreator
 // for Gitea and Forgejo instances (same API).
 type Gitea struct{}
 
@@ -21,7 +21,6 @@ type giteaRepo struct {
 	Private  bool   `json:"private"`
 	Fork     bool   `json:"fork"`
 	Archived bool   `json:"archived"`
-	Mirror   bool   `json:"mirror"`
 }
 
 // resolveAuth tries PAT auth ("token <PAT>"), falling back to Basic auth
@@ -86,7 +85,6 @@ func (g *Gitea) ListRepos(ctx context.Context, baseURL, token, username string) 
 				Private:     r.Private,
 				Fork:        r.Fork,
 				Archived:    r.Archived,
-				Mirror:      r.Mirror,
 			})
 		}
 		if len(batch) < 50 {
@@ -95,41 +93,6 @@ func (g *Gitea) ListRepos(ctx context.Context, baseURL, token, username string) 
 		page++
 	}
 	return all, nil
-}
-
-// --- RepoInfoProvider ---
-
-func (g *Gitea) GetRepoInfo(ctx context.Context, baseURL, token, username, owner, repo string) (RepoInfo, error) {
-	headers, err := g.resolveAuth(ctx, baseURL, token, username)
-	if err != nil {
-		return RepoInfo{}, fmt.Errorf("gitea auth: %w", err)
-	}
-	base := strings.TrimRight(baseURL, "/")
-	url := fmt.Sprintf("%s/api/v1/repos/%s/%s", base, owner, repo)
-	var result struct {
-		DefaultBranch string `json:"default_branch"`
-		Private       bool   `json:"private"`
-	}
-	if _, err := doGet(ctx, url, headers, &result); err != nil {
-		return RepoInfo{}, fmt.Errorf("gitea get repo: %w", err)
-	}
-	info := RepoInfo{DefaultBranch: result.DefaultBranch, Private: result.Private}
-	// Get HEAD commit from default branch.
-	branchURL := fmt.Sprintf("%s/api/v1/repos/%s/%s/branches/%s", base, owner, repo, result.DefaultBranch)
-	var branch struct {
-		Commit struct {
-			ID        string `json:"id"`
-			Timestamp string `json:"timestamp"` // ISO8601
-		} `json:"commit"`
-	}
-	if _, err := doGet(ctx, branchURL, headers, &branch); err != nil {
-		return info, nil
-	}
-	info.HeadCommit = branch.Commit.ID
-	if t, err := time.Parse(time.RFC3339, branch.Commit.Timestamp); err == nil {
-		info.CommitTime = t.Unix()
-	}
-	return info, nil
 }
 
 // --- RepoCreator ---
@@ -275,88 +238,4 @@ func (g *Gitea) searchGiteaPRs(ctx context.Context, reqURL string, headers map[s
 		out = append(out, pr)
 	}
 	return out, complete, nil
-}
-
-// --- PushMirrorProvider ---
-
-type giteaPushMirror struct {
-	ID           int64  `json:"id"`
-	RemoteAddr   string `json:"remote_address"`
-	Interval     string `json:"interval"`
-	SyncOnCommit bool   `json:"sync_on_commit"`
-}
-
-func (g *Gitea) CreatePushMirror(ctx context.Context, baseURL, token, username, owner, repo, targetURL, targetToken string) error {
-	headers, err := g.resolveAuth(ctx, baseURL, token, username)
-	if err != nil {
-		return fmt.Errorf("gitea auth: %w", err)
-	}
-	base := strings.TrimRight(baseURL, "/")
-	url := fmt.Sprintf("%s/api/v1/repos/%s/%s/push_mirrors", base, owner, repo)
-	body := fmt.Sprintf(`{"remote_address":%q,"remote_username":"token","remote_password":%q,"interval":"8h","sync_on_commit":true}`,
-		targetURL, targetToken)
-	_, err = doPost(ctx, url, headers, strings.NewReader(body), nil)
-	if err != nil {
-		return fmt.Errorf("gitea create push mirror: %w", err)
-	}
-	// Trigger immediate sync so the mirror doesn't wait for the first interval.
-	// Note: /push_mirrors-sync is for push mirrors; /mirror-sync is for pull mirrors only.
-	syncURL := fmt.Sprintf("%s/api/v1/repos/%s/%s/push_mirrors-sync", base, owner, repo)
-	doPost(ctx, syncURL, headers, strings.NewReader(`{}`), nil) // best-effort, ignore errors
-	return nil
-}
-
-func (g *Gitea) ListPushMirrors(ctx context.Context, baseURL, token, username, owner, repo string) ([]PushMirrorInfo, error) {
-	headers, err := g.resolveAuth(ctx, baseURL, token, username)
-	if err != nil {
-		return nil, fmt.Errorf("gitea auth: %w", err)
-	}
-	base := strings.TrimRight(baseURL, "/")
-	url := fmt.Sprintf("%s/api/v1/repos/%s/%s/push_mirrors", base, owner, repo)
-	var mirrors []giteaPushMirror
-	if _, err := doListGet(ctx, url, headers, &mirrors); err != nil {
-		return nil, fmt.Errorf("gitea list push mirrors: %w", err)
-	}
-	result := make([]PushMirrorInfo, len(mirrors))
-	for i, m := range mirrors {
-		result[i] = PushMirrorInfo{
-			ID:           m.ID,
-			RemoteURL:    m.RemoteAddr,
-			Interval:     m.Interval,
-			SyncOnCommit: m.SyncOnCommit,
-		}
-	}
-	return result, nil
-}
-
-func (g *Gitea) DeletePushMirror(ctx context.Context, baseURL, token, username, owner, repo string, mirrorID int64) error {
-	headers, err := g.resolveAuth(ctx, baseURL, token, username)
-	if err != nil {
-		return fmt.Errorf("gitea auth: %w", err)
-	}
-	base := strings.TrimRight(baseURL, "/")
-	url := fmt.Sprintf("%s/api/v1/repos/%s/%s/push_mirrors/%d", base, owner, repo, mirrorID)
-	if err := doDelete(ctx, url, headers); err != nil {
-		return fmt.Errorf("gitea delete push mirror: %w", err)
-	}
-	return nil
-}
-
-// --- PullMirrorProvider ---
-
-func (g *Gitea) CreatePullMirror(ctx context.Context, baseURL, token, username, repoName, sourceURL, sourceToken string, private bool) error {
-	headers, err := g.resolveAuth(ctx, baseURL, token, username)
-	if err != nil {
-		return fmt.Errorf("gitea auth: %w", err)
-	}
-	base := strings.TrimRight(baseURL, "/")
-	url := fmt.Sprintf("%s/api/v1/repos/migrate", base)
-	// Pass source credentials via auth_token field, NOT embedded in the URL.
-	body := fmt.Sprintf(`{"clone_addr":%q,"auth_token":%q,"repo_name":%q,"mirror":true,"private":%t,"service":"git"}`,
-		sourceURL, sourceToken, repoName, private)
-	_, err = doPost(ctx, url, headers, strings.NewReader(body), nil)
-	if err != nil {
-		return fmt.Errorf("gitea create pull mirror: %w", err)
-	}
-	return nil
 }

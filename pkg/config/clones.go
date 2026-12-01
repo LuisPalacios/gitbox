@@ -65,7 +65,6 @@ func (c *Config) Clone() (*Config, error) {
 		out.Accounts[key] = cloned
 	}
 	out.SourceOrder = append([]string(nil), c.SourceOrder...)
-	out.MirrorOrder = append([]string(nil), c.MirrorOrder...)
 	for key, src := range c.Sources {
 		dst := out.Sources[key]
 		dst.RepoOrder = append([]string(nil), src.RepoOrder...)
@@ -76,11 +75,6 @@ func (c *Config) Clone() (*Config, error) {
 			dst.Repos[repoKey] = cloned
 		}
 		out.Sources[key] = dst
-	}
-	for key, m := range c.Mirrors {
-		dst := out.Mirrors[key]
-		dst.RepoOrder = append([]string(nil), m.RepoOrder...)
-		out.Mirrors[key] = dst
 	}
 	return &out, nil
 }

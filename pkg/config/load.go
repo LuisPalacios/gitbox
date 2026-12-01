@@ -29,9 +29,10 @@ type Repair struct {
 }
 
 // LoadWithRepair is Load plus a recovery pass for well-understood integrity
-// failures. Today it drops mirror entries whose account_src or account_dst
-// references an account that no longer exists — the dangling reference that
-// turns the GUI's delete-account bug into total config loss (see issue #60).
+// failures. No repair is defined today: the dangling-mirror repair (#60)
+// went with the mirrors section in v6, so it loads the file as Load does and
+// reports no repairs. The GUI's Auto-repair action still saves the result
+// back in the current format.
 //
 // Contract:
 //   - Unrecoverable errors (I/O, malformed JSON, schema mismatch, no root,
@@ -48,16 +49,17 @@ func LoadWithRepair(path string) (*Config, []Repair, error) {
 	return decode(data, true)
 }
 
-// Parse parses JSON configuration data. It accepts the current v5 format and
-// transparently migrates v2, v3 and v4 files. Any other version is an error.
-// The migration is in-memory only — the next Save persists the v5 shape.
+// Parse parses JSON configuration data. It accepts the current v6 format and
+// transparently migrates v2, v3, v4 and v5 files. Any other version is an
+// error. The migration is in-memory only — the next Save persists the v6 shape.
 func Parse(data []byte) (*Config, error) {
 	cfg, _, err := decode(data, false)
 	return cfg, err
 }
 
-// decode unmarshals, migrates, validates and finalizes a config. With
-// repair set it first drops dangling mirrors and reports them.
+// decode unmarshals, migrates, validates and finalizes a config. The repair
+// flag selects the recovery pass of LoadWithRepair, which has no repair to
+// apply today.
 //
 // Migrations, in order, all in memory:
 //   - v3→v4: global.folder + global.extra_folders become global.roots, in
@@ -65,6 +67,8 @@ func Parse(data []byte) (*Config, error) {
 //   - v4→v5: the workspaces section is gone; Config no longer has the field,
 //     so Unmarshal drops it and pkg/workspace.Sync re-derives each
 //     container's repo.workspace from disk.
+//   - v5→v6: the mirrors section is gone; Config no longer has the field,
+//     so Unmarshal drops it and the next save writes the file without it.
 func decode(data []byte, repair bool) (*Config, []Repair, error) {
 	var cfg Config
 	if err := json.Unmarshal(data, &cfg); err != nil {
@@ -80,9 +84,7 @@ func decode(data []byte, repair bool) (*Config, []Repair, error) {
 	}
 
 	var repairs []Repair
-	if repair {
-		repairs = dropDanglingMirrors(&cfg)
-	}
+	_ = repair // no recovery pass is defined; see LoadWithRepair
 	if from < 4 {
 		migrateRoots(&cfg, data)
 	}
@@ -108,33 +110,6 @@ func decode(data []byte, repair bool) (*Config, []Repair, error) {
 	}
 
 	return &cfg, repairs, nil
-}
-
-// dropDanglingMirrors removes mirror entries whose account refs no longer
-// exist and reports each one.
-func dropDanglingMirrors(cfg *Config) []Repair {
-	var repairs []Repair
-	for name, m := range cfg.Mirrors {
-		_, srcOk := cfg.Accounts[m.AccountSrc]
-		_, dstOk := cfg.Accounts[m.AccountDst]
-		if srcOk && dstOk {
-			continue
-		}
-		var missing []string
-		if !srcOk {
-			missing = append(missing, fmt.Sprintf("account_src=%q", m.AccountSrc))
-		}
-		if !dstOk {
-			missing = append(missing, fmt.Sprintf("account_dst=%q", m.AccountDst))
-		}
-		repairs = append(repairs, Repair{
-			Kind:    "dangling_mirror",
-			Subject: name,
-			Detail:  fmt.Sprintf("mirror %q referenced missing %s; dropped", name, strings.Join(missing, ", ")),
-		})
-		delete(cfg.Mirrors, name)
-	}
-	return repairs
 }
 
 // migrateRoots turns a v2/v3 global.folder + global.extra_folders into
@@ -184,7 +159,6 @@ func listRoots(cfg *Config) {
 func extractKeyOrder(data []byte, cfg *Config) {
 	var raw struct {
 		Sources map[string]json.RawMessage `json:"sources"`
-		Mirrors map[string]json.RawMessage `json:"mirrors"`
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return
@@ -200,19 +174,6 @@ func extractKeyOrder(data []byte, cfg *Config) {
 			src := cfg.Sources[sourceName]
 			src.RepoOrder = repoOrder
 			cfg.Sources[sourceName] = src
-		}
-	}
-
-	// Extract mirror key order by tokenizing.
-	cfg.MirrorOrder = extractMapKeyOrder(data, "mirrors")
-
-	// Extract repo key order per mirror.
-	for mirrorName, mirrorRaw := range raw.Mirrors {
-		repoOrder := extractMapKeyOrderFromObject(mirrorRaw, "repos")
-		if len(repoOrder) > 0 {
-			m := cfg.Mirrors[mirrorName]
-			m.RepoOrder = repoOrder
-			cfg.Mirrors[mirrorName] = m
 		}
 	}
 }
@@ -343,35 +304,6 @@ func validate(cfg *Config) error {
 		}
 		if _, ok := cfg.Accounts[source.Account]; !ok {
 			return fmt.Errorf("source %q: references unknown account %q", name, source.Account)
-		}
-	}
-	for name, m := range cfg.Mirrors {
-		if m.AccountSrc == "" {
-			return fmt.Errorf("mirror %q: account_src is required", name)
-		}
-		if m.AccountDst == "" {
-			return fmt.Errorf("mirror %q: account_dst is required", name)
-		}
-		if m.AccountSrc == m.AccountDst {
-			return fmt.Errorf("mirror %q: account_src and account_dst must be different", name)
-		}
-		if _, ok := cfg.Accounts[m.AccountSrc]; !ok {
-			return fmt.Errorf("mirror %q: references unknown account %q (account_src)", name, m.AccountSrc)
-		}
-		if _, ok := cfg.Accounts[m.AccountDst]; !ok {
-			return fmt.Errorf("mirror %q: references unknown account %q (account_dst)", name, m.AccountDst)
-		}
-		for repoName, repo := range m.Repos {
-			switch repo.Direction {
-			case "push", "pull":
-			default:
-				return fmt.Errorf("mirror %q repo %q: direction must be \"push\" or \"pull\"", name, repoName)
-			}
-			switch repo.Origin {
-			case "src", "dst":
-			default:
-				return fmt.Errorf("mirror %q repo %q: origin must be \"src\" or \"dst\"", name, repoName)
-			}
 		}
 	}
 	return nil

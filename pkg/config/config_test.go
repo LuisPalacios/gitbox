@@ -1,6 +1,7 @@
 package config
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -234,117 +235,69 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 	}
 }
 
-// --- Mirror parse tests ---
+// --- Mirrors section migration (v5→v6) ---
 
-func TestParseV2WithMirrors(t *testing.T) {
+// TestParseDropsMirrorsSection: a file written before v6 keeps loading. Its
+// mirrors section is dropped and everything else stays.
+func TestParseDropsMirrorsSection(t *testing.T) {
 	cfg, err := Parse([]byte(v2MirrorsJSON))
 	if err != nil {
 		t.Fatalf("Parse: %v", err)
 	}
-
-	if len(cfg.Mirrors) != 1 {
-		t.Fatalf("mirrors count = %d, want 1", len(cfg.Mirrors))
+	if cfg.Version != CurrentVersion || CurrentVersion != 6 {
+		t.Errorf("version = %d (current %d), want 6", cfg.Version, CurrentVersion)
 	}
-
-	m := cfg.Mirrors["forgejo-github"]
-	if m.AccountSrc != "forgejo-me" {
-		t.Errorf("account_a = %q", m.AccountSrc)
-	}
-	if m.AccountDst != "github-me" {
-		t.Errorf("account_b = %q", m.AccountDst)
-	}
-	if len(m.Repos) != 2 {
-		t.Fatalf("repos count = %d, want 2", len(m.Repos))
-	}
-
-	pushRepo := m.Repos["personal/my-project"]
-	if pushRepo.Direction != "push" || pushRepo.Origin != "src" {
-		t.Errorf("push repo: direction=%q origin=%q", pushRepo.Direction, pushRepo.Origin)
-	}
-	// Method and Status fields were removed — mirror status is derived from live checks.
-
-	pullRepo := m.Repos["MyUser/dotfiles"]
-	if pullRepo.Direction != "pull" || pullRepo.Origin != "dst" {
-		t.Errorf("pull repo: direction=%q origin=%q", pullRepo.Direction, pullRepo.Origin)
+	if len(cfg.Accounts) != 2 {
+		t.Errorf("accounts = %d, want 2", len(cfg.Accounts))
 	}
 }
 
-func TestParseV2MirrorKeyOrder(t *testing.T) {
-	cfg, err := Parse([]byte(v2MirrorsJSON))
-	if err != nil {
+// TestParseIgnoresInvalidMirrors: mirror entries that v5 rejected (dangling
+// accounts, bad direction or origin) no longer stop a file from loading.
+func TestParseIgnoresInvalidMirrors(t *testing.T) {
+	data := `{"version":5,"global":{"roots":["~/x"]},"accounts":{"a":{"provider":"github","url":"u","username":"u","name":"n","email":"e@e"}},"sources":{},"mirrors":{"m":{"account_src":"a","account_dst":"a","repos":{"org/repo":{"direction":"bad","origin":"c"}}},"n":{"account_src":"nope","account_dst":"","repos":{}}}}`
+	if _, err := Parse([]byte(data)); err != nil {
 		t.Fatalf("Parse: %v", err)
-	}
-
-	// MirrorOrder should have one key.
-	if len(cfg.MirrorOrder) != 1 || cfg.MirrorOrder[0] != "forgejo-github" {
-		t.Errorf("MirrorOrder = %v", cfg.MirrorOrder)
-	}
-
-	// RepoOrder should preserve insertion order.
-	m := cfg.Mirrors["forgejo-github"]
-	if len(m.RepoOrder) != 2 {
-		t.Fatalf("RepoOrder len = %d, want 2", len(m.RepoOrder))
-	}
-	if m.RepoOrder[0] != "personal/my-project" || m.RepoOrder[1] != "MyUser/dotfiles" {
-		t.Errorf("RepoOrder = %v", m.RepoOrder)
 	}
 }
 
-func TestParseV2WithoutMirrors(t *testing.T) {
-	// v2JSON has no mirrors — should parse fine.
-	cfg, err := Parse([]byte(v2JSON))
-	if err != nil {
-		t.Fatalf("Parse: %v", err)
-	}
-	if len(cfg.Mirrors) != 0 {
-		t.Errorf("mirrors = %d, want 0", len(cfg.Mirrors))
-	}
-}
-
-func TestSaveLoadRoundTripWithMirrors(t *testing.T) {
-	cfg, err := Parse([]byte(v2MirrorsJSON))
-	if err != nil {
-		t.Fatalf("Parse: %v", err)
-	}
+// TestSaveWritesV6WithoutMirrors: the first save after loading a v5 file
+// with mirrors writes version 6 without the section and keeps a backup of
+// the v5 file.
+func TestSaveWritesV6WithoutMirrors(t *testing.T) {
 	dir := t.TempDir()
-	path := filepath.Join(dir, "test.json")
-	if err := Save(cfg, path); err != nil {
-		t.Fatalf("Save: %v", err)
+	path := filepath.Join(dir, "gitbox.json")
+	v5 := `{"version":5,"global":{"roots":["~/x"]},"accounts":{"a":{"provider":"github","url":"https://github.com","username":"u","name":"n","email":"e@e"},"b":{"provider":"gitea","url":"https://forge.example","username":"u","name":"n","email":"e@e"}},"sources":{"a":{"account":"a","repos":{"org/repo":{}}}},"mirrors":{"a-b":{"account_src":"a","account_dst":"b","repos":{"org/repo":{"direction":"push","origin":"src"}}}}}`
+	if err := os.WriteFile(path, []byte(v5), 0o600); err != nil {
+		t.Fatal(err)
 	}
-	cfg2, err := Load(path)
+	cfg, err := Load(path)
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if len(cfg2.Mirrors) != 1 {
-		t.Fatalf("mirrors count = %d, want 1", len(cfg2.Mirrors))
+	if err := Save(cfg, path); err != nil {
+		t.Fatalf("Save: %v", err)
 	}
-	m := cfg2.Mirrors["forgejo-github"]
-	if len(m.Repos) != 2 {
-		t.Errorf("repos count = %d, want 2", len(m.Repos))
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if m.Repos["personal/my-project"].Direction != "push" {
-		t.Error("direction lost in round-trip")
+	var disk map[string]json.RawMessage
+	if err := json.Unmarshal(data, &disk); err != nil {
+		t.Fatal(err)
 	}
-}
-
-func TestParseV2MirrorValidation(t *testing.T) {
-	tests := []struct {
-		name string
-		json string
-	}{
-		{"missing account_a", `{"version":2,"global":{"folder":"~/x"},"accounts":{"a":{"provider":"github","url":"u","username":"u","name":"n","email":"e@e"},"b":{"provider":"github","url":"u","username":"u","name":"n","email":"e@e"}},"sources":{},"mirrors":{"m":{"account_src":"","account_dst":"b","repos":{}}}}`},
-		{"missing account_b", `{"version":2,"global":{"folder":"~/x"},"accounts":{"a":{"provider":"github","url":"u","username":"u","name":"n","email":"e@e"}},"sources":{},"mirrors":{"m":{"account_src":"a","account_dst":"","repos":{}}}}`},
-		{"same accounts", `{"version":2,"global":{"folder":"~/x"},"accounts":{"a":{"provider":"github","url":"u","username":"u","name":"n","email":"e@e"}},"sources":{},"mirrors":{"m":{"account_src":"a","account_dst":"a","repos":{}}}}`},
-		{"unknown account_a", `{"version":2,"global":{"folder":"~/x"},"accounts":{"b":{"provider":"github","url":"u","username":"u","name":"n","email":"e@e"}},"sources":{},"mirrors":{"m":{"account_src":"nope","account_dst":"b","repos":{}}}}`},
-		{"bad direction", `{"version":2,"global":{"folder":"~/x"},"accounts":{"a":{"provider":"github","url":"u","username":"u","name":"n","email":"e@e"},"b":{"provider":"github","url":"u","username":"u","name":"n","email":"e@e"}},"sources":{},"mirrors":{"m":{"account_src":"a","account_dst":"b","repos":{"org/repo":{"direction":"bad","origin":"src"}}}}}`},
-		{"bad origin", `{"version":2,"global":{"folder":"~/x"},"accounts":{"a":{"provider":"github","url":"u","username":"u","name":"n","email":"e@e"},"b":{"provider":"github","url":"u","username":"u","name":"n","email":"e@e"}},"sources":{},"mirrors":{"m":{"account_src":"a","account_dst":"b","repos":{"org/repo":{"direction":"push","origin":"c"}}}}}`},
+	if string(disk["version"]) != "6" {
+		t.Errorf("saved version = %s, want 6", disk["version"])
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if _, err := Parse([]byte(tt.json)); err == nil {
-				t.Error("expected error")
-			}
-		})
+	if _, ok := disk["mirrors"]; ok {
+		t.Errorf("the save kept the mirrors section:\n%s", data)
+	}
+	if !strings.Contains(string(data), `"org/repo"`) {
+		t.Errorf("the save lost the source's repo:\n%s", data)
+	}
+	backups, err := ListBackups(path)
+	if err != nil || len(backups) == 0 {
+		t.Fatalf("backups = %v, %v; want the v5 file kept", backups, err)
 	}
 }
 

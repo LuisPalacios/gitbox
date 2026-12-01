@@ -10,7 +10,10 @@ import (
 	"github.com/LuisPalacios/gitbox/pkg/status"
 )
 
-func TestLegacyConfigurationsMigrateToV5Golden(t *testing.T) {
+// TestLegacyConfigurationsMigrateToCurrentGolden: every older version,
+// including a v5 file with a mirrors section that names a deleted account,
+// loads and saves to the same current configuration.
+func TestLegacyConfigurationsMigrateToCurrentGolden(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
@@ -23,7 +26,7 @@ func TestLegacyConfigurationsMigrateToV5Golden(t *testing.T) {
 		}
 		return cfg
 	}
-	want := read(t, "v5-golden.json")
+	want := read(t, "v6-golden.json")
 	wantPath := filepath.Join(home, "other", "projects", "org", "custom-repo")
 	for version := 2; version < config.CurrentVersion; version++ {
 		name := fmt.Sprintf("v%d.json", version)
@@ -38,7 +41,7 @@ func TestLegacyConfigurationsMigrateToV5Golden(t *testing.T) {
 				t.Fatalf("Parse saved migration: %v", err)
 			}
 			if !reflect.DeepEqual(actual, want) {
-				t.Fatalf("saved migration differs from v5 golden:\n%s", encoded)
+				t.Fatalf("saved migration differs from v6 golden:\n%s", encoded)
 			}
 			for _, cfg := range []*config.Config{migrated, actual} {
 				if got := status.RepoPath(cfg, "sample", "org/repo", cfg.Sources["sample"].Repos["org/repo"]); got != wantPath {

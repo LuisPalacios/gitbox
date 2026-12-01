@@ -41,7 +41,7 @@ func (c *Config) UpdateAccount(key string, acct Account) error {
 	return nil
 }
 
-// DeleteAccount removes an account. Returns error if sources or mirrors still reference it.
+// DeleteAccount removes an account. Returns error if sources still reference it.
 // This is the strict contract used by CLI/TUI. GUI callers that want cascade
 // semantics should use CascadeDeleteAccount instead.
 func (c *Config) DeleteAccount(key string) error {
@@ -51,11 +51,6 @@ func (c *Config) DeleteAccount(key string) error {
 	for srcName, src := range c.Sources {
 		if src.Account == key {
 			return fmt.Errorf("cannot delete account %q: referenced by source %q", key, srcName)
-		}
-	}
-	for mirrorName, m := range c.Mirrors {
-		if m.AccountSrc == key || m.AccountDst == key {
-			return fmt.Errorf("cannot delete account %q: referenced by mirror %q", key, mirrorName)
 		}
 	}
 	delete(c.Accounts, key)
@@ -68,19 +63,14 @@ func (c *Config) DeleteAccount(key string) error {
 type AccountDeletionReport struct {
 	// Sources keys removed.
 	Sources []string
-	// Mirrors keys removed.
-	Mirrors []string
 	// RepoCount is the number of repos in the removed sources. Informational;
 	// the clone-on-disk count is computed separately by the GUI.
 	RepoCount int
 }
 
-// CascadeDeleteAccount removes an account and every source and mirror that
-// references it.
-//
-// Unlike the strict DeleteAccount (used by CLI/TUI), cascade semantics are
-// the only safe path for the GUI: leaving a dangling mirror reference behind would trip the on-load validator and, prior to
-// issue #60's other fixes, cause total config loss on the next launch.
+// CascadeDeleteAccount removes an account and every source that references
+// it. Unlike the strict DeleteAccount, it never refuses because a source
+// still points at the account: the GUI deletes them together.
 func (c *Config) CascadeDeleteAccount(key string) (*AccountDeletionReport, error) {
 	if _, exists := c.Accounts[key]; !exists {
 		return nil, notFoundError("account %q not found", key)
@@ -92,9 +82,6 @@ func (c *Config) CascadeDeleteAccount(key string) (*AccountDeletionReport, error
 		delete(c.Sources, s)
 	}
 	c.SourceOrder = slices.DeleteFunc(slices.Clone(c.SourceOrder), func(k string) bool { return slices.Contains(report.Sources, k) })
-	for _, m := range report.Mirrors {
-		delete(c.Mirrors, m)
-	}
 	delete(c.Accounts, key)
 	return report, nil
 }
@@ -116,14 +103,7 @@ func accountDeletionReport(c *Config, key string) *AccountDeletionReport {
 			r.RepoCount += len(src.Repos)
 		}
 	}
-	for mirrorName, m := range c.Mirrors {
-		if m.AccountSrc == key || m.AccountDst == key {
-			r.Mirrors = append(r.Mirrors, mirrorName)
-		}
-	}
-
 	sort.Strings(r.Sources)
-	sort.Strings(r.Mirrors)
 	return r
 }
 
@@ -147,22 +127,6 @@ func (c *Config) RenameAccount(oldKey, newKey string) error {
 		if src.Account == oldKey {
 			src.Account = newKey
 			c.Sources[srcKey] = src
-		}
-	}
-
-	// Update all mirror references.
-	for mirrorKey, m := range c.Mirrors {
-		changed := false
-		if m.AccountSrc == oldKey {
-			m.AccountSrc = newKey
-			changed = true
-		}
-		if m.AccountDst == oldKey {
-			m.AccountDst = newKey
-			changed = true
-		}
-		if changed {
-			c.Mirrors[mirrorKey] = m
 		}
 	}
 
@@ -363,165 +327,4 @@ func (c *Config) ListRepos(sourceKey string) (map[string]Repo, error) {
 		return nil, notFoundError("source %q not found", sourceKey)
 	}
 	return src.Repos, nil
-}
-
-// --- Mirror CRUD ---
-
-// AddMirror adds a new mirror group. Returns error if key exists or account refs are invalid.
-func (c *Config) AddMirror(key string, m Mirror) error {
-	if key == "" {
-		return fmt.Errorf("mirror key cannot be empty")
-	}
-	if _, exists := c.Mirrors[key]; exists {
-		return existsError("mirror %q already exists", key)
-	}
-	if err := c.validateMirror(key, m); err != nil {
-		return err
-	}
-	if c.Mirrors == nil {
-		c.Mirrors = make(map[string]Mirror)
-	}
-	if m.Repos == nil {
-		m.Repos = make(map[string]MirrorRepo)
-	}
-	c.Mirrors[key] = m
-	return nil
-}
-
-// UpdateMirror updates an existing mirror group. Returns error if not found.
-func (c *Config) UpdateMirror(key string, m Mirror) error {
-	if _, exists := c.Mirrors[key]; !exists {
-		return notFoundError("mirror %q not found", key)
-	}
-	if err := c.validateMirror(key, m); err != nil {
-		return err
-	}
-	c.Mirrors[key] = m
-	return nil
-}
-
-// DeleteMirror removes a mirror group and all its repos.
-func (c *Config) DeleteMirror(key string) error {
-	if _, exists := c.Mirrors[key]; !exists {
-		return notFoundError("mirror %q not found", key)
-	}
-	delete(c.Mirrors, key)
-	return nil
-}
-
-// RenameMirror moves a mirror from oldKey to newKey.
-func (c *Config) RenameMirror(oldKey, newKey string) error {
-	if newKey == "" {
-		return fmt.Errorf("new mirror key cannot be empty")
-	}
-	if _, exists := c.Mirrors[oldKey]; !exists {
-		return notFoundError("mirror %q not found", oldKey)
-	}
-	if _, exists := c.Mirrors[newKey]; exists {
-		return existsError("mirror %q already exists", newKey)
-	}
-	c.Mirrors[newKey] = c.Mirrors[oldKey]
-	delete(c.Mirrors, oldKey)
-	return nil
-}
-
-// ListMirrors returns all mirrors.
-func (c *Config) ListMirrors() map[string]Mirror {
-	return c.Mirrors
-}
-
-// AddMirrorRepo adds a repo to a mirror group. Returns error if mirror not found or repo exists.
-func (c *Config) AddMirrorRepo(mirrorKey, repoKey string, repo MirrorRepo) error {
-	m, ok := c.Mirrors[mirrorKey]
-	if !ok {
-		return notFoundError("mirror %q not found", mirrorKey)
-	}
-	if repoKey == "" {
-		return fmt.Errorf("repo key cannot be empty")
-	}
-	if _, exists := m.Repos[repoKey]; exists {
-		return existsError("repo %q already exists in mirror %q", repoKey, mirrorKey)
-	}
-	if err := validateMirrorRepo(mirrorKey, repoKey, repo); err != nil {
-		return err
-	}
-	if m.Repos == nil {
-		m.Repos = make(map[string]MirrorRepo)
-	}
-	m.Repos[repoKey] = repo
-	c.Mirrors[mirrorKey] = m
-	return nil
-}
-
-// UpdateMirrorRepo updates a repo in a mirror group. Returns error if not found.
-func (c *Config) UpdateMirrorRepo(mirrorKey, repoKey string, repo MirrorRepo) error {
-	m, ok := c.Mirrors[mirrorKey]
-	if !ok {
-		return notFoundError("mirror %q not found", mirrorKey)
-	}
-	if _, exists := m.Repos[repoKey]; !exists {
-		return notFoundError("repo %q not found in mirror %q", repoKey, mirrorKey)
-	}
-	if err := validateMirrorRepo(mirrorKey, repoKey, repo); err != nil {
-		return err
-	}
-	m.Repos[repoKey] = repo
-	c.Mirrors[mirrorKey] = m
-	return nil
-}
-
-// DeleteMirrorRepo removes a repo from a mirror group.
-func (c *Config) DeleteMirrorRepo(mirrorKey, repoKey string) error {
-	m, ok := c.Mirrors[mirrorKey]
-	if !ok {
-		return notFoundError("mirror %q not found", mirrorKey)
-	}
-	if _, exists := m.Repos[repoKey]; !exists {
-		return notFoundError("repo %q not found in mirror %q", repoKey, mirrorKey)
-	}
-	delete(m.Repos, repoKey)
-	c.Mirrors[mirrorKey] = m
-	return nil
-}
-
-// ListMirrorRepos returns all repos for a mirror group.
-func (c *Config) ListMirrorRepos(mirrorKey string) (map[string]MirrorRepo, error) {
-	m, ok := c.Mirrors[mirrorKey]
-	if !ok {
-		return nil, notFoundError("mirror %q not found", mirrorKey)
-	}
-	return m.Repos, nil
-}
-
-func (c *Config) validateMirror(key string, m Mirror) error {
-	if m.AccountSrc == "" {
-		return fmt.Errorf("mirror %q: account_src is required", key)
-	}
-	if m.AccountDst == "" {
-		return fmt.Errorf("mirror %q: account_dst is required", key)
-	}
-	if m.AccountSrc == m.AccountDst {
-		return fmt.Errorf("mirror %q: account_src and account_dst must be different", key)
-	}
-	if _, ok := c.Accounts[m.AccountSrc]; !ok {
-		return fmt.Errorf("mirror %q: references unknown account %q (account_src)", key, m.AccountSrc)
-	}
-	if _, ok := c.Accounts[m.AccountDst]; !ok {
-		return fmt.Errorf("mirror %q: references unknown account %q (account_dst)", key, m.AccountDst)
-	}
-	return nil
-}
-
-func validateMirrorRepo(mirrorKey, repoKey string, repo MirrorRepo) error {
-	switch repo.Direction {
-	case "push", "pull":
-	default:
-		return fmt.Errorf("mirror %q repo %q: direction must be \"push\" or \"pull\"", mirrorKey, repoKey)
-	}
-	switch repo.Origin {
-	case "src", "dst":
-	default:
-		return fmt.Errorf("mirror %q repo %q: origin must be \"src\" or \"dst\"", mirrorKey, repoKey)
-	}
-	return nil
 }
