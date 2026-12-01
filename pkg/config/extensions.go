@@ -150,7 +150,6 @@ func marshalConfig(cfg *Config) ([]byte, error) {
 		Global   diskObject[GlobalConfig]          `json:"global"`
 		Accounts map[string]diskObject[Account]    `json:"accounts"`
 		Sources  map[string]diskObject[diskSource] `json:"sources"`
-		Mirrors  map[string]Mirror                 `json:"mirrors,omitempty"`
 	}{
 		Schema: cfg.Schema, Version: cfg.Version, Global: diskObject[GlobalConfig]{cfg.Global, cfg.Global.extra},
 		Accounts: diskObjects(cfg.Accounts, func(account Account) diskObject[Account] {
@@ -162,6 +161,5 @@ func marshalConfig(cfg *Config) ([]byte, error) {
 			})
 			return diskObject[diskSource]{diskSource{source, repos}, source.extra}
 		}),
-		Mirrors: cfg.Mirrors,
 	})
 }

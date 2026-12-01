@@ -81,9 +81,9 @@ func PrepareTestFixture() (cfgPath string, firstRun bool, cleanup func(), err er
 		cleanupFn()
 		return "", false, nil, err
 	}
-	if fixture.Test.FirstRun && (len(cfg.Accounts) != 0 || len(cfg.Sources) != 0 || len(cfg.Mirrors) != 0) {
+	if fixture.Test.FirstRun && (len(cfg.Accounts) != 0 || len(cfg.Sources) != 0) {
 		cleanupFn()
-		return "", false, nil, fmt.Errorf("a first-run fixture must have no accounts, sources or mirrors")
+		return "", false, nil, fmt.Errorf("a first-run fixture must have no accounts or sources")
 	}
 	cfg.Global.Roots = []string{gitDir}
 	for sk, src := range cfg.Sources {

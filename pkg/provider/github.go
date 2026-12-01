@@ -95,39 +95,6 @@ func (g *GitHub) authHeaders(token string) map[string]string {
 	}
 }
 
-// --- RepoInfoProvider ---
-
-func (g *GitHub) GetRepoInfo(ctx context.Context, baseURL, token, _, owner, repo string) (RepoInfo, error) {
-	apiURL := fmt.Sprintf("%s/repos/%s/%s", g.apiBase(baseURL), owner, repo)
-	var result struct {
-		DefaultBranch string `json:"default_branch"`
-		Private       bool   `json:"private"`
-	}
-	if _, err := doGet(ctx, apiURL, g.authHeaders(token), &result); err != nil {
-		return RepoInfo{}, fmt.Errorf("github get repo: %w", err)
-	}
-	info := RepoInfo{DefaultBranch: result.DefaultBranch, Private: result.Private}
-	branchURL := fmt.Sprintf("%s/repos/%s/%s/branches/%s", g.apiBase(baseURL), owner, repo, result.DefaultBranch)
-	var branch struct {
-		Commit struct {
-			SHA    string `json:"sha"`
-			Commit struct {
-				Author struct {
-					Date string `json:"date"` // ISO8601
-				} `json:"author"`
-			} `json:"commit"`
-		} `json:"commit"`
-	}
-	if _, err := doGet(ctx, branchURL, g.authHeaders(token), &branch); err != nil {
-		return info, nil
-	}
-	info.HeadCommit = branch.Commit.SHA
-	if t, err := time.Parse(time.RFC3339, branch.Commit.Commit.Author.Date); err == nil {
-		info.CommitTime = t.Unix()
-	}
-	return info, nil
-}
-
 // --- RepoCreator ---
 
 func (g *GitHub) CreateRepo(ctx context.Context, baseURL, token, _, owner, repoName, description string, private bool) error {

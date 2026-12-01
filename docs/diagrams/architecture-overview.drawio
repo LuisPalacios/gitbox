@@ -28,11 +28,8 @@
         <mxCell id="status" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="status/&#xa;Sync check,&#xa;Path resolve" vertex="1">
           <mxGeometry height="70" width="110" x="620" y="430" as="geometry" />
         </mxCell>
-        <mxCell id="mirror" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="mirror/&#xa;Push, Pull,&#xa;Status" vertex="1">
-          <mxGeometry height="70" width="110" x="745" y="430" as="geometry" />
-        </mxCell>
         <mxCell id="identity" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="identity/&#xa;Per-repo&#xa;name, email" vertex="1">
-          <mxGeometry height="70" width="110" x="870" y="430" as="geometry" />
+          <mxGeometry height="70" width="110" x="745" y="430" as="geometry" />
         </mxCell>
         <mxCell id="sysgit" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" value="System Git&#xa;(os/exec)" vertex="1">
           <mxGeometry height="50" width="130" x="490" y="570" as="geometry" />
@@ -62,9 +59,6 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e7" edge="1" parent="1" source="pkg" target="status">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e7b" edge="1" parent="1" source="pkg" target="mirror">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e7c" edge="1" parent="1" source="pkg" target="identity">

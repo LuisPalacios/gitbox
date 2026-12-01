@@ -13,8 +13,8 @@
         },
         "version": {
             "type": "integer",
-            "const": 5,
-            "description": "Configuration format version. Must be 5. v2, v3 and v4 files are migrated to v5 automatically on load."
+            "const": 6,
+            "description": "Configuration format version. Must be 6. v2 to v5 files are migrated to v6 automatically on load; v6 dropped the mirrors section."
         },
         "global": {
             "type": "object",
@@ -252,8 +252,8 @@
                         },
                         "view": {
                             "type": "string",
-                            "pattern": "^(attention|all|mirrors|account:.+)$",
-                            "description": "Last selected view: attention, all, mirrors or account:<account-key>. Absent means Needs attention. A view naming a missing account is pruned on save."
+                            "pattern": "^(attention|all|account:.+)$",
+                            "description": "Last selected view: attention, all or account:<account-key>. Absent means Needs attention. A view naming a missing account, or a retired view (workspaces, mirrors), is pruned on save."
                         }
                     }
                 },
@@ -475,7 +475,7 @@
                     "provider": {
                         "type": "string",
                         "enum": ["github", "gitlab", "gitea", "forgejo", "bitbucket", "generic"],
-                        "description": "Git hosting provider type. Determines which API is used for discovery, migration, and mirrors. Use 'generic' for providers without API integration."
+                        "description": "Git hosting provider type. Determines which API is used for discovery, migration and repository creation. Use 'generic' for providers without API integration."
                     },
                     "url": {
                         "type": "string",
@@ -627,61 +627,6 @@
                                 "workspace_preferred": {
                                     "type": "string",
                                     "description": "The .code-workspace file I picked among several. Whenever it is at the clone root, the container opens it; while it is missing, another file stands in, and it takes over again, without asking, when it comes back."
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "mirrors": {
-            "type": "object",
-            "description": "Map of mirror group identifiers to mirror configurations. Each mirror group defines a pair of accounts between which repos are mirrored (push or pull). Mirror repos are NOT cloned locally — they are remote-only backups managed via provider APIs.",
-            "additionalProperties": {
-                "type": "object",
-                "description": "A mirror group — pairs two accounts and lists repos mirrored between them.",
-                "required": ["account_src", "account_dst", "repos"],
-                "additionalProperties": false,
-                "properties": {
-                    "account_src": {
-                        "type": "string",
-                        "description": "References an account key from the 'accounts' section. Source account in the mirror pair."
-                    },
-                    "account_dst": {
-                        "type": "string",
-                        "description": "References an account key from the 'accounts' section. Destination account in the mirror pair. Must differ from account_src."
-                    },
-                    "repos": {
-                        "type": "object",
-                        "description": "Map of repository keys to mirror repo configurations. Keys use 'org/repo' format matching the repo name on the origin account.",
-                        "additionalProperties": {
-                            "type": "object",
-                            "description": "Configuration for a single mirrored repository.",
-                            "required": ["direction", "origin"],
-                            "additionalProperties": false,
-                            "properties": {
-                                "direction": {
-                                    "type": "string",
-                                    "enum": ["push", "pull"],
-                                    "description": "Mirror direction. 'push' = origin server pushes to backup. 'pull' = backup server pulls from origin."
-                                },
-                                "origin": {
-                                    "type": "string",
-                                    "enum": ["src", "dst"],
-                                    "description": "Which account holds the source of truth. 'src' = account_src, 'dst' = account_dst."
-                                },
-                                "target_repo": {
-                                    "type": "string",
-                                    "description": "Full name of the repo on the backup account (e.g., 'org/repo'). Defaults to the same as the map key."
-                                },
-                                "last_sync": {
-                                    "type": "string",
-                                    "format": "date-time",
-                                    "description": "RFC3339 timestamp of last known successful sync."
-                                },
-                                "error": {
-                                    "type": "string",
-                                    "description": "Last error message from setup or sync."
                                 }
                             }
                         }

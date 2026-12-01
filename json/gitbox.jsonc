@@ -22,7 +22,7 @@
     "$schema": "https://raw.githubusercontent.com/LuisPalacios/gitbox/main/json/gitbox.schema.json",
 
     // Format version. Always 5. (v2, v3 and v4 files migrate to v5 automatically on load.)
-    "version": 5,
+    "version": 6,
 
     // ──────────────────────────────────────────────────────────────────────────────
     // GLOBAL SECTION
@@ -85,8 +85,8 @@
         // fold the sidebar or pick a view; absent means everything is
         // expanded and the app opens on Needs attention. Keys that no longer
         // exist are pruned on save. sidebar records the sidebar folded to its
-        // icon rail; view is the last selected view (attention, all, mirrors
-        // or account:<account-key>).
+        // icon rail; view is the last selected view (attention, all or
+        // account:<account-key>).
         // "collapsed": {
         //     "sources": ["github-MyAccount"],
         //     "repos": ["github-MyAccount/MyOrg/my-container"],

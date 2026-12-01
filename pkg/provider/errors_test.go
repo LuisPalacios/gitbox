@@ -65,8 +65,7 @@ func TestProviderErrorsCarryNoSecrets(t *testing.T) {
 			var out map[string]any
 			_, getErr := doGet(context.Background(), target, headers, &out)
 			_, postErr := doPost(context.Background(), target, headers, strings.NewReader(`{}`), nil)
-			delErr := doDelete(context.Background(), target, headers)
-			for method, err := range map[string]error{"GET": getErr, "POST": postErr, "DELETE": delErr} {
+			for method, err := range map[string]error{"GET": getErr, "POST": postErr} {
 				assertProviderErrorSecretFree(t, err)
 				pe, ok := errors.AsType[*ProviderError](err)
 				if !ok {

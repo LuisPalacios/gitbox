@@ -28,7 +28,10 @@ type Recipe struct {
 	Accounts []Account `json:"accounts"`
 	Roots    []Root    `json:"roots"`
 	Sources  []Source  `json:"sources"`
-	Mirrors  []Mirror  `json:"mirrors"`
+	// Mirrors is read and ignored: recipes exported before the Mirrors
+	// feature was removed carry this member, and they still import. Export
+	// never writes it.
+	Mirrors json.RawMessage `json:"mirrors,omitempty"`
 }
 
 type AccountRef struct {
@@ -60,17 +63,6 @@ type Repo struct {
 	CloneFolder string `json:"cloneFolder,omitempty"`
 	RootSlot    string `json:"rootSlot,omitempty"`
 }
-type Mirror struct {
-	From  AccountRef   `json:"from"`
-	To    AccountRef   `json:"to"`
-	Repos []MirrorRepo `json:"repos"`
-}
-type MirrorRepo struct {
-	Key       string `json:"key"`
-	Direction string `json:"direction"`
-	Origin    string `json:"origin"`
-	Target    string `json:"target,omitempty"`
-}
 
 func slot(i int) string {
 	if i == 0 {
@@ -82,7 +74,7 @@ func slot(i int) string {
 // Export projects the allowlist. Machine-local clone overrides use the
 // portable default on the destination.
 func Export(cfg *config.Config) (Recipe, error) {
-	r := Recipe{1, []Account{}, []Root{}, []Source{}, []Mirror{}}
+	r := Recipe{Version: 1, Accounts: []Account{}, Roots: []Root{}, Sources: []Source{}}
 	for i := range cfg.Global.Roots {
 		r.Roots = append(r.Roots, Root{slot(i)})
 	}
@@ -135,15 +127,6 @@ func Export(cfg *config.Config) (Recipe, error) {
 		}
 		r.Sources = append(r.Sources, src)
 	}
-	for _, k := range slices.Sorted(maps.Keys(cfg.Mirrors)) {
-		m := cfg.Mirrors[k]
-		mirror := Mirror{refs[m.AccountSrc], refs[m.AccountDst], []MirrorRepo{}}
-		for _, name := range slices.Sorted(maps.Keys(m.Repos)) {
-			repo := m.Repos[name]
-			mirror.Repos = append(mirror.Repos, MirrorRepo{name, repo.Direction, repo.Origin, repo.TargetRepo})
-		}
-		r.Mirrors = append(r.Mirrors, mirror)
-	}
 	return r, r.validate()
 }
 
@@ -174,7 +157,7 @@ func relativePath(s string) bool {
 }
 func repoName(s string) bool { return strings.Contains(s, "/") && relativePath(s) }
 func (r Recipe) validate() error {
-	if r.Version != 1 || len(r.Roots) == 0 || r.Accounts == nil || r.Sources == nil || r.Mirrors == nil {
+	if r.Version != 1 || len(r.Roots) == 0 || r.Accounts == nil || r.Sources == nil {
 		return ErrInvalid
 	}
 	roots := map[string]bool{}
@@ -207,18 +190,6 @@ func (r Recipe) validate() error {
 		keys := map[string]bool{}
 		for _, v := range s.Repos {
 			if keys[v.Key] || !repoName(v.Key) || (v.RootSlot != "" && !roots[v.RootSlot]) || (v.IDFolder != "" && !relativePath(v.IDFolder)) || (v.CloneFolder != "" && !relativePath(v.CloneFolder)) {
-				return ErrInvalid
-			}
-			keys[v.Key] = true
-		}
-	}
-	for _, m := range r.Mirrors {
-		if m.From == m.To || !accounts[m.From] || !accounts[m.To] || m.Repos == nil {
-			return ErrInvalid
-		}
-		keys := map[string]bool{}
-		for _, v := range m.Repos {
-			if keys[v.Key] || !repoName(v.Key) || (v.Target != "" && !repoName(v.Target)) || (v.Direction != "push" && v.Direction != "pull") || (v.Origin != "src" && v.Origin != "dst") {
 				return ErrInvalid
 			}
 			keys[v.Key] = true

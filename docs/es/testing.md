@@ -183,7 +183,7 @@ Copio la plantilla y la relleno con cuentas reales:
 cp json/test-gitbox.json.example test-gitbox.json
 ```
 
-Para probar el primer arranque, uso un fixture sin cuentas, fuentes ni mirrors y añado `"_test": {"firstRun": true}` en el nivel superior. Conservo una entrada válida en `global.roots` y fijo `global.language` en `en` o `es`. El asistente sugiere la raíz temporal de la prueba.
+Para probar el primer arranque, uso un fixture sin cuentas ni fuentes y añado `"_test": {"firstRun": true}` en el nivel superior. Conservo una entrada válida en `global.roots` y fijo `global.language` en `en` o `es`. El asistente sugiere la raíz temporal de la prueba.
 
 El archivo está en el gitignore porque contiene secretos reales. No lo commitees nunca.
 
@@ -203,22 +203,6 @@ Las cuentas sin `_test` son solo de visualización: aparecen en `--test-mode`, p
 ### Cuentas GCM
 
 Las credenciales GCM salen de un inicio de sesión interactivo en el navegador, así que no hay token que guardar. No pongo `_test` en las cuentas GCM: la prueba de escenario las salta y siguen disponibles para comprobaciones manuales en `--test-mode`.
-
-### Mirrors (opcional)
-
-Para comprobar mirrors a mano en `--test-mode`, añado una sección `mirrors` con un par de cuentas real:
-
-```json
-"mirrors": {
-  "gh-to-forgejo": {
-    "account_src": "gb-github-personal",
-    "account_dst": "gb-home-personal",
-    "repos": {}
-  }
-}
-```
-
-Ambas cuentas necesitan un token `_test`, y el token de destino necesita acceso de escritura, porque configurar un mirror crea el repo de destino. La prueba de escenario no necesita esta sección: su paso de mirror solo crea y borra un grupo de mirror en la config.
 
 ### Verificar los tokens y las claves SSH
 
@@ -294,7 +278,7 @@ Para el tiempo de arranque visible mido en el escritorio nativo: del lanzamiento
 
 Compruebo **Buscar proyectos** en WebKit nativo con cuentas y repositorios sintéticos. Cubro los estados de carga, error, lista vacía, un resultado y lista larga, con resultados que llegan tanto durante como después de la transición de apertura. Reabro el diálogo, filtro la lista, alterno entre ventanas bajas y altas, y compruebo el acceso por teclado, la selección y **Añadir y Pull**. Mantengo las llamadas al proveedor y a la clonación aisladas de las credenciales y los repositorios de producción.
 
-Con espacio suficiente en la ventana, espero que el contador, el filtro, **Seleccionar todo** y un repositorio quepan sin desplazamiento. Las listas largas deben permitir el desplazamiento mientras la cabecera y los botones de acción siguen accesibles. Cuando cambio los estilos compartidos de los modales, también compruebo los diálogos de cuenta, credenciales, confirmación y descubrimiento de mirrors.
+Con espacio suficiente en la ventana, espero que el contador, el filtro, **Seleccionar todo** y un repositorio quepan sin desplazamiento. Las listas largas deben permitir el desplazamiento mientras la cabecera y los botones de acción siguen accesibles. Cuando cambio los estilos compartidos de los modales, también compruebo los diálogos de cuenta, credenciales y confirmación.
 
 Dejo que terminen la transición de apertura y la actualización de resultados antes de leer las dimensiones de los elementos. Las lecturas intermedias del layout pueden forzar a WebKit a recalcular las dimensiones y ocultar la regresión de #221. Comparo `clientHeight` y `scrollHeight` del cuerpo, inspecciono el resultado renderizado y compruebo los límites de la fila y del pie; buscar texto CSS no prueba el layout.
 
@@ -368,7 +352,7 @@ Lanzo GitboxApp en cada plataforma con los comandos que imprimen `./scripts/run-
 - [ ] La app se abre; en Windows sin console flash
 - [ ] Primer arranque: con `XDG_CONFIG_HOME` apuntando a una carpeta vacía, la configuración guiada va de carpeta → conectar (inicio de sesión en el navegador, **Usar un token**, **Cambiar los datos** conserva la carpeta elegida) → elegir proyectos → **Descargar**; la pantalla principal se abre y los repos elegidos se clonan
 - [ ] Añadir cuentas: **Añadir cuenta** abre el formulario de la cuenta
-- [ ] Barra lateral: Requiere atención, Todos los repos, cada cuenta y Mirrors abren su vista; el logo de GitBox y ⌘B / Ctrl+B la pliegan al riel de iconos y la despliegan, en la pestaña de este ordenador, en la de un equipo y en una ventana remota, cada una con su propio estado; por debajo de 780 px se muestra el riel y el logo abre la barra lateral sobre el contenido; la vista y el riel sobreviven a un reinicio
+- [ ] Barra lateral: Requiere atención, Todos los repos y cada cuenta abren su vista; el logo de GitBox y ⌘B / Ctrl+B la pliegan al riel de iconos y la despliegan, en la pestaña de este ordenador, en la de un equipo y en una ventana remota, cada una con su propio estado; por debajo de 780 px se muestra el riel y el logo abre la barra lateral sobre el contenido; la vista y el riel sobreviven a un reinicio
 - [ ] Teclas y orden de las pestañas de sesión: con tres pestañas en la vista de pestañas, ⌘1, ⌘2 y ⌘9 (Ctrl en el resto) eligen la primera, la segunda y la última pestaña, ⌘T abre el + con su campo de búsqueda con el foco, y ⌘W desconecta el equipo en pantalla, no hace nada en Este ordenador y nunca cierra la ventana; ninguna actúa dentro de un campo de texto, con un diálogo abierto, en la vista de píldora ni en una ventana remota independiente. Arrastrar la pestaña de un equipo, o Mayús+← / Mayús+→ sobre ella, la mueve, Este ordenador sigue la primera, el + sigue el último, y el + lista los equipos abiertos en el nuevo orden
 - [ ] Grupos de cuenta: en Todos los repos y Requiere atención cada cuenta está en una tarjeta clara con un triángulo ▾ relleno y su nombre en mayúsculas en el color del proveedor; un clic en la cabecera la pliega, y sus conteos siguen visibles mientras está plegada
 - [ ] Tarjeta de cuenta: la tarjeta de la vista de cuenta muestra la marca de salud y el nombre, las palabras de salud con su botón de arreglo, y los conteos con **Buscar** y **+ Crear** en los dos modos; una credencial rota la tiñe de rojo y pone su arreglo al principio de Requiere atención
@@ -385,11 +369,11 @@ Lanzo GitboxApp en cada plataforma con los comandos que imprimen `./scripts/run-
 - [ ] En un clon de prueba pendiente de adopción que necesita reparar su identidad, crea un archivo vacío `.git/config.lock`. Tras la adopción, verifica que **Requiere atención** muestra el aviso y que el clon sigue en la cuenta. Retira el archivo de bloqueo de prueba y pulsa **Reintentar reparación**. Comprueba que desaparece el aviso y que tus archivos de trabajo conservan su contenido.
 - [ ] Contenedores: un clon con clones anidados muestra un chevron ▾ con contorno en lugar de su punto de estado; el chevron pliega todo lo que hay debajo, el nombre abre los detalles disponibles o, en caso contrario, pliega los hijos, y los pliegues sobreviven a un reinicio
 - [ ] Workspaces: un `.code-workspace` puesto en la raíz de un clon lo convierte en contenedor la próxima vez que la ventana recupera el foco, con sus clones anidados debajo y las carpetas listadas que faltan como filas atenuadas **sin clonar**; un segundo archivo pregunta cuál usar; el botón de editor abre el archivo de workspace en VS Code
-- [ ] Una sola interfaz: la barra del logo no tiene interruptor de modo, y una config con un `ui_mode` sobrante se abre con Mirrors, el modo de borrado, el botón de tema y filas con todo el detalle y el botón de fetch por fila. Comprueba el renderizado nativo con contenido estrecho y ancho, en los temas claro y oscuro.
+- [ ] Una sola interfaz: la barra del logo no tiene interruptor de modo, y una config con un `ui_mode` sobrante se abre con el modo de borrado, el botón de tema y filas con todo el detalle y el botón de fetch por fila. Comprueba el renderizado nativo con contenido estrecho y ancho, en los temas claro y oscuro.
 - [ ] El marco de la ventana: la barra del logo no tiene anillos ni texto de actualización al arrancar. Las pestañas de sesión están bajo la barra del logo. Cambiar entre este ordenador y un equipo mantiene el borde superior y la altura de la tarjeta de contenido. El + tras las pestañas lista los equipos abiertos y guardados, conecta un alias escrito, da una pista ante `user@host` y abre el registro de conexión y la página Equipos remotos. La ✕ de un equipo lo desconecta. En macOS los controles de la ventana están en la barra del logo, y la ventana sigue arrastrándose, ampliándose con doble clic, redimensionándose, minimizándose y cerrándose. En Windows y Linux se mantiene el marco nativo. Comprueba los temas claro y oscuro
 - [ ] En una sesión remota, abre **Gestionar equipos remotos…** desde el **+** de las pestañas y desde el selector de la vista de píldora. Comprueba que **Este ordenador** muestra la página. **Volver** y **Esc** recuperan la vista local anterior. Elegir otra vista en la barra lateral muestra esa vista. Repite desde una ventana remota independiente y con `GitboxApp --remotes-window`, tanto con la ventana principal abierta como cerrada. La gestión siempre aparece en la ventana principal.
 - [ ] La franja de estado inferior reserva dos líneas desde el arranque. En reposo, la primera queda vacía y la segunda muestra los recuentos en directo. Inicia Fetch de todo, desconecta un host remoto y alterna el modo borrar. Comprueba que el bloqueo de la sesión tiene prioridad y que los mensajes urgentes y los detalles que abres pueden ocupar la segunda línea. Cierra los detalles o resuelve el problema y comprueba que vuelven los recuentos actuales. Comprueba una insignia de PR y el motivo de una acción remota no disponible. En ventanas estrechas y anchas, la lista conserva su borde superior y la franja mantiene su altura al cambiar los mensajes
-- [ ] La vista Mirrors muestra sus grupos con **Descubrir** y **Comprobar todo** en la cabecera; un chip de mirror se abre en su tarjeta y vuelve a plegarse con un clic fuera o Escape
+- [ ] Una config v5 con una sección `mirrors` y una vista `mirrors` guardada se abre en Requiere atención sin entrada Mirrors; el siguiente guardado conserva una copia fechada y escribe `version: 6` sin `mirrors`
 - [ ] Preferencias: Comprobación del sistema y el gestor de terminales se abren; el tema sigue al OS, claro u oscuro, y sobrevive a un reinicio
 
 ### Flujos de credenciales (interactivos, por plataforma)

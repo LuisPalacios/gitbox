@@ -5,11 +5,9 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"maps"
 	"net/mail"
 	"os"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -147,11 +145,6 @@ func Plan(c *config.Config, r Recipe, options Options) (ImportPlan, error) {
 			return ImportPlan{}, err
 		}
 	}
-	for _, m := range r.Mirrors {
-		if err := p.addMirror(m, keys); err != nil {
-			return ImportPlan{}, err
-		}
-	}
 	h := sha256.New()
 	for _, v := range []any{p.base, r, options, p.Rows} {
 		if err := json.NewEncoder(h).Encode(v); err != nil {
@@ -280,56 +273,6 @@ func unusedKey[V any](m map[string]V, base string) string {
 	}
 }
 
-func (p *ImportPlan) addMirror(m Mirror, keys map[AccountRef]string) error {
-	cfg := p.result
-	src, dst := keys[m.From], keys[m.To]
-	name := m.From.label() + " → " + m.To.label()
-	key := ""
-	for _, k := range slices.Sorted(maps.Keys(cfg.Mirrors)) {
-		v := cfg.Mirrors[k]
-		if v.AccountSrc == src && v.AccountDst == dst {
-			if key != "" {
-				p.row("mirror", name, "collision")
-				return nil
-			}
-			key = k
-		}
-	}
-	if key == "" {
-		key = unusedKey(cfg.Mirrors, src+"-"+dst)
-		if err := cfg.AddMirror(key, config.Mirror{AccountSrc: src, AccountDst: dst}); err != nil {
-			return ErrInvalid
-		}
-		if len(cfg.MirrorOrder) > 0 {
-			cfg.MirrorOrder = append(cfg.MirrorOrder, key)
-		}
-		p.row("mirror", name, "add")
-	} else {
-		p.row("mirror", name, "keep")
-	}
-	for _, v := range m.Repos {
-		entry := config.MirrorRepo{Direction: v.Direction, Origin: v.Origin, TargetRepo: v.Target}
-		if existing, ok := cfg.Mirrors[key].Repos[v.Key]; ok {
-			state := "keep"
-			if existing.Direction != entry.Direction || existing.Origin != entry.Origin || existing.TargetRepo != entry.TargetRepo {
-				state = "collision"
-			}
-			p.row("mirrorRepo", v.Key, state)
-			continue
-		}
-		if err := cfg.AddMirrorRepo(key, v.Key, entry); err != nil {
-			return ErrInvalid
-		}
-		group := cfg.Mirrors[key]
-		if len(group.RepoOrder) > 0 {
-			group.RepoOrder = append(group.RepoOrder, v.Key)
-			cfg.Mirrors[key] = group
-		}
-		p.row("mirrorRepo", v.Key, "add")
-	}
-	return nil
-}
-
 // Apply accepts only a fresh collision-free plan built against the current
 // domain configuration. The caller owns serialization and persistence.
 func Apply(cfg *config.Config, p ImportPlan) error {
@@ -338,6 +281,5 @@ func Apply(cfg *config.Config, p ImportPlan) error {
 	}
 	cfg.Accounts = p.result.Accounts
 	cfg.Sources, cfg.SourceOrder = p.result.Sources, p.result.SourceOrder
-	cfg.Mirrors, cfg.MirrorOrder = p.result.Mirrors, p.result.MirrorOrder
 	return nil
 }

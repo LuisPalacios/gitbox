@@ -201,7 +201,7 @@ After changing the harness, I start a fresh session in each tool and ask it to s
 
 Providers live in `pkg/provider/`. GitHub, GitLab, Gitea/Forgejo, and Bitbucket are implemented. To add one:
 
-1. Create `pkg/provider/newprovider.go` with a type that implements `Provider` (`ListRepos`, paginated). Add the optional interfaces from `provider.go` and `deleter.go` the provider supports: `RepoCreator` (create repo, existence check), `OrgLister` (owner dropdown in Create repo), `RepoDeleter`, `PushMirrorProvider`, `PullMirrorProvider`, `RepoInfoProvider` (mirror sync checks), and `PRLister` (PR badges). Callers detect each one with a type assertion and skip or refuse the feature when it is absent.
+1. Create `pkg/provider/newprovider.go` with a type that implements `Provider` (`ListRepos`, paginated). Add the optional interfaces from `provider.go` and `deleter.go` the provider supports: `RepoCreator` (create repo, existence check), `OrgLister` (owner dropdown in Create repo), `RepoDeleter`, and `PRLister` (PR badges). Callers detect each one with a type assertion and skip or refuse the feature when it is absent.
 2. Register it in `ByName` in `pkg/provider/provider.go`, the factory every caller uses to get a provider by its config name:
 
    ```go
@@ -235,7 +235,7 @@ When adding new fields to the configuration:
 2. Add the field to `json/gitbox.schema.json` with a clear description.
 3. Add an example to `json/gitbox.jsonc`.
 4. If there are CRUD implications, update `pkg/config/crud.go`.
-5. Update the [config reference](architecture.md#4-config-format-v5) in `docs/architecture.md` and `docs/es/architecture.md`.
+5. Update the [config reference](architecture.md#4-config-format-v6) in `docs/architecture.md` and `docs/es/architecture.md`.
 6. Add tests for the new field in `pkg/config/config_test.go`.
 
 **Additive changes never bump `config.CurrentVersion`.** The current version grows with optional fields. Only a breaking change (a rename, removal, or type change) bumps it, and then:
@@ -244,7 +244,7 @@ When adding new fields to the configuration:
 2. Add the migration step to `decode` in `pkg/config/load.go`, gated on the version read from the file (`from < N`), and list it in `decode`'s doc comment. `decode` backs both `Parse` and `LoadWithRepair`, so every loader migrates the same way, in memory; the next save writes the new version.
 3. Update the `version` constant in `json/gitbox.schema.json`, `json/gitbox.jsonc`, and `json/test-gitbox.json.example`.
 4. Add a migration test (`pkg/config/migrate_v<N>_test.go`) that loads a file at the previous version.
-5. Update the versioning notes in [architecture.md](architecture.md#4-config-format-v5) and `ai/context/config-format.md`.
+5. Update the versioning notes in [architecture.md](architecture.md#4-config-format-v6) and `ai/context/config-format.md`.
 
 The backup ring always keeps a copy of a file written at an older version, so a user can go back to a release that still reads it.
 

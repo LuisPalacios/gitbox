@@ -226,7 +226,7 @@ func checkAPIReachabilityForGCM(parent context.Context, acct config.Account, acc
 	defer cancel()
 	expires, gcmErr := provider.CheckAuth(ctx, acct.Provider, acct.URL, gcmToken, acct.Username)
 	if gcmErr == nil {
-		return StatusOK, "API via GCM (no separate PAT needed; only required for mirrors)", expires
+		return StatusOK, "API via GCM (no separate PAT needed)", expires
 	}
 	if provider.IsNetworkError(gcmErr) {
 		return StatusOffline, fmt.Sprintf("server unreachable: %v", gcmErr), time.Time{}

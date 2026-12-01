@@ -307,7 +307,7 @@
   // Rendered when the session found a config file that existed but failed
   // to parse. Four recovery actions, the first three in the session:
   //   • Restore from a dated backup under ~/.config/gitbox/ (primary path)
-  //   • Auto-repair — drop dangling mirror/workspace references in place
+  //   • Auto-repair — reload the file and save it back in the current format
   //   • Start fresh — walk through onboarding, overwriting the broken file
   //   • Exit — close GitboxApp so the user can fix the file manually
   //

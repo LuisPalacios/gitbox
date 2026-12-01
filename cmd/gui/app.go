@@ -1350,7 +1350,8 @@ type ConfigRepairResult struct {
 // RepairConfig runs LoadWithRepair against the on-disk config, adopts the
 // repaired copy into the live App state, and saves it back. Intended as the
 // user-confirmed "Auto-repair" action when startup detected cfgLoadError —
-// drops dangling references and keeps the rest of the file intact. Use
+// it reloads the file and saves it back in the current format; LoadWithRepair
+// defines no repair today. Use
 // RestoreFromBackup instead when the file is unrecoverable and a pre-
 // corruption backup is available.
 //

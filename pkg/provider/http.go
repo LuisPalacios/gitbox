@@ -391,37 +391,3 @@ func doPost(ctx context.Context, url string, headers map[string]string, body io.
 
 	return resp.Header, nil
 }
-
-// doDelete performs an authenticated DELETE request.
-// Accepts 200, 202, and 204 as success status codes. GitLab returns 202
-// Accepted when a project delete is queued; GitHub/Gitea return 204.
-func doDelete(ctx context.Context, url string, headers map[string]string) error {
-	const method = http.MethodDelete
-	ctx, cancel := context.WithTimeout(ctx, resourceTimeout)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, method, url, nil)
-	if err != nil {
-		return requestError(method, url)
-	}
-
-	for k, v := range headers {
-		req.Header.Set(k, v)
-	}
-	req.Header.Set("Accept", "application/json")
-
-	resp, err := httpDoer.Do(req)
-	if err != nil {
-		return transportError(method, url, err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusAccepted && resp.StatusCode != http.StatusNoContent {
-		failure := statusError(method, url, resp)
-		if err := ctx.Err(); err != nil {
-			return transportError(method, url, err)
-		}
-		return failure
-	}
-
-	return nil
-}

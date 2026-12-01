@@ -75,7 +75,7 @@ func TestRemoteFirstRunDisconnectLeavesNothing(t *testing.T) {
 }
 
 // TestRemoteFirstRunSavesOnTheHost: the folder step creates the root and a
-// version 5 gitbox.json on the host, with its missing parent folders, and
+// version 6 gitbox.json on the host, with its missing parent folders, and
 // the same connection then serves the host's data.
 func TestRemoteFirstRunSavesOnTheHost(t *testing.T) {
 	link, home, cfgPath := firstRunHost(t)
@@ -85,8 +85,8 @@ func TestRemoteFirstRunSavesOnTheHost(t *testing.T) {
 		t.Fatalf("InitRoot: %v", err)
 	}
 	cfg := loadConfig(t, cfgPath)
-	if cfg.Version != config.CurrentVersion || config.CurrentVersion != 5 {
-		t.Errorf("the host's config has version %d, want 5", cfg.Version)
+	if cfg.Version != config.CurrentVersion || config.CurrentVersion != 6 {
+		t.Errorf("the host's config has version %d, want 6", cfg.Version)
 	}
 	if !slices.Equal(cfg.Global.Roots, []string{preview.Abs}) {
 		t.Errorf("the host's roots = %v, want [%s]", cfg.Global.Roots, preview.Abs)

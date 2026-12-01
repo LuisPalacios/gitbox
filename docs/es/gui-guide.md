@@ -124,7 +124,7 @@ Cuando un valor no coincide, el panel resalta su fila y explica el motivo, por e
 
 El panel muestra la barra del logo, las pestañas de sesión y, debajo, una tarjeta redondeada con la barra lateral, la vista seleccionada y la franja de estado inferior. El logo de GitBox del extremo izquierdo pliega la barra lateral. La [píldora de actualización](#notificación-de-actualización) aparece junto al título GitBox. Los botones Pull de todo, Fetch de todo, Modo borrar, tema y Preferencias están a la derecha.
 
-La franja de estado inferior reserva dos líneas desde el arranque, así que la barra lateral y el comienzo de la vista seleccionada se quedan en su sitio. La primera línea queda vacía cuando no hay nada que comunicar. Da prioridad al bloqueo de la sesión, luego a los errores, al pull request seleccionado, a los avisos, al progreso y a los mensajes informativos. La segunda línea muestra normalmente los recuentos en directo de clones y mirrors. Cede temporalmente el sitio a un segundo mensaje urgente o a los detalles que abro, y luego recupera los recuentos actuales. **+N avisos** me permite revisar los demás mensajes pendientes en esa línea. La franja no alterna los mensajes por sí sola.
+La franja de estado inferior reserva dos líneas desde el arranque, así que la barra lateral y el comienzo de la vista seleccionada se quedan en su sitio. La primera línea queda vacía cuando no hay nada que comunicar. Da prioridad al bloqueo de la sesión, luego a los errores, al pull request seleccionado, a los avisos, al progreso y a los mensajes informativos. La segunda línea muestra normalmente los recuentos en directo de clones. Cede temporalmente el sitio a un segundo mensaje urgente o a los detalles que abro, y luego recupera los recuentos actuales. **+N avisos** me permite revisar los demás mensajes pendientes en esa línea. La franja no alterna los mensajes por sí sola.
 
 La tarjeta lleva una banda de 4 px en su borde superior: gris en este ordenador y del color del equipo en un equipo remoto, así que cambiar de sesión nunca mueve el contenido. En macOS la ventana no tiene fila de título: los controles de la ventana están a la izquierda de la barra del logo, arrastrar la barra del logo o el espacio libre alrededor de las pestañas mueve la ventana, y un doble clic ahí hace lo que indica el ajuste del sistema para el doble clic en la barra de título: ampliar, rellenar, minimizar o nada. En Windows y Linux la ventana conserva el marco del sistema.
 
@@ -140,7 +140,6 @@ La barra lateral de la izquierda elige qué muestra el área principal:
 - **Más** — bajo el separador inferior, todo lo que no es una cuenta:
   - **Añadir cuenta** — consulta el [Paso 2](#paso-2-añadir-cuentas).
   - **Encontrados en disco** — aparece cuando Gitbox encuentra clones en disco que no ha podido ubicar por su cuenta, con cuántos son, o cuando has ignorado alguno. Abre **Clones sin ubicar** (consulta [Clones encontrados en disco](#clones-encontrados-en-disco)).
-  - **Mirrors** — consulta [Mirrors](#mirrors).
 
 El logo de GitBox de arriba a la izquierda, o ⌘B en macOS y Ctrl+B en el resto, pliega la barra lateral a un riel de iconos. El riel mantiene los logos de los proveedores con su marca de salud y su conteo de atención; al pasar el ratón sobre uno se ven el nombre de la cuenta y su salud, y un clic cambia a ella. En una ventana de menos de 780 px la barra lateral siempre se muestra como el riel, y el logo abre la barra lateral completa sobre el contenido hasta que eliges una vista. ⌘B y Ctrl+B funcionan en todas las sesiones: en la pestaña de este ordenador, en la pestaña de un equipo y en una ventana remota, y cada sesión guarda su propia barra lateral plegada. No hacen nada mientras escribo en un campo, durante la configuración inicial ni en la pantalla de error de configuración.
 
@@ -228,13 +227,13 @@ Mientras se ejecuta Fetch de todo, Pull de todo o el pull de una cuenta, la fran
 
 Al terminar un clonado o pull, la fila muestra **Comprobando…** mientras Gitbox comprueba los archivos locales. Si encuentra cambios, la fila muestra sus cambios locales.
 
-Otras acciones informan de sus errores de la misma forma, por ejemplo una herramienta que no se abre o un mirror que no se puede añadir.
+Otras acciones informan de sus errores de la misma forma, por ejemplo una herramienta que no se abre.
 
 #### Comprobaciones automáticas
 
 Gitbox mantiene los clones al día en tres niveles, cada uno configurado por sesión en **Preferencias → Este ordenador → Actualizaciones**:
 
-- **Comprobación rápida** — cada 1, 5, 15 o 30 minutos, 5 por defecto, Gitbox compara la rama por defecto y el upstream de la rama actual de cada clon con origin y hace fetch solo de los clones que cambiaron, o que no puede demostrar que no cambiaron. También vuelve a comprobar la salud de las credenciales en segundo plano como mucho cada 5 minutos. El estado de los mirrors y los pull requests siguen el mismo intervalo, nunca más a menudo que cada 5 minutos.
+- **Comprobación rápida** — cada 1, 5, 15 o 30 minutos, 5 por defecto, Gitbox compara la rama por defecto y el upstream de la rama actual de cada clon con origin y hace fetch solo de los clones que cambiaron, o que no puede demostrar que no cambiaron. También vuelve a comprobar la salud de las credenciales en segundo plano como mucho cada 5 minutos. Los pull requests siguen el mismo intervalo, nunca más a menudo que cada 5 minutos.
 - **Antigüedad máxima del fetch** — un clon cuyo último fetch tiene más de 1, 6, 12 o 24 horas (24 por defecto) recibe un fetch completo con prune en la siguiente comprobación rápida, así que una rama borrada en el upstream desaparece.
 - **Barrido en reposo** — mientras no uso Gitbox, hace fetch completo de cada clon, de uno en uno, en el orden de la flota, y sigue donde se quedó. Gitbox cuenta como sin usar cuando su ventana está oculta, minimizada o sin foco, o no recibe ninguna entrada durante 5 minutos; el daemon de un host remoto sin ninguna ventana conectada también cuenta. El barrido se salta los clones con fetch en la última hora (30 minutos con una antigüedad máxima de 1 hora) y los clones donde git tiene un fichero de bloqueo, que reintenta más tarde. No muestra indicador de progreso, tarjeta ni notificación: las filas se actualizan cuando cambian los estados, y un fallo solo se ve en el estado del clon y en el diagnóstico. Cuando vuelvo, no inicia ningún fetch más; un fetch que ya está en marcha termina en segundo plano sin bloquear lo que pido.
 
@@ -242,11 +241,11 @@ Gitbox mantiene los clones al día en tres niveles, cada uno configurado por ses
 
 Las comprobaciones del arranque, las periódicas y las manuales comparten un único ciclo de refresco. El estado local aparece en cuanto terminan las comprobaciones de Git; el indicador de fetch sigue activo hasta que terminan también las comprobaciones de credenciales y de proveedores. Un proveedor lento o inaccesible nunca convierte un clon conocido en un upstream ausente. Si Gitbox no puede restaurar la identidad, el origin o el aislamiento de credenciales configurados de un clon, muestra un aviso y omite el fetch de ese clon.
 
-Cuando no hay red, Gitbox se detiene en vez de intentarlo con cada clon. Antes de que salga cualquier trabajo de red (una comprobación, un pull, un clone, una comprobación de mirrors o de PRs), una conexión corta por servidor dice si el servidor está ahí. Si no lo está, no se intenta nada de lo encolado para ese servidor. Mientras hay trabajo en marcha, Gitbox prueba cada 3 segundos los servidores que está usando; si uno deja de responder, también se detiene el trabajo en curso contra él. La franja de estado inferior nombra los servidores a los que Gitbox no llega y ofrece **Reintentar** para volver a probar la red en el momento. Mientras tanto Gitbox lo sigue intentando en segundo plano sin molestar, más o menos cada 30 segundos. Cuando el servidor responde, el aviso desaparece y la comprobación que se detuvo se ejecuta sola. Los servidores que siguen respondiendo continúan funcionando mientras otro está caído.
+Cuando no hay red, Gitbox se detiene en vez de intentarlo con cada clon. Antes de que salga cualquier trabajo de red (una comprobación, un pull, un clone o una comprobación de PRs), una conexión corta por servidor dice si el servidor está ahí. Si no lo está, no se intenta nada de lo encolado para ese servidor. Mientras hay trabajo en marcha, Gitbox prueba cada 3 segundos los servidores que está usando; si uno deja de responder, también se detiene el trabajo en curso contra él. La franja de estado inferior nombra los servidores a los que Gitbox no llega y ofrece **Reintentar** para volver a probar la red en el momento. Mientras tanto Gitbox lo sigue intentando en segundo plano sin molestar, más o menos cada 30 segundos. Cuando el servidor responde, el aviso desaparece y la comprobación que se detuvo se ejecuta sola. Los servidores que siguen respondiendo continúan funcionando mientras otro está caído.
 
 #### Volver a abrir Gitbox
 
-Cuando sales de Gitbox y lo vuelves a abrir poco después, la ventana puede mostrar en el acto el estado que tenía. El último estado cuenta como reciente durante el intervalo de la comprobación rápida, nunca menos de 5 minutos, o 15 minutos cuando la comprobación rápida está desactivada, y solo mientras la config sea la misma que cuando Gitbox salió. Gitbox vuelve a leer igualmente cada working tree, y la comprobación del arranque solo hace fetch de los clones que cambiaron, como cualquier comprobación. Las credenciales, los mirrors y los pull requests se comprueban como en cualquier arranque. Si el estado guardado es demasiado antiguo o se guardó antes de un cambio de configuración, la ventana espera a las comprobaciones actuales. Gitbox guarda el último estado en `status-snapshot.json`, junto a `gitbox.json`, legible solo por ti y sin texto de error, URL ni token. Los hosts remotos guardan su propio estado en el host.
+Cuando sales de Gitbox y lo vuelves a abrir poco después, la ventana puede mostrar en el acto el estado que tenía. El último estado cuenta como reciente durante el intervalo de la comprobación rápida, nunca menos de 5 minutos, o 15 minutos cuando la comprobación rápida está desactivada, y solo mientras la config sea la misma que cuando Gitbox salió. Gitbox vuelve a leer igualmente cada working tree, y la comprobación del arranque solo hace fetch de los clones que cambiaron, como cualquier comprobación. Las credenciales y los pull requests se comprueban como en cualquier arranque. Si el estado guardado es demasiado antiguo o se guardó antes de un cambio de configuración, la ventana espera a las comprobaciones actuales. Gitbox guarda el último estado en `status-snapshot.json`, junto a `gitbox.json`, legible solo por ti y sin texto de error, URL ni token. Los hosts remotos guardan su propio estado en el host.
 
 #### Ver detalles
 
@@ -285,6 +284,14 @@ Todo lo demás espera en **Clones sin ubicar**, que se abre desde **Encontrados 
 Donde una cuenta puede aplicarse, elígela y haz clic en **Adoptar**; el clon se une a esa cuenta en su sitio. **Ignorar** oculta un clon para siempre, y **Mostrar ignorados** lista los ignorados, donde todavía puedes **Adoptar** uno o usar **Dejar de ignorar**. Las rutas ignoradas se guardan en `global.ignored_clones`. La introducción menciona la adopción solo cuando alguna fila visible se puede adoptar. Las reglas de puntuación detrás del emparejamiento de cuenta están en [Arquitectura › pkg/adopt](architecture.md#pkgadopt--discovery-de-repos-huérfanos).
 
 Para revisar un clon antes de decidir, cada fila, incluidas las ignoradas, tiene los botones de carpeta y terminal de una fila de clon: uno muestra la carpeta en el gestor de archivos y el otro la abre con el perfil de terminal predeterminado. En una ventana remota el botón de carpeta queda desactivado y la terminal se abre en el host.
+
+El escaneo ordinario de una raíz llega hasta ocho niveles de carpetas. Abre **Clones sin ubicar** para ver las carpetas que omitió Gitbox, incluso si no encontró clones sin asociar. Las agrupa por la raíz, el contenedor o la carpeta de workspace cuyo escaneo las omitió, y dice por qué:
+
+- **Más profundas que la profundidad de escaneo anidado de un contenedor o carpeta de workspace** — no se revisaron las carpetas por debajo de esa profundidad, así que cualquier clon entre ellas queda oculto. **Escanear N niveles** sube en uno la profundidad de escaneo anidado, como en **Raíces de clonado**, y vuelve a escanear con la lista aún abierta.
+- **Más profundas que los ocho niveles de una raíz** — sube un clon de nivel si debe aparecer.
+- **Ilegibles** — revisa los permisos de las carpetas.
+
+**Mostrar carpetas** lista las carpetas de cada grupo, relativas a su raíz, contenedor o carpeta de workspace.
 
 Si Gitbox adopta un clon pero no puede reparar su configuración de Git, conserva el clon en la cuenta. Abre **Requiere atención** para ver qué clon necesita una reparación y qué ha fallado. Una vez resuelta la causa, pulsa **Reintentar reparación** en la fila del clon. Gitbox comprueba los ajustes antes de hacer fetch.
 
@@ -413,57 +420,11 @@ Abre el menú ⋯ del proyecto y elige **Dejar de mostrar este proyecto**. Gitbo
 
 El mismo menú ofrece **Eliminar carpeta del clon…**. Confirma la eliminación permanente para quitar tanto la carpeta como la entrada del proyecto. Gitbox conserva la entrada y muestra el error si no puede verificar o eliminar la carpeta. Un clon que contiene otro repo de Git o tiene árboles de trabajo vinculados debe gestionarse por separado.
 
-El **icono de papelera** de la barra del logo activa el modo borrar. La franja de estado inferior explica el modo y ofrece **Salir**. Cada fila de cuenta, proyecto y mirror termina entonces con la misma ✕ pequeña, y su punto de estado sigue visible. Al pasar el ratón por una ✕, se rellena de rojo. En un proyecto, la ✕ inicia **Dejar de mostrar este proyecto**; en una cuenta, inicia **Eliminar cuenta**; y en un mirror, quita el grupo o el proyecto del mirror. Cada ✕ pide confirmación antes.
+El **icono de papelera** de la barra del logo activa el modo borrar. La franja de estado inferior explica el modo y ofrece **Salir**. Cada fila de cuenta y proyecto termina entonces con la misma ✕ pequeña, y su punto de estado sigue visible. Al pasar el ratón por una ✕, se rellena de rojo. En un proyecto, la ✕ inicia **Dejar de mostrar este proyecto**, y en una cuenta, inicia **Eliminar cuenta**. Cada ✕ pide confirmación antes.
 
-En el menú ⋯ de la cuenta, elige **Eliminar cuenta** y escribe su nombre. La confirmación enumera los sources, proyectos y mirrors afectados. Gitbox elimina la cuenta, su token guardado y su clave SSH con su entrada `Host`, y conserva por defecto las carpetas de sus clones en el disco. Marca **Eliminar también del disco las carpetas de los clones gestionados** y confirma para eliminar también esas carpetas. Si alguna carpeta no se puede eliminar, Gitbox enumera los errores y conserva la cuenta para que puedas resolverlos y volver a intentarlo. Es posible que ya haya eliminado algunas carpetas.
+En el menú ⋯ de la cuenta, elige **Eliminar cuenta** y escribe su nombre. La confirmación enumera los sources y proyectos afectados. Gitbox elimina la cuenta, su token guardado y su clave SSH con su entrada `Host`, y conserva por defecto las carpetas de sus clones en el disco. Marca **Eliminar también del disco las carpetas de los clones gestionados** y confirma para eliminar también esas carpetas. Si alguna carpeta no se puede eliminar, Gitbox enumera los errores y conserva la cuenta para que puedas resolverlos y volver a intentarlo. Es posible que ya haya eliminado algunas carpetas.
 
 En una ventana remota, estas acciones afectan a la cuenta, las entradas de los proyectos y las carpetas de los clones del host conectado.
-
-## Mirrors
-
-Los mirrors mantienen copias de seguridad de repos en otro proveedor, por ejemplo haciendo push desde un Forgejo de homelab a GitHub. Los proveedores replican los repos en el lado del servidor mediante sus APIs; nada se clona en local. Los mirrors son opcionales.
-
-### La vista Mirrors
-
-**Mirrors** bajo **Más** en la barra lateral abre la vista: una cabecera con los botones **Descubrir** y **Comprobar todo**, las tarjetas de grupos mirror y, debajo, la lista de detalle de mirrors.
-
-### Tarjetas de mirror
-
-Cada grupo mirror se muestra como un chip (punto de estado y par de cuentas) que se abre en una tarjeta; haz clic fuera de ella o pulsa **Escape** para volver a plegarla. La tarjeta muestra:
-
-- **Punto de estado** — verde cuando todos los repos están activos, rojo cuando hay errores, ámbar en caso contrario.
-- **Etiqueta MIRROR** con los mirrors `active/total` del grupo, con el color del punto.
-- **Par de cuentas**, como `forgejo ↔ github`.
-- **Comprobar** — verifica el estado de sincronización comparando los commits HEAD de los dos lados.
-
-Un chip **+** después de las tarjetas crea un grupo mirror nuevo.
-
-### Conteo de mirrors
-
-Cuando hay mirrors configurados, la segunda línea de la franja de estado inferior suele mostrar cuántos están activos, como `activos/total mirrors`, en rojo si algún mirror tiene errores. La entrada **Mirrors** de la barra lateral los abre.
-
-### Acciones de mirror
-
-- **Descubrir** — escanea todos los pares de cuentas en busca de mirrors existentes, con confianza decreciente: API de push mirror (confirmed), flag de pull mirror (likely) y coincidencia de nombre (possible). Una barra de progreso muestra el avance de cada cuenta. Los repos que ya están en tu config se marcan como **configurado** y aparecen atenuados. Añade los demás uno a uno con **+ Añadir**, o todos a la vez con **Aplicar a la configuración**.
-- **Comprobar todo** — comprueba el estado de sincronización de cada grupo mirror.
-
-### Lista de detalle de mirror
-
-Bajo las tarjetas, cada grupo lista sus repos replicados con:
-
-- La dirección, como `origin → backup (mirror)`.
-- El estado de sincronización, como Sincronizado OK o La copia va por detrás del origen.
-- Un icono de aviso cuando el repo de copia es público.
-- **Configurar** para los repos que todavía no se han configurado mediante la API.
-- **+ Repo** para añadir repos al grupo.
-
-El escaneo ordinario de una raíz llega hasta ocho niveles de carpetas. Abre **Clones sin ubicar** para ver las carpetas que omitió Gitbox, incluso si no encontró clones sin asociar. Las agrupa por la raíz, el contenedor o la carpeta de workspace cuyo escaneo las omitió, y dice por qué:
-
-- **Más profundas que la profundidad de escaneo anidado de un contenedor o carpeta de workspace** — no se revisaron las carpetas por debajo de esa profundidad, así que cualquier clon entre ellas queda oculto. **Escanear N niveles** sube en uno la profundidad de escaneo anidado, como en **Raíces de clonado**, y vuelve a escanear con la lista aún abierta.
-- **Más profundas que los ocho niveles de una raíz** — sube un clon de nivel si debe aparecer.
-- **Ilegibles** — revisa los permisos de las carpetas.
-
-**Mostrar carpetas** lista las carpetas de cada grupo, relativas a su raíz, contenedor o carpeta de workspace.
 
 ## Workspaces de VS Code y contenedores multi-repo
 
@@ -513,7 +474,7 @@ El índice de la izquierda lista las secciones y sus grupos; al hacer clic en un
 - **Configuración → Configuración** — la ruta a tu archivo de config, con un botón **Abrir en editor**.
 - **Configuración → Receta de flota** — **Exportar receta** e **Importar receta** llevan cuentas y proyectos de un ordenador a otro (consulta [Recetas de flota portátiles](#recetas-de-flota-portátiles)).
 - **Clones → Raíces de clonado** — las carpetas donde viven los proyectos, la predeterminada primero, con un botón **Cambiar** (consulta [Raíces de clonado](#raíces-de-clonado)).
-- **Actualizaciones → Comprobación rápida** — elige No, 1m, 5m, 15m o 30m para comprobar repositorios, mirrors y pull requests (consulta [Comprobaciones automáticas](#comprobaciones-automáticas)); el estado de los mirrors y los pull requests nunca se comprueban más a menudo que cada 5 minutos. El intervalo de cada comprobación empieza cuando termina la anterior. [Comprobación del sistema](#comprobación-del-sistema) muestra el último resultado, si hay una comprobación en curso y su próxima hora programada.
+- **Actualizaciones → Comprobación rápida** — elige No, 1m, 5m, 15m o 30m para comprobar repositorios y pull requests (consulta [Comprobaciones automáticas](#comprobaciones-automáticas)); los pull requests nunca se comprueban más a menudo que cada 5 minutos. El intervalo de cada comprobación empieza cuando termina la anterior. [Comprobación del sistema](#comprobación-del-sistema) muestra el último resultado, si hay una comprobación en curso y su próxima hora programada.
 - **Actualizaciones → Antigüedad máxima del fetch** — 1h, 6h, 12h o 24h: el máximo tiempo que un clon pasa sin un fetch completo.
 - **Actualizaciones → Barrido en reposo** — Sí o No para el fetch completo de cada clon mientras no uso Gitbox.
 - **Actualizaciones → Mostrar plan antes de Pull de todo** — Sí o No para el plan previo al pull masivo (consulta [Pull de todo](#pull-de-todo)).
@@ -537,7 +498,7 @@ El índice de la izquierda lista las secciones y sus grupos; al hacer clic en un
 - **Comprobaciones en segundo plano** — cada comprobación programada, su último resultado, si está en curso y su próxima hora programada.
 - **Herramientas externas** — cada herramienta que usa Gitbox (`git`, `git-credential-manager`, `ssh`, `ssh-keygen`, `ssh-add` y `wsl` en Windows): dónde está instalada y su versión, o para qué sirve y un comando de instalación cuando falta. Una herramienta que tu config necesita aparece como requerida.
 
-En una ventana local, **Exportar diagnóstico…** en la cabecera muestra la vista previa del JSON. Selecciona **Guardar JSON…** para elegir un archivo en este ordenador. Gitbox guarda exactamente el contenido de la vista previa. El archivo describe la estructura de la configuración sin ningún dato identificativo: cuentas, equipos, fuentes, clones, raíces y mirrors aparecen como marcadores como `account-1`, `host-1`, `repo-1` y `root-1`, numerados dentro del archivo, con su proveedor, tipo de credencial, indicadores y último estado. Los ajustes globales conservan su valor cuando son opciones, como el tema o el intervalo de la comprobación rápida; las rutas, URL, nombres de equipo, nombres y comandos solo aparecen como un recuento o como presentes. El archivo incluye además versiones, códigos y tiempos de operaciones recientes con el marcador del clon que falló, la profundidad de la cola de fetch, el estado del planificador y los tiempos de arranque. Puedes adjuntar el archivo guardado a un informe de error.
+En una ventana local, **Exportar diagnóstico…** en la cabecera muestra la vista previa del JSON. Selecciona **Guardar JSON…** para elegir un archivo en este ordenador. Gitbox guarda exactamente el contenido de la vista previa. El archivo describe la estructura de la configuración sin ningún dato identificativo: cuentas, equipos, fuentes, clones y raíces aparecen como marcadores como `account-1`, `host-1`, `repo-1` y `root-1`, numerados dentro del archivo, con su proveedor, tipo de credencial, indicadores y último estado. Los ajustes globales conservan su valor cuando son opciones, como el tema o el intervalo de la comprobación rápida; las rutas, URL, nombres de equipo, nombres y comandos solo aparecen como un recuento o como presentes. El archivo incluye además versiones, códigos y tiempos de operaciones recientes con el marcador del clon que falló, la profundidad de la cola de fetch, el estado del planificador y los tiempos de arranque. Puedes adjuntar el archivo guardado a un informe de error.
 
 Al arrancar, Gitbox comprueba los permisos de las credenciales sin leer el contenido de los tokens. Si detecta exposición, la franja de estado inferior muestra un aviso. **Revisar permisos** abre Comprobación del sistema. La auditoría informa de problemas y permisos que no puede verificar; nunca los repara automáticamente. Consulta [Permisos de los archivos de credenciales](credentials.md#permisos-de-los-archivos-de-credenciales).
 
@@ -561,9 +522,9 @@ El mismo diálogo fija la **profundidad de escaneo anidado** para los [contenedo
 
 ### Recetas de flota portátiles
 
-En la ventana principal, abre **Preferencias → Este ordenador → Configuración → Receta de flota → Exportar receta**. Revisa el JSON exacto antes de guardarlo. La receta contiene servidores de proveedores, nombres de usuario, tipos de credenciales, proyectos registrados, definiciones de mirrors e identificadores lógicos de raíz. Gitbox omite las claves de cuenta locales, las identidades de autor de Git, las credenciales y las carpetas absolutas de clonado. Al importar, un clon con una carpeta específica de la máquina usa la estructura de carpetas habitual.
+En la ventana principal, abre **Preferencias → Este ordenador → Configuración → Receta de flota → Exportar receta**. Revisa el JSON exacto antes de guardarlo. La receta contiene servidores de proveedores, nombres de usuario, tipos de credenciales, proyectos registrados e identificadores lógicos de raíz. Gitbox omite las claves de cuenta locales, las identidades de autor de Git, las credenciales y las carpetas absolutas de clonado. Al importar, un clon con una carpeta específica de la máquina usa la estructura de carpetas habitual.
 
-En la máquina de destino, configura sus raíces de clonado y elige **Importar receta**. Asigna cada identificador a una raíz local e introduce el nombre y el correo del autor de Git para cada cuenta nueva. Revisa la tabla antes de aplicar los cambios. Resuelve primero los destinos ocupados o las asignaciones ambiguas. Gitbox conserva las entradas existentes y solo añade configuración. Usa **Reparar credencial** para iniciar sesión y descarga los proyectos que quieras.
+En la máquina de destino, configura sus raíces de clonado y elige **Importar receta**. Asigna cada identificador a una raíz local e introduce el nombre y el correo del autor de Git para cada cuenta nueva. Revisa la tabla antes de aplicar los cambios. Resuelve primero los destinos ocupados o las asignaciones ambiguas. Gitbox conserva las entradas existentes y solo añade configuración. Una receta de una versión anterior todavía puede incluir definiciones de mirrors; Gitbox importa sus cuentas y proyectos e ignora los mirrors. Usa **Reparar credencial** para iniciar sesión y descarga los proyectos que quieras.
 
 ### Remotos
 
@@ -588,7 +549,7 @@ Un host sin `gitbox.json` abre el onboarding de la primera ejecución, titulado 
 
 Una vez conectada, la ventana del remoto, o la pestaña del equipo, es la ventana completa de Gitbox, que muestra y cambia el host:
 
-- **Qué funciona** — el estado, **Fetch de todo**, **Fetch**, los detalles del repositorio, las insignias de pull requests, el estado de los espejos, **Buscar proyectos**, las comprobaciones de credenciales y **Comprobación del sistema**, todo ejecutado en el host. También los cambios de la configuración del host: editar, renombrar y borrar cuentas, las raíces, los grupos de espejos, añadir repositorios descubiertos a la configuración, ignorar clones, los ajustes y los arreglos de la configuración de git del host, y reparar o restaurar su `gitbox.json`. Añadir una cuenta y configurar sus credenciales también se ejecutan allí: un token se guarda en el host, y una clave SSH se crea y se queda allí, con su clave pública copiada al portapapeles de este ordenador (consulta [Hosts remotos](credentials.md#hosts-remotos)). Clonar, actualizar, borrar clones y crear repositorios, la limpieza, la configuración de espejos, la adopción y la reconciliación también se ejecutan en el host. Su daemon mantiene en marcha las operaciones largas cuando la conexión se cae. Un enlace de PR se abre en el navegador de este ordenador.
+- **Qué funciona** — el estado, **Fetch de todo**, **Fetch**, los detalles del repositorio, las insignias de pull requests, **Buscar proyectos**, las comprobaciones de credenciales y **Comprobación del sistema**, todo ejecutado en el host. También los cambios de la configuración del host: editar, renombrar y borrar cuentas, las raíces, añadir repositorios descubiertos a la configuración, ignorar clones, los ajustes y los arreglos de la configuración de git del host, y reparar o restaurar su `gitbox.json`. Añadir una cuenta y configurar sus credenciales también se ejecutan allí: un token se guarda en el host, y una clave SSH se crea y se queda allí, con su clave pública copiada al portapapeles de este ordenador (consulta [Hosts remotos](credentials.md#hosts-remotos)). Clonar, actualizar, borrar clones y crear repositorios, la limpieza, la adopción y la reconciliación también se ejecutan en el host. Su daemon mantiene en marcha las operaciones largas cuando la conexión se cae. Un enlace de PR se abre en el navegador de este ordenador.
 - **Abrir carpetas** — VS Code, un perfil de terminal y un AI harness abren la carpeta en el host: VS Code con su extensión Remote-SSH, y el terminal y el harness en un terminal local que ejecuta `ssh -t` hasta la carpeta. En Windows un perfil de WezTerm o Alacritty abre el terminal en su propia app, y cualquier otro perfil en una consola nueva. Los demás editores aparecen atenuados con «Este editor no puede abrir carpetas en hosts remotos», y con un editor elegido para el remoto, el resto aparece atenuado con una indicación del editor elegido en Equipos remotos. **Mostrar en Finder** o **Mostrar en el Explorador**, la carpeta de la cuenta y **Abrir en editor** del archivo de configuración aparecen atenuados con «No disponible para hosts remotos».
 - **Qué está desactivado** — el arranque automático está apagado en esta ventana. Enfoca una acción desactivada o coloca el puntero sobre ella para ver el motivo en la franja de estado inferior. GCM no se ofrece, porque un host lo rechaza. El idioma, el tema y la barra lateral son preferencias de este ordenador y siguen funcionando. La ventana local y las ventanas remotas las comparten: un cambio en una aparece en otra la siguiente vez que recupera el foco, y el guardado de ninguna ventana lo deshace.
 - **El selector** — en una ventana remota el selector de equipo muestra el alias, el sistema del host y el estado de la conexión. Su menú también abre el registro de conexión; en la pestaña de un equipo, lo abre el menú **+**. Un **!** rojo significa que el host envió una lista más larga de lo que la ventana muestra.
@@ -653,11 +614,11 @@ La franja de estado inferior muestra un aviso cuando falta `~/.gitignore_global`
 
 - **Posición de la ventana** — Gitbox recuerda el tamaño y la posición de su ventana. Si la ventana fuera a abrirse fuera de la pantalla, por ejemplo después de desconectar un monitor, se centra en tu pantalla principal.
 - **Ediciones externas** — cuando editas `gitbox.json` a mano, la app recoge los cambios cuando su ventana recupera el foco.
-- **La misma config que v1** — la app lee `~/.config/gitbox/gitbox.json`, el mismo archivo que usaba v1. Las versiones de config anteriores migran a la versión 5 al cargarse, y el siguiente guardado escribe el formato nuevo.
-- **Copias de seguridad automáticas** — cada guardado significativo deja una copia fechada como `gitbox-20260401-143025.json` junto a la config, y la pantalla de recuperación restaura cualquiera de ellas con un clic. Consulta [Formato de config](architecture.md#4-formato-de-config-v5).
+- **La misma config que v1** — la app lee `~/.config/gitbox/gitbox.json`, el mismo archivo que usaba v1. Las versiones de config anteriores migran a la versión 6 al cargarse, y el siguiente guardado escribe el formato nuevo.
+- **Copias de seguridad automáticas** — cada guardado significativo deja una copia fechada como `gitbox-20260401-143025.json` junto a la config, y la pantalla de recuperación restaura cualquiera de ellas con un clic. Consulta [Formato de config](architecture.md#4-formato-de-config-v6).
 
 ## Ver también
 
 - [Credenciales](credentials.md) — tipos de credencial, permisos y resolución de problemas
-- [Referencia del archivo de config](architecture.md#4-formato-de-config-v5) — cada clave de `gitbox.json`
+- [Referencia del archivo de config](architecture.md#4-formato-de-config-v6) — cada clave de `gitbox.json`
 - [Arquitectura](architecture.md) — diseño técnico

@@ -7,15 +7,16 @@ import (
 	"testing"
 )
 
-// TestLoadWithRepair_DanglingMirror covers the issue #60 scenario: a mirror
-// whose account_src points to a now-deleted account. Strict Load must reject
-// it; LoadWithRepair must drop the mirror and report a single repair.
-func TestLoadWithRepair_DanglingMirror(t *testing.T) {
+// TestLoadWithRepair_DanglingMirrorNoLongerBlocks covers the issue #60
+// scenario after v6: a mirror whose accounts no longer exist used to fail
+// strict Load and need a repair. The mirrors section is now dropped on load,
+// so both loaders accept the file and LoadWithRepair reports no repair.
+func TestLoadWithRepair_DanglingMirrorNoLongerBlocks(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "gitbox.json")
 	content := `{
-    "version": 2,
-    "global": {"folder": "~/00.git"},
+    "version": 5,
+    "global": {"roots": ["~/00.git"]},
     "accounts": {
         "a1": {"provider": "github", "url": "https://github.com", "username": "u", "name": "N", "email": "e@e"},
         "a2": {"provider": "github", "url": "https://github.com", "username": "u", "name": "N", "email": "e@e"}
@@ -24,66 +25,25 @@ func TestLoadWithRepair_DanglingMirror(t *testing.T) {
         "a1": {"account": "a1", "repos": {}}
     },
     "mirrors": {
-        "m1": {"account_src": "ghost", "account_dst": "a2", "repos": {}}
+        "m1": {"account_src": "ghost1", "account_dst": "ghost2", "repos": {"org/r": {"direction": "bad", "origin": "src"}}}
     }
 }`
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		t.Fatalf("write: %v", err)
 	}
 
-	if _, err := Load(path); err == nil {
-		t.Fatal("strict Load should have rejected dangling mirror")
+	if _, err := Load(path); err != nil {
+		t.Fatalf("strict Load rejected a file whose only problem is its mirrors: %v", err)
 	}
-
 	cfg, repairs, err := LoadWithRepair(path)
 	if err != nil {
 		t.Fatalf("LoadWithRepair: %v", err)
 	}
-	if len(repairs) != 1 {
-		t.Fatalf("repairs = %d, want 1: %+v", len(repairs), repairs)
+	if len(repairs) != 0 {
+		t.Errorf("repairs = %+v, want none", repairs)
 	}
-	if repairs[0].Kind != "dangling_mirror" || repairs[0].Subject != "m1" {
-		t.Errorf("repair = %+v, want kind=dangling_mirror subject=m1", repairs[0])
-	}
-	if _, ok := cfg.Mirrors["m1"]; ok {
-		t.Error("dangling mirror m1 should have been dropped")
-	}
-	if len(cfg.Accounts) != 2 {
-		t.Errorf("accounts = %d, want 2", len(cfg.Accounts))
-	}
-}
-
-func TestLoadWithRepair_DanglingBoth(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "gitbox.json")
-	content := `{
-    "version": 2,
-    "global": {"folder": "~/00.git"},
-    "accounts": {
-        "a1": {"provider": "github", "url": "https://github.com", "username": "u", "name": "N", "email": "e@e"}
-    },
-    "sources": {
-        "a1": {"account": "a1", "repos": {}}
-    },
-    "mirrors": {
-        "m1": {"account_src": "ghost1", "account_dst": "ghost2", "repos": {}}
-    }
-}`
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-		t.Fatalf("write: %v", err)
-	}
-
-	_, repairs, err := LoadWithRepair(path)
-	if err != nil {
-		t.Fatalf("LoadWithRepair: %v", err)
-	}
-	if len(repairs) != 1 {
-		t.Fatalf("repairs = %d, want 1", len(repairs))
-	}
-	// Repair detail should name both missing accounts so the user can see
-	// why the entry was dropped.
-	if !strings.Contains(repairs[0].Detail, "ghost1") || !strings.Contains(repairs[0].Detail, "ghost2") {
-		t.Errorf("detail %q should mention both missing accounts", repairs[0].Detail)
+	if len(cfg.Accounts) != 2 || len(cfg.Sources) != 1 {
+		t.Errorf("accounts %d, sources %d, want 2 and 1", len(cfg.Accounts), len(cfg.Sources))
 	}
 }
 

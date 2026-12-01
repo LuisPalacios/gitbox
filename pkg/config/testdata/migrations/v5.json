@@ -22,6 +22,18 @@
             }
         }
     },
+    "mirrors": {
+        "sample-backup": {
+            "account_src": "sample",
+            "account_dst": "gone",
+            "repos": {
+                "org/repo": {
+                    "direction": "push",
+                    "origin": "src"
+                }
+            }
+        }
+    },
     "global": {
         "roots": [
             "~/fleet",

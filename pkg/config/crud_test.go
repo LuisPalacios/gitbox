@@ -275,142 +275,6 @@ func TestListReposBadSource(t *testing.T) {
 	}
 }
 
-// --- Mirror CRUD tests ---
-
-func TestAddMirror(t *testing.T) {
-	cfg := newTestConfig()
-	m := Mirror{AccountSrc: "forgejo-test", AccountDst: "github-test"}
-
-	if err := cfg.AddMirror("forgejo-github", m); err != nil {
-		t.Fatalf("AddMirror: %v", err)
-	}
-	if len(cfg.Mirrors) != 1 {
-		t.Errorf("mirrors = %d, want 1", len(cfg.Mirrors))
-	}
-	// Repos should be initialized.
-	if cfg.Mirrors["forgejo-github"].Repos == nil {
-		t.Error("repos should be initialized")
-	}
-}
-
-func TestAddMirrorDuplicate(t *testing.T) {
-	cfg := newTestConfig()
-	m := Mirror{AccountSrc: "forgejo-test", AccountDst: "github-test"}
-	cfg.AddMirror("m1", m)
-
-	if err := cfg.AddMirror("m1", m); err == nil {
-		t.Error("expected error for duplicate")
-	}
-}
-
-func TestAddMirrorValidation(t *testing.T) {
-	cfg := newTestConfig()
-
-	if err := cfg.AddMirror("", Mirror{}); err == nil {
-		t.Error("expected error for empty key")
-	}
-	if err := cfg.AddMirror("m1", Mirror{AccountSrc: "", AccountDst: "github-test"}); err == nil {
-		t.Error("expected error for missing account_a")
-	}
-	if err := cfg.AddMirror("m1", Mirror{AccountSrc: "forgejo-test", AccountDst: ""}); err == nil {
-		t.Error("expected error for missing account_b")
-	}
-	if err := cfg.AddMirror("m1", Mirror{AccountSrc: "forgejo-test", AccountDst: "forgejo-test"}); err == nil {
-		t.Error("expected error for same accounts")
-	}
-	if err := cfg.AddMirror("m1", Mirror{AccountSrc: "nonexistent", AccountDst: "github-test"}); err == nil {
-		t.Error("expected error for unknown account_a")
-	}
-	if err := cfg.AddMirror("m1", Mirror{AccountSrc: "forgejo-test", AccountDst: "nonexistent"}); err == nil {
-		t.Error("expected error for unknown account_b")
-	}
-}
-
-func TestUpdateMirror(t *testing.T) {
-	cfg := newTestConfig()
-	cfg.AddMirror("m1", Mirror{AccountSrc: "forgejo-test", AccountDst: "github-test"})
-
-	updated := cfg.Mirrors["m1"]
-	updated.AccountSrc = "github-test"
-	updated.AccountDst = "forgejo-test"
-	if err := cfg.UpdateMirror("m1", updated); err != nil {
-		t.Fatalf("UpdateMirror: %v", err)
-	}
-	if cfg.Mirrors["m1"].AccountSrc != "github-test" {
-		t.Error("account_a not updated")
-	}
-}
-
-func TestUpdateMirrorNotFound(t *testing.T) {
-	cfg := newTestConfig()
-	if err := cfg.UpdateMirror("nope", Mirror{}); err == nil {
-		t.Error("expected error")
-	}
-}
-
-func TestDeleteMirror(t *testing.T) {
-	cfg := newTestConfig()
-	cfg.AddMirror("m1", Mirror{AccountSrc: "forgejo-test", AccountDst: "github-test"})
-
-	if err := cfg.DeleteMirror("m1"); err != nil {
-		t.Fatalf("DeleteMirror: %v", err)
-	}
-	if len(cfg.Mirrors) != 0 {
-		t.Errorf("mirrors = %d, want 0", len(cfg.Mirrors))
-	}
-}
-
-func TestDeleteMirrorNotFound(t *testing.T) {
-	cfg := newTestConfig()
-	if err := cfg.DeleteMirror("nope"); err == nil {
-		t.Error("expected error")
-	}
-}
-
-func TestRenameMirror(t *testing.T) {
-	cfg := newTestConfig()
-	cfg.AddMirror("m1", Mirror{AccountSrc: "forgejo-test", AccountDst: "github-test"})
-
-	if err := cfg.RenameMirror("m1", "m-renamed"); err != nil {
-		t.Fatalf("RenameMirror: %v", err)
-	}
-	if _, ok := cfg.Mirrors["m-renamed"]; !ok {
-		t.Error("renamed mirror not found")
-	}
-	if _, ok := cfg.Mirrors["m1"]; ok {
-		t.Error("old mirror key should be gone")
-	}
-}
-
-func TestRenameMirrorErrors(t *testing.T) {
-	cfg := newTestConfig()
-	cfg.AddMirror("m1", Mirror{AccountSrc: "forgejo-test", AccountDst: "github-test"})
-	cfg.AddMirror("m2", Mirror{AccountSrc: "github-test", AccountDst: "forgejo-test"})
-
-	if err := cfg.RenameMirror("m1", ""); err == nil {
-		t.Error("expected error for empty new key")
-	}
-	if err := cfg.RenameMirror("nope", "m3"); err == nil {
-		t.Error("expected error for nonexistent source")
-	}
-	if err := cfg.RenameMirror("m1", "m2"); err == nil {
-		t.Error("expected error for duplicate target")
-	}
-}
-
-func TestDeleteAccountBlockedByMirror(t *testing.T) {
-	cfg := newTestConfig()
-	cfg.DeleteSource("github-test") // remove source ref first
-	cfg.AddMirror("m1", Mirror{AccountSrc: "forgejo-test", AccountDst: "github-test"})
-
-	if err := cfg.DeleteAccount("github-test"); err == nil {
-		t.Error("expected error: account referenced by mirror")
-	}
-	if err := cfg.DeleteAccount("forgejo-test"); err == nil {
-		t.Error("expected error: account referenced by mirror")
-	}
-}
-
 func TestCascadeDeleteAccount_SourcesOnly(t *testing.T) {
 	cfg := newTestConfig()
 	r, err := cfg.CascadeDeleteAccount("github-test")
@@ -420,9 +284,6 @@ func TestCascadeDeleteAccount_SourcesOnly(t *testing.T) {
 	if len(r.Sources) != 1 || r.Sources[0] != "github-test" {
 		t.Errorf("sources = %v, want [github-test]", r.Sources)
 	}
-	if len(r.Mirrors) != 0 {
-		t.Errorf("mirrors = %v, want none", r.Mirrors)
-	}
 	if r.RepoCount != 1 {
 		t.Errorf("repoCount = %d, want 1", r.RepoCount)
 	}
@@ -431,84 +292,6 @@ func TestCascadeDeleteAccount_SourcesOnly(t *testing.T) {
 	}
 	if _, ok := cfg.Sources["github-test"]; ok {
 		t.Error("source still present after cascade delete")
-	}
-}
-
-func TestCascadeDeleteAccount_MirrorSrc(t *testing.T) {
-	cfg := newTestConfig()
-	cfg.DeleteSource("github-test")
-	if err := cfg.AddMirror("m1", Mirror{AccountSrc: "forgejo-test", AccountDst: "github-test"}); err != nil {
-		t.Fatalf("AddMirror: %v", err)
-	}
-
-	r, err := cfg.CascadeDeleteAccount("forgejo-test")
-	if err != nil {
-		t.Fatalf("CascadeDeleteAccount: %v", err)
-	}
-	if len(r.Mirrors) != 1 || r.Mirrors[0] != "m1" {
-		t.Errorf("mirrors = %v, want [m1]", r.Mirrors)
-	}
-	if _, ok := cfg.Mirrors["m1"]; ok {
-		t.Error("mirror still present after cascade delete (was account_src)")
-	}
-}
-
-func TestCascadeDeleteAccount_MirrorDst(t *testing.T) {
-	cfg := newTestConfig()
-	cfg.DeleteSource("github-test")
-	if err := cfg.AddMirror("m1", Mirror{AccountSrc: "forgejo-test", AccountDst: "github-test"}); err != nil {
-		t.Fatalf("AddMirror: %v", err)
-	}
-
-	r, err := cfg.CascadeDeleteAccount("github-test")
-	if err != nil {
-		t.Fatalf("CascadeDeleteAccount: %v", err)
-	}
-	if len(r.Mirrors) != 1 || r.Mirrors[0] != "m1" {
-		t.Errorf("mirrors = %v, want [m1]", r.Mirrors)
-	}
-	if _, ok := cfg.Mirrors["m1"]; ok {
-		t.Error("mirror still present after cascade delete (was account_dst)")
-	}
-}
-
-func TestCascadeDeleteAccount_SourcesAndMirrors(t *testing.T) {
-	cfg := newTestConfig()
-	if err := cfg.AddAccount("gitea-extra", Account{
-		Provider: "gitea", URL: "https://gitea.example.com",
-		Username: "u", Name: "N", Email: "e@e",
-	}); err != nil {
-		t.Fatalf("AddAccount: %v", err)
-	}
-	if err := cfg.AddMirror("m1", Mirror{AccountSrc: "github-test", AccountDst: "gitea-extra"}); err != nil {
-		t.Fatalf("AddMirror: %v", err)
-	}
-
-	r, err := cfg.CascadeDeleteAccount("github-test")
-	if err != nil {
-		t.Fatalf("CascadeDeleteAccount: %v", err)
-	}
-	if len(r.Sources) != 1 || r.Sources[0] != "github-test" {
-		t.Errorf("sources = %v, want [github-test]", r.Sources)
-	}
-	if len(r.Mirrors) != 1 || r.Mirrors[0] != "m1" {
-		t.Errorf("mirrors = %v, want [m1]", r.Mirrors)
-	}
-	if _, ok := cfg.Accounts["github-test"]; ok {
-		t.Error("account remains")
-	}
-	if _, ok := cfg.Sources["github-test"]; ok {
-		t.Error("source remains")
-	}
-	if _, ok := cfg.Mirrors["m1"]; ok {
-		t.Error("mirror remains")
-	}
-	// Unrelated accounts/sources untouched.
-	if _, ok := cfg.Accounts["forgejo-test"]; !ok {
-		t.Error("unrelated account forgejo-test dropped")
-	}
-	if _, ok := cfg.Accounts["gitea-extra"]; !ok {
-		t.Error("unrelated account gitea-extra dropped")
 	}
 }
 
@@ -527,15 +310,9 @@ func TestAccountDeletionImpact(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("AddAccount: %v", err)
 	}
-	if err := cfg.AddMirror("m1", Mirror{AccountSrc: "github-test", AccountDst: "gitea-extra"}); err != nil {
-		t.Fatalf("AddMirror: %v", err)
-	}
 	r := cfg.AccountDeletionImpact("github-test")
 	if len(r.Sources) != 1 || r.Sources[0] != "github-test" {
 		t.Errorf("sources = %v", r.Sources)
-	}
-	if len(r.Mirrors) != 1 || r.Mirrors[0] != "m1" {
-		t.Errorf("mirrors = %v", r.Mirrors)
 	}
 	if r.RepoCount != 1 {
 		t.Errorf("repoCount = %d, want 1", r.RepoCount)
@@ -544,27 +321,8 @@ func TestAccountDeletionImpact(t *testing.T) {
 	if _, ok := cfg.Accounts["github-test"]; !ok {
 		t.Error("impact mutated accounts map")
 	}
-	if _, ok := cfg.Mirrors["m1"]; !ok {
-		t.Error("impact mutated mirrors map")
-	}
-}
-
-func TestRenameAccountUpdatesMirrors(t *testing.T) {
-	cfg := newTestConfig()
-	cfg.AddMirror("m1", Mirror{AccountSrc: "forgejo-test", AccountDst: "github-test"})
-
-	// Add new account to rename to.
-	cfg.AddAccount("forgejo-renamed", Account{
-		Provider: "forgejo", URL: "https://forge.home.lan",
-		Username: "testuser", Name: "Test", Email: "test@home.lan",
-	})
-
-	if err := cfg.RenameAccount("forgejo-test", "forgejo-new"); err != nil {
-		t.Fatalf("RenameAccount: %v", err)
-	}
-	m := cfg.Mirrors["m1"]
-	if m.AccountSrc != "forgejo-new" {
-		t.Errorf("mirror account_src = %q, want forgejo-new", m.AccountSrc)
+	if _, ok := cfg.Sources["github-test"]; !ok {
+		t.Error("impact mutated sources map")
 	}
 }
 
@@ -586,102 +344,5 @@ func TestRenameAccountUpdatesView(t *testing.T) {
 	}
 	if got := cfg.Global.Collapsed.View; got != "account:forgejo-test" {
 		t.Errorf("view = %q, want account:forgejo-test", got)
-	}
-}
-
-// --- Mirror Repo CRUD tests ---
-
-func TestAddMirrorRepo(t *testing.T) {
-	cfg := newTestConfig()
-	cfg.AddMirror("m1", Mirror{AccountSrc: "forgejo-test", AccountDst: "github-test"})
-
-	repo := MirrorRepo{Direction: "push", Origin: "src"}
-	if err := cfg.AddMirrorRepo("m1", "org/repo", repo); err != nil {
-		t.Fatalf("AddMirrorRepo: %v", err)
-	}
-	repos, _ := cfg.ListMirrorRepos("m1")
-	if len(repos) != 1 {
-		t.Errorf("repos = %d, want 1", len(repos))
-	}
-}
-
-func TestAddMirrorRepoDuplicate(t *testing.T) {
-	cfg := newTestConfig()
-	cfg.AddMirror("m1", Mirror{AccountSrc: "forgejo-test", AccountDst: "github-test"})
-	cfg.AddMirrorRepo("m1", "org/repo", MirrorRepo{Direction: "push", Origin: "src"})
-
-	if err := cfg.AddMirrorRepo("m1", "org/repo", MirrorRepo{Direction: "push", Origin: "src"}); err == nil {
-		t.Error("expected error for duplicate repo")
-	}
-}
-
-func TestAddMirrorRepoValidation(t *testing.T) {
-	cfg := newTestConfig()
-	cfg.AddMirror("m1", Mirror{AccountSrc: "forgejo-test", AccountDst: "github-test"})
-
-	if err := cfg.AddMirrorRepo("m1", "", MirrorRepo{Direction: "push", Origin: "src"}); err == nil {
-		t.Error("expected error for empty repo key")
-	}
-	if err := cfg.AddMirrorRepo("m1", "org/repo", MirrorRepo{Direction: "bad", Origin: "src"}); err == nil {
-		t.Error("expected error for bad direction")
-	}
-	if err := cfg.AddMirrorRepo("m1", "org/repo", MirrorRepo{Direction: "push", Origin: "c"}); err == nil {
-		t.Error("expected error for bad origin")
-	}
-	if err := cfg.AddMirrorRepo("nope", "org/repo", MirrorRepo{Direction: "push", Origin: "src"}); err == nil {
-		t.Error("expected error for bad mirror key")
-	}
-}
-
-func TestUpdateMirrorRepo(t *testing.T) {
-	cfg := newTestConfig()
-	cfg.AddMirror("m1", Mirror{AccountSrc: "forgejo-test", AccountDst: "github-test"})
-	cfg.AddMirrorRepo("m1", "org/repo", MirrorRepo{Direction: "push", Origin: "src"})
-
-	if err := cfg.UpdateMirrorRepo("m1", "org/repo", MirrorRepo{Direction: "pull", Origin: "dst"}); err != nil {
-		t.Fatalf("UpdateMirrorRepo: %v", err)
-	}
-	repos, _ := cfg.ListMirrorRepos("m1")
-	if repos["org/repo"].Direction != "pull" {
-		t.Error("direction not updated")
-	}
-}
-
-func TestUpdateMirrorRepoNotFound(t *testing.T) {
-	cfg := newTestConfig()
-	cfg.AddMirror("m1", Mirror{AccountSrc: "forgejo-test", AccountDst: "github-test"})
-
-	if err := cfg.UpdateMirrorRepo("m1", "nope", MirrorRepo{Direction: "push", Origin: "src"}); err == nil {
-		t.Error("expected error")
-	}
-}
-
-func TestDeleteMirrorRepo(t *testing.T) {
-	cfg := newTestConfig()
-	cfg.AddMirror("m1", Mirror{AccountSrc: "forgejo-test", AccountDst: "github-test"})
-	cfg.AddMirrorRepo("m1", "org/repo", MirrorRepo{Direction: "push", Origin: "src"})
-
-	if err := cfg.DeleteMirrorRepo("m1", "org/repo"); err != nil {
-		t.Fatalf("DeleteMirrorRepo: %v", err)
-	}
-	repos, _ := cfg.ListMirrorRepos("m1")
-	if len(repos) != 0 {
-		t.Errorf("repos = %d, want 0", len(repos))
-	}
-}
-
-func TestDeleteMirrorRepoNotFound(t *testing.T) {
-	cfg := newTestConfig()
-	cfg.AddMirror("m1", Mirror{AccountSrc: "forgejo-test", AccountDst: "github-test"})
-
-	if err := cfg.DeleteMirrorRepo("m1", "nope"); err == nil {
-		t.Error("expected error")
-	}
-}
-
-func TestListMirrorReposBadMirror(t *testing.T) {
-	cfg := newTestConfig()
-	if _, err := cfg.ListMirrorRepos("nope"); err == nil {
-		t.Error("expected error")
 	}
 }

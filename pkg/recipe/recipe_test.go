@@ -17,13 +17,10 @@ func fleet(t *testing.T) *config.Config {
 	cfg := &config.Config{Version: 5, Global: config.GlobalConfig{Roots: []string{t.TempDir(), t.TempDir()}}, Accounts: map[string]config.Account{
 		"private-key":  {Provider: "forgejo", URL: "https://code.example.org/git", Username: "alice", Name: "private-signature", Email: "alice@private.invalid", DefaultCredentialType: "ssh", SSH: &config.SSHConfig{Host: "private-host"}},
 		"unshared-key": {Provider: "github", URL: "https://github.com", Username: "bob", Name: "B", Email: "private@email.invalid", DefaultCredentialType: "token"},
-	}, Sources: map[string]config.Source{}, Mirrors: map[string]config.Mirror{}}
+	}, Sources: map[string]config.Source{}}
 	cfg.Sources["private-key"] = config.Source{Account: "private-key", Repos: map[string]config.Repo{
 		"group/app": {Name: "private-signature", Email: "private@email.invalid", IdFolder: "My équipe", CloneFolder: "client/app one", Root: cfg.Global.Roots[1], Workspace: "private-workspace.code-workspace"},
 		"group/lib": {CloneFolder: filepath.Join(cfg.Global.Roots[0], "private-clone")},
-	}}
-	cfg.Mirrors["private-mirror"] = config.Mirror{AccountSrc: "private-key", AccountDst: "unshared-key", Repos: map[string]config.MirrorRepo{
-		"group/app": {Direction: "push", Origin: "src", TargetRepo: "bob/app", LastSync: "private-time", Error: "token-canary"},
 	}}
 	return cfg
 }
@@ -42,6 +39,9 @@ func TestFleetRoundTrip(t *testing.T) {
 		if strings.Contains(doc, forbidden) {
 			t.Fatalf("recipe disclosed %q", forbidden)
 		}
+	}
+	if strings.Contains(doc, `"mirrors"`) {
+		t.Fatalf("recipe exported a mirrors member:\n%s", doc)
 	}
 	r, err = Decode(doc)
 	if err != nil {
@@ -76,7 +76,7 @@ func TestFleetRoundTrip(t *testing.T) {
 	if want := filepath.Join(dest.Global.Roots[1], "local-id", "My équipe", "client", "app one"); status.RepoPath(dest, "local-id", "group/app", got) != want {
 		t.Fatalf("wrong destination: %+v", got)
 	}
-	if len(dest.Sources["local-id"].Repos) != 3 || len(dest.Mirrors) != 1 {
+	if len(dest.Sources["local-id"].Repos) != 3 {
 		t.Fatal("entries lost")
 	}
 	if dest.Sources["local-id"].Repos["group/lib"].CloneFolder != "" {
@@ -229,4 +229,58 @@ func TestSchemaUsesOnlyRecipeFields(t *testing.T) {
 		}
 	}
 	check(reflect.TypeFor[Recipe](), data)
+}
+
+// TestRecipeWithMirrorsStillImports: a recipe exported before the Mirrors
+// feature was removed lists mirror groups. It still decodes, its accounts and
+// sources import, and the plan shows nothing for the mirrors.
+func TestRecipeWithMirrorsStillImports(t *testing.T) {
+	cfg := fleet(t)
+	r, err := Export(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := r.Document()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var old map[string]any
+	if err := json.Unmarshal([]byte(doc), &old); err != nil {
+		t.Fatal(err)
+	}
+	ref := map[string]any{"server": "https://code.example.org/git", "username": "alice"}
+	other := map[string]any{"server": "https://github.com", "username": "bob"}
+	old["mirrors"] = []any{map[string]any{"from": ref, "to": other, "repos": []any{
+		map[string]any{"key": "group/app", "direction": "push", "origin": "src", "target": "bob/app"},
+	}}}
+	data, err := json.Marshal(old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := Decode(string(data))
+	if err != nil {
+		t.Fatalf("a recipe with mirrors no longer decodes: %v", err)
+	}
+	dest := &config.Config{Version: config.CurrentVersion, Global: config.GlobalConfig{Roots: []string{t.TempDir(), t.TempDir()}},
+		Accounts: map[string]config.Account{}, Sources: map[string]config.Source{}}
+	options := Options{Slots: map[string]string{"primary": dest.Global.Roots[0], "secondary-1": dest.Global.Roots[1]},
+		Identities: map[string]Identity{"https://code.example.org/git/alice": {"A", "a@dest.invalid"}, "https://github.com/bob": {"B", "b@dest.invalid"}}}
+	plan, err := Plan(dest, decoded, options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.Accounts != 2 || plan.Repos != 2 || plan.Collisions != 0 {
+		t.Fatalf("wrong preview %+v", plan)
+	}
+	for _, row := range plan.Rows {
+		if strings.HasPrefix(row.Kind, "mirror") {
+			t.Fatalf("the plan shows a mirror row: %+v", row)
+		}
+	}
+	if err := Apply(dest, plan); err != nil {
+		t.Fatal(err)
+	}
+	if len(dest.Accounts) != 2 || len(dest.Sources) != 1 {
+		t.Fatalf("accounts %d, sources %d after import, want 2 and 1", len(dest.Accounts), len(dest.Sources))
+	}
 }

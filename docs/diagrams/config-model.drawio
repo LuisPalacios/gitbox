@@ -10,7 +10,7 @@
         <mxCell id="config" parent="1" style="swimlane;fontStyle=1;align=center;startSize=26;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="Config" vertex="1">
           <mxGeometry height="120" width="200" x="590" y="80" as="geometry" />
         </mxCell>
-        <mxCell id="config_fields" parent="config" style="text;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[];portConstraint=eastwest;fontSize=11;" value="version: 2&#xa;global: GlobalConfig&#xa;accounts: map[string]Account&#xa;sources: map[string]Source&#xa;mirrors: map[string]Mirror" vertex="1">
+        <mxCell id="config_fields" parent="config" style="text;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[];portConstraint=eastwest;fontSize=11;" value="version: 2&#xa;global: GlobalConfig&#xa;accounts: map[string]Account&#xa;sources: map[string]Source" vertex="1">
           <mxGeometry height="94" width="200" y="26" as="geometry" />
         </mxCell>
         <mxCell id="global" parent="1" style="swimlane;fontStyle=1;align=center;startSize=26;fillColor=#d5e8d4;strokeColor=#82b366;" value="GlobalConfig" vertex="1">
@@ -54,33 +54,6 @@
         </mxCell>
         <mxCell id="e7" edge="1" parent="1" source="repo" style="dashed=1;endArrow=open;" target="folder" value="resolves to">
           <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="mirror" parent="1" style="swimlane;fontStyle=1;align=center;startSize=26;fillColor=#d5e8d4;strokeColor=#82b366;" value="Mirror" vertex="1">
-          <mxGeometry height="100" width="220" x="730" y="260" as="geometry" />
-        </mxCell>
-        <mxCell id="mirror_fields" parent="mirror" style="text;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[];portConstraint=eastwest;fontSize=11;" value="account_src: string → Account key&#xa;account_dst: string → Account key&#xa;repos: map[string]MirrorRepo" vertex="1">
-          <mxGeometry height="74" width="220" y="26" as="geometry" />
-        </mxCell>
-        <mxCell id="mirrorrepo" parent="1" style="swimlane;fontStyle=1;align=center;startSize=26;fillColor=#f8cecc;strokeColor=#b85450;" value="MirrorRepo" vertex="1">
-          <mxGeometry height="130" width="220" x="730" y="430" as="geometry" />
-        </mxCell>
-        <mxCell id="mirrorrepo_fields" parent="mirrorrepo" style="text;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[];portConstraint=eastwest;fontSize=11;" value="direction: &quot;push&quot; | &quot;pull&quot;&#xa;origin: &quot;src&quot; | &quot;dst&quot;&#xa;target_repo: string (optional)&#xa;last_sync: string (RFC3339)&#xa;error: string" vertex="1">
-          <mxGeometry height="104" width="220" y="26" as="geometry" />
-        </mxCell>
-        <mxCell id="e8" edge="1" parent="1" source="config" style="endArrow=diamond;endFill=1;" target="mirror" value="0:N">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e9" edge="1" parent="1" source="mirror" style="endArrow=diamond;endFill=1;" target="mirrorrepo" value="1:N">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e10" edge="1" parent="1" source="source" style="dashed=1;endArrow=open;" target="account" value="references (src+dst)">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="kfXBgsVRnJMF0ewE4CT8-1" edge="1" parent="1" source="mirror" style="dashed=1;endArrow=open;" target="source" value="">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="750" y="325" as="sourcePoint" />
-            <mxPoint x="340" y="345" as="targetPoint" />
-          </mxGeometry>
         </mxCell>
         <mxCell id="source" parent="1" style="swimlane;fontStyle=1;align=center;startSize=26;fillColor=#e1d5e7;strokeColor=#9673a6;" value="Source (WHAT)" vertex="1">
           <mxGeometry height="100" width="200" x="470" y="300" as="geometry" />

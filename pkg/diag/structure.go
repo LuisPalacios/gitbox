@@ -12,7 +12,7 @@ import (
 )
 
 // Structure is the configuration as someone helping from a report needs it
-// (#475): every account, source, clone, root, host and mirror as a
+// (#475): every account, source, clone, root and host as a
 // placeholder (account-1, repo-1, root-1, host-1) with its provider,
 // credential type, flags and status, and the global settings whose values
 // identify no one. Placeholders are ordinals within one file, never derived
@@ -23,7 +23,6 @@ type Structure struct {
 	Sources  []SourceInfo  `json:"sources"`
 	Clones   []CloneInfo   `json:"clones"`
 	Roots    []RootInfo    `json:"roots"`
-	Mirrors  []MirrorInfo  `json:"mirrors"`
 	Global   GlobalInfo    `json:"global"`
 }
 
@@ -92,16 +91,6 @@ type RootInfo struct {
 	Default bool   `json:"default"`
 	Sources int    `json:"sources"`
 	Clones  int    `json:"clones"`
-}
-
-type MirrorInfo struct {
-	ID     string `json:"id"`
-	Source string `json:"source"`
-	Target string `json:"target"`
-	Repos  int    `json:"repos"`
-	Push   int    `json:"push"`
-	Pull   int    `json:"pull"`
-	Errors int    `json:"errors"`
 }
 
 // GlobalInfo keeps the values of the global settings that are choices, and
@@ -215,7 +204,7 @@ func hostOf(raw string) string {
 func project(state State) (Structure, map[string]string) {
 	s := Structure{
 		Accounts: []AccountInfo{}, Hosts: []HostInfo{}, Sources: []SourceInfo{}, Clones: []CloneInfo{},
-		Roots: []RootInfo{}, Mirrors: []MirrorInfo{}, Global: GlobalInfo{Theme: "system", Remotes: []RemoteInfo{}},
+		Roots: []RootInfo{}, Global: GlobalInfo{Theme: "system", Remotes: []RemoteInfo{}},
 	}
 	byPath := map[string]string{}
 	cfg := state.Config
@@ -352,29 +341,6 @@ func project(state State) (Structure, map[string]string) {
 			}
 			s.Clones = append(s.Clones, info)
 		}
-	}
-
-	for i, mirrorKey := range cfg.OrderedMirrorKeys() {
-		m := cfg.Mirrors[mirrorKey]
-		info := MirrorInfo{ID: ordinal("mirror", i+1), Source: accountIDs[m.AccountSrc], Target: accountIDs[m.AccountDst], Repos: len(m.Repos)}
-		if info.Source == "" {
-			info.Source = "unknown"
-		}
-		if info.Target == "" {
-			info.Target = "unknown"
-		}
-		for _, repo := range m.Repos {
-			switch repo.Direction {
-			case "push":
-				info.Push++
-			case "pull":
-				info.Pull++
-			}
-			if repo.Error != "" {
-				info.Errors++
-			}
-		}
-		s.Mirrors = append(s.Mirrors, info)
 	}
 
 	s.Global = projectGlobal(cfg.Global)

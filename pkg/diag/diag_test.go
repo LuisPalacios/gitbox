@@ -174,8 +174,7 @@ func TestCollect_AnonymisesConfigurationStructure(t *testing.T) {
 		"remoteDir": "quokkaserverdir", "remoteEditor": "quokkaeditor", "editorName": "quokkaide",
 		"editorCommand": "quokkaidecmd", "harness": "quokkaharness", "terminal": "quokkaterm",
 		"shell": "quokkashell", "profile": "quokkaprofile", "sshFolder": "quokkasshfolder",
-		"gcmHelper": "quokkahelper", "mirrorKey": "quokkaMirror", "mirrorRepo": "quokkamirrorrepo",
-		"mirrorTarget": "quokkatarget", "mirrorError": "quokkamirrorfailure", "clonePath": "quokkaclonepath",
+		"gcmHelper": "quokkahelper", "clonePath": "quokkaclonepath",
 		"statusText": "quokkastatustext", "credentialText": "quokkacredentialtext",
 		"remoteVersion": "quokkaversion",
 	}
@@ -212,11 +211,6 @@ func TestCollect_AnonymisesConfigurationStructure(t *testing.T) {
 				c["repoKey"]: {Name: c["repoName"], Email: c["repoEmail"], IdFolder: c["idFolder"],
 					CloneFolder: "~/" + c["cloneFolder"], Root: c["secondRoot"], Container: true, Workspace: c["workspace"],
 					FetchAllRemotes: true, CredentialType: "token"},
-			}},
-		},
-		Mirrors: map[string]config.Mirror{
-			c["mirrorKey"]: {AccountSrc: c["accountKey"], AccountDst: c["otherAccountKey"], Repos: map[string]config.MirrorRepo{
-				c["mirrorRepo"]: {Direction: "push", Origin: "src", TargetRepo: c["mirrorTarget"], Error: c["mirrorError"]},
 			}},
 		},
 	}
@@ -268,9 +262,6 @@ func TestCollect_AnonymisesConfigurationStructure(t *testing.T) {
 	}
 	if len(s.Roots) != 2 || s.Roots[0] != (RootInfo{ID: "root-1", Default: true}) || s.Roots[1] != (RootInfo{ID: "root-2", Clones: 1}) {
 		t.Errorf("wrong roots: %+v", s.Roots)
-	}
-	if len(s.Mirrors) != 1 || s.Mirrors[0] != (MirrorInfo{ID: "mirror-1", Source: "account-1", Target: "account-2", Repos: 1, Push: 1, Errors: 1}) {
-		t.Errorf("wrong mirrors: %+v", s.Mirrors)
 	}
 	if len(b.Operations) != 1 || b.Operations[0].RepoID != "repo-1" || b.Operations[0].ErrorCode != "git.offline" {
 		t.Errorf("the failure does not name its clone's placeholder: %+v", b.Operations)

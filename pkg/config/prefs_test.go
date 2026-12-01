@@ -326,16 +326,17 @@ func TestValidRemoteAlias(t *testing.T) {
 	}
 }
 
-// TestAdditiveKeysKeepVersion5 pins the decision to keep version 5 when
-// adding optional keys. V5 loaders accept unknown members.
-func TestAdditiveKeysKeepVersion5(t *testing.T) {
-	if CurrentVersion != 5 {
+// TestAdditiveKeysKeepVersion6 pins the decision to keep version 6 when
+// adding optional keys. V6 loaders, like v5 ones, accept unknown members;
+// v6 itself came from removing the mirrors section, not from adding a key.
+func TestAdditiveKeysKeepVersion6(t *testing.T) {
+	if CurrentVersion != 6 {
 		t.Fatalf("CurrentVersion = %d: revisit the unknown-key policy with the bump", CurrentVersion)
 	}
-	data := []byte(`{"version":5,"future_top_level":{"a":1},"global":{"roots":["~/git"],"future_key":"x","remotes":[{"alias":"one","future_field":true}]},"accounts":{},"sources":{}}`)
+	data := []byte(`{"version":6,"future_top_level":{"a":1},"global":{"roots":["~/git"],"future_key":"x","remotes":[{"alias":"one","future_field":true}]},"accounts":{},"sources":{}}`)
 	cfg, err := Parse(data)
 	if err != nil {
-		t.Fatalf("a v5 config with unknown keys must load: %v", err)
+		t.Fatalf("a v6 config with unknown keys must load: %v", err)
 	}
 	if len(cfg.Global.Roots) != 1 || len(cfg.Global.Remotes) != 1 {
 		t.Errorf("known keys lost next to unknown ones: %+v", cfg.Global)

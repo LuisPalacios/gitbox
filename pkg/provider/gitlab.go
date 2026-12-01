@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// GitLab implements Provider, RepoCreator, and PushMirrorProvider
+// GitLab implements Provider and RepoCreator
 // for GitLab.com and self-hosted GitLab instances.
 type GitLab struct{}
 
@@ -101,37 +101,6 @@ func (g *GitLab) authHeaders(token string) map[string]string {
 	return map[string]string{
 		"PRIVATE-TOKEN": token,
 	}
-}
-
-// --- RepoInfoProvider ---
-
-func (g *GitLab) GetRepoInfo(ctx context.Context, baseURL, token, _, owner, repo string) (RepoInfo, error) {
-	base := strings.TrimRight(baseURL, "/")
-	encoded := url.PathEscape(owner + "/" + repo)
-	apiURL := fmt.Sprintf("%s/api/v4/projects/%s", base, encoded)
-	var proj struct {
-		DefaultBranch string `json:"default_branch"`
-		Visibility    string `json:"visibility"`
-	}
-	if _, err := doGet(ctx, apiURL, g.authHeaders(token), &proj); err != nil {
-		return RepoInfo{}, fmt.Errorf("gitlab get repo: %w", err)
-	}
-	info := RepoInfo{DefaultBranch: proj.DefaultBranch, Private: proj.Visibility != "public"}
-	branchURL := fmt.Sprintf("%s/api/v4/projects/%s/repository/branches/%s", base, encoded, proj.DefaultBranch)
-	var branch struct {
-		Commit struct {
-			ID           string `json:"id"`
-			AuthoredDate string `json:"authored_date"` // ISO8601
-		} `json:"commit"`
-	}
-	if _, err := doGet(ctx, branchURL, g.authHeaders(token), &branch); err != nil {
-		return info, nil
-	}
-	info.HeadCommit = branch.Commit.ID
-	if t, err := time.Parse(time.RFC3339, branch.Commit.AuthoredDate); err == nil {
-		info.CommitTime = t.Unix()
-	}
-	return info, nil
 }
 
 // --- RepoCreator ---
@@ -303,76 +272,4 @@ func (g *GitLab) listMRs(ctx context.Context, reqURL string, headers map[string]
 		out = append(out, pr)
 	}
 	return out, complete, nil
-}
-
-// --- PushMirrorProvider ---
-
-type gitlabRemoteMirror struct {
-	ID      int64  `json:"id"`
-	URL     string `json:"url"`
-	Enabled bool   `json:"enabled"`
-}
-
-// resolveProjectID looks up the numeric GitLab project ID for owner/repo.
-func (g *GitLab) resolveProjectID(ctx context.Context, baseURL, token, owner, repo string) (int64, error) {
-	base := strings.TrimRight(baseURL, "/")
-	encoded := url.PathEscape(owner + "/" + repo)
-	apiURL := fmt.Sprintf("%s/api/v4/projects/%s", base, encoded)
-	var proj struct {
-		ID int64 `json:"id"`
-	}
-	if _, err := doGet(ctx, apiURL, g.authHeaders(token), &proj); err != nil {
-		return 0, fmt.Errorf("gitlab resolve project: %w", err)
-	}
-	return proj.ID, nil
-}
-
-func (g *GitLab) CreatePushMirror(ctx context.Context, baseURL, token, _, owner, repo, targetURL, targetToken string) error {
-	projectID, err := g.resolveProjectID(ctx, baseURL, token, owner, repo)
-	if err != nil {
-		return err
-	}
-	base := strings.TrimRight(baseURL, "/")
-	apiURL := fmt.Sprintf("%s/api/v4/projects/%d/remote_mirrors", base, projectID)
-	body := fmt.Sprintf(`{"url":%q,"enabled":true,"only_protected_branches":false}`,
-		InjectTokenInURL(targetURL, targetToken))
-	_, err = doPost(ctx, apiURL, g.authHeaders(token), strings.NewReader(body), nil)
-	if err != nil {
-		return fmt.Errorf("gitlab create push mirror: %w", err)
-	}
-	return nil
-}
-
-func (g *GitLab) ListPushMirrors(ctx context.Context, baseURL, token, _, owner, repo string) ([]PushMirrorInfo, error) {
-	projectID, err := g.resolveProjectID(ctx, baseURL, token, owner, repo)
-	if err != nil {
-		return nil, err
-	}
-	base := strings.TrimRight(baseURL, "/")
-	apiURL := fmt.Sprintf("%s/api/v4/projects/%d/remote_mirrors", base, projectID)
-	var mirrors []gitlabRemoteMirror
-	if _, err := doListGet(ctx, apiURL, g.authHeaders(token), &mirrors); err != nil {
-		return nil, fmt.Errorf("gitlab list push mirrors: %w", err)
-	}
-	result := make([]PushMirrorInfo, len(mirrors))
-	for i, m := range mirrors {
-		result[i] = PushMirrorInfo{
-			ID:        m.ID,
-			RemoteURL: m.URL,
-		}
-	}
-	return result, nil
-}
-
-func (g *GitLab) DeletePushMirror(ctx context.Context, baseURL, token, _, owner, repo string, mirrorID int64) error {
-	projectID, err := g.resolveProjectID(ctx, baseURL, token, owner, repo)
-	if err != nil {
-		return err
-	}
-	base := strings.TrimRight(baseURL, "/")
-	apiURL := fmt.Sprintf("%s/api/v4/projects/%d/remote_mirrors/%d", base, projectID, mirrorID)
-	if err := doDelete(ctx, apiURL, g.authHeaders(token)); err != nil {
-		return fmt.Errorf("gitlab delete push mirror: %w", err)
-	}
-	return nil
 }

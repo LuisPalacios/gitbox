@@ -148,7 +148,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(200, repo_obj(port, full))
                 if parts[4] == "branches":
                     return self.send(200, {"name": "main", "commit": {"id": "0" * 40, "sha": "0" * 40}})
-                if parts[4] in ("pulls", "push_mirrors"):
+                if parts[4] == "pulls":
                     return self.send(200, [])
         return self.send(200, [])
 

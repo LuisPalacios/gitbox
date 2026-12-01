@@ -6,7 +6,7 @@
 
 | Doc                            | Qué contiene                                                                                    |
 | ------------------------------ | ----------------------------------------------------------------------------------------------- |
-| [Guía de la GUI](gui-guide.md) | Instalación, primer arranque, cuentas, sincronización, acciones, mirrors, contenedores, ajustes |
+| [Guía de la GUI](gui-guide.md) | Instalación, primer arranque, cuentas, sincronización, acciones, contenedores, ajustes          |
 | [Credenciales](credentials.md) | Configuración de GCM, token y SSH, scopes de token, resolución de problemas                     |
 | [Modo remoto](remote-mode.md)  | Repositorios de otro ordenador por SSH, configuración, códigos de error                         |
 
@@ -33,6 +33,6 @@ Empieza por la guía de desarrollo y luego sigue con las pruebas. Multiplataform
 
 | Doc                                                                        | Qué contiene                                                       |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| [Referencia del archivo de config](architecture.md#4-formato-de-config-v5) | Todas las claves de `gitbox.json`, estructura de carpetas, backups |
+| [Referencia del archivo de config](architecture.md#4-formato-de-config-v6) | Todas las claves de `gitbox.json`, estructura de carpetas, backups |
 | [Ejemplo anotado](../../json/gitbox.jsonc)                                 | Un `gitbox.json` completo con comentarios                          |
 | [JSON Schema](../../json/gitbox.schema.json)                               | Schema para validación y autocompletado en el editor               |

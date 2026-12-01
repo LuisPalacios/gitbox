@@ -17,7 +17,7 @@ import (
 
 // TestScenario_FullLifecycle drives the library through the whole account
 // lifecycle against a real provider: accounts → credential check → discover
-// → clone → status → pull → fetch → edit → mirrors → re-clone → rename →
+// → clone → status → pull → fetch → edit → re-clone → rename →
 // delete. Every step saves and reloads the config, the same way the GUI
 // persists after each action.
 //
@@ -41,7 +41,6 @@ func TestScenario_FullLifecycle(t *testing.T) {
 		},
 		Accounts: map[string]config.Account{},
 		Sources:  map[string]config.Source{},
-		Mirrors:  map[string]config.Mirror{},
 	}
 
 	// persist saves and reloads, so each step also proves the config
@@ -198,26 +197,6 @@ func TestScenario_FullLifecycle(t *testing.T) {
 		}
 	})
 
-	t.Run("09_mirror_crud", func(t *testing.T) {
-		if err := cfg.AddMirror("test-mirror", config.Mirror{AccountSrc: acctKey, AccountDst: "dummy-gitlab"}); err != nil {
-			t.Fatal(err)
-		}
-		if err := cfg.AddMirrorRepo("test-mirror", repoKey, config.MirrorRepo{Direction: "push", Origin: "src"}); err != nil {
-			t.Fatal(err)
-		}
-		persist(t)
-		if _, ok := cfg.Mirrors["test-mirror"].Repos[repoKey]; !ok {
-			t.Fatal("mirror repo lost on reload")
-		}
-		if err := cfg.DeleteMirrorRepo("test-mirror", repoKey); err != nil {
-			t.Fatal(err)
-		}
-		if err := cfg.DeleteMirror("test-mirror"); err != nil {
-			t.Fatal(err)
-		}
-		persist(t)
-	})
-
 	t.Run("10_reclone", func(t *testing.T) {
 		dest := clonePath(t, srcKey)
 		if err := os.RemoveAll(dest); err != nil {
@@ -263,9 +242,9 @@ func TestScenario_FullLifecycle(t *testing.T) {
 			}
 		}
 		persist(t)
-		if len(cfg.Accounts) != 0 || len(cfg.Sources) != 0 || len(cfg.Mirrors) != 0 {
-			t.Errorf("config not empty: %d accounts, %d sources, %d mirrors",
-				len(cfg.Accounts), len(cfg.Sources), len(cfg.Mirrors))
+		if len(cfg.Accounts) != 0 || len(cfg.Sources) != 0 {
+			t.Errorf("config not empty: %d accounts, %d sources",
+				len(cfg.Accounts), len(cfg.Sources))
 		}
 	})
 }

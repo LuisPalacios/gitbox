@@ -183,7 +183,7 @@ I copy the template and fill in real accounts:
 cp json/test-gitbox.json.example test-gitbox.json
 ```
 
-To test first launch, I use a fixture with no accounts, sources or mirrors and add `"_test": {"firstRun": true}` at its top level. I keep a valid `global.roots` entry and set `global.language` to `en` or `es`. The wizard suggests the temporary test root.
+To test first launch, I use a fixture with no accounts or sources and add `"_test": {"firstRun": true}` at its top level. I keep a valid `global.roots` entry and set `global.language` to `en` or `es`. The wizard suggests the temporary test root.
 
 The file is gitignored because it holds real secrets. Never commit it.
 
@@ -203,22 +203,6 @@ Accounts without `_test` are display-only: they show in `--test-mode`, but no AP
 ### GCM accounts
 
 GCM credentials come from an interactive browser sign-in, so there is no token to store. I leave `_test` off GCM accounts: the scenario test skips them, and they stay available for manual checks in `--test-mode`.
-
-### Mirrors (optional)
-
-To check mirrors by hand in `--test-mode`, I add a `mirrors` section with a real account pair:
-
-```json
-"mirrors": {
-  "gh-to-forgejo": {
-    "account_src": "gb-github-personal",
-    "account_dst": "gb-home-personal",
-    "repos": {}
-  }
-}
-```
-
-Both accounts need a `_test` token, and the destination token needs write access, because setting up a mirror creates the target repo. The scenario test doesn't need this section: its mirror step only creates and deletes a mirror group in the config.
 
 ### Verifying the tokens and SSH keys
 
@@ -294,7 +278,7 @@ For visible startup time I measure on the native desktop: process launch to wind
 
 I check **Find projects** in native WebKit with synthetic accounts and repositories. I cover loading, error, empty, one-result and long-list states, with results arriving both during and after the opening transition. I reopen the dialog, filter the list, resize between short and tall windows, and check keyboard access, selection and **Add & Pull**. I keep provider and clone calls isolated from production credentials and repositories.
 
-With enough viewport space, I expect the count, filter, **Select all** and one repository to fit without scrolling. Long lists must scroll while the header and action buttons remain accessible. When shared modal styles change, I also check account, credential, confirmation and mirror discovery dialogs.
+With enough viewport space, I expect the count, filter, **Select all** and one repository to fit without scrolling. Long lists must scroll while the header and action buttons remain accessible. When shared modal styles change, I also check account, credential and confirmation dialogs.
 
 I let the opening transition and result update finish before reading element sizes. Intermediate layout reads can force WebKit to recalculate sizes and hide the regression from #221. I compare the body's `clientHeight` and `scrollHeight`, inspect the rendered result, and check the row and footer bounds; searching CSS text does not test layout.
 
@@ -368,7 +352,7 @@ I launch GitboxApp on each platform with the commands `./scripts/run-commands.sh
 - [ ] The app opens; on Windows without a console flash
 - [ ] First run: with `XDG_CONFIG_HOME` pointing at an empty folder, the guided setup goes folder → connect (browser sign-in, **Use a token instead**, **Change details** keeps the chosen folder) → pick projects → **Download**; the main screen opens and the picked repos clone
 - [ ] Adding accounts: **Add account** opens the account form
-- [ ] Sidebar: Needs attention, All repos, each account and Mirrors open their view; the GitBox logo and ⌘B / Ctrl+B fold it to the icon rail and back, on this computer's tab, a host's tab and a remote window, each keeping its own; below 780 px the rail shows and the logo opens the sidebar over the content; the view and the rail survive a restart
+- [ ] Sidebar: Needs attention, All repos and each account open their view; the GitBox logo and ⌘B / Ctrl+B fold it to the icon rail and back, on this computer's tab, a host's tab and a remote window, each keeping its own; below 780 px the rail shows and the logo opens the sidebar over the content; the view and the rail survive a restart
 - [ ] Session tab keys and order: with three tabs in tabs view, ⌘1, ⌘2 and ⌘9 (Ctrl elsewhere) choose the first, second and last tab, ⌘T opens the + with its search field focused, and ⌘W disconnects the host on screen, does nothing on This computer and never closes the window; none acts inside a text field, with a dialog open, in pill view or in a standalone remote window. Dragging a host tab, or Shift+← / Shift+→ on it, moves it, This computer stays first, the + stays last, and the + lists the open hosts in the new order
 - [ ] Account groups: in All repos and Needs attention each account sits in a light card with a filled ▾ caret and its name in uppercase in the provider's colour; clicking the header folds it, and its counts stay visible while folded
 - [ ] Account card: the account view's card shows the health mark and name, the health words with their fix button, and the counts with **Find** and **+ New** in both modes; a broken credential tints it red and puts its fix at the top of Needs attention
@@ -385,11 +369,11 @@ I launch GitboxApp on each platform with the commands `./scripts/run-commands.sh
 - [ ] In a disposable clone awaiting adoption that needs an identity repair, create an empty `.git/config.lock`. After adoption, verify that **Needs attention** shows the warning and the clone stays in its account. Remove the test lock and click **Retry repair**. Check that the warning clears and your working files keep their contents.
 - [ ] Containers: a clone with nested clones shows an outlined ▾ chevron in place of its status dot; the chevron folds everything below, the name opens available details or otherwise folds the children, and folds survive a restart
 - [ ] Workspaces: a `.code-workspace` dropped at a clone's root makes it a container on the next window focus, with its nested clones below and missing listed folders as dimmed **not cloned** rows; a second file asks which one to use; the editor button opens the workspace file in VS Code
-- [ ] One interface: the logo bar has no mode switch, and a config with a leftover `ui_mode` opens with Mirrors, delete mode, the theme button, and rows with every detail and the per-row fetch button. Check native rendering at narrow and wide content widths in light and dark themes.
+- [ ] One interface: the logo bar has no mode switch, and a config with a leftover `ui_mode` opens with delete mode, the theme button, and rows with every detail and the per-row fetch button. Check native rendering at narrow and wide content widths in light and dark themes.
 - [ ] The window frame: the logo bar has no rings or startup refresh text. The session tabs sit below the logo bar. Switching between this computer and a host keeps the content card's top edge and height. The + after the tabs lists the open and saved hosts, connects a typed alias, hints at `user@host`, and opens the connection log and the Remote hosts page. A host's ✕ disconnects it. On macOS the window controls sit in the logo bar, and the window still drags, zooms on a double click, resizes, minimises and closes. On Windows and Linux the native frame stays. Check light and dark themes
 - [ ] From a remote session, open **Manage remote hosts…** in the tab **+** menu and the pill switcher. Confirm that **This computer** shows the page. **Back** and **Esc** restore the previous local view. Choosing another sidebar view opens that view. Repeat from a standalone remote window and with `GitboxApp --remotes-window`, with the main window both open and closed. Host management always appears in the main window.
 - [ ] The bottom status bar reserves two lines from startup. At rest the first is empty and the second shows live counts. Start Fetch all, disconnect a remote host and toggle Delete mode. Check that the session's blocking state takes priority and that urgent messages and deliberately opened details can use the second line. Close the details or clear the condition and check that current counts return. Check a PR badge and the hint for an unavailable remote action. In narrow and wide windows the list keeps its top edge and the bar keeps its height as messages change
-- [ ] Mirrors view shows its groups with **Discover** and **Check all** in the header; a mirror chip opens into its card and folds back on an outside click or Escape
+- [ ] A v5 config with a `mirrors` section and a saved `mirrors` view opens on Needs attention with no Mirrors entry; the next save keeps a dated backup and writes `version: 6` without `mirrors`
 - [ ] Preferences: System check and the Terminals Manager open; the theme follows the OS, light or dark, and survives a restart
 
 ### Credential flows (interactive, per platform)
