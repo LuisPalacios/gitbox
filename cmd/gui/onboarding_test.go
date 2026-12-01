@@ -121,7 +121,7 @@ func TestOnboardingTestFixtureStartsInIsolation(t *testing.T) {
 		if first {
 			marker = `"_test":{"firstRun":true},`
 		}
-		data := "{" + marker + `"version":5,"global":{"roots":["~/fixture"],"language":"es"},"accounts":{},"sources":{},"mirrors":{}}`
+		data := "{" + marker + `"version":5,"global":{"roots":["~/fixture"],"language":"es"},"accounts":{},"sources":{}}`
 		if err := os.WriteFile(filepath.Join(dir, "test-gitbox.json"), []byte(data), 0600); err != nil {
 			t.Fatal(err)
 		}

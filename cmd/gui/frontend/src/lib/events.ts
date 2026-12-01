@@ -20,7 +20,6 @@ function channel(name: Name, value: unknown): string {
   if (!value || typeof value !== 'object') return name;
   const payload = value as Record<string, unknown>;
   if ('source' in payload && 'repo' in payload) return `${name}:${payload.source}/${payload.repo}`;
-  if ('mirrorKey' in payload) return `${name}:${payload.mirrorKey}/${payload.repoKey ?? ''}`;
   if ('run' in payload) return `${name}:${payload.run}`;
   if ('accountKey' in payload) return `${name}:${payload.accountKey}`;
   return name;

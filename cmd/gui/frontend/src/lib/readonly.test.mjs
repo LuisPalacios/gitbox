@@ -47,7 +47,7 @@ test('I block exactly the mutations the server does not serve', () => {
       assert.ok(ro.READ_ONLY_BLOCKED.has(name), `${name} changes the host and is not served, but is not blocked`);
     }
   }
-  assert.ok(servedMutations >= 43, `only ${servedMutations} served mutations found`);
+  assert.ok(servedMutations >= 39, `only ${servedMutations} served mutations found`);
   const expected = new Set([...mutating.filter((name) => bridgeCalls.has(name) && !served.has(name)), ...UNAVAILABLE, ...REMOTE_OFF]);
   assert.deepEqual([...ro.READ_ONLY_BLOCKED].sort(), [...expected].sort());
   for (const name of ro.READ_ONLY_BLOCKED) assert.ok(bridgeCalls.has(name), `${name} is blocked but is not a bridge call`);
@@ -58,7 +58,7 @@ test('I block a call only in a remote session', () => {
     assert.equal(ro.isBlocked(name, ro.REMOTE_CAPABILITIES), true, name);
     assert.equal(ro.isBlocked(name, ro.LOCAL_CAPABILITIES), false, name);
   }
-  for (const name of ['addRoot', 'setNestedScanDepth', 'updateAccount', 'getConfig', 'setTheme', 'cloneRepo', 'pullAll', 'pullRepo', 'reconcile', 'setupMirrorRepo', 'credentialStoreToken', 'changeCredentialType', 'credentialDelete', 'credentialSetupGCM', 'credentialSetupSSH', 'credentialRegenerateSSH']) {
+  for (const name of ['addRoot', 'setNestedScanDepth', 'updateAccount', 'getConfig', 'setTheme', 'cloneRepo', 'pullAll', 'pullRepo', 'reconcile', 'credentialStoreToken', 'changeCredentialType', 'credentialDelete', 'credentialSetupGCM', 'credentialSetupSSH', 'credentialRegenerateSSH']) {
     assert.equal(ro.isBlocked(name, ro.REMOTE_CAPABILITIES), false, name);
   }
   assert.equal(ro.anyBlocked(['addAccount', 'openInExplorer'], ro.REMOTE_CAPABILITIES), true);

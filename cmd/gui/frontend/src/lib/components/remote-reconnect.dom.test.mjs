@@ -32,7 +32,6 @@ async function remoteWindow(t) {
       sources: { [source]: {
         account, repos: Object.fromEntries(repos.map((repo) => [repo, {}])), repoOrder: repos,
       } },
-      mirrors: {},
     },
     nesting: {}, credentialFindings: [], configPath: '/fixture/config.json',
     appVersion: 'test', os: 'darwin', serverOS: 'linux',

@@ -51,10 +51,8 @@ function fill(bundle, label) {
     global: { roots: [`/${label}`] },
     accounts: { [`acct${label}`]: { provider: 'github', url: 'https://example.invalid', username: label } },
     sources: { [`src${label}`]: { account: `acct${label}`, repos: { [`repo${label}`]: {} } } },
-    mirrors: { [`mirror${label}`]: { account_src: `acct${label}`, account_dst: `acct${label}`, repos: { [`repo${label}`]: {} } } },
   })
   bundle.repoStates.set({ [`src${label}/repo${label}`]: { status: label === 'A' ? 'clean' : 'dirty', progress: 0, behind: 0, modified: 1, untracked: 0, ahead: 0 } })
-  bundle.applyMirrorStatusResults([{ mirrorKey: `mirror${label}`, repoKey: `repo${label}`, error: label === 'A' ? '' : 'down' }])
   bundle.applyPRUpdate({ accountKey: `acct${label}`, byRepo: { [`repo${label}`]: { authored: [], reviewRequested: [] } } })
   bundle.prSettings.set({ enabled: label === 'A', includeDrafts: label === 'B' })
   bundle.workspacePlaceholders.set({ [`src${label}/repo${label}`]: [{ name: label, path: `/${label}` }] })
@@ -70,13 +68,13 @@ function fill(bundle, label) {
 test('every store of a bundle has a shared proxy, and no proxy can be written', async () => {
   const m = await load()
   const map = proxies(m)
-  assert.ok(Object.keys(map).length >= 20, 'positive control: the bundle holds the session stores')
+  assert.ok(Object.keys(map).length >= 18, 'positive control: the bundle holds the session stores')
   for (const [name, proxy] of Object.entries(map)) {
     assert.ok(isStore(proxy), `${name} has a shared proxy`)
     assert.equal(proxy.set, undefined, `${name} has no set`)
     assert.equal(proxy.update, undefined, `${name} has no update`)
   }
-  for (const name of ['applyStatusResults', 'applyMirrorStatusResults', 'applyPRUpdate']) {
+  for (const name of ['applyStatusResults', 'applyPRUpdate']) {
     assert.equal(m.shared[name], undefined, `${name} writes a bundle, not the shared stores`)
   }
 })
@@ -106,7 +104,7 @@ test('switching activeSession moves every proxy to the other bundle, with nothin
   m.activeSession.set(b)
   follows(b, 'B')
   const shown = JSON.stringify(Object.keys(map).map(name => [name, seen[name] instanceof Set ? [...seen[name]] : seen[name]]))
-  assert.doesNotMatch(shown, /acctA|srcA|repoA|mirrorA|memberA|unknownA|notice A/, 'nothing of A shows')
+  assert.doesNotMatch(shown, /acctA|srcA|repoA|memberA|unknownA|notice A/, 'nothing of A shows')
   assert.equal(seen.remoteWindow, true)
   assert.equal(seen.summary.wip + seen.summary.total > 0, true)
   assert.equal(say(), 'Delete clone folder on host-b…', 'the texts name the active host')
@@ -203,6 +201,6 @@ test('nothing writes through a shared proxy', async () => {
     if (proxyImports(file, code).length) importers++
     writes.push(...proxyWrites(file, code))
   }
-  assert.ok(importers > 30, `positive control: ${importers} files import the shared stores`)
+  assert.ok(importers > 25, `positive control: ${importers} files import the shared stores`)
   assert.deepEqual(writes, [])
 })

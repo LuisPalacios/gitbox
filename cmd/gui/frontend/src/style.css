@@ -58,7 +58,7 @@ body {
 .icon-btn:disabled { opacity: 0.3; cursor: default; }
 .icon-btn:focus-visible { outline: 1px solid var(--border-hover); outline-offset: 1px; }
 /* Delete mode's ✕ buttons (#476): one small button at the end of every
-   account, clone and mirror row, the same size everywhere. The status dot
+   account and clone row, the same size everywhere. The status dot
    stays; hover fills the ✕ red. */
 .icon-btn-danger { color: var(--alert); border-color: rgba(var(--alert-rgb), 0.45); }
 .icon-btn-danger:hover:not(:disabled) { color: var(--alert); background: rgba(var(--alert-rgb), 0.14); border-color: var(--alert); }
@@ -119,7 +119,6 @@ body {
 .view-head { display: flex; align-items: center; gap: 10px; padding: 14px 0 8px; }
 .view-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--text-primary); }
 .view-sub { font-size: 12px; color: var(--text-muted); }
-.view-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 
 /* ── Theme tokens ── */
 [data-theme="dark"] {

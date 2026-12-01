@@ -27,7 +27,7 @@ import (
 )
 
 // canaryHostConfig has two token accounts and one account awaiting setup,
-// a repository to clone and a pull mirror on the fake forge. HOME
+// and a repository to clone on the fake forge. HOME
 // and PORT stand for the host's home and the forge's port.
 const canaryHostConfig = `{
   "version": 5,
@@ -40,9 +40,6 @@ const canaryHostConfig = `{
   "sources": {
     "acct": {"account": "acct", "repos": {"org/small": {}}},
     "bak": {"account": "bak", "repos": {}}
-  },
-  "mirrors": {
-    "mir": {"account_src": "acct", "account_dst": "bak", "repos": {"org/small": {"direction": "pull", "origin": "src"}}}
   }
 }
 `
@@ -82,7 +79,7 @@ func (t tapWriter) Close() error { return t.w.Close() }
 // session. Each reaches the host once, in the designated request parameter
 // for storing a token or changing credential types. Each lands in a 0600
 // file in a 0700 folder. Neither token appears in any answer, event, log,
-// or error from clone, fetch, pull, mirror setup, credential check, type
+// or error from clone, fetch, pull, credential check, type
 // change, refused GCM setup, or credential deletion, or on the
 // command line of no process of the host (sampled every 50 ms) nor of the
 // ssh this side starts. A refused GCM setup starts no git credential, and
@@ -207,10 +204,6 @@ func tokenCanary(t *testing.T, daemon bool) {
 		t.Error("the fetch never finished")
 	}
 	call("PullRepo", "acct", "org/small")
-	call("SetupMirrorRepo", "mir", "org/small")
-	if e := doneError(t, events.last("mirror:setup:done")); e != "" {
-		t.Errorf("the mirror setup failed: %s", e)
-	}
 	var status struct {
 		Status     string `json:"status"`
 		PrimaryMsg string `json:"primaryMsg"`

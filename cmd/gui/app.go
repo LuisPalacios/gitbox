@@ -28,7 +28,6 @@ import (
 	"github.com/LuisPalacios/gitbox/pkg/harness"
 	"github.com/LuisPalacios/gitbox/pkg/i18n"
 	"github.com/LuisPalacios/gitbox/pkg/identity"
-	"github.com/LuisPalacios/gitbox/pkg/mirror"
 	"github.com/LuisPalacios/gitbox/pkg/ops"
 	"github.com/LuisPalacios/gitbox/pkg/provider"
 	"github.com/LuisPalacios/gitbox/pkg/status"
@@ -290,7 +289,7 @@ func (s *localSession) snapshotLocked() *config.Config {
 	snap, err := s.cfg.Clone()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "warning: config snapshot failed: %v\n", err)
-		return &config.Config{Accounts: map[string]config.Account{}, Sources: map[string]config.Source{}, Mirrors: map[string]config.Mirror{}}
+		return &config.Config{Accounts: map[string]config.Account{}, Sources: map[string]config.Source{}}
 	}
 	return snap
 }
@@ -477,7 +476,6 @@ type ConfigDTO struct {
 	Global   config.GlobalConfig       `json:"global"`
 	Accounts map[string]config.Account `json:"accounts"`
 	Sources  map[string]SourceDTO      `json:"sources"`
-	Mirrors  map[string]MirrorDTO      `json:"mirrors"`
 
 	// PathConflicts lists configured entries that share a folder on this host.
 	PathConflicts []config.PathConflict `json:"pathConflicts,omitempty"`
@@ -492,49 +490,6 @@ type SourceDTO struct {
 	Folder    string                 `json:"folder,omitempty"`
 	Repos     map[string]config.Repo `json:"repos"`
 	RepoOrder []string               `json:"repoOrder"`
-}
-
-// MirrorDTO exposes a mirror group to the frontend.
-type MirrorDTO struct {
-	AccountSrc string                       `json:"account_src"`
-	AccountDst string                       `json:"account_dst"`
-	Repos      map[string]config.MirrorRepo `json:"repos"`
-	RepoOrder  []string                     `json:"repoOrder"`
-}
-
-// MirrorStatusResult is the per-repo live mirror status sent to the frontend.
-type MirrorStatusResult struct {
-	MirrorKey  string `json:"mirrorKey"`
-	RepoKey    string `json:"repoKey"`
-	Direction  string `json:"direction"`
-	OriginAcct string `json:"originAcct"`
-	BackupAcct string `json:"backupAcct"`
-	SyncStatus string `json:"syncStatus"`
-	HeadCommit string `json:"headCommit"`
-	OriginHead string `json:"originHead"`
-	BackupHead string `json:"backupHead"`
-	Warning    string `json:"warning"`
-	NeedsSetup bool   `json:"needsSetup"`
-	Error      string `json:"error"`
-}
-
-// MirrorSetupResult is sent to the frontend after a mirror setup attempt.
-type MirrorSetupResult struct {
-	MirrorKey    string `json:"mirrorKey"`
-	RepoKey      string `json:"repoKey"`
-	Created      bool   `json:"created"`
-	Mirrored     bool   `json:"mirrored"`
-	Method       string `json:"method"`
-	Instructions string `json:"instructions"`
-	Error        string `json:"error"`
-}
-
-// MirrorCredentialCheck reports whether an account has tokens needed for mirrors.
-type MirrorCredentialCheck struct {
-	AccountKey     string `json:"accountKey"`
-	HasMirrorToken bool   `json:"hasMirrorToken"`
-	NeedsPAT       bool   `json:"needsPat"`
-	Message        string `json:"message"`
 }
 
 // GetConfig returns the full configuration for the frontend.
@@ -563,7 +518,7 @@ func (s *localSession) configDTO() (ConfigDTO, error) {
 		sources[key] = SourceDTO{Account: src.Account, Folder: src.Folder, Repos: src.Repos, RepoOrder: src.OrderedRepoKeys()}
 	}
 	dto := ConfigDTO{Revision: s.configRevision, Version: s.cfg.Version, Global: s.cfg.Global, Accounts: s.cfg.Accounts,
-		Sources: sources, Mirrors: buildMirrorsDTO(s.cfg)}
+		Sources: sources}
 	dto.PathConflicts = conflicts
 	data, err := json.Marshal(dto)
 	if err != nil {
@@ -675,19 +630,6 @@ func (s *localSession) reloadConfigLocal() (ConfigDTO, error) {
 	s.pathsAudited = false
 
 	return s.configDTO()
-}
-
-func buildMirrorsDTO(cfg *config.Config) map[string]MirrorDTO {
-	mirrors := make(map[string]MirrorDTO, len(cfg.Mirrors))
-	for key, m := range cfg.Mirrors {
-		mirrors[key] = MirrorDTO{
-			AccountSrc: m.AccountSrc,
-			AccountDst: m.AccountDst,
-			Repos:      m.Repos,
-			RepoOrder:  m.OrderedRepoKeys(),
-		}
-	}
-	return mirrors
 }
 
 // GetConfigPath returns the path to the config file.
@@ -2731,13 +2673,12 @@ func (s *localSession) saveDeletion(change func(*config.Config) error) error {
 type AccountDeletionImpactDTO struct {
 	Account    string   `json:"account"`
 	Sources    []string `json:"sources"`
-	Mirrors    []string `json:"mirrors"`
 	RepoCount  int      `json:"repo_count"`
 	CloneCount int      `json:"clone_count"`
 }
 
 // AccountDeletionImpact reports the cascade effect of deleting the given
-// account — every source and mirror that references it,
+// account — every source that references it,
 // plus the total repo count and how many are currently cloned on disk.
 // Read-only.
 func (a *sessionAPI) AccountDeletionImpact(accountKey string) AccountDeletionImpactDTO {
@@ -2752,15 +2693,11 @@ func (s *localSession) accountDeletionImpactLocal(accountKey string) AccountDele
 	dto := AccountDeletionImpactDTO{
 		Account:    accountKey,
 		Sources:    r.Sources,
-		Mirrors:    r.Mirrors,
 		RepoCount:  r.RepoCount,
 		CloneCount: ops.CountClonedRepos(s.cfg, accountKey),
 	}
 	if dto.Sources == nil {
 		dto.Sources = []string{}
-	}
-	if dto.Mirrors == nil {
-		dto.Mirrors = []string{}
 	}
 	return dto
 }
@@ -2928,224 +2865,6 @@ type CredentialStatus struct {
 
 // ─── Helpers ──────────────────────────────────────────────────
 
-// ─── Mirror methods ──────────────────────────────────────────
-
-// GetMirrorStatus checks live sync status for all repos in a mirror group.
-// Runs async; emits "mirror:status" event with []MirrorStatusResult.
-func (a *sessionAPI) GetMirrorStatus(mirrorKey string) { a.be().GetMirrorStatus(mirrorKey) }
-
-// getMirrorStatusLocal is the local backend's GetMirrorStatus.
-func (s *localSession) getMirrorStatusLocal(mirrorKey string) {
-	s.goTracked(func() {
-		s.mu.Lock()
-		cfg := s.snapshotLocked()
-		s.mu.Unlock()
-		_ = s.checkMirrorStatus(s.refreshContext(), cfg, mirrorKey)
-	})
-}
-
-func (s *localSession) checkMirrorStatus(ctx context.Context, cfg *config.Config, mirrorKey string) error {
-	m, ok := cfg.Mirrors[mirrorKey]
-	if !ok {
-		return nil
-	}
-
-	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
-	defer cancel()
-
-	// A mirror needs both of its servers: without one, every repo reads
-	// unreachable at once instead of timing out one by one.
-	online := s.reachable(ctx, serverAddr(cfg.Accounts[m.AccountSrc])) && s.reachable(ctx, serverAddr(cfg.Accounts[m.AccountDst]))
-	var results []MirrorStatusResult
-	var err error
-	for repoKey := range m.Repos {
-		if !online {
-			err = errTaskPartial
-			results = append(results, MirrorStatusResult{MirrorKey: mirrorKey, RepoKey: repoKey, Error: userMsg(errServerUnreachable)})
-			continue
-		}
-		r := mirror.CheckStatus(ctx, cfg, mirrorKey, repoKey)
-		if r.Error != "" {
-			err = errTaskPartial
-		}
-		results = append(results, MirrorStatusResult{
-			MirrorKey:  mirrorKey,
-			RepoKey:    r.RepoKey,
-			Direction:  r.Direction,
-			OriginAcct: r.OriginAcct,
-			BackupAcct: r.BackupAcct,
-			SyncStatus: r.SyncStatus,
-			HeadCommit: r.HeadCommit,
-			OriginHead: r.OriginHead,
-			BackupHead: r.BackupHead,
-			Warning:    r.Warning,
-			NeedsSetup: r.NeedsSetup,
-			Error:      userText(r.Error),
-		})
-	}
-	emit(s.shell.newOperation(), "mirror:status", results)
-	if ctx.Err() != nil {
-		return ctx.Err()
-	}
-	return err
-}
-
-// SetupMirrorRepo runs API setup for a single mirror repo.
-// Runs async; emits "mirror:setup:done" event with MirrorSetupResult.
-// On success, stamps MirrorRepo.LastSync so CheckStatus can tell "never set up"
-// from "set up and target is genuinely missing" (issue #59).
-func (a *sessionAPI) SetupMirrorRepo(mirrorKey, repoKey string) {
-	a.be().SetupMirrorRepo(mirrorKey, repoKey)
-}
-
-// setupMirrorRepoLocal is the local backend's SetupMirrorRepo: the setup
-// runs in the background until the app closes.
-func (s *localSession) setupMirrorRepoLocal(mirrorKey, repoKey string) {
-	s.goTracked(func() { s.setupMirrorRepoRun(s.refreshContext(), mirrorKey, repoKey) })
-}
-
-// setupMirrorRepoRun sets up one mirror repo and emits mirror:setup:done.
-// It stops when ctx is cancelled, and after mirrorSetupTimeout.
-func (s *localSession) setupMirrorRepoRun(ctx context.Context, mirrorKey, repoKey string) {
-	s.mu.Lock()
-	cfg := s.snapshotLocked()
-	s.mu.Unlock()
-
-	ctx, cancel := context.WithTimeout(ctx, mirrorSetupTimeout)
-	defer cancel()
-
-	r := mirror.SetupMirror(ctx, cfg, mirrorKey, repoKey)
-	result := MirrorSetupResult{
-		MirrorKey:    mirrorKey,
-		RepoKey:      r.RepoKey,
-		Created:      r.Created,
-		Mirrored:     r.Mirrored,
-		Method:       r.Method,
-		Instructions: r.Instructions,
-		Error:        userText(r.Error),
-	}
-
-	if r.Error == "" {
-		s.mu.Lock()
-		if m, ok := s.cfg.Mirrors[mirrorKey]; ok {
-			if mr, ok := m.Repos[repoKey]; ok {
-				mr.LastSync = time.Now().UTC().Format(time.RFC3339)
-				m.Repos[repoKey] = mr
-				s.cfg.Mirrors[mirrorKey] = m
-				_ = s.saveConfig()
-			}
-		}
-		s.mu.Unlock()
-	}
-
-	emit(s.shell.newOperation(), "mirror:setup:done", result)
-}
-
-// AddMirrorGroup creates a new mirror group pairing two accounts.
-func (a *sessionAPI) AddMirrorGroup(key, accountSrc, accountDst string) error {
-	return a.be().AddMirrorGroup(key, accountSrc, accountDst)
-}
-
-// addMirrorGroupLocal is the local backend's AddMirrorGroup.
-func (s *localSession) addMirrorGroupLocal(key, accountSrc, accountDst string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	m := config.Mirror{
-		AccountSrc: accountSrc,
-		AccountDst: accountDst,
-	}
-	if err := s.cfg.AddMirror(key, m); err != nil {
-		return err
-	}
-	return s.saveConfig()
-}
-
-// DeleteMirrorGroup removes a mirror group and all its repos.
-func (a *sessionAPI) DeleteMirrorGroup(key string) error { return a.be().DeleteMirrorGroup(key) }
-
-// deleteMirrorGroupLocal is the local backend's DeleteMirrorGroup.
-func (s *localSession) deleteMirrorGroupLocal(key string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	if err := s.cfg.DeleteMirror(key); err != nil {
-		return err
-	}
-	return s.saveConfig()
-}
-
-// AddMirrorRepo adds a repo to a mirror group.
-func (a *sessionAPI) AddMirrorRepo(mirrorKey, repoKey, direction, origin string) error {
-	return a.be().AddMirrorRepo(mirrorKey, repoKey, direction, origin)
-}
-
-// addMirrorRepoLocal is the local backend's AddMirrorRepo.
-func (s *localSession) addMirrorRepoLocal(mirrorKey, repoKey, direction, origin string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	repo := config.MirrorRepo{
-		Direction: direction,
-		Origin:    origin,
-	}
-	if err := s.cfg.AddMirrorRepo(mirrorKey, repoKey, repo); err != nil {
-		return err
-	}
-	return s.saveConfig()
-}
-
-// DeleteMirrorRepo removes a repo from a mirror group.
-func (a *sessionAPI) DeleteMirrorRepo(mirrorKey, repoKey string) error {
-	return a.be().DeleteMirrorRepo(mirrorKey, repoKey)
-}
-
-// deleteMirrorRepoLocal is the local backend's DeleteMirrorRepo.
-func (s *localSession) deleteMirrorRepoLocal(mirrorKey, repoKey string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	if err := s.cfg.DeleteMirrorRepo(mirrorKey, repoKey); err != nil {
-		return err
-	}
-	return s.saveConfig()
-}
-
-// ListRemoteRepos returns the repo list for an account, for use in mirror repo pickers.
-func (a *sessionAPI) ListRemoteRepos(accountKey string) []DiscoverResult {
-	return a.be().ListRemoteRepos(accountKey)
-}
-
-// listRemoteReposLocal is the local backend's ListRemoteRepos.
-func (s *localSession) listRemoteReposLocal(accountKey string) []DiscoverResult {
-	s.mu.Lock()
-	acct, ok := s.cfg.Accounts[accountKey]
-	s.mu.Unlock()
-	if !ok {
-		return nil
-	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-
-	repos, err := ops.ListRemoteRepos(ctx, acct, accountKey)
-	if err != nil {
-		return nil
-	}
-
-	results := make([]DiscoverResult, len(repos))
-	for i, r := range repos {
-		results[i] = DiscoverResult{
-			FullName:    r.FullName,
-			Description: r.Description,
-			Private:     r.Private,
-			Fork:        r.Fork,
-			Archived:    r.Archived,
-		}
-	}
-	return results
-}
-
 // ListAccountOrgs returns the organizations/namespaces available for an account.
 // The first entry is always the personal username.
 func (a *sessionAPI) ListAccountOrgs(accountKey string) ([]string, error) {
@@ -3221,107 +2940,6 @@ func (s *localSession) createNewRepoLocal(accountKey, owner, repoName, descripti
 	}
 
 	return nil
-}
-
-// DiscoverMirrors scans all account pairs to detect mirror relationships.
-// Runs async; emits "mirror:discover:done" event with results.
-func (a *sessionAPI) DiscoverMirrors() { a.be().DiscoverMirrors() }
-
-// discoverMirrorsLocal is the local backend's DiscoverMirrors. Like
-// discoverLocal, it runs as work of the refresh run.
-func (s *localSession) discoverMirrorsLocal() {
-	s.goTracked(func() {
-		s.mu.Lock()
-		cfg := s.snapshotLocked()
-		op := s.shell.newOperation().atRevision(s.configRevision)
-		s.mu.Unlock()
-
-		ctx, cancel := context.WithTimeout(s.refreshContext(), 120*time.Second)
-		defer cancel()
-
-		if !s.anyServerReachable(ctx, cfg) {
-			emit(op, "mirror:discover:done", mirrorDiscoverDoneDTO{Error: userMsg(errServerUnreachable)})
-			return
-		}
-		results, err := mirror.DiscoverMirrors(ctx, cfg, func(p mirror.DiscoverProgress) {
-			emit(op, "mirror:discover:progress", mirrorDiscoverProgressDTO(p))
-		})
-		if err != nil {
-			emit(op, "mirror:discover:done", mirrorDiscoverDoneDTO{Error: userMsg(err)})
-			return
-		}
-		emit(op, "mirror:discover:done", mirrorDiscoverDoneDTO{Results: results})
-	})
-}
-
-// ApplyDiscoveredMirrors merges discovered mirrors into the config.
-func (a *sessionAPI) ApplyDiscoveredMirrors() error { return a.be().ApplyDiscoveredMirrors() }
-
-// applyDiscoveredMirrorsLocal is the local backend's ApplyDiscoveredMirrors.
-func (s *localSession) applyDiscoveredMirrorsLocal() error {
-	// The discovery talks to every server for up to two minutes: it runs on
-	// a snapshot without the lock (#173). ApplyDiscovery only adds, so it is
-	// safe against a config that changed meanwhile.
-	s.mu.Lock()
-	snap := s.snapshotLocked()
-	s.mu.Unlock()
-
-	ctx, cancel := context.WithTimeout(context.Background(), discoverMirrorsTimeout)
-	defer cancel()
-
-	discover := s.discoverMirrors
-	if discover == nil {
-		discover = mirror.DiscoverMirrors
-	}
-	results, err := discover(ctx, snap, nil)
-	if err != nil {
-		return err
-	}
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	added, _ := mirror.ApplyDiscovery(s.cfg, results)
-	if added > 0 {
-		return s.saveConfig()
-	}
-	return nil
-}
-
-// CheckMirrorCredentials checks whether an account has the portable PAT
-// needed for mirror operations (remote servers can't use GCM OAuth tokens).
-func (a *sessionAPI) CheckMirrorCredentials(accountKey string) MirrorCredentialCheck {
-	return a.be().CheckMirrorCredentials(accountKey)
-}
-
-// checkMirrorCredentialsLocal is the local backend's CheckMirrorCredentials.
-func (s *localSession) checkMirrorCredentialsLocal(accountKey string) MirrorCredentialCheck {
-	s.mu.Lock()
-	acct, ok := s.cfg.GetAccountByKey(accountKey)
-	s.mu.Unlock()
-
-	if !ok {
-		return MirrorCredentialCheck{AccountKey: accountKey, Message: "account not found"}
-	}
-
-	_, _, err := credential.ResolveMirrorToken(acct, accountKey)
-	if err != nil {
-		needsPAT := acct.DefaultCredentialType == "gcm"
-		msg := "No portable PAT found."
-		if needsPAT {
-			msg = "GCM accounts need a separate PAT for mirrors. Store one with the token setup."
-		}
-		return MirrorCredentialCheck{
-			AccountKey:     accountKey,
-			HasMirrorToken: false,
-			NeedsPAT:       needsPAT,
-			Message:        msg,
-		}
-	}
-	return MirrorCredentialCheck{
-		AccountKey:     accountKey,
-		HasMirrorToken: true,
-		Message:        "Mirror token available.",
-	}
 }
 
 // ── Doctor: external-tool detection ────────────────────────────────────────

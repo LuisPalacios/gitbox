@@ -21,12 +21,6 @@ export const repoStates = follow('repoStates');
 export const summary = follow('summary');
 export const accountStats = follow('accountStats');
 
-// ── Mirrors ──
-export const mirrors = follow('mirrors');
-// Key format: "mirrorKey/repoKey"
-export const mirrorStates = follow('mirrorStates');
-export const mirrorSummary = follow('mirrorSummary');
-
 // ── PR indicators (issue #29) ──
 export const prsByAccount = follow('prsByAccount');
 export const prSettings = follow('prSettings');

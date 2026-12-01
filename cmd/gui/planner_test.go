@@ -499,14 +499,14 @@ func TestQuickCheck_BatchAnswersSettleExistence(t *testing.T) {
 	}
 }
 
-// Mirror status and PR refresh never run more often than every five
+// PR refresh never runs more often than every five
 // minutes, whatever the quick check interval.
 func TestSchedulerKeepsSideChecksAtTheirMinimum(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var r taskRegistry
 		t.Cleanup(func() { r.stop(); r.wait() })
 		block := func(ctx context.Context) error { <-ctx.Done(); return ctx.Err() }
-		r.start(t.Context(), []*scheduledTask{{name: taskFetch, run: block}, {name: taskMirrors, run: block}, {name: taskPRs, run: block}})
+		r.start(t.Context(), []*scheduledTask{{name: taskFetch, run: block}, {name: taskPRs, run: block}})
 		for _, tt := range []struct{ every, side time.Duration }{
 			{time.Minute, fleetSideMinInterval},
 			{15 * time.Minute, 15 * time.Minute},

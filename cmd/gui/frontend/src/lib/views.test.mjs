@@ -19,9 +19,13 @@ test('I resolve the saved view, falling back to Needs attention', () => {
   assert.equal(v.resolveView('account:account-B', accounts), 'account:account-B');
   assert.equal(v.resolveView('account:gone', accounts), 'attention');
   assert.equal(v.resolveView('account:', accounts), 'attention');
-  assert.equal(v.resolveView('mirrors', accounts), 'mirrors');
   assert.equal(v.resolveView('workspaces', accounts), 'attention');
   for (const bad of ['', undefined, null, 'bogus', 'account-A']) assert.equal(v.resolveView(bad, accounts), 'attention');
+});
+
+test('I show Needs attention for a saved Mirrors view, which no longer exists', () => {
+  assert.equal(v.resolveView('mirrors', ['account-A']), 'attention');
+  assert.equal(v.resolveView('mirrors', []), 'attention');
 });
 
 test('I build and read account views', () => {

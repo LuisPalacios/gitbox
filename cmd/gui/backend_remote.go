@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
-	"github.com/LuisPalacios/gitbox/pkg/mirror"
 	"github.com/LuisPalacios/gitbox/pkg/rpc"
 	"github.com/LuisPalacios/gitbox/pkg/usererr"
 )
@@ -83,7 +82,7 @@ type RemoteBackend struct {
 	dead chan struct{}
 }
 
-// longCall is one clone, pull or mirror setup in flight (goLong).
+// longCall is one clone or pull in flight (goLong).
 type longCall struct {
 	done string // the event that ends it
 	key  string // which operation, as doneKey says
@@ -331,7 +330,7 @@ func linkDropped(err error) bool {
 	return ok && re.Code == remoteNotConnected
 }
 
-// goLong runs a clone, pull or mirror setup on the host and returns at
+// goLong runs a clone or pull on the host and returns at
 // once, as the local backend does: the server answers when the work is
 // done, and its events tell the window how it went. Detaching ends it on
 // both sides. When it fails before the server sent done (the
@@ -367,21 +366,19 @@ func (r *RemoteBackend) goLong(method, done string, failed func(msg string) any,
 }
 
 // doneKey names the operation a done event ends, from its payload: the
-// repo for a clone or a pull, or the mirror repo for a setup.
+// repo for a clone or a pull.
 func doneKey(event string, payload any) string {
 	b, err := json.Marshal(payload)
 	if err != nil {
 		return event
 	}
 	var p struct {
-		Source    string `json:"source"`
-		Repo      string `json:"repo"`
-		MirrorKey string `json:"mirrorKey"`
-		RepoKey   string `json:"repoKey"`
-		Run       string `json:"run"`
+		Source string `json:"source"`
+		Repo   string `json:"repo"`
+		Run    string `json:"run"`
 	}
 	_ = json.Unmarshal(b, &p)
-	return event + "\x00" + p.Source + "\x00" + p.Repo + "\x00" + p.MirrorKey + "\x00" + p.RepoKey + "\x00" + p.Run
+	return event + "\x00" + p.Source + "\x00" + p.Repo + "\x00" + p.Run
 }
 
 // sawDone marks the long calls that a relayed done event ends.
@@ -516,7 +513,7 @@ func (r *RemoteBackend) relayPayload(name string, event Envelope[json.RawMessage
 }
 
 // longDoneEvents end a long call (goLong).
-var longDoneEvents = map[string]bool{"clone:done": true, "pull:done": true, "pull:alldone": true, "mirror:setup:done": true}
+var longDoneEvents = map[string]bool{"clone:done": true, "pull:done": true, "pull:alldone": true}
 
 // Payloads that this build emits as maps, as structs with the same keys.
 type fetchEventDTO struct {
@@ -549,18 +546,6 @@ type discoverDoneDTO struct {
 	AccountKey string           `json:"accountKey"`
 	Error      string           `json:"error,omitempty"`
 	Repos      []DiscoverResult `json:"repos,omitempty"`
-}
-
-type mirrorDiscoverProgressDTO struct {
-	Phase   string `json:"phase"`
-	Account string `json:"account"`
-	Current int    `json:"current"`
-	Total   int    `json:"total"`
-}
-
-type mirrorDiscoverDoneDTO struct {
-	Error   string                   `json:"error,omitempty"`
-	Results []mirror.DiscoveryResult `json:"results,omitempty"`
 }
 
 type networkStateDTO struct {
@@ -691,15 +676,12 @@ var relayedEvents = map[string]payloadDecoder{
 	},
 	// A server keeps no status between launches (#360), so its runs fetch
 	// every clone and send no payload.
-	"fetch:allstart":           nil,
-	"fetch:alldone":            typedPayload[fetchAllDoneDTO],
-	"credentials:updated":      typedPayload[map[string]CredentialStatus],
-	"discover:done":            typedPayload[discoverDoneDTO],
-	"mirror:status":            typedPayload[[]MirrorStatusResult],
-	"mirror:discover:progress": typedPayload[mirrorDiscoverProgressDTO],
-	"mirror:discover:done":     typedPayload[mirrorDiscoverDoneDTO],
-	"pr:refreshed":             typedPayload[PRAccountUpdateDTO],
-	"network:state":            typedPayload[networkStateDTO],
+	"fetch:allstart":      nil,
+	"fetch:alldone":       typedPayload[fetchAllDoneDTO],
+	"credentials:updated": typedPayload[map[string]CredentialStatus],
+	"discover:done":       typedPayload[discoverDoneDTO],
+	"pr:refreshed":        typedPayload[PRAccountUpdateDTO],
+	"network:state":       typedPayload[networkStateDTO],
 	// The repository mutations (#295). Progress keeps the server's
 	// coalescing: at most one per operation every rpc.ProgressInterval.
 	"clone:start":    typedPayload[repoRunDTO],
@@ -736,7 +718,6 @@ var relayedEvents = map[string]payloadDecoder{
 		done.RepairWarnings = remoteRepairNotes(r, done.RepairWarnings)
 		return keepSentKeys(raw, done)
 	},
-	"mirror:setup:done": typedPayload[MirrorSetupResult],
 	"reconcile:done": func(r *RemoteBackend, raw json.RawMessage) (any, error) {
 		var res ReconcileDTO
 		if err := json.Unmarshal(raw, &res); err != nil {

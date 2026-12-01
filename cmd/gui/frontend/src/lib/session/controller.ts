@@ -1,7 +1,7 @@
 // SessionController (#353, #379, #380, #381, #383): one window's session.
 // It owns its event router, with the session's watermark, config revision
 // and startup queue, the subscriptions on it, the run bookkeeping they
-// update (status passes, Fetch all, Pull all, clones, mirrors, credentials,
+// update (status passes, Fetch all, Pull all, clones, credentials,
 // reconcile, updates) and the lifecycle: the config load, the dashboard
 // snapshot, the startup status pass and a remote window's connection. It
 // reads and writes only its own store bundle (lib/session/bundle.ts),
@@ -25,7 +25,7 @@ import type { Vars } from '../i18n';
 import { tintOf } from '../tint';
 import { hostFromState } from '../remotehost';
 import type { Placeholder } from '../repo-tree';
-import type { ConfigBackupInfo, CredentialFinding, CredentialStatus, MirrorSetupResult, OrphanRepoDTO, PullSkipReason, ReconcileDTO, RepoState, StartupSnapshot, UpdateInfo, WorkspaceChoiceDTO } from '../types';
+import type { ConfigBackupInfo, CredentialFinding, CredentialStatus, OrphanRepoDTO, PullSkipReason, ReconcileDTO, RepoState, StartupSnapshot, UpdateInfo, WorkspaceChoiceDTO } from '../types';
 
 export type EventRouter = ReturnType<typeof createEventRouter>;
 
@@ -85,8 +85,8 @@ export function quickCheckOff(cfg: { freshness?: { off: boolean } } | null | und
 
 export function createSessionController({ bridge, subscribe, host, stores }: SessionDeps) {
   const {
-    configStore, accounts, sources, repoStates, mirrors, workspacePlaceholders, workspaceMembers, workspaceUnknown,
-    workspaceDiagnostics, applyStatusResults, applyMirrorStatusResults, applyPRUpdate, pushNotice, dismissNotice,
+    configStore, accounts, sources, repoStates, workspacePlaceholders, workspaceMembers, workspaceUnknown,
+    workspaceDiagnostics, applyStatusResults, applyPRUpdate, pushNotice, dismissNotice,
   } = stores;
   // The session's texts name its own host (#295).
   const texts = createTexts(stores.remoteTextHost);
@@ -119,14 +119,6 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
   // while the list is not empty.
   const networkDown = writable<string[]>([]);
   const credStatuses = writable<Record<string, CredentialStatus>>({});
-  const mirrorChecking = writable<Record<string, boolean>>({});
-  // Per-row "setup in progress", keyed by `${mirrorKey}/${repoKey}`.
-  const mirrorSettingUp = writable<Record<string, boolean>>({});
-  const mirrorSetupResultModal = writable<MirrorSetupResult | null>(null);
-  const mirrorDiscoverLoading = writable(false);
-  const mirrorDiscoverResults = writable<NonNullable<EventPayloads['mirror:discover:done']['results']> | null>(null);
-  const mirrorDiscoverError = writable('');
-  const mirrorDiscoverProgress = writable<EventPayloads['mirror:discover:progress'] | null>(null);
   const updateInfo = writable<UpdateInfo | null>(null);
   const updateApplying = writable(false);
   const updateProgress = writable('');
@@ -175,7 +167,6 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
   // when the backend did not attempt the work because the server is down.
   const statusBeforeSync: Record<string, RepoState['status']> = {};
   let fetchOperation = '';
-  let mirrorDiscoveryDone = '';
   let fetchManual = false;
   // A remote window's run that crossed a reconnect (#247): the call waits
   // for the host's run, and when the host's fetch:alldone did not reach
@@ -470,17 +461,6 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     }
   }
 
-  // ── Mirrors ──
-  async function checkAllMirrorStatus() {
-    const keys = Object.keys(get(mirrors));
-    if (!keys.length) return;
-    for (const key of keys) mirrorChecking.update((m) => ({ ...m, [key]: true }));
-    try {
-      await bridge.runTask('mirror-status');
-    } catch (e) { console.error(e); }
-    for (const key of keys) mirrorChecking.update((m) => ({ ...m, [key]: false }));
-  }
-
   // nextStatus resolves on the next status:updated, or after ms.
   function nextStatus(ms: number): Promise<void> {
     return new Promise((resolve) => {
@@ -760,45 +740,6 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
 
     onEvent('session:focus', (info) => host.showSession(info.id));
 
-    onEvent('mirror:status', (results) => {
-      if (results) {
-        applyMirrorStatusResults(results.filter(row => !!get(configStore)?.mirrors[row.mirrorKey]?.repos?.[row.repoKey]));
-        // Clear checking flag for the mirror group.
-        for (const r of results) {
-          if (r.mirrorKey) mirrorChecking.update((m) => ({ ...m, [r.mirrorKey]: false }));
-        }
-      }
-    });
-
-    onEvent('mirror:discover:progress', (data, meta) => {
-      if (mirrorDiscoveryDone && BigInt(meta.operationID) <= BigInt(mirrorDiscoveryDone)) return;
-      mirrorDiscoverProgress.set(data);
-    });
-
-    onEvent('mirror:discover:done', (data, meta) => {
-      mirrorDiscoveryDone = meta.operationID;
-      mirrorDiscoverLoading.set(false);
-      mirrorDiscoverProgress.set(null);
-      if (data.error) {
-        mirrorDiscoverError.set(data.error);
-        mirrorDiscoverResults.set([]);
-      } else {
-        mirrorDiscoverResults.set(data.results || []);
-      }
-    });
-
-    onEvent('mirror:setup:done', async (data) => {
-      mirrorSetupResultModal.set(data);
-      // Clear the per-row spinner. The Go side emits the mirrorKey too
-      // (issue #59), so the key is ${mirrorKey}/${repoKey}.
-      if (data?.mirrorKey && data?.repoKey) {
-        const key = `${data.mirrorKey}/${data.repoKey}`;
-        mirrorSettingUp.update(({ [key]: _removed, ...rest }) => rest);
-      }
-      configStore.set(await bridge.reloadConfig());
-      checkAllMirrorStatus();
-    });
-
     onEvent('update:available', (info) => {
       if (info?.latest !== get(updateDismissed)) updateInfo.set(info);
     });
@@ -864,7 +805,6 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     completion.clear();
     fetchOperations.clear();
     fetchOperation = '';
-    mirrorDiscoveryDone = '';
   }
 
   // forgetRuns drops the runs in flight: their rows come back from the
@@ -874,7 +814,6 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     pullRunID = null;
     pullRunOperation = '';
     pullRun.set(null);
-    mirrorSettingUp.set({});
     fetchingRepos.set({});
   }
 
@@ -1075,9 +1014,6 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
         settleRefreshing();
       });
     }
-
-    // Check mirror sync status on startup.
-    checkAllMirrorStatus();
 
     // The window's own checks: global git config, autostart, PR badges.
     await host.startupChecks();
@@ -1299,13 +1235,6 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     lastFetchTime: readonly(lastFetchTime),
     networkDown: readonly(networkDown),
     credStatuses,
-    mirrorChecking,
-    mirrorSettingUp,
-    mirrorSetupResultModal,
-    mirrorDiscoverLoading,
-    mirrorDiscoverResults,
-    mirrorDiscoverError,
-    mirrorDiscoverProgress,
     updateInfo,
     updateApplying,
     updateProgress: readonly(updateProgress),
@@ -1359,7 +1288,6 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     failPullAll,
     markSyncStart,
     markCloneStart,
-    checkAllMirrorStatus,
     verifyAllCredentials,
     nextStatus,
     noteDisconnect,

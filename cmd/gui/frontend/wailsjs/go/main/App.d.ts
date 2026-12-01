@@ -16,10 +16,6 @@ export function AddAccount(arg1:main.AddAccountRequest):Promise<void>;
 
 export function AddDiscoveredRepos(arg1:string,arg2:Array<string>):Promise<void>;
 
-export function AddMirrorGroup(arg1:string,arg2:string,arg3:string):Promise<void>;
-
-export function AddMirrorRepo(arg1:string,arg2:string,arg3:string,arg4:string):Promise<void>;
-
 export function AddRemote(arg1:string,arg2:string):Promise<main.RemoteResultDTO>;
 
 export function AddRoot(arg1:string):Promise<void>;
@@ -27,8 +23,6 @@ export function AddRoot(arg1:string):Promise<void>;
 export function AdoptClones(arg1:Array<main.AdoptRequestDTO>):Promise<main.ReconcileDTO>;
 
 export function AdoptFirstProject(arg1:string,arg2:string,arg3:string):Promise<boolean>;
-
-export function ApplyDiscoveredMirrors():Promise<void>;
 
 export function ApplyRecipeImport(arg1:string,arg2:recipe.Options,arg3:string):Promise<void>;
 
@@ -43,8 +37,6 @@ export function CheckGlobalGCMConfig():Promise<credential.GlobalGCMConfigStatus>
 export function CheckGlobalGitignore():Promise<gitignore.Status>;
 
 export function CheckGlobalIdentity():Promise<identity.GlobalIdentityStatus>;
-
-export function CheckMirrorCredentials(arg1:string):Promise<main.MirrorCredentialCheck>;
 
 export function CheckUpdateRecovery(arg1:boolean):Promise<string>;
 
@@ -74,17 +66,11 @@ export function CredentialVerify(arg1:string):Promise<main.CredentialStatus>;
 
 export function DeleteAccount(arg1:string,arg2:boolean):Promise<Array<string>>;
 
-export function DeleteMirrorGroup(arg1:string):Promise<void>;
-
-export function DeleteMirrorRepo(arg1:string,arg2:string):Promise<void>;
-
 export function DeleteRepoFolder(arg1:string,arg2:string):Promise<void>;
 
 export function DiscardAccount(arg1:string):Promise<void>;
 
 export function Discover(arg1:string):Promise<void>;
-
-export function DiscoverMirrors():Promise<void>;
 
 export function DoctorPrecheck(arg1:string):Promise<main.DoctorPrecheckDTO>;
 
@@ -117,8 +103,6 @@ export function GetFreshness():Promise<main.FreshnessDTO>;
 export function GetIdentityProof(arg1:string,arg2:string):Promise<main.IdentityProofDTO>;
 
 export function GetLanguage():Promise<string>;
-
-export function GetMirrorStatus(arg1:string):Promise<void>;
 
 export function GetNestedScanDepth():Promise<number>;
 
@@ -157,8 +141,6 @@ export function IsGlobalGCMConfigNeeded():Promise<boolean>;
 export function ListAccountOrgs(arg1:string):Promise<Array<string>>;
 
 export function ListConfigBackups():Promise<Array<main.ConfigBackupInfo>>;
-
-export function ListRemoteRepos(arg1:string):Promise<Array<main.DiscoverResult>>;
 
 export function ListRemotes():Promise<main.RemotesDTO>;
 
@@ -319,8 +301,6 @@ export function SetTheme(arg1:string):Promise<void>;
 export function SetViewMode(arg1:string):Promise<void>;
 
 export function SetWindowAway(arg1:boolean,arg2:number):Promise<void>;
-
-export function SetupMirrorRepo(arg1:string,arg2:string):Promise<void>;
 
 export function ShowLocalWindow():Promise<main.RemoteResultDTO>;
 

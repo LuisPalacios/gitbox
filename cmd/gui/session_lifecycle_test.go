@@ -65,8 +65,8 @@ func TestSessionRestartsInOneProcess(t *testing.T) {
 		if !slices.Equal(names, want) {
 			t.Fatalf("run %d: scheduled %v, want %v", run, names, want)
 		}
-		if result, err := h.sessionTasks.runNow(taskMirrors); err != nil || result != "finished" {
-			t.Fatalf("run %d: mirror check = %q, %v", run, result, err)
+		if result, err := h.sessionTasks.runNow(taskFetch); err != nil || result != "finished" {
+			t.Fatalf("run %d: fetch check = %q, %v", run, result, err)
 		}
 		// The positive control of the goroutine count: the run's loop and
 		// its tracked worker are still there.
@@ -79,7 +79,7 @@ func TestSessionRestartsInOneProcess(t *testing.T) {
 		if h.goTracked(func() {}) {
 			t.Fatalf("run %d: the closed session accepts refresh work", run)
 		}
-		if _, err := h.sessionTasks.runNow(taskMirrors); !errors.Is(err, errTaskStopped) {
+		if _, err := h.sessionTasks.runNow(taskFetch); !errors.Is(err, errTaskStopped) {
 			t.Fatalf("run %d: a check runs after close: %v", run, err)
 		}
 		if n := settleGoroutines(baseline); n > baseline {
@@ -178,14 +178,14 @@ func TestSessionRestartKeepsUpdateChecks(t *testing.T) {
 		if !slices.Equal(names, want) {
 			t.Fatalf("run %d: the window schedules %v, want %v", run, names, want)
 		}
-		if result, err := a.RunTask(taskMirrors); err != nil || result != "finished" {
-			t.Fatalf("run %d: mirror check = %q, %v", run, result, err)
+		if result, err := a.RunTask(taskFetch); err != nil || result != "finished" {
+			t.Fatalf("run %d: fetch check = %q, %v", run, result, err)
 		}
 
 		a.be().Close()
 		// RunTask starts the window's checks first: with the session closed,
 		// that starts none of the session's.
-		if _, err := a.RunTask(taskMirrors); !errors.Is(err, errTaskStopped) {
+		if _, err := a.RunTask(taskFetch); !errors.Is(err, errTaskStopped) {
 			t.Fatalf("run %d: a session check runs after close: %v", run, err)
 		}
 		if result, err := a.RunTask(taskUpdate); err != nil || result != "finished" {

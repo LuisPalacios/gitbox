@@ -52,7 +52,7 @@ func (a *App) ensureWindowTasks() {
 // session it shows.
 func (a *App) fleetRegistry() *taskRegistry { return a.activeSession().scheduler() }
 
-// fleetTasks are fetch-all, mirror status and PR refresh, with no interval
+// fleetTasks are fetch-all and PR refresh, with no interval
 // until one is set. A window runs them on its backend; the daemon of a host
 // runs them on its own (#247).
 func fleetTasks(run func(ctx context.Context, name string) error) []*scheduledTask {
@@ -64,7 +64,7 @@ func fleetTasks(run func(ctx context.Context, name string) error) []*scheduledTa
 }
 
 // fleetTaskNames are the checks that follow the quick check interval.
-var fleetTaskNames = []string{taskFetch, taskMirrors, taskPRs}
+var fleetTaskNames = []string{taskFetch, taskPRs}
 
 func (s *remoteSession) connected() bool {
 	s.mu.Lock()
@@ -147,23 +147,6 @@ func (b localBackend) RunFleetCheck(ctx context.Context, name string) error {
 	switch name {
 	case taskFetch:
 		return s.fetchAllReposContext(ctx)
-	case taskMirrors:
-		s.mu.Lock()
-		cfg := s.snapshotLocked()
-		s.mu.Unlock()
-		// Groups used to start independently from the dashboard. Keep a slow
-		// server in one group from delaying status in every other group.
-		results := make(chan error, len(cfg.Mirrors))
-		for key := range cfg.Mirrors {
-			go func() { results <- s.checkMirrorStatus(ctx, cfg, key) }()
-		}
-		var result error
-		for range cfg.Mirrors {
-			if err := <-results; err != nil {
-				result = err
-			}
-		}
-		return result
 	case taskPRs:
 		pass := s.queuePRs(true)
 		if pass == nil {

@@ -174,7 +174,7 @@ test('the session methods are the dispatched bindings', async () => {
   const bindings = await readFile(new URL('../../../wailsjs/go/main/App.d.ts', import.meta.url), 'utf8')
   const exported = new Set([...bindings.matchAll(/^export function (\w+)\(/gm)].map((match) => match[1]))
   const dispatched = [...classification.matchAll(/^\t"(\w+)":\s+\{class(Remote|Mixed),/gm)].map((match) => match[1])
-  assert.ok(dispatched.length > 100 && exported.size > 150, `classification or bindings not parsed: ${dispatched.length}, ${exported.size}`)
+  assert.ok(dispatched.length > 90 && exported.size > 150, `classification or bindings not parsed: ${dispatched.length}, ${exported.size}`)
   assert.ok(!SESSION_METHODS.includes('SessionCall') && !SESSION_METHODS.includes('GetLanguage'), 'a LOCAL binding is not dispatched')
   assert.deepEqual([...SESSION_METHODS].sort(), dispatched.filter((name) => exported.has(name)).sort())
 })

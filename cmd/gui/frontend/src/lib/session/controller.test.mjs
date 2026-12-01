@@ -130,7 +130,6 @@ function fixtureConfig(revision = 1) {
     global: { roots: ['/fixture'], editors: [] },
     accounts: { demo: account },
     sources: { [source]: { account: 'demo', repos: { [one]: {}, [two]: {} } } },
-    mirrors: { backup: { account_src: 'demo', account_dst: 'demo', repos: { [one]: { direction: 'push', origin: 'src' } } } },
   }
 }
 
@@ -173,8 +172,8 @@ test('listen subscribes the session events and destroy leaves none', async t => 
   s.controller.listen()
   s.controller.watchProfiles(() => {})
   const names = [...s.listeners.keys()].sort()
-  assert.equal(names.length, 33)
-  for (const name of ['status:batch', 'fetch:alldone', 'pull:done', 'mirror:setup:done', 'update:quit', 'pr:refreshed', 'profiles:reloaded', 'session:focus']) {
+  assert.equal(names.length, 29)
+  for (const name of ['status:batch', 'fetch:alldone', 'pull:done', 'update:quit', 'pr:refreshed', 'profiles:reloaded', 'session:focus']) {
     assert.ok(names.includes(name), name)
   }
   assert.ok(!names.includes('remote:state'), 'only a remote session follows the connection')
@@ -395,7 +394,7 @@ test('start loads the dashboard, paints its status pass and reconciles after the
   await started
   assert.equal(s.value(s.repoStates)[keyTwo].status, 'behind')
   assert.ok(s.seen.some(([name]) => name === 'startupChecks'))
-  assert.deepEqual(s.calls.filter(call => call.name === 'runTask').map(call => call.args[0]), ['fetch-all', 'mirror-status'])
+  assert.deepEqual(s.calls.filter(call => call.name === 'runTask').map(call => call.args[0]), ['fetch-all'])
   assert.equal(s.controller.statusComplete(), true)
   await until(() => s.value(s.controller.orphanCount) === 2, 'the reconcile pass')
   assert.deepEqual(s.value(s.controller.orphanList).map(o => o.path), ['/fixture/stray'])
@@ -416,7 +415,7 @@ test('with the quick check off the launch runs no Fetch all and still settles (#
   await until(() => passes.length === 1, 'the status pass')
   s.emit('status:batch', 1, { passID: 1, revision: 1, items: [status(one), status(two)], done: true })
   await started
-  assert.deepEqual(s.calls.filter(call => call.name === 'runTask').map(call => call.args[0]), ['mirror-status'], 'no fetch-all at launch')
+  assert.deepEqual(s.calls.filter(call => call.name === 'runTask').map(call => call.args[0]), [], 'no fetch-all at launch')
   assert.equal(s.value(s.controller.refreshing), false, 'the cold start does not wait for a run that never comes')
   assert.equal(await s.controller.runFetchAll(true), true, 'the top bar still fetches')
 })
@@ -575,24 +574,6 @@ test('a repo of an offline account that fetches fine rechecks the account', asyn
   assert.equal(s.value(s.controller.credStatuses).demo.status, 'ok')
 })
 
-test('mirror events clear their spinners, drop stale progress and reload after a setup', async t => {
-  const s = await session(t, { bridge: { reloadConfig: async () => s.value(s.configStore), runTask: async () => 'finished' } })
-  s.controller.listen()
-  s.controller.mirrorChecking.set({ backup: true })
-  s.emit('mirror:status', 80, [{ mirrorKey: 'backup', repoKey: one }])
-  assert.deepEqual(s.value(s.controller.mirrorChecking), { backup: false })
-  s.emit('mirror:discover:done', 82, { results: [] })
-  s.emit('mirror:discover:progress', 81, { phase: 'scan', account: 'demo', current: 1, total: 2 })
-  assert.equal(s.value(s.controller.mirrorDiscoverProgress), null, 'progress older than the result is ignored')
-  assert.deepEqual(s.value(s.controller.mirrorDiscoverResults), [])
-  s.controller.mirrorSettingUp.set({ [`backup/${one}`]: true, 'backup/other': true })
-  s.emit('mirror:setup:done', 83, { mirrorKey: 'backup', repoKey: one })
-  await settle()
-  assert.deepEqual(s.value(s.controller.mirrorSettingUp), { 'backup/other': true })
-  assert.equal(s.value(s.controller.mirrorSetupResultModal).repoKey, one)
-  assert.ok(s.calls.some(call => call.name === 'runTask' && call.args[0] === 'mirror-status'))
-})
-
 test('update events respect a dismissed version and quit after the message', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const s = await session(t)
@@ -688,11 +669,9 @@ test('forgetRuns and forgetOperations drop what a lost connection leaves unknown
   s.controller.listen()
   await s.controller.executePullAll('')
   s.emit('fetch:start', 120, { source, repo: one })
-  s.controller.mirrorSettingUp.set({ x: true })
   s.controller.forgetRuns()
   assert.equal(s.value(s.controller.syncing), false)
   assert.deepEqual(s.value(s.controller.fetchingRepos), {})
-  assert.deepEqual(s.value(s.controller.mirrorSettingUp), {})
   s.emit('fetch:done', 119, { source, repo: one, error: 'late' })
   assert.equal(s.value(s.repoStates)[keyOne].failedOperation, undefined, 'positive control: the newer fetch still blocks the older one')
   s.controller.forgetOperations()

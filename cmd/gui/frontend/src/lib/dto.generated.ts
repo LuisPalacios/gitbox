@@ -118,58 +118,6 @@ export interface AIHarnessEntry {
   missing?: boolean;
 }
 
-export interface DiscoveredMirror {
-  RepoKey: string;
-  TargetRepo: string;
-  Direction: string;
-  Origin: string;
-  Confidence: string;
-}
-
-export interface DiscoveryResult {
-  MirrorKey: string;
-  AccountSrc: string;
-  AccountDst: string;
-  Discovered: DiscoveredMirror[];
-}
-
-export interface mirrorDiscoverDoneDTO {
-  error?: string;
-  results?: DiscoveryResult[];
-}
-
-export interface mirrorDiscoverProgressDTO {
-  phase: string;
-  account: string;
-  current: number;
-  total: number;
-}
-
-export interface MirrorSetupResult {
-  mirrorKey: string;
-  repoKey: string;
-  created: boolean;
-  mirrored: boolean;
-  method: string;
-  instructions: string;
-  error: string;
-}
-
-export interface MirrorStatusResult {
-  mirrorKey: string;
-  repoKey: string;
-  direction: string;
-  originAcct: string;
-  backupAcct: string;
-  syncStatus: string;
-  headCommit: string;
-  originHead: string;
-  backupHead: string;
-  warning: string;
-  needsSetup: boolean;
-  error: string;
-}
-
 export interface networkStateDTO {
   offline: boolean;
   hosts: string[];
@@ -413,10 +361,6 @@ export interface EventPayloads {
   "fetch:done": fetchDoneDTO;
   "fetch:start": fetchEventDTO;
   "harnesses:updated": AIHarnessEntry[] | null;
-  "mirror:discover:done": mirrorDiscoverDoneDTO;
-  "mirror:discover:progress": mirrorDiscoverProgressDTO;
-  "mirror:setup:done": MirrorSetupResult;
-  "mirror:status": MirrorStatusResult[] | null;
   "network:state": networkStateDTO;
   "pr:refreshed": PRAccountUpdateDTO;
   "profiles:reloaded": null;

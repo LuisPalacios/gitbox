@@ -1,9 +1,9 @@
 <script lang="ts">
   // The sidebar: the Needs attention and All views, one entry per account
   // (provider logo, health mark, name, health words, attention count), Add
-  // account, Found on disk, and Mirrors. As a rail it keeps only the icons,
+  // account and Found on disk. As a rail it keeps only the icons,
   // with the names in tooltips.
-  import { accounts, mirrorSummary, themeStore } from '../stores';
+  import { accounts, themeStore } from '../stores';
   import { statusColor, accountHealth } from '../status';
   import { providerLabel } from '../theme';
   import { accountView } from '../views';
@@ -34,7 +34,6 @@
   $: addLabel = $t('account.add');
   $: foundLabel = $t('nav.found');
   $: foundTip = orphanCount > 0 ? $t('nav.foundTip', { n: orphanCount }) : foundLabel;
-  $: mirrorCount = $mirrorSummary.total > 0 ? `${$mirrorSummary.active}/${$mirrorSummary.total}` : '';
   const badge = (n: number) => (n > 99 ? '99+' : String(n));
 </script>
 
@@ -75,8 +74,6 @@
         <UIIcon name="search" />{#if orphanCount > 0}<span class="rail-cnt" style="--cnt: {sc('dirty')}">{badge(orphanCount)}</span>{/if}
       </button>
     {/if}
-    <button class="rail-btn" aria-current={view === 'mirrors'} aria-label={$t('tab.mirrors')}
-      use:tooltip={{ text: $t('tab.mirrors'), delay: 150 }} on:click={() => setView('mirrors')}><UIIcon name="mirror" /></button>
   {:else}
     <button class="nav" aria-current={view === 'attention'} on:click={() => setView('attention')}>
       <span class="navi" style="color: {attention.total > 0 ? sc('dirty') : 'inherit'}"><UIIcon name="attention" /></span>
@@ -113,11 +110,6 @@
         {#if orphanCount > 0}<span class="cnt">{orphanCount}</span>{/if}
       </button>
     {/if}
-    <button class="nav" aria-current={view === 'mirrors'} on:click={() => setView('mirrors')}>
-      <span class="navi"><UIIcon name="mirror" /></span>
-      <span class="nav-label">{$t('tab.mirrors')}</span>
-      {#if mirrorCount}<span class="cnt" style={$mirrorSummary.error > 0 ? `color: ${sc('error')}` : ''}>{mirrorCount}</span>{/if}
-    </button>
   {/if}
 </nav>
 

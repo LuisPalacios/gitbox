@@ -10,6 +10,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -137,6 +138,9 @@ func TestHostileServer(t *testing.T) {
 		tooMany[i] = StatusResult{Source: "a", Repo: "r", State: "clean"}
 	}
 
+	// GetAllStatus answers the hostile rows first, then more rows than the
+	// window keeps, for the cut of a method's list.
+	var statusCalls atomic.Int32
 	h := startHostile(t, map[string]rpc.Handler{
 		"GetConfig": rpc.Func(func() (ConfigDTO, error) {
 			return ConfigDTO{Accounts: accounts}, nil
@@ -146,16 +150,18 @@ func TestHostileServer(t *testing.T) {
 		}),
 		"OpenAccountInBrowser": rpc.Func(func(key string) (string, error) { return accounts[key].URL, nil }),
 		"OpenRepoInBrowser":    rpc.Func(func(source, repo string) (string, error) { return repo, nil }),
-		"GetAllStatus":         rpc.Func(func() []StatusResult { return statuses }),
+		"GetAllStatus": rpc.Func(func() []StatusResult {
+			if statusCalls.Add(1) == 1 {
+				return statuses
+			}
+			return make([]StatusResult, maxRemoteRepos+5)
+		}),
 		"GetPRsForRepo": rpc.Func(func(source, repo string) PRSummaryDTO {
 			var prs []PullRequestDTO
 			for _, u := range hostileURLs {
 				prs = append(prs, PullRequestDTO{URL: u, Title: hostileText[0]})
 			}
 			return PRSummaryDTO{Authored: prs}
-		}),
-		"ListRemoteRepos": rpc.Func(func(string) []DiscoverResult {
-			return make([]DiscoverResult, maxRemoteRepos+5)
 		}),
 	})
 
@@ -283,8 +289,8 @@ func TestHostileServer(t *testing.T) {
 	// Lists from methods are cut too, and the window learns about it.
 	truncations := 0
 	h.remote.onTruncate = func() { truncations++ }
-	if n := len(h.app.ListRemoteRepos("a")); n != maxRemoteRepos {
-		t.Errorf("ListRemoteRepos returned %d, want %d", n, maxRemoteRepos)
+	if n := len(h.app.GetAllStatus()); n != maxRemoteRepos {
+		t.Errorf("GetAllStatus returned %d, want %d", n, maxRemoteRepos)
 	}
 	if truncations != 1 || !strings.Contains(h.log.String(), "the window shows the first 10000") {
 		t.Errorf("a cut list left %d notices and the log:\n%.500s", truncations, h.log.String())

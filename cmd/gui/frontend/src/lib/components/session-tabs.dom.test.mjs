@@ -5,7 +5,7 @@ import { mount } from '../testing/mount.mjs'
 // The tabs of the main window, its default view (#387, #389): this
 // computer and a remote host, each in its own tab. A fresh window shows
 // this computer as its one tab. Switching tabs shows each session's own accounts,
-// notices, pending counters, repositories, mirrors, PRs and settings, with
+// notices, pending counters, repositories, PRs and settings, with
 // nothing left from the other; a modal stays with the tab that opened it;
 // a closed tab reopens within its lifetime with its status and no new
 // load. Go shows a session in its tab (session:focus, #388): one another
@@ -34,7 +34,7 @@ function status(source, account, repo, state) {
 const homeRows = [status('homesrc', homeAccount, 'example/home-dirty', 'dirty'), status('homesrc', homeAccount, 'example/home-clean', 'clean')]
 const workRows = [status('worksrc', workAccount, 'example/work-behind', 'behind'), status('worksrc', workAccount, 'example/work-ahead', 'ahead'), status('worksrc', workAccount, 'example/work-clean', 'clean')]
 
-function snapshot({ account, name, source, rows, mirrors, periodic }) {
+function snapshot({ account, name, source, rows, periodic }) {
   return {
     eventWatermark: 10,
     config: {
@@ -50,18 +50,14 @@ function snapshot({ account, name, source, rows, mirrors, periodic }) {
         name, email: `${account}@example.invalid`, default_credential_type: 'token',
       } },
       sources: { [source]: { account, repos: Object.fromEntries(rows.map(({ repo }) => [repo, {}])), repoOrder: rows.map(({ repo }) => repo) } },
-      mirrors,
     },
     nesting: {}, credentialFindings: [], configPath: '/fixture/config.json',
     appVersion: 'test', os: 'darwin', serverOS: source === 'homesrc' ? 'darwin' : 'linux',
   }
 }
 
-const home = snapshot({
-  account: homeAccount, name: 'Home Account', source: 'homesrc', rows: homeRows, periodic: '15m',
-  mirrors: { backup: { account_src: homeAccount, account_dst: homeAccount, repos: { 'example/home-clean': { direction: 'push', origin: 'src' } }, repoOrder: ['example/home-clean'] } },
-})
-const work = snapshot({ account: workAccount, name: 'Work Account', source: 'worksrc', rows: workRows, periodic: 'off', mirrors: {} })
+const home = snapshot({ account: homeAccount, name: 'Home Account', source: 'homesrc', rows: homeRows, periodic: '15m' })
+const work = snapshot({ account: workAccount, name: 'Work Account', source: 'worksrc', rows: workRows, periodic: 'off' })
 
 // remoteSession is a remote session as Go reports it.
 const remoteSession = (id) => ({ id, kind: 'remote', alias: id.slice('remote:'.length), state: 'connected', capabilities: { sshLaunch: true } })
@@ -117,8 +113,6 @@ async function openWindow(t, { held = [], ownedElsewhere = [], view = 'tabs', pe
     RepoNesting: async () => ({}),
     SetCollapsed: async () => {},
     CredentialVerify: async () => ({ primary: 'ok', pat: 'none', status: 'ok' }),
-    GetMirrorStatus: async () => {},
-    CheckAllMirrorStatus: async () => {},
     GetLanguage: async () => 'en',
     GetOS: async () => 'darwin',
     GetRemoteTint: async () => '#8b5cf6',
@@ -586,7 +580,7 @@ test('the tabs sit below the logo bar and each session ends in a two-line status
   assert.equal(screen.queryByRole('button', { name: /Click to (open|switch)/ }), null)
   assert.match(summary().textContent, /up to date/)
   assert.match(summary().textContent, /1 behind/)
-  assert.doesNotMatch(summary().textContent, /\d+\/\d+ mirrors/)
+  assert.doesNotMatch(summary().textContent, /local changes/)
 
   // alpha's band, tinted, and this computer's, grey, have the same thickness.
   assert.ok('remoteTint' in doc.documentElement.dataset, 'alpha paints its tint')
@@ -599,7 +593,8 @@ test('the tabs sit below the logo bar and each session ends in a two-line status
   assert.equal(window.getComputedStyle(card()).borderTopWidth, alphaBand)
   assert.equal(window.getComputedStyle(doc.querySelector('header.topbar')).paddingTop, alphaTop, 'the logo bar keeps its height')
   assert.equal(footer().querySelectorAll(':scope > .status-line').length, 2)
-  assert.match(summary().textContent, /\d+\/1 mirrors/)
+  assert.match(summary().textContent, /1 with local changes/)
+  assert.doesNotMatch(summary().textContent, /behind/)
   assert.ok(below(doc.querySelector('header.topbar'), screen.getByRole('tablist', { name: 'Open sessions' })))
   assert.deepEqual(ui.native.unexpected, [])
 })

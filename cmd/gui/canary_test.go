@@ -60,8 +60,7 @@ func (r *argvRecorder) String() string {
 // CredentialStoreToken request, and never comes back: not in an answer, an
 // event, a log line of either end, an error, a decoded result, or the
 // command line of a git the host starts, through a clone, a fetch, a pull,
-// a mirror setup, a type change, a refused GCM
-// setup and the delete.
+// a type change, a refused GCM setup and the delete.
 func TestTokenCanary(t *testing.T) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -116,7 +115,6 @@ func TestTokenCanary(t *testing.T) {
 		{name: "CloneRepo", until: []string{"clone:done"}, call: func(b Backend) (any, error) { b.CloneRepo("acct", "org/fresh", ""); return nil, nil }},
 		{name: "FetchRepo", until: []string{"fetch:done"}, call: func(b Backend) (any, error) { b.FetchRepo("acct", "org/repo"); return nil, nil }},
 		{name: "PullRepo", until: []string{"pull:done"}, call: func(b Backend) (any, error) { b.PullRepo("acct", "org/repo"); return nil, nil }},
-		{name: "SetupMirrorRepo", until: []string{"mirror:setup:done"}, call: func(b Backend) (any, error) { b.SetupMirrorRepo("mir", "org/repo"); return nil, nil }},
 		{name: "ChangeCredentialType", call: func(b Backend) (any, error) { return b.ChangeCredentialType("acct", "token", switchCanary) }},
 		{name: "ChangeCredentialType gcm", call: func(b Backend) (any, error) { return b.ChangeCredentialType("acct", "gcm", "") }},
 		{name: "CredentialSetupGCM", call: func(b Backend) (any, error) { return b.CredentialSetupGCM("acct"), nil }},
@@ -145,17 +143,9 @@ func TestTokenCanary(t *testing.T) {
 	results = append(results, proof)
 	run(contractRow{name: "CredentialDelete", call: func(b Backend) (any, error) { return b.CredentialDelete("acct"), nil }})
 
-	// Positive controls: the clone uses the credential store and mirror
-	// setup still succeeds through the provider without pushing from Git.
+	// Positive control: the clone uses the credential store.
 	if !strings.Contains(argv.String(), "clone --progress") || !strings.Contains(argv.String(), "credential.helper=store") {
 		t.Fatal("the clone did not use the account credential store")
-	}
-	if strings.Contains(argv.String(), "push --mirror") {
-		t.Fatal("the provider mirror ran a local Git push")
-	}
-	done := link.Events.named("mirror:setup:done")
-	if len(done) != 1 || !strings.Contains(asJSON(t, done[0].args), `"mirrored":true`) {
-		t.Fatal("the server-side mirror was not set up")
 	}
 	if n := strings.Count(link.Received.String(), canary); n != 1 {
 		t.Errorf("the token crossed the wire to the host %d times, want once", n)

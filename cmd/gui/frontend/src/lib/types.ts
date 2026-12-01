@@ -85,60 +85,12 @@ export interface RemoveRootDTO {
   forgotten: string[];
 }
 
-export interface MirrorRepo {
-  direction: string;
-  origin: string;
-  target_repo?: string;
-  last_sync?: string;
-  error?: string;
-}
-
-export interface MirrorDTO {
-  account_src: string;
-  account_dst: string;
-  repos: Record<string, MirrorRepo>;
-  repoOrder: string[];
-}
-
-export interface MirrorStatusResult {
-  mirrorKey: string;
-  repoKey: string;
-  direction: string;
-  originAcct: string;
-  backupAcct: string;
-  syncStatus: string;
-  headCommit: string;
-  originHead: string;
-  backupHead: string;
-  warning: string;
-  needsSetup: boolean;
-  error: string;
-}
-
-export interface MirrorSetupResult {
-  mirrorKey: string;
-  repoKey: string;
-  created: boolean;
-  mirrored: boolean;
-  method: string;
-  instructions: string;
-  error: string;
-}
-
-export interface MirrorCredentialCheck {
-  accountKey: string;
-  hasMirrorToken: boolean;
-  needsPat: boolean;
-  message: string;
-}
-
 export interface ConfigDTO {
   revision: number;
   version: number;
   global: GlobalConfig;
   accounts: Record<string, Account>;
   sources: Record<string, SourceDTO>;
-  mirrors: Record<string, MirrorDTO>;
   pathConflicts?: { first: string; second: string }[];
   /** The session's freshness, resolved by Go (mirror cmd/gui FreshnessDTO, #436). */
   freshness?: FreshnessDTO;
@@ -373,7 +325,6 @@ export interface WorkspaceDiagnosticDTO {
 export interface AccountDeletionImpactDTO {
   account: string;
   sources: string[];
-  mirrors: string[];
   repo_count: number;
   clone_count: number;
 }

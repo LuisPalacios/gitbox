@@ -17,7 +17,7 @@ import (
 // that uses it stops.
 //
 //   - Before any network work starts (fetch, pull, clone, credential check,
-//     upstream, PR and mirror sweeps), one short TCP connect per server
+//     upstream and PR sweeps), one short TCP connect per server
 //     decides whether the server is there. If it is not, the work is not
 //     attempted.
 //   - While work is in flight against a server, a monitor connects to it

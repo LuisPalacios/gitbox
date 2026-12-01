@@ -242,7 +242,6 @@ async function dashboard(t, findings = []) {
         global: { roots: ['/fixture'], language: 'en', collapsed: { view: 'all' } },
         accounts: { [account]: { provider: 'github', url: 'https://example.invalid', username: 'demo', name: 'Demo', email: 'demo@example.invalid', default_credential_type: 'token' } },
         sources: { [source]: { account, repos: { [repo]: {} }, repoOrder: [repo] } },
-        mirrors: {},
       },
       nesting: {}, credentialFindings: findings, configPath: '/fixture/config.json',
       appVersion: 'test', os: 'darwin', serverOS: 'darwin',
@@ -287,13 +286,13 @@ test('the gear opens Preferences in place of the clones and the back button retu
   await waitFor(() => assert.ok(main().getByText(repo)), 'the gear toggles back to the clones')
 
   // Back returns to the view I came from, not always to the clones.
-  await fireEvent.click(screen.getByRole('button', { name: /Mirrors/ }))
+  await fireEvent.click(screen.getByRole('button', { name: /Needs attention/ }))
   const viewHeading = await waitFor(() => main().getAllByRole('heading')[0].textContent)
   await fireEvent.click(gear)
   await waitFor(() => assert.ok(main().getByRole('heading', { level: 2, name: 'Preferences' })))
   await fireEvent.click(main().getByRole('button', { name: 'Back' }))
   await waitFor(() => assert.equal(main().getAllByRole('heading')[0].textContent, viewHeading))
-  assert.equal(main().queryByText(repo), null, 'Back returns to Mirrors')
+  assert.equal(main().queryByText(repo), null, 'Back returns to Needs attention')
   assert.deepEqual(native.unexpected, [])
 })
 

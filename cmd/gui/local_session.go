@@ -9,7 +9,6 @@ import (
 	"github.com/LuisPalacios/gitbox/pkg/config"
 	"github.com/LuisPalacios/gitbox/pkg/credential"
 	"github.com/LuisPalacios/gitbox/pkg/diag"
-	"github.com/LuisPalacios/gitbox/pkg/mirror"
 	"github.com/LuisPalacios/gitbox/pkg/reconcile"
 	"github.com/LuisPalacios/gitbox/pkg/workspace"
 )
@@ -36,8 +35,6 @@ type localSession struct {
 	testFirstRun bool
 	// hostLog is where a gitbox-server writes for a human; nil elsewhere.
 	hostLog io.Writer
-	// discoverMirrors replaces mirror.DiscoverMirrors in tests.
-	discoverMirrors func(context.Context, *config.Config, func(mirror.DiscoverProgress)) ([]mirror.DiscoveryResult, error)
 
 	sweepPreview       *pendingSweep
 	credentialFindings []credential.Finding // cached metadata-only audit

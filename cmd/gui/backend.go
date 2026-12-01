@@ -35,16 +35,12 @@ type Backend interface {
 	AddAccount(req AddAccountRequest) error
 	AddDiscoveredRepos(key string, repoNames []string) error
 	AddDiscoveredReposToFolder(key string, repoNames []string, cloneFolder string) error
-	AddMirrorGroup(key, accountSrc, accountDst string) error
-	AddMirrorRepo(mirrorKey, repoKey, direction, origin string) error
 	AddRoot(path string) error
 	AdoptClones(reqs []AdoptRequestDTO) ReconcileDTO
-	ApplyDiscoveredMirrors() error
 	ChangeCredentialType(accountKey, newType, token string) (ops.StepReport, error)
 	CheckGlobalGCMConfig() credential.GlobalGCMConfigStatus
 	CheckGlobalGitignore() (gitignore.Status, error)
 	CheckGlobalIdentity() identity.GlobalIdentityStatus
-	CheckMirrorCredentials(accountKey string) MirrorCredentialCheck
 	CloneRepo(sourceKey, repoKey, root string)
 	ConfirmSweep(sourceKey, repoKey string, selection SweepPreviewDTO) SweepDeleteDTO
 	CreateNewRepo(accountKey, owner, repoName, description string, private, cloneAfter bool, root string) error
@@ -56,13 +52,10 @@ type Backend interface {
 	CredentialStoreToken(accountKey, token string) CredentialSetupResult
 	CredentialVerify(key string) CredentialStatus
 	DeleteAccount(accountKey string, removeFolders bool) ([]string, error)
-	DeleteMirrorGroup(key string) error
-	DeleteMirrorRepo(mirrorKey, repoKey string) error
 	DeleteRepoFolder(sourceKey, repoKey string) error
 	StopTrackingRepo(sourceKey, repoKey string) error
 	DiscardAccount(accountKey string) error
 	Discover(accountKey string)
-	DiscoverMirrors()
 	DoctorPrecheck(credentialType string) DoctorPrecheckDTO
 	DoctorRun() DoctorReport
 	FetchAllRepos() error
@@ -75,7 +68,6 @@ type Backend interface {
 	GetConfig() (ConfigDTO, error)
 	GetConfigLoadError() string
 	GetConfigPath() string
-	GetMirrorStatus(mirrorKey string)
 	GetNestedScanDepth() int
 	GetOS() string
 	GetPRSettings() PRSettingsDTO
@@ -96,7 +88,6 @@ type Backend interface {
 	ListAccountOrgs(accountKey string) ([]string, error)
 	ListConfigBackups() []ConfigBackupInfo
 	ValidateRemotePath(p string) RemotePathDTO
-	ListRemoteRepos(accountKey string) []DiscoverResult
 	ListRoots() []RootDTO
 	// AccountFolder resolves an account's folder on the host, for the
 	// client to open (#243). It is not Wails-bound: OpenAccountInApp,
@@ -138,7 +129,6 @@ type Backend interface {
 	SetPRIncludeDrafts(enabled bool) error
 	SetRepoContainer(sourceKey, repoKey string, container bool) error
 	SetRepoWorkspace(sourceKey, repoKey, file string) error
-	SetupMirrorRepo(mirrorKey, repoKey string)
 	SuggestAccountKey(provider, username string) string
 	SyncAIHarnesses() bool
 	UpdateAccount(req UpdateAccountRequest) error
@@ -164,19 +154,12 @@ func (b localBackend) AddDiscoveredRepos(key string, repoNames []string) error {
 func (b localBackend) AddDiscoveredReposToFolder(key string, repoNames []string, cloneFolder string) error {
 	return b.s.addDiscoveredReposToFolderLocal(key, repoNames, cloneFolder)
 }
-func (b localBackend) AddMirrorGroup(key, accountSrc, accountDst string) error {
-	return b.s.addMirrorGroupLocal(key, accountSrc, accountDst)
-}
-func (b localBackend) AddMirrorRepo(mirrorKey, repoKey, direction, origin string) error {
-	return b.s.addMirrorRepoLocal(mirrorKey, repoKey, direction, origin)
-}
 func (b localBackend) AddRoot(path string) error {
 	return b.s.addRootLocal(path)
 }
 func (b localBackend) AdoptClones(reqs []AdoptRequestDTO) ReconcileDTO {
 	return b.s.adoptClonesLocal(reqs)
 }
-func (b localBackend) ApplyDiscoveredMirrors() error { return b.s.applyDiscoveredMirrorsLocal() }
 func (b localBackend) ChangeCredentialType(accountKey, newType, token string) (ops.StepReport, error) {
 	return b.s.changeCredentialTypeLocal(accountKey, newType, token)
 }
@@ -188,9 +171,6 @@ func (b localBackend) CheckGlobalGitignore() (gitignore.Status, error) {
 }
 func (b localBackend) CheckGlobalIdentity() identity.GlobalIdentityStatus {
 	return b.s.checkGlobalIdentityLocal()
-}
-func (b localBackend) CheckMirrorCredentials(accountKey string) MirrorCredentialCheck {
-	return b.s.checkMirrorCredentialsLocal(accountKey)
 }
 func (b localBackend) CloneRepo(sourceKey, repoKey, root string) {
 	b.s.cloneRepoLocal(sourceKey, repoKey, root)
@@ -225,10 +205,6 @@ func (b localBackend) CredentialVerify(key string) CredentialStatus {
 func (b localBackend) DeleteAccount(accountKey string, removeFolders bool) ([]string, error) {
 	return b.s.deleteAccountLocal(accountKey, removeFolders)
 }
-func (b localBackend) DeleteMirrorGroup(key string) error { return b.s.deleteMirrorGroupLocal(key) }
-func (b localBackend) DeleteMirrorRepo(mirrorKey, repoKey string) error {
-	return b.s.deleteMirrorRepoLocal(mirrorKey, repoKey)
-}
 func (b localBackend) DeleteRepoFolder(sourceKey, repoKey string) error {
 	return b.s.deleteRepoFolderLocal(sourceKey, repoKey)
 }
@@ -239,7 +215,6 @@ func (b localBackend) DiscardAccount(accountKey string) error {
 	return b.s.discardAccountLocal(accountKey)
 }
 func (b localBackend) Discover(accountKey string) { b.s.discoverLocal(accountKey) }
-func (b localBackend) DiscoverMirrors()           { b.s.discoverMirrorsLocal() }
 func (b localBackend) DoctorPrecheck(credentialType string) DoctorPrecheckDTO {
 	return b.s.doctorPrecheckLocal(credentialType)
 }
@@ -259,7 +234,6 @@ func (b localBackend) GetCollapsed() config.CollapsedState { return b.s.getColla
 func (b localBackend) GetConfig() (ConfigDTO, error)       { return b.s.getConfigLocal() }
 func (b localBackend) GetConfigLoadError() string          { return b.s.getConfigLoadErrorLocal() }
 func (b localBackend) GetConfigPath() string               { return b.s.getConfigPathLocal() }
-func (b localBackend) GetMirrorStatus(mirrorKey string)    { b.s.getMirrorStatusLocal(mirrorKey) }
 func (b localBackend) GetNestedScanDepth() int             { return b.s.getNestedScanDepthLocal() }
 func (b localBackend) GetOS() string                       { return b.s.getOSLocal() }
 func (b localBackend) GetPRSettings() PRSettingsDTO        { return b.s.getPRSettingsLocal() }
@@ -293,10 +267,7 @@ func (b localBackend) ListAccountOrgs(accountKey string) ([]string, error) {
 }
 func (b localBackend) ListConfigBackups() []ConfigBackupInfo     { return b.s.listConfigBackupsLocal() }
 func (b localBackend) ValidateRemotePath(p string) RemotePathDTO { return validateRemotePathLocal(p) }
-func (b localBackend) ListRemoteRepos(accountKey string) []DiscoverResult {
-	return b.s.listRemoteReposLocal(accountKey)
-}
-func (b localBackend) ListRoots() []RootDTO { return b.s.listRootsLocal() }
+func (b localBackend) ListRoots() []RootDTO                      { return b.s.listRootsLocal() }
 func (b localBackend) AccountFolder(accountKey string) (string, error) {
 	return b.s.accountFolderLocal(accountKey)
 }
@@ -380,9 +351,6 @@ func (b localBackend) SetRepoContainer(sourceKey, repoKey string, container bool
 }
 func (b localBackend) SetRepoWorkspace(sourceKey, repoKey, file string) error {
 	return b.s.setRepoWorkspaceLocal(sourceKey, repoKey, file)
-}
-func (b localBackend) SetupMirrorRepo(mirrorKey, repoKey string) {
-	b.s.setupMirrorRepoLocal(mirrorKey, repoKey)
 }
 func (b localBackend) SuggestAccountKey(provider, username string) string {
 	return b.s.suggestAccountKeyLocal(provider, username)

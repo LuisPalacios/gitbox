@@ -21,7 +21,7 @@
   import { errorText } from './lib/notices';
   import { Quit } from '../wailsjs/runtime/runtime';
   import { TitleBarDoubleClick } from '../wailsjs/go/main/App';
-  import type { ConfigDTO, CredentialFinding, CredentialStatus, RepoState, MirrorCredentialCheck, EditorInfo, AIHarnessInfo, TerminalAppInfo, ShellInfo, TerminalProfileInfo, WorkspaceChoiceDTO, RepoDetailView, GlobalIdentityWarn, GCMWarn, GitignoreWarn, GitignoreInstalled, StartupSnapshot } from './lib/types';
+  import type { ConfigDTO, CredentialFinding, CredentialStatus, RepoState, EditorInfo, AIHarnessInfo, TerminalAppInfo, ShellInfo, TerminalProfileInfo, WorkspaceChoiceDTO, RepoDetailView, GlobalIdentityWarn, GCMWarn, GitignoreWarn, GitignoreInstalled, StartupSnapshot } from './lib/types';
   import Onboarding from './lib/Onboarding.svelte';
   import ConfigErrorScreen from './lib/components/ConfigErrorScreen.svelte';
   import TopBar from './lib/components/TopBar.svelte';
@@ -32,7 +32,6 @@
   import AccountView from './lib/components/AccountView.svelte';
   import RepoList from './lib/components/RepoList.svelte';
   import type { RowProps } from './lib/components/RepoRow.svelte';
-  import MirrorsTab from './lib/components/MirrorsTab.svelte';
   import Footer from './lib/components/Footer.svelte';
   import UpdatePill from './lib/components/UpdatePill.svelte';
   import { prStatus, type PRSelection } from './lib/pr-status';
@@ -57,13 +56,6 @@
   import RootsModal from './lib/modals/RootsModal.svelte';
   import RootPickerModal from './lib/modals/RootPickerModal.svelte';
   import WorkspacePickerModal from './lib/modals/WorkspacePickerModal.svelte';
-  import AddMirrorGroupModal from './lib/modals/AddMirrorGroupModal.svelte';
-  import AddMirrorRepoModal from './lib/modals/AddMirrorRepoModal.svelte';
-  import DeleteMirrorGroupModal from './lib/modals/DeleteMirrorGroupModal.svelte';
-  import DeleteMirrorRepoModal from './lib/modals/DeleteMirrorRepoModal.svelte';
-  import MirrorSetupResultModal from './lib/modals/MirrorSetupResultModal.svelte';
-  import MirrorDiscoverModal from './lib/modals/MirrorDiscoverModal.svelte';
-  import MirrorTokenModal from './lib/modals/MirrorTokenModal.svelte';
   import CreateRepoModal from './lib/modals/CreateRepoModal.svelte';
   import { repoTreeRows } from './lib/repo-tree';
   import { themeChoiceOf, accountPrefill } from './lib/theme';
@@ -155,7 +147,7 @@
   const bridge: typeof ownBridge = primary ? ownBridge : { ...ownBridge, markStartup: async () => {} };
   const { t } = createTexts(sessionStores.remoteTextHost);
   const pushNotice = sessionStores.pushNotice;
-  const { configStore, accounts, sources, mirrors, repoStates, prSettings, workspacePlaceholders, remoteHost, notices, prsByAccount } = sessionStores;
+  const { configStore, accounts, sources, repoStates, prSettings, workspacePlaceholders, remoteHost, notices, prsByAccount } = sessionStores;
   const session = createSessionController({
     bridge,
     subscribe: sessionEvents.forSession(info?.id ?? ''),
@@ -201,12 +193,11 @@
   }
   const {
     syncing, fetchRun, pullRun, fetchingAll, fetchingRepos, lastFetchTime, networkDown, credStatuses,
-    mirrorChecking, mirrorSettingUp, mirrorSetupResultModal, mirrorDiscoverLoading, mirrorDiscoverResults,
-    mirrorDiscoverError, mirrorDiscoverProgress, rollbackVersion, remoteTint,
+    rollbackVersion, remoteTint,
     firstRun, cfgLoadErrorModal, cfgLoadErrorMsg, cfgLoadErrorBusy, cfgRepairFailure, cfgBackups, configPath, serverOS,
     reloadError, repoNesting, credentialFindings, orphanList, ignoredClones, skippedClones, skippedFolders, skippedScans,
     orphanCount, workspaceChoices, remoteState, remoteLoaded, remoteLoading,
-    executePullAll, failPullAll, markSyncStart, checkAllMirrorStatus, verifyAllCredentials,
+    executePullAll, failPullAll, markSyncStart, verifyAllCredentials,
     reloadFromDisk, reloadConfigFromDisk, runReconcile, applyReconcile,
   } = session;
 
@@ -600,7 +591,7 @@
   let collapsedRepos: Set<string> = new Set();
 
   // ── Navigation (issue #138) ──
-  // The selected view (attention, all, mirrors or account:<key>) and the sidebar folded to its rail, both persisted in
+  // The selected view (attention, all or account:<key>) and the sidebar folded to its rail, both persisted in
   // global.collapsed. resolveView shows Needs attention for a missing
   // account without touching `view`, so the account coming back restores
   // it. A window narrower than
@@ -632,7 +623,6 @@
     actionMenuRepo = null;
     actionMenuAccount = null;
     closePRPopover();
-    expandedCard = null;
     saveLayout();
   }
   const showAccountView = (accountKey: string) => setView(accountView(accountKey));
@@ -657,11 +647,6 @@
     e.preventDefault();
     toggleSidebar();
   }
-
-  // The mirror cards start as chips. Clicking one opens it into the full
-  // two-line card; clicking outside it or Escape folds it back. One open
-  // card at a time, keyed "mir:".
-  let expandedCard: string | null = null;
 
   // closeDetailIf drops the open detail panel when a collapse hides its row.
   function closeDetailIf(hidden: (key: string) => boolean) {
@@ -993,33 +978,9 @@
     if (account) openCredChange(accountKey, account.default_credential_type || 'gcm');
   }
 
-  const openTokenSetup = (accountKey: string) => credentialDialog.openTokenSetup(accountKey);
-
   // ── Delete account ──
   let deleteAccountDialog: DeleteAccountModal;
   const askDeleteAccount = (accountKey: string) => deleteAccountDialog.askDeleteAccount(accountKey);
-
-  // ── Mirrors ──
-  // The session's mirrorSettingUp is set before calling
-  // bridge.setupMirrorRepo and cleared on the mirror:setup:done event.
-  let addMirrorGroupDialog: AddMirrorGroupModal;
-  let addMirrorRepoDialog: AddMirrorRepoModal;
-  let deleteMirrorGroupDialog: DeleteMirrorGroupModal;
-  let deleteMirrorRepoDialog: DeleteMirrorRepoModal;
-  let mirrorCredWarning: MirrorCredentialCheck | null = null;
-
-  // Mirror discovery
-  async function runMirrorDiscover() {
-    $mirrorDiscoverLoading = true;
-    $mirrorDiscoverResults = null;
-    $mirrorDiscoverError = '';
-    $mirrorDiscoverProgress = null;
-    discoverAdded = {};
-    await bridge.discoverMirrors();
-  }
-
-  // Track which repos have been individually added during this discover session.
-  let discoverAdded: Record<string, boolean> = {};
 
   // Create repo modal
   let createRepoDialog: CreateRepoModal;
@@ -1050,32 +1011,6 @@
       terminal: path && profile ? () => void bridge.openProfile(path, profile.id).catch((error) => pushNotice('error', $t('notice.openTerminalFailed'), [errorText(error)])) : undefined,
       upstream: account && owner && repo && !extra && canCreateWith(credentialStatus) ? () => void createRepoDialog.openCreateRepo(account, { owner, name: repo }) : undefined,
     };
-  }
-
-  async function checkMirrorStatus(mirrorKey: string) {
-    $mirrorChecking = { ...$mirrorChecking, [mirrorKey]: true };
-    await bridge.getMirrorStatus(mirrorKey);
-  }
-
-  async function setupMirrorRepo(mirrorKey: string, repoKey: string) {
-    // Check credentials first for the account that provides the remote token.
-    const m = $mirrors[mirrorKey];
-    if (!m) return;
-    const repo = m.repos[repoKey];
-    if (!repo) return;
-    const remoteAcctKey = repo.direction === 'push'
-      ? m.account_dst   // push: backup token goes remote
-      : (repo.origin === 'src' ? m.account_src : m.account_dst); // pull: origin token goes remote
-    const credCheck = await bridge.checkMirrorCredentials(remoteAcctKey);
-    if (credCheck.needsPat && !credCheck.hasMirrorToken) {
-      mirrorCredWarning = credCheck;
-      return;
-    }
-    // Flip the per-row spinner on before firing the async bridge call. Cleared
-    // in the mirror:setup:done handler below.
-    const key = `${mirrorKey}/${repoKey}`;
-    $mirrorSettingUp = { ...$mirrorSettingUp, [key]: true };
-    await bridge.setupMirrorRepo(mirrorKey, repoKey);
   }
 
   // ── Multi-repo container toggle ────────────────────────────────────
@@ -1522,11 +1457,9 @@
   const inPRPopover = e.target instanceof Element && e.target.closest('.pr-badge-wrap, .status-footer');
   if (actionMenuRepo && !inMenu) closeActionMenu();
   if (actionMenuAccount && !inMenu) closeAccountMenu();
-  if (expandedCard && !(e.target instanceof Element && e.target.closest('.card-open'))) expandedCard = null;
   if (prSelection && !inPRPopover) closePRPopover();
 }} on:keydown={(e) => {
   sidebarKey(e);
-  if (e.key === 'Escape' && expandedCard) expandedCard = null;
   if (e.key === 'Escape' && prSelection && active) closePRAndFocusBadge();
 }} />
 
@@ -1629,12 +1562,6 @@
       <!-- ── ALL REPOS ── -->
       <RepoList {treeRows} {collapsedSources} credStatuses={$credStatuses} {actionMenuAccount} {rowProps}
         {toggleSourceCollapsed} {toggleAccountMenu} {closeAccountMenu} {askDeleteAccount} {openDiscover} {openCreateRepo} {openEditAccount} {openCredChange} />
-    {:else if currentView === 'mirrors'}
-      <!-- ── MIRRORS ── -->
-      <MirrorsTab bind:expandedCard {deleteMode} mirrorDiscoverLoading={$mirrorDiscoverLoading} mirrorDiscoverProgress={$mirrorDiscoverProgress} mirrorChecking={$mirrorChecking} mirrorSettingUp={$mirrorSettingUp}
-        {checkMirrorStatus} {setupMirrorRepo} {openTokenSetup} {runMirrorDiscover} {checkAllMirrorStatus}
-        onAddGroup={() => addMirrorGroupDialog.open()} onAddRepo={(mirrorKey) => addMirrorRepoDialog.open(mirrorKey)}
-        onDeleteGroup={(mirrorKey) => deleteMirrorGroupDialog.ask(mirrorKey)} onDeleteRepo={(mirrorKey, repoKey) => deleteMirrorRepoDialog.ask(mirrorKey, repoKey)} />
     {:else}
       <!-- ── ONE ACCOUNT ── -->
       <AccountView accountKey={viewAcct} repoNesting={$repoNesting} {rankOf} credStatuses={$credStatuses} {actionMenuAccount} {rowProps}
@@ -1687,27 +1614,6 @@
   <RootsModal bind:this={rootsDialog} {reloadFromDisk} {runReconcile} />
   <RootPickerModal bind:this={rootPicker} />
   <WorkspacePickerModal bind:this={workspacePicker} />
-
-  <!-- ── ADD MIRROR GROUP MODAL ── -->
-  <AddMirrorGroupModal bind:this={addMirrorGroupDialog} />
-
-  <!-- ── ADD MIRROR REPO MODAL ── -->
-  <AddMirrorRepoModal bind:this={addMirrorRepoDialog} {setupMirrorRepo} />
-
-  <!-- ── DELETE MIRROR GROUP CONFIRM ── -->
-  <DeleteMirrorGroupModal bind:this={deleteMirrorGroupDialog} bind:deleteMode />
-
-  <!-- ── DELETE MIRROR REPO CONFIRM ── -->
-  <DeleteMirrorRepoModal bind:this={deleteMirrorRepoDialog} bind:deleteMode />
-
-  <!-- ── MIRROR SETUP RESULT MODAL ── -->
-  <MirrorSetupResultModal bind:mirrorSetupResultModal={$mirrorSetupResultModal} />
-
-  <!-- ── MIRROR DISCOVER RESULTS MODAL ── -->
-  <MirrorDiscoverModal bind:mirrorDiscoverResults={$mirrorDiscoverResults} bind:discoverAdded mirrorDiscoverError={$mirrorDiscoverError} {checkAllMirrorStatus} />
-
-  <!-- ── MIRROR CREDENTIAL WARNING MODAL ── -->
-  <MirrorTokenModal bind:mirrorCredWarning storeMirrorPat={openTokenSetup} />
 
   <!-- ── CREATE REPO MODAL ── -->
   <CreateRepoModal bind:this={createRepoDialog} />

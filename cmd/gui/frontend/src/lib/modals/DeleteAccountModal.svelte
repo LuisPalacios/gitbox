@@ -1,6 +1,6 @@
 <script lang="ts">
   // Three-step confirm (type the name, read the impact, confirm) that
-  // removes an account with its sources and dependent mirrors.
+  // removes an account with its sources.
   import { fade, slide } from 'svelte/transition';
   import { bridge } from '../bridge';
   import { sources } from '../stores';
@@ -20,10 +20,9 @@
   let folderFailures: string[] = [];
   let removeFolders = false;
   // Cascade impact from the backend — populated on modal open so the warning
-  // step lists every mirror that will be removed along with the account.
+  // step counts what goes away along with the account.
   let deleteAcctImpact: {
     sources: string[];
-    mirrors: string[];
     repoCount: number;
     cloneCount: number;
   } | null = null;
@@ -40,7 +39,6 @@
       const dto = await bridge.accountDeletionImpact(accountKey);
       deleteAcctImpact = {
         sources: dto.sources || [],
-        mirrors: dto.mirrors || [],
         repoCount: dto.repo_count || 0,
         cloneCount: dto.clone_count || 0,
       };
@@ -115,16 +113,6 @@
             <p class="delete-warning delete-danger">
               {$t('deleteAccount.impact', { sources: $t(deleteAcctImpact.sources.length === 1 ? 'deleteAccount.sourceOne' : 'deleteAccount.sourceN', { n: deleteAcctImpact.sources.length }), repos: $t(deleteAcctImpact.repoCount === 1 ? 'deleteAccount.repoOne' : 'deleteAccount.repoN', { n: deleteAcctImpact.repoCount }), cloned: $t(deleteAcctImpact.cloneCount === 1 ? 'deleteAccount.clonedOne' : 'deleteAccount.clonedN', { n: deleteAcctImpact.cloneCount }) })}
             </p>
-            {#if deleteAcctImpact.mirrors.length > 0}
-              <p class="delete-warning delete-danger" style="margin-top: 8px;">
-                {$t(deleteAcctImpact.mirrors.length !== 1 ? 'deleteAccount.mirrorsN' : 'deleteAccount.mirrorsOne')}
-              </p>
-              <ul style="margin: 4px 0 0 18px;">
-                {#each deleteAcctImpact.mirrors as m}
-                  <li><code>{m}</code></li>
-                {/each}
-              </ul>
-            {/if}
           {:else}
             <p class="delete-warning delete-danger">
               {$t('deleteAccount.impactFallback', { sources: $t(acctSources.length === 1 ? 'deleteAccount.sourceOne' : 'deleteAccount.sourceN', { n: acctSources.length }), repos: $t(repoCount === 1 ? 'deleteAccount.repoOne' : 'deleteAccount.repoN', { n: repoCount }) })}

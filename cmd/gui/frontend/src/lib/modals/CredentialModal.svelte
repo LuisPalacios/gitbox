@@ -47,7 +47,7 @@
   let report: CredentialStepReport | null = null;
   let credDeleteBusy = false;
   let credSetupStarted = false;
-  let credForceToken = false; // force PAT input (for mirror fix)
+  let credForceToken = false; // force PAT input (API token setup)
 
   let dialog: HTMLDivElement;
   let invoker: HTMLElement | null = null;
@@ -313,8 +313,8 @@
           </div>
         {/if}
         {#if credForceToken}
-        <!-- Simplified PAT-only flow for mirror fix -->
-        <p class="cred-step-desc"><Rich key="cred.mirrorNeedsPat" vars={{ type: currentAcct?.default_credential_type || 'none' }} /></p>
+        <!-- Simplified PAT-only flow for the API token setup -->
+        <p class="cred-step-desc"><Rich key="cred.patPurpose" vars={{ type: currentAcct?.default_credential_type || 'none' }} /></p>
         {:else}
         <p class="cred-doc-link"><a href="https://github.com/LuisPalacios/gitbox/blob/main/docs/credentials.md" on:click|preventDefault={() => openExternal('https://github.com/LuisPalacios/gitbox/blob/main/docs/credentials.md')}>{$t('cred.learnTypes')}</a></p>
         <div class="form-row">

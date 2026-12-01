@@ -30,8 +30,6 @@ const (
 	// shutdownWait is how long closing the app waits for work in flight to
 	// stop. That work was already cancelled, and its processes with it.
 	shutdownWait = 5 * time.Second
-	// Only provider calls are involved in mirror setup.
-	mirrorSetupTimeout = 60 * time.Second
 )
 
 // I bound fetches across single-clone and bulk requests. Tune the per-host
@@ -56,8 +54,8 @@ const (
 )
 
 // Cadences no fleet check runs faster than, whatever the quick check
-// interval: the credential sweep of the fetch cycle, and the mirror status
-// and PR refresh tasks.
+// interval: the credential sweep of the fetch cycle, and the PR refresh
+// task.
 const (
 	credentialSweepMinInterval = 5 * time.Minute
 	fleetSideMinInterval       = 5 * time.Minute
@@ -72,12 +70,10 @@ const apiTokenTTL = 10 * time.Minute
 // when the app closes, and a remote clone when its connection ends.
 //
 // createRepoTimeout bounds the provider call that creates a repository,
-// discoverMirrorsTimeout the discovery behind ApplyDiscoveredMirrors, and
-// reconcileBound a reconcile pass over every root.
+// and reconcileBound a reconcile pass over every root.
 const (
-	createRepoTimeout      = 30 * time.Second
-	discoverMirrorsTimeout = 120 * time.Second
-	reconcileBound         = 2 * time.Minute
+	createRepoTimeout = 30 * time.Second
+	reconcileBound    = 2 * time.Minute
 )
 
 // remoteUnbounded are the calls to a gitbox-server with no deadline: the
@@ -100,16 +96,14 @@ const (
 
 var remoteWorkBounds = map[string]time.Duration{
 	// The repository mutations (#295), as long as their work may take.
-	"PullRepo":               healReadTimeout + pullTimeout + fetchTimeout,
-	"SetupMirrorRepo":        mirrorSetupTimeout,
-	"CreateNewRepo":          createRepoTimeout,
-	"ApplyDiscoveredMirrors": discoverMirrorsTimeout,
-	"Reconcile":              reconcileBound,
-	"AdoptClones":            reconcileBound,
-	"DeleteAccount":          reconcileBound,
-	"DeleteRepoFolder":       statusTimeout,
-	"StopTrackingRepo":       statusTimeout,
-	"ConfirmSweep":           statusTimeout,
+	"PullRepo":         healReadTimeout + pullTimeout + fetchTimeout,
+	"CreateNewRepo":    createRepoTimeout,
+	"Reconcile":        reconcileBound,
+	"AdoptClones":      reconcileBound,
+	"DeleteAccount":    reconcileBound,
+	"DeleteRepoFolder": statusTimeout,
+	"StopTrackingRepo": statusTimeout,
+	"ConfirmSweep":     statusTimeout,
 	// The token credentials (#242): a store or a type change reconfigures
 	// every clone of the account.
 	"CredentialStoreToken": reconcileBound,
@@ -140,7 +134,6 @@ var remoteWorkBounds = map[string]time.Duration{
 	"GetCheckGlobalGitignore":        healReadTimeout,
 	"RecommendedGlobalGitignoreBody": healReadTimeout,
 	"GetTokenGuide":                  healReadTimeout,
-	"CheckMirrorCredentials":         healReadTimeout,
 	"OpenAccountInBrowser":           healReadTimeout,
 	"OpenRepoInBrowser":              healReadTimeout,
 	"GetRepoDetail":                  statusTimeout,

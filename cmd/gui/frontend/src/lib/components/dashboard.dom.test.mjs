@@ -16,7 +16,7 @@ function status(repo, state) {
   }
 }
 
-// extra adds mirror groups and bridge answers a test needs (#476).
+// extra adds the bridge answers a test needs (#476).
 async function dashboard(t, global = {}, extra = {}) {
   const ui = await mount(t)
   const { App, render, fakeBridge, waitFor, window } = ui
@@ -35,7 +35,6 @@ async function dashboard(t, global = {}, extra = {}) {
         account, repos: Object.fromEntries(rows.map(({ repo }) => [repo, {}])),
         repoOrder: rows.map(({ repo }) => repo),
       } },
-      mirrors: extra.mirrors ?? {},
     },
     nesting: {}, credentialFindings: [], configPath: '/fixture/config.json',
     appVersion: 'test', os: 'darwin', serverOS: 'darwin',
@@ -54,7 +53,6 @@ async function dashboard(t, global = {}, extra = {}) {
     GetStartupSnapshot: async () => revision === 1 ? initial.promise : snapshot(),
     BeginStatus: async () => {},
     RunTask: async task => {
-      if (extra.mirrors && task === 'mirror-status') return 'started'
       assert.equal(task, 'fetch-all')
       emit('fetch:allstart', 12, '8', null)
       emit('fetch:alldone', 13, '8', {})
@@ -347,7 +345,7 @@ test('a config with the retired ui_mode shows every control on first launch', as
   assert.ok(screen.getByTitle('Delete mode'))
   assert.ok(screen.getByTitle('Theme: System'))
   assert.ok(screen.getByTitle('Pull all'))
-  assert.ok(screen.getByRole('button', { name: /Mirrors/ }))
+  assert.equal(screen.queryByRole('button', { name: /Mirrors/ }), null, 'the sidebar has no Mirrors view')
   await fireEvent.click(screen.getByRole('button', { name: /All repos/ }))
   const main = screen.getByRole('main')
   // The local window is never tinted, and never asks for the tint (#331).
@@ -474,12 +472,10 @@ test("an account's Pull plans and runs only that account, names it, and hides in
   await finish()
 })
 
-test('delete mode ends every account, clone and mirror row with the same small ✕ (#476)', async t => {
-  const mirrored = 'example/mirrored'
+test('delete mode ends every account and clone row with the same small ✕ (#476)', async t => {
   const { hydrate, screen, within, fireEvent, waitFor, window, finish } = await dashboard(t, {}, {
-    mirrors: { 'mirror-a': { account_src: account, account_dst: account, repos: { [mirrored]: { direction: 'push', origin: 'src' } }, repoOrder: [mirrored] } },
     responses: {
-      AccountDeletionImpact: async () => ({ sources: [source], mirrors: ['mirror-a'], repo_count: 2, clone_count: 2 }),
+      AccountDeletionImpact: async () => ({ sources: [source], repo_count: 2, clone_count: 2 }),
     },
   })
   await hydrate()
@@ -530,15 +526,9 @@ test('delete mode ends every account, clone and mirror row with the same small �
   await fireEvent.keyDown(window, { key: 'Escape' })
   await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
 
-  // Mirrors take the same ✕ through the shared class.
-  await fireEvent.click(screen.getByRole('button', { name: /Mirrors/ }))
-  const mirrorX = await waitFor(() => screen.getByRole('button', { name: `Delete ${mirrored} from mirror-a` }))
-  assert.equal(look(mirrorX), look(cloneX))
-  atEnd(mirrorX, mirrorX.closest('.mirror-row'))
-
   // Exit leaves delete mode.
   await fireEvent.click(within(banner).getByRole('button', { name: 'Exit' }))
   await waitFor(() => assert.equal(footer.querySelector('.delete-mode-banner'), null))
-  assert.equal(screen.queryByRole('button', { name: `Delete ${mirrored} from mirror-a` }), null)
+  assert.equal(screen.queryByRole('button', { name: deleteAccount }), null)
   await finish()
 })
