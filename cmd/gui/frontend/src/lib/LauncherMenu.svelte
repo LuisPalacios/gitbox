@@ -245,10 +245,8 @@
 </div>
 
 <style>
-  /* The dropdown and item styling lives here: Svelte's scoped styles don't
-     cross component boundaries, so the menu owns it (PRPopover keeps its own
-     copy for its wider popover). The menu is fixed so scrolling ancestors
-     can't clip it; positionMenu() sets top/left in viewport coordinates. */
+  /* The menu is fixed so scrolling ancestors can't clip it.
+     positionMenu() sets top/left in viewport coordinates. */
   .action-dropdown {
     position: fixed;
     top: 0;

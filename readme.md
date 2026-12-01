@@ -79,7 +79,7 @@ See the [GUI guide](docs/gui-guide.md) for the details.
 
 ## Updating
 
-Gitbox checks for a new release at launch and every six hours. When one is out, an update pill appears in the footer. Click it to download and install the new version; Gitbox verifies the release signature and checksum first, then restarts into it.
+Gitbox checks for a new release at launch and every six hours. When one is out, an update pill appears in the logo bar. Click it to download and install the new version; Gitbox verifies the release signature and checksum first, then restarts into it.
 
 ## Upgrading from v1
 

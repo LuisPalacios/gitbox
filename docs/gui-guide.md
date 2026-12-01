@@ -122,7 +122,9 @@ When a value doesn't match, the panel highlights its row and says why, for examp
 
 ### Full view
 
-The dashboard shows the logo bar, the session tabs and, below them, a rounded card with the sidebar, the selected view and the summary footer. The logo bar holds the Pull all, Fetch all, Delete mode, theme and Preferences buttons; the GitBox logo at the far left folds the sidebar. The summary footer shows the repo counts, such as up to date and behind, and the [mirror count](#mirror-count) when mirrors are configured.
+The dashboard shows the logo bar, the session tabs and, below them, a rounded card with the sidebar, the selected view and the bottom status bar. The GitBox logo at the far left folds the sidebar. The [update pill](#update-notification) appears next to the GitBox title. The Pull all, Fetch all, Delete mode, theme and Preferences buttons sit at the right.
+
+The bottom status bar reserves two lines from startup, so the sidebar and the top of the selected view stay in place. The first line is empty when there is nothing to report. It gives precedence to a blocked session, then errors, the selected pull request, warnings, progress and informational messages. The second line normally shows live clone and mirror counts. It temporarily makes room for a second urgent message or details I open and then restores the current counts. **+N notices** lets me review other pending messages in that line. The bar does not cycle through messages on its own.
 
 The card carries a 4px band along its top edge: grey on this computer and the host's color on a remote host, so switching sessions never moves the content. On macOS the window has no title row: the window controls sit at the left of the logo bar, dragging the logo bar or the empty space around the tabs moves the window, and a double click there does what the system setting for a title bar double click says: zoom, fill, minimize or nothing. On Windows and Linux the window keeps its system frame.
 
@@ -189,11 +191,11 @@ A repo checked out on a non-default branch shows a small branch badge next to it
 
 Click **Pull all** (down-arrow icon) in the logo bar to check the configured clones for updates. Gitbox pulls clean clones that are behind their known upstream with `git pull --ff-only --no-autostash --prune`, then clones repositories whose destination is missing. A behind row's **Pull · FF only** button checks the same local conditions and can discover newer upstream commits on demand.
 
-**Pull** on an account card does the same for that account's clones only and leaves every other account alone. It follows the same plan preference and safety rules, and the activity strip and the result card name the account. While any pull runs, Gitbox disables Pull all and every account's **Pull**. An account's **Pull** is disabled when none of its clones is behind or missing, hides in delete mode, and is unavailable while a remote host is disconnected.
+**Pull** on an account card does the same for that account's clones only and leaves every other account alone. It follows the same plan preference and safety rules, and the progress and result in the bottom status bar name the account. While any pull runs, Gitbox disables Pull all and every account's **Pull**. An account's **Pull** is disabled when none of its clones is behind or missing, hides in delete mode, and is unavailable while a remote host is disconnected.
 
 **Pull all** opens a plan first only if I enable it. The plan lists each repository, its proposed action and any reason to skip it. In Preferences, **Show plan before Pull all** is On or Off, and Off by default; a value of `auto` that older versions saved reads as Off. Gitbox saves the choice for the session the window shows, in `global.local.show_pull_plan` for this computer or in the remote's entry for a remote host; a session without a choice of its own uses `global.show_pull_plan`.
 
-The plan uses the last completed local status check. Gitbox marks it as potentially out of date if the check is missing, belongs to an older config or predates a fetch. **Cancel** closes it. **Go** rechecks the proposed downloads and updates before starting them. New candidates wait for the next run. The result card counts projects Gitbox had planned to change but had to skip, for example when I edited files after opening the plan.
+The plan uses the last completed local status check. Gitbox marks it as potentially out of date if the check is missing, belongs to an older config or predates a fetch. **Cancel** closes it. **Go** rechecks the proposed downloads and updates before starting them. New candidates wait for the next run. The result counts projects Gitbox had planned to change but had to skip, for example when I edited files after opening the plan.
 
 The status puts unresolved conflicts first and local changes ahead of branch history. Before a pull, Gitbox rechecks the working tree and skips the clone if it finds local changes, conflicts or an operation in progress. Hover over the row status to see why Gitbox skipped it. The result counts these skips separately from failures. An editor can still write after the last check. If Git refuses a pull because that edit overlaps the update, the row reports the new local work without stashing it.
 
@@ -220,9 +222,9 @@ Click **Fetch all** (↻ icon) to check every remote for new commits without pul
 
 Gitbox first asks each server which clones changed: one request per batch of repositories for GitHub and GitLab accounts with a token, and one lightweight query per clone for the other providers. It then fetches only the clones whose default branch or checked-out branch changed, any clone it can't verify that way, and any clone not fetched for a day, which also drops the branches deleted on the server. When nothing changed, the check fetches nothing. A fetch of one clone from its row always fetches.
 
-#### Activity and result cards
+#### Progress and results
 
-While Fetch all or Pull all runs, a strip at the top of the content card says what it covers, such as "Fetching 17 clones across 3 accounts" or "Checking 2 for fast-forward updates, then cloning 1", with a progress bar. When it ends, a result card in the bottom-right corner sums it up: how many clones it fetched, how many are now behind and ready to pull, which ones it skipped because their account is offline, how many it skipped for safety and for which setting, any failures with the first error, and that local changes were left untouched. Success cards go away after a few seconds; a card with a failure stays until you close it. Startup and periodic fetches leave a card only when something changed or failed.
+While Fetch all, Pull all or an account pull runs, the bottom status bar shows its scope and progress. When the run ends, the result there includes the clones fetched, pulled or cloned, the clones now behind, skips due to offline accounts or safety checks, failures and whether local changes stayed intact. Informational and success messages go away after a few seconds. Errors stay until you dismiss them or Gitbox clears the underlying condition. Startup and periodic fetches show a result when something changes or fails.
 
 When a clone or pull finishes, the row shows **Checking…** while Gitbox checks the local files. If it finds changes, the row shows its local changes.
 
@@ -240,11 +242,11 @@ Gitbox keeps clones fresh in three tiers, each set per session in **Preferences 
 
 Startup, periodic and manual checks share one refresh cycle. Local status shows as soon as the Git checks finish; the fetch indicator stays on until the credential and provider checks finish too. A slow or unreachable provider never turns a known clone into a missing upstream. If Gitbox can't restore a clone's configured identity, origin or credential isolation, it shows a warning and skips that clone's fetch.
 
-When there is no network, Gitbox stops instead of trying every clone. Before any network work goes out (a check, a pull, a clone, a mirror or PR check), one short connection per server tells whether the server is there. If it isn't, nothing queued for that server is attempted. While work is running, Gitbox tests each server it is using every 3 seconds; if one stops answering, the work in progress against it is stopped too. A **No connection** banner at the top of the content card names the servers it can't reach, and **Retry** tests the network again at once. Meanwhile Gitbox keeps trying quietly in the background, about every 30 seconds; when the server answers, the banner goes away and the check that was stopped runs by itself. Servers that still answer keep working while another is down.
+When there is no network, Gitbox stops instead of trying every clone. Before any network work goes out (a check, a pull, a clone, a mirror or PR check), one short connection per server tells whether the server is there. If it isn't, nothing queued for that server is attempted. While work is running, Gitbox tests each server it is using every 3 seconds; if one stops answering, the work in progress against it is stopped too. The bottom status bar names the servers Gitbox can't reach and offers **Retry** to test the network again at once. Meanwhile Gitbox keeps trying quietly in the background, about every 30 seconds. When the server answers, the notice goes away and the stopped check runs by itself. Servers that still answer keep working while another is down.
 
 #### Opening Gitbox again
 
-When you quit Gitbox and open it again soon after, the window shows the status it had at once, with **Refreshing…** in the logo bar. The last status counts as recent for the quick check interval, never less than 5 minutes, or 15 minutes when the quick check is off, and only while the config is the same as when Gitbox quit. Gitbox still reads every working tree again, and the startup check fetches only the clones that changed, as any check does. Credentials, mirrors and pull requests are checked as on any start. An older status, or one from before a config change, isn't shown, and **Refreshing…** stays on until the check ends. Gitbox keeps the last status in `status-snapshot.json` next to `gitbox.json`, readable only by you and with no error text, URL or token. Remote hosts keep their own status on the host.
+When you quit Gitbox and open it again soon after, the window can show the status it had at once. The last status counts as recent for the quick check interval, never less than 5 minutes, or 15 minutes when the quick check is off, and only while the config is the same as when Gitbox quit. Gitbox still reads every working tree again, and the startup check fetches only the clones that changed, as any check does. Credentials, mirrors and pull requests are checked as on any start. If the saved status is too old or predates a config change, the window waits for the current checks. Gitbox keeps the last status in `status-snapshot.json` next to `gitbox.json`, readable only by you and with no error text, URL or token. Remote hosts keep their own status on the host.
 
 #### Viewing details
 
@@ -411,7 +413,7 @@ Open the project's ⋯ menu and choose **Stop showing this project**. Gitbox rem
 
 The same menu offers **Delete clone folder…**. Confirm permanent deletion to remove both the folder and the project entry. Gitbox keeps the entry and shows the failure if it cannot verify or remove the folder. A clone that contains another Git repo or has linked worktrees requires separate handling.
 
-The logo bar's **trash icon** turns on delete mode. A banner at the top of the content explains the mode and offers **Exit**. Every account, project and mirror row then ends with the same small ✕, and its status dot stays visible. Hovering a ✕ fills it red. On a project the ✕ starts **Stop showing this project**, on an account it starts **Delete account**, and on a mirror it removes the mirror group or project. Each ✕ asks for confirmation first.
+The logo bar's **trash icon** turns on delete mode. The bottom status bar explains the mode and offers **Exit**. Every account, project and mirror row then ends with the same small ✕, and its status dot stays visible. Hovering a ✕ fills it red. On a project the ✕ starts **Stop showing this project**, on an account it starts **Delete account**, and on a mirror it removes the mirror group or project. Each ✕ asks for confirmation first.
 
 In the account's ⋯ menu, choose **Delete account** and type the account name. The confirmation lists the affected sources, projects and mirrors. Gitbox removes the account, its stored token and its SSH key with its `Host` entry, and keeps its clone folders on disk by default. Select **Also delete the tracked clone folders on disk** and confirm to remove those folders too. If any folder cannot be removed, Gitbox lists the failures and keeps the account so you can resolve them and retry. Some folders may already have been removed.
 
@@ -438,7 +440,7 @@ A **+** chip after the cards creates a new mirror group.
 
 ### Mirror count
 
-When mirrors are configured, the summary footer shows how many are active, as `active/total mirrors`, in red when any mirror has errors. The **Mirrors** entry of the sidebar opens them.
+When mirrors are configured, the second line of the bottom status bar usually shows how many are active, as `active/total mirrors`, in red when any mirror has errors. The **Mirrors** entry of the sidebar opens them.
 
 ### Mirror actions
 
@@ -515,7 +517,7 @@ The left index lists the sections and their groups; clicking one scrolls to it. 
 - **Updates → Maximum fetch age** — 1h, 6h, 12h or 24h: the longest a clone goes without a full fetch.
 - **Updates → Idle sweep** — On or Off for the full fetch of every clone while I am not using Gitbox.
 - **Updates → Show plan before Pull all** — On or Off for the plan before the bulk pull (see [Pull all](#pull-all)).
-- **Pull requests → PR / reviews** — show badges with counts for your open PRs and review requests. With it on, **Include drafts** counts draft PRs too.
+- **Pull requests → PR / reviews** — show badges with counts for your open PRs and review requests. Select a badge to see the PRs and their links in the bottom status bar. With it on, **Include drafts** counts draft PRs too.
 - **Global Git → Global gitignore** — the automatic startup check of `~/.gitignore_global` (see [Global gitignore warning](#global-gitignore-warning)).
 
 **Tools** holds the helpers:
@@ -537,7 +539,7 @@ The left index lists the sections and their groups; clicking one scrolls to it. 
 
 In a local window, **Export diagnostics…** in the header shows the JSON preview. Select **Save JSON…** to choose a file on this computer. Gitbox saves the preview exactly as shown. The file describes the structure of the configuration without any identifying data: accounts, hosts, sources, clones, roots and mirrors appear as placeholders such as `account-1`, `host-1`, `repo-1` and `root-1`, numbered within the file, with their provider, credential type, flags and last status. Global settings keep their values when they are choices, such as the theme or the quick check interval; paths, URLs, hostnames, names and commands appear only as a count or as present. The file also includes versions, recent operation codes and timings with the placeholder of the clone that failed, fetch queue depth, scheduler state, and startup timings. You can attach the saved file to a bug report.
 
-At startup, Gitbox checks credential permissions without reading token contents. If it detects exposure, a warning appears above the dashboard, and **Review permissions** opens System check. The audit reports problems and unverifiable permissions; it never repairs them automatically. See [Credential file permissions](credentials.md#credential-file-permissions).
+At startup, Gitbox checks credential permissions without reading token contents. If it detects exposure, the bottom status bar shows a warning. **Review permissions** opens System check. The audit reports problems and unverifiable permissions; it never repairs them automatically. See [Credential file permissions](credentials.md#credential-file-permissions).
 
 The add-account and change-credential flows run the same tool check: if you pick the `gcm` credential type on a machine without Git Credential Manager, a yellow banner shows the install command instead of a cryptic authentication failure later on.
 
@@ -586,10 +588,10 @@ Once connected, the remote window, or the host's tab, is the full Gitbox window,
 
 - **What works** — status, **Fetch all**, **Fetch**, repository details, pull request badges, mirror status, **Find projects**, credential checks and **System check**, all run on the host. So do the changes to the host's config: editing, renaming and deleting accounts, roots, mirror groups, adding discovered repositories to the config, ignoring clones, the host's settings and git config fixes, and repairing or restoring its `gitbox.json`. Adding an account and its credential setup run there too: a token is stored on the host, and an SSH key is made and kept there, with its public key copied to this computer's clipboard (see [Remote hosts](credentials.md#remote-hosts)). Cloning, pulling, deleting clones and creating repositories, the sweep, mirror setup, adoption and the reconcile also run on the host. Its daemon keeps long-running actions going when the connection drops. A PR link opens in the browser of this computer.
 - **Opening folders** — VS Code, a terminal profile and an AI harness open the folder on the host: VS Code with its Remote-SSH extension, and the terminal and the harness in a local terminal that runs `ssh -t` into the folder. On Windows a WezTerm or Alacritty profile opens the terminal in its own app, and every other profile in a new console. Other editors show dimmed with "This editor can't open folders on remote hosts", and with an editor chosen for the remote, the rest show dimmed with "This remote opens in the editor chosen in the Remote hosts window". **Reveal in Finder** or **Reveal in Explorer**, the account folder and **Open in Editor** of the config file show dimmed with "Not available for remote hosts".
-- **What is disabled** — autostart is off in this window, with the tooltip "Not available in a remote window". GCM is not offered, because a host refuses it. Language, theme and the sidebar are preferences of this computer, and they keep working. The local window and the remote windows share them: a change in one shows in another the next time it gets focus, and no window's save undoes it.
+- **What is disabled** — autostart is off in this window. Focus or point to a disabled action to see why in the bottom status bar. GCM is not offered, because a host refuses it. Language, theme and the sidebar are preferences of this computer, and they keep working. The local window and the remote windows share them: a change in one shows in another the next time it gets focus, and no window's save undoes it.
 - **The switcher** — in a remote window the host switcher shows the alias, the system of the host, and the connection state. Its menu also opens the connection log; in a host's tab, the **+** menu does. A red **!** means the host sent a longer list than the window shows.
 - **The tint** — the sidebar carries a light tint of the color chosen in the Remote hosts window, and the band over the content, the host's selected tab and the alias badge of the host switcher take a solid shade of the color, with text that keeps 4.5:1. The logo bar, the content, the cards and the status colors stay as in the local window, whose band is grey.
-- **Reconnect** — when the connection drops, the last state stays on screen, dimmed, under a **Disconnected from** the host banner with **Connect**, which connects again, clears any error the disconnection left and reloads everything. The actions come back once the host's clones are reconciled and their status refreshed.
+- **Reconnect** — when the connection drops, the last state stays on screen, dimmed. The bottom status bar shows the connection state and offers **Connect** when a manual retry is available. The actions come back once Gitbox refreshes the host's clones.
 - **Links** — an `https` link opens at once. An `http` link, such as a LAN Gitea account, opens after a dialog that shows the full address. Any other kind of link is refused. This applies to the main window too.
 
 `ssh <alias>` must log in without any prompt first. A host without a `gitbox.json` gets one through the onboarding above. [Remote mode](remote-mode.md) covers the setup, what is installed and where, what works on a remote, what a dropped connection does to a clone, the connection log and every error code.
@@ -608,7 +610,7 @@ The main window shows each computer it manages in a tab of its own, a session. I
 - **Tab order** — dragging a host's tab moves it among the host tabs, and **Shift+←** or **Shift+→** moves the focused one a place. **This computer** always stays first and the **+** last, and the **+** menu lists the open hosts in the same order. The order lasts while Gitbox runs: a host opened later joins at the end.
 - **Up to eight sessions** — the window holds up to eight sessions, sessions the pill closed that are still connected included. At the limit, opening a host ends the oldest of those to make room; with none, the host does not open and Gitbox asks me to close one first.
 - **A host another window has open** — a host is open in one window at a time, so Gitbox never holds two connections to it. When a window of its own (`GitboxApp --remote <alias>`) already has the host, choosing the host brings that window to the front instead of opening a tab. Launching `GitboxApp --remote <alias>` while the main window has the host shows its tab instead of opening a second window.
-- **The update** — the update pill shows in the footer of every tab, and the notice after an interrupted update stays above every tab, since both concern the app (see [Update notification](#update-notification)).
+- **The update** — the update pill stays in the logo bar when I switch tabs, and the notice after an interrupted update stays above every tab, since both concern the app (see [Update notification](#update-notification)).
 
 #### Session pill
 
@@ -628,7 +630,7 @@ With **Windows** chosen in **Preferences → General → Appearance → Sessions
 
 ### Update notification
 
-Gitbox checks for updates at launch and every six hours while it runs. When a newer version is available, an amber pill appears on the right of the footer with the new version. Click it to download and apply the update in place. Gitbox verifies the release signature and checksum and refuses an update that fails either check; see [Release signing](release-signing.md). It replaces only what is already installed next to the app (on macOS, the whole `GitboxApp.app` bundle) and restarts on the new version. If the new version can't start on its own, the pill says so: click **Quit** and start the app again. The pill shows on every launch until you update; the ✕ hides it until the next launch.
+Gitbox checks for updates at launch and every six hours while it runs. When a newer version is available, an amber pill appears next to the GitBox title in the logo bar. Click it to download and apply the update in place. Gitbox verifies the release signature and checksum and refuses an update that fails either check; see [Release signing](release-signing.md). It replaces only what is already installed next to the app (on macOS, the whole `GitboxApp.app` bundle) and restarts on the new version. If the new version can't start on its own, the pill says so: click **Quit** and start the app again. The pill shows on every launch until you update; the ✕ hides it until the next launch.
 
 If the first launch is interrupted, reopen Gitbox. Choose **Roll back** to restore the previous version, or **Keep this version** after confirming it works. Gitbox retains the backup for up to seven days and checks its integrity before restoring it.
 
@@ -638,17 +640,17 @@ The updater follows the release GitHub marks as latest, so a v1 GUI moves to v2 
 
 ### Global identity warning
 
-If your `~/.gitconfig` has a global `user.name` or `user.email`, an **orange banner** appears at the top of the dashboard, because a global identity can override the per-repo identities Gitbox sets for each account. Click **Remove** to clear those entries, or dismiss the banner with **✕**.
+If your `~/.gitconfig` has a global `user.name` or `user.email`, the bottom status bar shows an orange warning because a global identity can override the per-repo identities Gitbox sets for each account. Click **Remove** to clear those entries, or dismiss the warning with **✕**.
 
 ### Global credential helper warning
 
-When at least one account uses GCM, Gitbox checks that your global `~/.gitconfig` has a `credential.helper` that resolves to Git Credential Manager (`manager`, the legacy `manager-core`, or an absolute path to the `git-credential-manager` binary) and `credential.credentialStore` set for your OS (`keychain` on macOS, `wincredman` on Windows, `secretservice` on Linux). If not, a second orange banner names the problem. Without a GCM helper, sign-in falls through to a terminal prompt and fails in the app with `fatal: could not read Password ... Device not configured`.
+When at least one account uses GCM, Gitbox checks that your global `~/.gitconfig` has a `credential.helper` that resolves to Git Credential Manager (`manager`, the legacy `manager-core`, or an absolute path to the `git-credential-manager` binary) and `credential.credentialStore` set for your OS (`keychain` on macOS, `wincredman` on Windows, `secretservice` on Linux). If a setting needs attention, the bottom status bar names the problem. Without a GCM helper, sign-in falls through to a terminal prompt and fails in the app with `fatal: could not read Password ... Device not configured`.
 
-Click **Configure** to fix both entries in one step. Gitbox also saves the same defaults in `gitbox.json`, so the check keeps passing even if `~/.gitconfig` is edited later. Dismiss the banner with **✕** to handle it by hand.
+Click **Configure** to fix both entries in one step. Gitbox also saves the same defaults in `gitbox.json`, so the check keeps passing even if `~/.gitconfig` is edited later. Dismiss the warning with **✕** to handle it by hand.
 
 ### Global gitignore warning
 
-Gitbox shows a banner when `~/.gitignore_global` is missing, its recommended block is out of date, managed patterns are duplicated outside the block, or `core.excludesfile` is unset. **Install** writes a curated block of OS-junk patterns (`.DS_Store`, `Thumbs.db`, `*~`, …), points `core.excludesfile` at it, and saves a timestamped `.bak-YYYYMMDD-HHMMSS` copy of any existing file, keeping the last three. Patterns and comments you add outside the managed block survive every reinstall.
+The bottom status bar shows a warning when `~/.gitignore_global` is missing, its recommended block is out of date, managed patterns are duplicated outside the block, or `core.excludesfile` is unset. **Install** writes a curated block of OS-junk patterns (`.DS_Store`, `Thumbs.db`, `*~`, …), points `core.excludesfile` at it, and saves a timestamped `.bak-YYYYMMDD-HHMMSS` copy of any existing file, keeping the last three. Patterns and comments you add outside the managed block survive every reinstall.
 
 **Preferences → This computer → Global Git → Global gitignore** turns the automatic startup check on or off (`global.check_global_gitignore`). The **Install** button always works, whatever the setting. The managed-block format is in [Architecture › pkg/gitignore](architecture.md#pkggitignore--global-gitignore-self-heal).
 

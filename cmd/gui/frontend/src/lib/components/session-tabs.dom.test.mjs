@@ -216,11 +216,16 @@ test('a fresh window shows this computer as its one tab', async (t) => {
 })
 
 test('the app\'s update shows in a remote tab too', async (t) => {
-  const { screen, waitFor, emit, tab } = await tabbedWindow(t)
+  const { screen, waitFor, emit, tab, window } = await tabbedWindow(t)
   assert.equal(tab(remoteID).getAttribute('aria-selected'), 'true')
   // Go tells the window's default session; the pill is the app's.
   emit('update:available', { available: true, current: '1.0.0', latest: '9.9.9', url: 'https://example.invalid/release', selfUpdate: true })
-  await waitFor(() => assert.ok(screen.getByRole('button', { name: '9.9.9 available' })))
+  const update = await screen.findByRole('button', { name: '9.9.9 available' })
+  const top = window.document.querySelector('header.topbar')
+  const below = (a, b) => !!(a.compareDocumentPosition(b) & window.Node.DOCUMENT_POSITION_FOLLOWING)
+  assert.ok(top.contains(update), 'the update belongs to the logo bar')
+  assert.ok(below(top.querySelector('.brand'), update))
+  assert.ok(below(update, top.querySelector('.topbar-actions')))
 })
 
 test('switching tabs shows each session alone, and a modal stays with its tab', async (t) => {
@@ -229,9 +234,8 @@ test('switching tabs shows each session alone, and a modal stays with its tab', 
   const shows = (needle) => text(window).includes(needle)
   // The session section of Preferences (#475): This computer, or Host <alias>.
   const settingButton = (label) => within(window.document.querySelector('[data-section="session"]')).getByRole('button', { name: label })
-  // What needs me counts on the tab; the mirrors count in the footer.
+  // What needs me counts on the tab.
   const pendingBadge = () => window.document.querySelector('[role="tablist"] .selected .count')?.textContent
-  const footerMirrors = () => /mirrors/.test(window.document.querySelector('footer.summary').textContent)
   const accountsShown = () => [...window.document.querySelectorAll('nav.side button.nav[title]')].map((b) => b.title).filter((k) => k === homeAccount || k === workAccount)
 
   // alpha on screen: its account, repositories and counters, and nothing of this computer's.
@@ -241,7 +245,6 @@ test('switching tabs shows each session alone, and a modal stays with its tab', 
   assert.ok(shows('work-behind'))
   assert.ok(!shows('homesrc') && !shows('home-dirty'), 'this computer\'s accounts and repositories are gone')
   assert.equal(pendingBadge(), '2', 'alpha counts its own two clones that need me')
-  assert.ok(!footerMirrors(), 'alpha has no mirrors')
   assert.equal(window.document.querySelector('.pr-badge'), null, 'alpha shows no PRs')
 
   // Back to this computer.
@@ -252,13 +255,12 @@ test('switching tabs shows each session alone, and a modal stays with its tab', 
   assert.ok(shows('homesrc') && shows('home-dirty'))
   assert.ok(!shows('worksrc') && !shows('work-behind'), 'alpha\'s accounts and repositories are gone')
   assert.equal(pendingBadge(), '1')
-  assert.ok(footerMirrors(), 'this computer counts its mirrors')
 
   // This computer's PRs and notice stay on its tab.
   emit('pr:refreshed', { accountKey: homeAccount, byRepo: { 'example/home-dirty': { authored: [{ number: 7, title: 'Fixture change', url: 'https://example.invalid/pr/7', author: homeAccount, updated: '', isDraft: false, repoFull: 'example/home-dirty' }], reviewRequested: [] } } })
   await waitFor(() => assert.ok(window.document.querySelector('.pr-badge')))
   defaultBundle.pushNotice('info', 'Only on this computer')
-  await waitFor(() => assert.ok(screen.getByText('Only on this computer')))
+  assert.ok((await screen.findByText('Only on this computer')).closest('footer.status-footer'))
 
   // Its session settings: a 15-minute periodic fetch and PR badges on.
   await fireEvent.click(screen.getByTitle('Preferences'))
@@ -560,12 +562,13 @@ test('the window follows Go\'s view mode at once, between tabs and the pill', as
   assert.deepEqual(native.unexpected, [])
 })
 
-test('the logo bar has no rings, the tabs sit below it, and every session has the same band', async (t) => {
+test('the tabs sit below the logo bar and each session ends in a two-line status footer', async (t) => {
   const ui = await tabbedWindow(t)
   const { screen, fireEvent, waitFor, window, tab } = ui
   const doc = window.document
   const card = () => doc.querySelector('.app:not(.inactive)')
-  const footer = () => doc.querySelector('footer.summary').textContent
+  const footer = () => card().querySelector(':scope > footer.status-footer')
+  const summary = () => footer().querySelector('[data-status-summary]')
   const below = (a, b) => !!(a.compareDocumentPosition(b) & window.Node.DOCUMENT_POSITION_FOLLOWING)
 
   // The frame: the logo bar, then the tabs, then the card with the content.
@@ -573,13 +576,16 @@ test('the logo bar has no rings, the tabs sit below it, and every session has th
   const tablist = screen.getByRole('tablist', { name: 'Open sessions' })
   assert.ok(below(topbar, tablist), 'the tabs come after the logo bar')
   assert.ok(below(tablist, card()), 'the card comes after the tabs')
-  assert.ok(card().contains(doc.querySelector('footer.summary')), 'the footer is inside the card')
+  assert.ok(footer(), 'the footer is inside the card')
+  assert.ok(below(card().querySelector('.body'), footer()), 'the status footer follows the view')
+  assert.equal(footer().querySelectorAll(':scope > .status-line').length, 2)
   assert.ok('frame' in doc.documentElement.dataset)
-  // No rings and no host pill in tabs view; the footer keeps the counts.
+  // No rings and no host pill in tabs view.
   assert.equal(doc.querySelector('.health-ring'), null)
   assert.equal(screen.queryByRole('button', { name: /Click to (open|switch)/ }), null)
-  assert.match(footer(), /up to date/)
-  assert.match(footer(), /1 behind/)
+  assert.match(summary().textContent, /up to date/)
+  assert.match(summary().textContent, /1 behind/)
+  assert.doesNotMatch(summary().textContent, /\d+\/\d+ mirrors/)
 
   // alpha's band, tinted, and this computer's, grey, have the same thickness.
   assert.ok('remoteTint' in doc.documentElement.dataset, 'alpha paints its tint')
@@ -591,7 +597,8 @@ test('the logo bar has no rings, the tabs sit below it, and every session has th
   assert.ok(!('remoteTint' in doc.documentElement.dataset), 'this computer is not tinted')
   assert.equal(window.getComputedStyle(card()).borderTopWidth, alphaBand)
   assert.equal(window.getComputedStyle(doc.querySelector('header.topbar')).paddingTop, alphaTop, 'the logo bar keeps its height')
-  assert.match(footer(), /\d\/1 mirrors/)
+  assert.equal(footer().querySelectorAll(':scope > .status-line').length, 2)
+  assert.match(summary().textContent, /\d+\/1 mirrors/)
   assert.ok(below(doc.querySelector('header.topbar'), screen.getByRole('tablist', { name: 'Open sessions' })))
   assert.deepEqual(ui.native.unexpected, [])
 })
