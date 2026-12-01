@@ -731,9 +731,10 @@ var readOnlyCalls = []struct {
 
 // readOnlyHostConfig is the host's gitbox.json: one account on a server
 // the container cannot reach, one clone, and an AI harness that detection
-// will mark missing, so a background save would change the file.
+// will mark missing, so a background save would change the file. It is in
+// the current format, so that save keeps the version as well.
 const readOnlyHostConfig = `{
-  "version": 5,
+  "version": 6,
   "global": {
     "roots": ["` + testHome + `/git"],
     "theme": "dark",
