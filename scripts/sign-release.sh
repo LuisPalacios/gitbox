@@ -9,7 +9,7 @@
 # signature against allowed_signers, uploads checksums.sha256.sig and
 # publishes the release. The private key never leaves the agent; the
 # public half is pkg/update/release-signing-key.pub, the same key the
-# updater pins. See docs/release-signing.md.
+# updater pins. See docs/releasing.md.
 #
 # Usage:
 #   ./scripts/sign-release.sh v2.2.0            # sign and publish the draft

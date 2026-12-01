@@ -1,10 +1,10 @@
-// Configuration file for gitbox (v5 format)
+// Configuration file for gitbox (v6 format)
 // Location: $HOME/.config/gitbox/gitbox.json
 //
 // REMOVE ALL COMMENTS BEFORE USING THIS FILE
 // (Standard JSON does not support comments; this file is a documented template only)
 // Unknown keys directly inside global, an account, a source or a repository
-// are preserved on save for v5 compatibility. They do not affect older builds.
+// are preserved on save for forward compatibility. They do not affect older builds.
 //
 // Structure:
 //   "accounts" → WHO you are on each server (credentials, identity)
@@ -21,7 +21,7 @@
     // JSON Schema reference for editor validation and autocompletion
     "$schema": "https://raw.githubusercontent.com/LuisPalacios/gitbox/main/json/gitbox.schema.json",
 
-    // Format version. Always 5. (v2, v3 and v4 files migrate to v5 automatically on load.)
+    // Format version. Always 6. (v2 to v5 files migrate to v6 automatically on load.)
     "version": 6,
 
     // ──────────────────────────────────────────────────────────────────────────────

@@ -22,7 +22,7 @@
 #   NOTARY_PROFILE  notarytool keychain profile (xcrun notarytool
 #                   store-credentials); needs APPLE_IDENTITY
 #
-# Output stays in ~/.cache/gitbox-release/<tag>/. See docs/release-signing.md.
+# Output stays in ~/.cache/gitbox-release/<tag>/. See docs/releasing.md.
 
 set -euo pipefail
 

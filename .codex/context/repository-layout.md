@@ -38,18 +38,21 @@ pkg/                      Shared Go library
 internal/
   secretcheck/            Structural secret canary shared by the tests of cmd/gui and pkg/rpc (test-only import)
 docs/
-  README.md               Documentation index
-  gui-guide.md            GUI guide
-  developer-guide.md      Build instructions, contributing
-  architecture.md         Technical design
-  credentials.md          Credential setup guide
-  testing.md              Test levels, fixture format, pre-PR and release checklists
-  testing-reference.md    Test inventory, harness internals
+  README.md               Documentation index by audience, with reading times
+  getting-started.md      New users: first launch to first clone
+  gui-guide.md            Everyday use of the window, sync, actions, deleting
+  customizing.md          Preferences, system check, editors, terminals, AI harnesses, workspaces, updates
+  credentials.md          GCM, token and SSH setup, troubleshooting (app links its anchors)
+  remote-mode.md          Repositories of another computer over SSH
+  config-reference.md     gitbox.json keys, versions, backups, folder resolution
+  release-notes.md        Notable changes in the next release
+  developer-guide.md      Build, design rules, extending, harness catalog, screenshots, contributing
+  architecture.md         Technical design, package map, remote internals, security model
+  testing.md              Test levels, test map, fixture, health check, pre-PR and release checklists
+  local-gate.md           Local merge gate, hooks, what runs on GitHub
   multiplatform.md        Remote hosts (.env) for cross-platform testing
-  macos-signing.md        macOS code signing setup
-  release-signing.md      Release signing: draft → sign-release.sh → publish, agent setup, fork key swap
-  worktree-workflow.md    Supervised issue batches and parallel worktree sessions
-  agentic-tools-directory.md  AI harness / agentic tools directory
+  worktree-workflow.md    Issue worktrees, supervised batches, merging
+  releasing.md            Versioning, release procedure, signing, macOS notarization
   es/                     Spanish counterparts of every doc above
   diagrams/               Architecture diagrams
 assets/                   Icons, logo, README screenshots (captured with scripts/demo-fleet)

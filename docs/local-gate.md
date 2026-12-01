@@ -1,42 +1,37 @@
 # Local gate
 
-`scripts/gate.sh` verifies one exact commit on macOS, Linux and Windows in parallel, plus the sshd integration tests of remote mode, on my own machines, and replaces the GitHub PR checks as the merge gate. This page explains how it works and how to reproduce it in another repository.
+> For maintainers: how `scripts/gate.sh` verifies a commit on my own machines, what the git hooks enforce, and what still runs on GitHub.
+
+`scripts/gate.sh` verifies one exact commit on macOS, Linux and Windows in parallel, plus the sshd tests of remote mode. It is the merge gate.
 
 ## Why I gate locally
 
-The PR checks waited on GitHub-hosted runners. The macOS job ran for about a minute but often sat 5–15 minutes in the queue, and a required-checks ruleset blocked every change on it. Self-hosted runners would remove the queue, but on a public repository a pull request from a fork could run code on them.
-
-The local gate keeps the verification on hardware I control and never runs code I did not review. GitHub keeps an informational Linux check on pull requests, and the release workflow still builds and tests every platform before a release.
+Hosted runners queued the macOS job for up to 15 minutes, and self-hosted runners on a public repository could run code from a fork's pull request. The local gate runs on hardware I control and only code I reviewed.
 
 ## How a run works
 
-1. The gate refuses to run when tracked files have uncommitted changes, because it tests the committed `HEAD`, not the working tree.
-2. It bundles `HEAD` and its tags with `git bundle`. The tags let `git describe` work, as the CI checkout's `fetch-depth: 0` does.
-3. For each lane it copies the bundle and `scripts/gate-lane.sh` to the lane's host, under `~/.cache/gitbox-gate/in/`. The lane deletes both when it ends, whether it passes or fails, and removes files that an interrupted run left there more than a day ago.
-4. All lanes run at once. Each lane fetches its own bundle into its own cache repository, so lanes that share a host never race on the same files, clones the commit into a clean directory under `~/.cache/gitbox-gate/`, and runs its checks.
-5. The gate prints one summary line per lane and keeps each lane's full log under `${TMPDIR:-/tmp}/gitbox-gate/<sha>/<lane>.log`.
-6. When every lane passes, the gate records a marker for the SHA.
+1. The gate refuses uncommitted changes to tracked files: it tests the committed `HEAD`, never the working tree.
+2. It bundles `HEAD` and its tags and copies the bundle and `scripts/gate-lane.sh` to each lane's host under `~/.cache/gitbox-gate/in/`.
+3. All lanes run at once, each in a clean clone at `~/.cache/gitbox-gate/work-<lane>-<sha>`, with temporary files under `~/.cache/gitbox-gate/t-<lane>-<sha>` instead of `/tmp`.
+4. The gate prints one line per lane and keeps each log at `${TMPDIR:-/tmp}/gitbox-gate/<sha>/<lane>.log`.
+5. When every lane passes, it records a marker for the SHA.
 
-A lane deletes its clone after a pass (`GATE_KEEP=1` keeps it) and keeps it after a failure for inspection. Clones older than a day are removed on the next run.
+A lane deletes its clone after a pass (`GATE_KEEP=1` keeps it) and keeps it after a failure. Leftovers older than a day go on the next run.
 
-Each lane also sends every temporary file (Go build and test folders, npm, Node's compile cache) to its own folder, `~/.cache/gitbox-gate/t-<lane>-<sha>`, instead of the host's `/tmp`, and deletes that folder when it ends, whether it passes or fails. A small `/tmp`, such as a tmpfs, no longer fills up across runs. A folder that an interrupted run left behind is removed after a day.
+## Lanes
 
-## What each lane runs
+Every lane but remote-it builds like a release: the frontend, the three `gitbox-server` binaries (checked against their pinned SHA-256) and the GUI with `wails@v2.16.0 build -tags serverbin`. It checks that the regenerated bindings match the committed ones, and `scripts/check-gui-artifact.sh` checks the stamp, the three server targets and the size ceiling in `scripts/size-ceilings.txt`.
 
-Every lane but remote-it builds the embedded frontend with `npm ci && npm run build`, builds the GUI with the Wails CLI version that CI pins (`go run github.com/wailsapp/wails/v2/cmd/wails@v2.16.0 build`), checks that the bindings that build regenerated match the committed ones, and checks the built executable.
+- **mac**: `HEALTH_FUZZ=1 ./scripts/health.sh` (every checker, including the eight fuzz targets and the harness drift check) and the three coordination suites. The build targets macOS 13.
+- **linux**: `go vet ./...`, `go test -short ./...` and `bash scripts/test-bootstrap.sh`, then the build with `-tags webkit2_41`.
+- **win**: the three coordination suites, `go test -short ./...` and the bootstrap fixtures, then the build. It sets `core.autocrlf=false` and `core.longpaths=true` through `GIT_CONFIG_COUNT` only, so the host's global Git config never changes.
+- **remote-it**: `scripts/remote-it.sh` on the linux host, in `GITBOX_SHARDS` processes (default 3), each test against a fresh container. It builds no GUI. See [Testing › Remote mode tests](testing.md#remote-mode-tests).
 
-The build is the one a release makes. Each of those lanes compiles the three `gitbox-server` binaries with `scripts/build-server.sh`, runs the test that reads each one back against its pinned SHA-256, and builds the GUI with `-tags serverbin` so that it carries them. `scripts/check-gui-artifact.sh` then fails the lane unless `GitboxApp --version` and `GitboxApp --list-server-targets` report exactly the version and commit of the lane's stamp with all three targets, and unless the main executable is within its ceiling in `scripts/size-ceilings.txt`.
+The real-host tests (`scripts/remote-host-it.sh`) need a disposable Mac account, so they are not a lane. I run them by hand when a change touches the host side of remote mode, and say so in the PR.
 
-- **mac:** `HEALTH_FUZZ=1 ./scripts/health.sh` (every checker, including vet and staticcheck for linux, darwin and windows, the unit tests, bootstrap fixtures, Markdown lint and the harness mirror check), plus both coordination suites. Each fuzz target runs a fixed number of executions, not a time, so a pass that found nothing never fails at the end of its time (#409; see [Testing reference › Fuzz properties](testing-reference.md#fuzz-properties)). The four fuzz targets run at the same time, and so do the race pass over `cmd/gui`, `pkg/config` and `pkg/git` and the plain `go test -short` pass over the other packages (#416). The build targets macOS 13 like the release.
-- **linux:** `go vet ./...`, `go test -short ./...` and `bash scripts/test-bootstrap.sh`, then the build with `-tags webkit2_41`.
-- **win:** both coordination suites, `go test -short ./...` and `bash scripts/test-bootstrap.sh`, then the build. The lane sets `core.autocrlf=false` and `core.longpaths=true` through `GIT_CONFIG_COUNT` for its own processes, so the host user's global Git config never changes.
-- **remote-it:** `bash scripts/remote-it.sh` on the linux lane's host, at the same time as the linux lane. It builds the `gitbox-sshd` image from `test/sshd`, builds a `linux/amd64` server with the `e2e_sentinel` tag, and runs the `go test -race -tags sshd_integration ./pkg/remote/` battery in `GITBOX_SHARDS` test processes at once (default 3): the bootstrap scenarios of remote mode, each against a fresh container on an internal Docker network. The script lists the tests, deals them round-robin to the shards, fails when the shards do not cover the whole list, and prints each shard's log in order. It builds no GUI. See [Testing › Remote mode tests](testing.md#remote-mode-tests).
+## Hosts
 
-The real-host tests of macOS hosts (`scripts/remote-host-it.sh`, #245) are not a lane. They need a disposable account on a Mac with Remote Login, which a clean clone on a lane host cannot assume, and the remote-it lane already proves the protocol on every commit. I run them by hand when a change touches the host side of remote mode (the probe, the install and start scripts, the server or its doctor), and the pull request says so.
-
-## Hosts and prerequisites
-
-The gate reads the hosts from `.env`, the same file as `ship.sh` and `smoke.sh` (see [Multiplatform](multiplatform.md)). A lane runs locally when this machine matches its platform, and over SSH otherwise:
+Hosts come from `.env` ([Multiplatform](multiplatform.md)). A lane runs locally when this machine matches its platform, over SSH otherwise:
 
 ```bash
 SSH_WIN_HOST="user@windows-host"     # win lane (or SSH_WIN_INTEL_HOST)
@@ -44,11 +39,7 @@ SSH_LINUX_HOST="user@linux-host"     # linux and remote-it lanes
 SSH_MAC_ARM_HOST=""                  # mac lane; empty when the gate runs on that Mac
 ```
 
-A linked worktree has no `.env` of its own, so the scripts fall back to the main clone's `.env`.
-
-Each host needs key-based SSH without prompts (`BatchMode`), `git`, Go, Node with npm, `ssh-keygen` from OpenSSH 8.2 or later for the bootstrap fixtures, and `bash` (Git Bash on Windows). The mac and win lanes also need `uv`. The mac lane runs the health check, so it needs the health tools from the [developer guide](developer-guide.md#health-check) (`shellcheck`, `actionlint`, `pnpm`). The Linux host needs the GTK 3 and WebKitGTK 4.1 development packages (`libgtk-3-dev libwebkit2gtk-4.1-dev` on Debian or Ubuntu). Debian works as well as Ubuntu; only the release AppImage depends on an Ubuntu base, and the release still builds on GitHub. The remote-it lane needs Docker on the Linux host, with the SSH user in the `docker` group; Docker Desktop on macOS cannot reach container IPs from the host, so that lane runs on Linux only. Its first run pulls `debian:bookworm-slim` and the OpenSSH, fish and git packages.
-
-The first run on a host downloads Go modules, npm packages and the Wails CLI. Later runs reuse those caches, which is where most of the speed comes from.
+A linked worktree uses the main clone's `.env`. Each host needs key-based SSH without prompts, `git`, Go, Node with npm, `ssh-keygen` from OpenSSH 8.2 or later and `bash` (Git Bash on Windows). The mac and win lanes need `uv`, and the mac lane the [health check tools](testing.md#health-check). The Linux host needs `libgtk-3-dev libwebkit2gtk-4.1-dev`; Debian works as well as Ubuntu. The remote-it lane needs Docker there with the SSH user in the `docker` group; Docker Desktop on macOS cannot reach container IPs, so it is Linux-only. The first run on a host fills the Go, npm and Wails caches.
 
 ## Running the gate
 
@@ -56,63 +47,58 @@ The first run on a host downloads Go modules, npm packages and the Wails CLI. La
 ./scripts/gate.sh                  # every lane
 ./scripts/gate.sh --only linux     # one lane (repeatable)
 ./scripts/gate.sh --skip win       # every lane but one (repeatable)
-./scripts/gate.sh --only remote-it # the sshd integration tests only
 ./scripts/gate.sh --auto           # skip remote-it when the diff cannot affect it
 ./scripts/gate.sh --report         # publish the HEAD marker as a commit status
 ```
 
-`--only` and `--skip` record a **partial** marker. I use them when a host is down, and say so in the PR.
+`--only` and `--skip` record a **partial** marker, for when a host is down; the PR says so.
 
-`--auto` asks `scripts/gate-scope.sh` whether the diff of `HEAD` against `origin/main` can change the remote-it lane. When it cannot, the gate skips that lane, which leaves `win` as the slowest, and records a partial marker with `skipped=remote-it` and `auto_skip=remote-it`. `/merge-pr` accepts that marker without asking, after it re-runs `gate-scope.sh` itself. Any other partial marker still needs my explicit acceptance.
+`--auto` asks `scripts/gate-scope.sh` whether the diff against `origin/main` can change the remote-it lane: anything under `pkg/remote/`, `test/sshd/` or `test/fakeforge/`, `go.mod`, `go.sum`, the gate scripts, or a non-test Go file the lane compiles. Any doubt counts as needed. Otherwise it skips the lane and records a partial marker with `auto_skip=remote-it`, which `/merge-pr` accepts after re-checking the scope. Any other partial marker needs my explicit acceptance.
 
-The lane is **needed** when the diff touches one of these, and **unaffected** otherwise:
+`--report` posts the marker of a pushed commit as a `local-gate` status: `success` for a full pass, `pending` for a partial one.
 
-- Anything under `pkg/remote/`, `test/sshd/` or `test/fakeforge/`.
-- `go.mod`, `go.sum`, `scripts/remote-it.sh`, `scripts/gate.sh`, `scripts/gate-lane.sh`, `scripts/gate-scope.sh`, `scripts/stamp.sh` or `scripts/_common.sh`.
-- A non-test Go source or embedded file of any package the lane compiles: the `gitboxserver,e2e_sentinel` build of `cmd/gui`, the fake forge and the `sshd_integration` build of `pkg/remote`, with their dependencies. `go list -deps` derives that set for linux/amd64, so a change in a shared package such as `pkg/git` runs the lane and a change in a Windows-only file does not.
+## Markers and the pre-push hook
 
-Any doubt, such as a failed `git` or `go` call, counts as needed. `scripts/test-gate-scope.sh` covers the rule and runs in the health check's `selftest`.
+The marker lives at `$(git rev-parse --git-common-dir)/gitbox-gate/<sha>`, shared by every worktree. A failed lane removes it; a passing `--only` or `--skip` re-run keeps an earlier full pass.
 
-`--report` posts the marker as a `local-gate` commit status on GitHub: `success` for a full pass, `pending` for a partial one. The commit must already be pushed. It selects the `gh` account from the owner in `remote.origin.url`.
+`.githooks/pre-push` enforces it:
 
-## Markers, the pre-push hook and merges
+- A push that updates `main` needs a `pass` marker. A `partial` one passes only with `GATE_ALLOW_PARTIAL=1`.
+- A push to another branch runs `gofmt -s -l`, `go vet ./...` and `go test -short ./...` unless the commit has a marker, building the frontend first when `cmd/gui/frontend/dist` is missing.
+- Tag pushes and branch deletions skip the gate and the Go checks.
 
-The marker is a small text file at `$(git rev-parse --git-common-dir)/gitbox-gate/<sha>` with the status, the lanes and their durations. The git common dir is shared by every worktree of the clone, so a gate run in one worktree counts in the others. A failed lane removes the commit's marker, because the latest evidence wins; a passing `--only` or `--skip` re-run keeps an earlier full pass.
+`/merge-pr` merges only a PR head with a `pass` marker or a successful `local-gate` status, and never over a failed GitHub check. A rebase changes the SHA, so the gate runs again. [worktree-workflow.md](worktree-workflow.md) covers merging several PRs on one gate.
 
-`.githooks/pre-push` enforces the gate:
+## Git hooks
 
-- A push that updates `main` needs a `pass` marker for the pushed commit. A `partial` marker passes only with `GATE_ALLOW_PARTIAL=1`, and no marker blocks the push.
-- A push to another branch skips the hook's light checks (`gofmt`, `go vet`, `go test -short`) when the commit already has a marker, and runs them otherwise.
-- Tag pushes and branch deletions skip every check.
+I activate the hooks once per clone:
 
-### Merging several PRs on one gate
+```bash
+git config core.hooksPath .githooks
+```
 
-`/merge-pr 14 12 13` takes the PRs in any order and merges them on one gate. It infers the order: a PR based on another PR's branch goes after that PR, and the rest go by ascending number, or with a conflicting PR moved first when that stacks cleanly. A PR based on neither `main` nor another PR of the request is left out, with the reason. The skill reports the order, cherry-picks each PR's own commits in a scratch worktree from `origin/main`, and runs one `gate.sh --auto` on the tip. It then retargets each stacked PR to `main`, force-pushes each PR branch at its stack position with a lease against its recorded head, and squash-merges them in order. Because PR k's branch then holds PRs 1 to k, each squash lands exactly the tree the gate tested.
+No commit carries AI attribution (an AI co-author trailer, session trailer or "generated with" footer): a squash merge would copy it into `main`. `.githooks/commit-msg` rejects such a message, and `pre-push` rejects any pushed commit or annotated tag message with one, whatever the ref. Both use `.githooks/ai-attribution.sh`, which `/merge-pr` also runs on the PR text. Human co-authors and plain mentions of a tool are fine.
 
-Naming several PRs is the go-ahead for all of that: the order, the retargets, the force pushes, the gate status and the merges. The single gate stops counting when a PR is unusable, when no order avoids a conflict, when a lane fails on the tip, or when a PR head or `main` moved under it; the skill then falls back to one gate per PR for the rest. The final report gives the order, the gate, each merge commit and anything left out.
-
-`/merge-pr` merges only when the PR's head commit has a `pass` marker or a successful `local-gate` status, and when the informational GitHub check has not failed. A rebase gives the head a new SHA, so the gate runs again after it. A squash merge lands the head commit's tree, and `/merge-pr` first makes sure the head contains the latest `main`.
-
-Nothing on GitHub requires a check anymore. The ruleset that protects `main` from deletion and force pushes stays, and the gate depends on the hook being active (`git config core.hooksPath .githooks`). `git push --no-verify` bypasses it, so I never use it on `main`.
+Nothing on GitHub requires a check; the ruleset only protects `main` from deletion and force pushes. `git push --no-verify` bypasses the hook, so I never use it on `main`.
 
 ## What stays on GitHub
 
-- `.github/workflows/pr.yml` runs the Linux `check` job on pull requests and on pushes to `main`: the health check, a Linux GUI build and a `--version` smoke on a clean `ubuntu-22.04` runner. It is informational, so it neither blocks nor delays anything.
-- `.github/workflows/ci.yml` runs on version tags. Its `test` job runs vet, the short tests and both coordination suites on Linux and Windows before it builds and packages their release assets. `scripts/release-macos.sh` builds the macOS assets on my Mac.
+- `.github/workflows/pr.yml` runs the Linux `check` job on pull requests and pushes to `main`: `HEALTH_FUZZ=1 ./scripts/health.sh`, a Linux GUI build and a `--version` smoke on a clean `ubuntu-22.04` runner. It is informational.
+- `.github/workflows/ci.yml` runs on version tags. Its `test` job runs vet, the short tests and the three coordination suites on Linux and Windows, then it builds their release assets into a draft release; my Mac adds macOS ([Releasing](releasing.md)). `gh workflow run ci.yml -f version=v0.0.0` is a dry run that skips the release job.
+
+Neither the gate nor CI launches the GUI; I check that by hand on each desktop.
 
 ## Replicating the gate in another repository
 
-1. Copy `scripts/gate.sh`, `scripts/gate-lane.sh` and the helpers they use from `scripts/_common.sh` (`load_env`, `ssh_host_for`, `run_on`, `platform_label` and the output functions).
-2. Edit the lane steps in `gate-lane.sh` for the project: its build, its test commands and its smoke check. Keep the clean clone, the per-SHA paths and the subshell in `step()`, because bash ignores `set -e` inside a function called from an `if`.
-3. Create a `.env` with one SSH host per remote platform, and check `ssh -o BatchMode=yes <host> true` against each one.
-4. Install the toolchain on each host, then run `./scripts/gate.sh` once to warm the caches.
-5. Add the marker check to the repository's `pre-push` hook and activate it with `git config core.hooksPath .githooks`.
-6. Make the merge procedure require the marker or the `local-gate` status, as `/merge-pr` does.
-7. Remove GitHub's required status checks (rulesets or branch protection), keep the deletion and force-push protection, and keep the slow native jobs only where a release needs them.
+1. Copy `scripts/gate.sh`, `scripts/gate-lane.sh` and the helpers they use from `scripts/_common.sh`.
+2. Edit the lane steps in `gate-lane.sh` for the project's build, tests and smoke. Keep the clean clone, the per-SHA paths and the subshell in `step()`, because bash ignores `set -e` inside a function called from an `if`.
+3. Create a `.env` with one SSH host per platform, check `ssh -o BatchMode=yes <host> true`, install the toolchain and warm the caches with one run.
+4. Add the marker check to the `pre-push` hook and the merge procedure.
+5. Remove GitHub's required status checks, keep deletion and force-push protection, and keep native jobs only where a release needs them.
 
 ## Troubleshooting
 
-- **A lane fails right away with "host unreachable":** the gate checks SSH with a 10-second timeout and `BatchMode`. Wake the host or fix its key, then rerun, or use `--skip <lane>` and accept a partial marker.
-- **"uncommitted changes to tracked files":** commit or stash them; the gate never tests the working tree.
-- **A lane fails:** the summary shows the last lines of its log, and the full log path. The failed clone stays at `~/.cache/gitbox-gate/work-<lane>-<sha>` on that host.
-- **Windows tests fail on locked files:** a handle left open (for example an SQLite connection that only commits through its context manager) keeps the file locked, and temporary-directory cleanup fails. Close the handle explicitly.
+- **"host unreachable" right away:** the gate checks SSH with a 10-second timeout and `BatchMode`. I wake the host or fix its key, or use `--skip <lane>` and accept a partial marker.
+- **"uncommitted changes to tracked files":** I commit first.
+- **A lane fails:** the summary shows the tail of its log and the log path; the clone stays on that host.
+- **Windows tests fail on locked files:** an open handle blocks temp cleanup. I close the handle explicitly.
