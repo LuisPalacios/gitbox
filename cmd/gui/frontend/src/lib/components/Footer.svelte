@@ -132,7 +132,6 @@
     box-sizing: border-box; height: 30px; padding: 0 12px;
     display: flex; align-items: center; gap: 7px; min-width: 0;
   }
-  .status-line + .status-line { border-top: 1px solid var(--border); }
   .status-line[data-tone='error'] { color: var(--alert); background: rgba(var(--alert-rgb), 0.1); }
   .status-line[data-tone='warning'] { background: var(--acct-warn-bg); }
   .status-line[data-tone='work'] { background: var(--activity-bg); }
