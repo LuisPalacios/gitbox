@@ -256,6 +256,7 @@ class MarkdownTest(unittest.TestCase):
         env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
         env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
         subprocess.run(["git", "init", "--quiet", str(self.root)], env=env, check=True)
+        self.put(".git/gitbox-coordination/notes.md", "# Journal\n- item\n")
         valid_config = (SKILL / ".markdownlint-cli2.jsonc").read_text(encoding="utf-8")
         cases = [
             ("clean", "# Main\n", valid_config, 0),
