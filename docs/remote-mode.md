@@ -57,9 +57,10 @@ The session reads **Connecting to {alias}…**, and the first time **Installing 
 
 **Preferences → General → Appearance → Sessions** picks **Tabs** (the default) or **Pill**, applied at once without a reload.
 
-- **Tabs**: **This computer** comes first, one tab per host after it, and the **+** last. Each tab shows how many clones need attention. ⌘1 to ⌘8 (Ctrl elsewhere) pick a tab, ⌘9 the last, ⌘T opens the **+** menu, ⌘W disconnects the host on screen. Arrow keys, **Home** and **End** move between tabs; dragging or **Shift+←**/**Shift+→** reorders hosts until Gitbox quits. The shortcuts do nothing in a text field or dialog. A host tab's ✕ disconnects it.
+- **Tabs**: **This computer** comes first, one tab per host after it, and the **+** last. Each tab shows how many clones need attention. ⌘1 to ⌘8 (Ctrl elsewhere) pick a tab, ⌘9 the last, ⌘T opens the **+** menu, ⌘W disconnects the host on screen. Arrow keys, **Home** and **End** move between tabs; dragging or **Shift+←**/**Shift+→** reorders hosts. The shortcuts do nothing in a text field or dialog. A host tab's ✕ disconnects it.
 - **Pill**: the switcher next to the title names the session on screen and counts the others, such as **+2**. Its menu marks sessions **On screen**, **Not open** or **Closed, still connected**. **Close this session** returns to **This computer** and keeps the host connected for 10 minutes, so choosing it again brings it back as it was.
 - **Both**: each session keeps its own dialogs and status, and hidden ones keep checking. A window holds eight sessions; at the limit, the oldest closed-but-connected one ends, or Gitbox asks to close one.
+- **After a restart**: the main window reopens the hosts it had open at the last quit, in the same order; closed sessions stay closed. **This computer** shows at once while the hosts connect in the background, the one that was on screen first. Once that host connects, the window switches to it, unless another tab was chosen meanwhile; if it fails, the window stays on **This computer** and the host's tab shows the failure. A host removed from the list, or open in a window of its own, is skipped. A `--remote` window neither saves nor reopens hosts.
 
 ## What a remote window can do
 

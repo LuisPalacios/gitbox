@@ -79,6 +79,7 @@ Cambiar la raíz de una fuente o la raíz por defecto fija los clones existentes
 | `collapsed.sidebar` | Barra lateral plegada a su barra de iconos. |
 | `collapsed.view` | Última vista: `attention` (por defecto), `all` o `account:<key>`. |
 | `session_view` | `tabs` (por defecto) o `pill`. El valor heredado `windows` abre pestañas. |
+| `open_sessions.hosts`, `.active` | Pestañas de hosts que la ventana principal vuelve a abrir al arrancar: alias en el orden de las pestañas y el que está en pantalla (falta para **Este ordenador**). Se guarda al salir; falta si no hay ningún host abierto. |
 | `check_global_gitignore` | Comprobar el gitignore global al arrancar. Por defecto `true`. |
 | `pr_badges_enabled` | Mostrar los distintivos de pull requests. Por defecto `true`. |
 | `pr_include_drafts` | Contar los pull requests en borrador. Por defecto `true`. |

@@ -60,8 +60,9 @@ export interface TabStrip {
 /**
  * arrange puts the sessions in the order the tabs were dragged to (#460):
  * the ids of order first, in that order, then the sessions order does not
- * know yet, as they opened. The order lasts for the process: host tabs do
- * not reopen at launch.
+ * know yet, as they opened. The order lasts for the process; Go saves the
+ * open host tabs in it at quit, and the next launch reopens them in that
+ * order (#523).
  */
 export function arrange<T extends { info: { id: string } }>(list: T[], order: readonly string[]): T[] {
   const at = new Map(order.map((id, i) => [id, i]));

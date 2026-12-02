@@ -44,7 +44,8 @@
   let opened: OpenedSession[] = [];
   // The order I dragged the host tabs to (#460), by session id; a session
   // that leaves leaves it, so a host opened again comes last. It lasts for
-  // the process, as the host tabs do.
+  // the process; Go saves the open host tabs in the order they show at
+  // quit (#523).
   const order = writable<string[]>([]);
   let activeID = '';
   let defaultInfo: OpenedSession['info'] | null = null;
@@ -88,6 +89,17 @@
     if (destroyed) return;
     if (full) delete document.documentElement.dataset.macInset;
     else document.documentElement.dataset.macInset = '';
+  }
+
+  // Go learns the order of the open host tabs as it changes (#523).
+  let sentOrder = '';
+  $: hostOrder = arrange(opened, $order).filter((o) => !o.info.closed).map((o) => o.info.id);
+  $: if (registry) sendOrder(hostOrder);
+  function sendOrder(ids: string[]) {
+    const key = ids.join('\n');
+    if (key === sentOrder) return;
+    sentOrder = key;
+    void calls.setTabOrder(ids).catch((e) => console.error(e));
   }
 
   $: tabs = registry && defaultInfo
@@ -144,9 +156,15 @@
         logRequests: { subscribe: logRequests.subscribe },
         takeLog,
       });
+      // The hosts of the last quit reopen in the background (#523): each
+      // gets its tab, and the window stays where it is. The window listens
+      // first, so a host Go holds after the catch-up below still shows.
+      offs.push(sessionEvents.everySession('session:held', (id) => {
+        if (id === '') void r.adopt().catch((e) => console.error(e));
+      }));
       // A session Go opened before the window listened, from a launch with
-      // --open-session (#388), gets its tab.
-      await showHeldSessions({ open: r.open, listSessions: calls.listSessions, replayLogRequests: calls.replayLogRequests });
+      // --open-session (#388) or the last quit, gets its tab.
+      await showHeldSessions({ open: r.open, adopt: r.adopt, replayLogRequests: calls.replayLogRequests });
       if (destroyed) return;
       // A launch or a menu can ask before this listener exists. Go holds
       // the request until this shell takes it, including during catch-up.

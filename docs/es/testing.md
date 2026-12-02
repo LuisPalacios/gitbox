@@ -214,6 +214,7 @@ Lanzo con los comandos que imprimen `./scripts/run-commands.sh` (configuración 
 - [ ] **Añadir cuenta** abre el formulario; editar y renombrar mantienen los clones, la vista y la credencial
 - [ ] Las vistas de la barra lateral se abren; ⌘B / Ctrl+B la pliega por sesión y sobrevive a un reinicio
 - [ ] Pestañas de sesión: ⌘1, ⌘9, ⌘T y ⌘W (Ctrl en los demás sistemas) funcionan fuera de los campos de texto; arrastrar reordena los equipos
+- [ ] Las pestañas de equipos sobreviven a un reinicio, en la vista de pestañas y en la de píldora: el siguiente arranque muestra **Este ordenador**, vuelve a abrir los equipos abiertos en su orden, salvo los cerrados, y luego muestra el equipo que estaba en pantalla en cuanto conecta; un equipo que falla deja su pestaña en estado de fallo
 - [ ] Tarjeta de cuenta: palabras de salud con su corrección, **Pull**, **Buscar** y **Crear**
 - [ ] La configuración de credenciales funciona para token, GCM y SSH
 - [ ] **Buscar proyectos**, con cuentas sintéticas lejos de las credenciales de producción, mantiene **Seleccionar todo** y sus botones accesibles en listas largas; **Añadir y Pull** clona
