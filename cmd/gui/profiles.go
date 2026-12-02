@@ -18,6 +18,7 @@ import (
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
 	"github.com/LuisPalacios/gitbox/pkg/git"
+	"github.com/LuisPalacios/gitbox/pkg/launch"
 	"github.com/LuisPalacios/gitbox/pkg/terminals"
 )
 
@@ -174,9 +175,9 @@ func (s *localSession) missingModernTerminal() bool {
 // runs ssh -t into it (#243, remote_launch.go).
 func (a *App) OpenProfile(path, profileID string) error {
 	if a.capabilities().SSHLaunch {
-		return a.api(a.activeSession()).openRemoteTerminal(path, profileID, nil)
+		return a.api(a.activeSession()).openRemoteTerminal(path, profileID, nil, nil)
 	}
-	return a.localSession.launchProfile(path, profileID, nil)
+	return a.localSession.launchProfile(path, profileID, nil, nil)
 }
 
 // OpenAccountProfile launches the given profile in the account's parent
@@ -187,7 +188,7 @@ func (a *sessionAPI) OpenAccountProfile(accountKey, profileID string) error {
 		if err != nil {
 			return err
 		}
-		return a.openRemoteTerminal(dir, profileID, nil)
+		return a.openRemoteTerminal(dir, profileID, nil, nil)
 	}
 	return a.be().OpenAccountProfile(accountKey, profileID)
 }
@@ -198,14 +199,15 @@ func (s *localSession) openAccountProfileLocal(accountKey, profileID string) err
 	if err != nil {
 		return err
 	}
-	return s.launchProfile(path, profileID, nil)
+	return s.launchProfile(path, profileID, nil, nil)
 }
 
 // launchProfile resolves a profile (plain, or hosting an AI harness when
 // harnessArgv is non-empty) through the shared pkg/terminals resolver and
-// executes it. The resolver owns the argv rules; this method only owns the
-// exec side.
-func (s *localSession) launchProfile(path, profileID string, harnessArgv []string) error {
+// executes it. harnessEnv are the variables the harness gets inside its
+// shell: the account's harness profile (#520). The resolver owns the argv
+// rules; this method only owns the exec side.
+func (s *localSession) launchProfile(path, profileID string, harnessArgv []string, harnessEnv []launch.EnvVar) error {
 	if profileID == "" {
 		return fmt.Errorf("profile id is required")
 	}
@@ -215,13 +217,19 @@ func (s *localSession) launchProfile(path, profileID string, harnessArgv []strin
 		ProfileID:    profileID,
 		Path:         path,
 		HarnessArgv:  harnessArgv,
+		HarnessEnv:   harnessEnv,
 		DefaultShell: os.Getenv("SHELL"),
 	})
 	if err != nil {
 		return err
 	}
-	return runLaunch(path, l)
+	return localLaunch(path, l)
 }
+
+// localLaunch starts what a local launch resolved. Tests replace it to see
+// the launch without starting anything, as remoteSpawn does for a remote
+// one.
+var localLaunch = runLaunch
 
 // globalConfig is a shallow copy of the config's global section, read
 // under s.mu.

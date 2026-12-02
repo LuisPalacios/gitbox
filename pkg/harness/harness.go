@@ -29,6 +29,11 @@ type Tool struct {
 	// "Well-known locations" column, probed before PATH. Entries may use
 	// `~`, $VAR or %VAR%; expansion happens at probe time (pkg/doctor).
 	ExtraDirs []string
+	// ConfigDirVar is the environment variable the harness reads for its
+	// configuration folder ("Config folder variable" column), such as
+	// CLAUDE_CONFIG_DIR. Empty when the catalog names none: such a harness
+	// cannot have a per-account profile (#520).
+	ConfigDirVar string
 }
 
 // retiredCategory marks rows whose CLI has been discontinued by its vendor.
@@ -53,6 +58,11 @@ var eligibleCategories = map[string]bool{
 // paths, arguments, or helper words (e.g. "python devika.py", "docker-compose")
 // are rejected so we don't try to PATH-resolve strings that aren't binaries.
 var cmdTokenRE = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.-]*$`)
+
+// envNameRE matches an environment variable name the catalog may name in
+// its "Config folder variable" column. Anything else is ignored, so a typo
+// in the table can never put free text into a launch's environment.
+var envNameRE = regexp.MustCompile(`^[A-Z_][A-Z0-9_]*$`)
 
 // boldMarkerRE strips the surrounding ** from markdown bold runs.
 var boldMarkerRE = regexp.MustCompile(`\*\*(.+?)\*\*`)
@@ -114,12 +124,17 @@ func filterRows(md string, keep func(category string) bool) []Tool {
 		if len(cells) >= 8 {
 			dirs = extractDirs(cells[7])
 		}
+		var envVar string
+		if len(cells) >= 9 {
+			envVar = extractEnvVar(cells[8])
+		}
 		tools = append(tools, Tool{
-			Name:      name,
-			Category:  category,
-			Command:   cmds[0],
-			Commands:  cmds,
-			ExtraDirs: dirs,
+			Name:         name,
+			Category:     category,
+			Command:      cmds[0],
+			Commands:     cmds,
+			ExtraDirs:    dirs,
+			ConfigDirVar: envVar,
 		})
 	}
 	return tools
@@ -166,6 +181,17 @@ func extractCommands(cell string) []string {
 // blank or an italic placeholder like *N/A* yields nil.
 func extractDirs(cell string) []string {
 	return backtickTokens(cell)
+}
+
+// extractEnvVar returns the one backticked environment variable name of the
+// "Config folder variable" column, or "" when the cell holds none, more
+// than one, or a token that is not a variable name.
+func extractEnvVar(cell string) string {
+	toks := backtickTokens(cell)
+	if len(toks) != 1 || !envNameRE.MatchString(toks[0]) {
+		return ""
+	}
+	return toks[0]
 }
 
 // splitRow splits a pipe-delimited markdown row into cell slices. Leading and
@@ -259,4 +285,60 @@ func RemoteCommand(command string, args []string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// commandName reduces a harness command, bare or as a path of any OS, to the
+// name the catalog lists: its last element without a Windows executable or
+// shim extension, compared case-insensitively by the callers.
+func commandName(command string) string {
+	name := command[strings.LastIndexAny(command, `/\`)+1:]
+	lower := strings.ToLower(name)
+	for _, ext := range []string{".exe", ".cmd", ".bat", ".ps1"} {
+		if strings.HasSuffix(lower, ext) {
+			return name[:len(name)-len(ext)]
+		}
+	}
+	return name
+}
+
+// ToolForCommand returns the catalog harness whose executable is command:
+// a bare name or a path whose last element, without a Windows extension,
+// is one of the row's commands. A harness the user added by hand under a
+// catalog binary resolves to that row too.
+func ToolForCommand(command string) (Tool, bool) {
+	name := commandName(command)
+	if name == "" {
+		return Tool{}, false
+	}
+	for _, tool := range KnownTools() {
+		for _, c := range tool.Commands {
+			if strings.EqualFold(c, name) {
+				return tool, true
+			}
+		}
+	}
+	return Tool{}, false
+}
+
+// ProfileTool returns the catalog harness a per-account profile key names:
+// the primary command of a row that has a config folder variable.
+func ProfileTool(key string) (Tool, bool) {
+	for _, tool := range KnownTools() {
+		if tool.Command == key && tool.ConfigDirVar != "" {
+			return tool, true
+		}
+	}
+	return Tool{}, false
+}
+
+// ProfileTools lists the catalog harnesses that can have a per-account
+// profile, in catalog order.
+func ProfileTools() []Tool {
+	var out []Tool
+	for _, tool := range KnownTools() {
+		if tool.ConfigDirVar != "" {
+			out = append(out, tool)
+		}
+	}
+	return out
 }

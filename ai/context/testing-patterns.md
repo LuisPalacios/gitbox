@@ -26,6 +26,8 @@ After any code change, always run the relevant tests:
 | Svelte components                           | `npm run test:dom` in `cmd/gui/frontend`                       |
 | Update logic (`pkg/update/`)                | `go test ./pkg/update/`                                        |
 | Doctor / tool detection (`pkg/doctor/`)     | `go test ./pkg/doctor/`                                        |
+| GitHub CLI check (`pkg/ghcli/`)             | `go test ./pkg/ghcli/ ./cmd/gui/`                              |
+| Harness catalog (`pkg/harness/`)            | `go test ./pkg/harness/ ./pkg/launch/ ./cmd/gui/`              |
 | Server protocol (`pkg/rpc/`)                | `go test -race ./pkg/rpc/ ./cmd/gui/`                          |
 | Fetch decisions (`pkg/freshness/...`)       | `go test -race ./pkg/freshness/... ./pkg/provider/ ./pkg/git/` |
 | Embedded server (`cmd/gui/serverbin/`)      | `go test ./cmd/gui/...`                                        |

@@ -353,6 +353,10 @@ func contractRows(clone string, revision uint64) []contractRow {
 		{name: "OpenRepoInBrowser for an unknown repo", call: func(b Backend) (any, error) { return b.OpenRepoInBrowser("acct", "no/such") }},
 		{name: "AccountFolder", call: func(b Backend) (any, error) { return b.AccountFolder("acct") }},
 		{name: "AccountFolder for an unknown account", call: func(b Backend) (any, error) { return b.AccountFolder("nobody") }},
+		// The GitHub CLI check (#520) runs on the host; TestBackendContract
+		// stubs gh as active on another account.
+		{name: "CheckGitHubCLIAccount", call: func(b Backend) (any, error) { return b.CheckGitHubCLIAccount("acct") }},
+		{name: "CheckGitHubCLIAccount for an unknown account", call: func(b Backend) (any, error) { return b.CheckGitHubCLIAccount("nobody") }},
 		// The harness detection (#243) runs on the host and reports what it
 		// found with harnesses:updated; TestBackendContract stubs the
 		// lookup. The refresh comes first: it finds the stubbed harness and
@@ -372,6 +376,7 @@ func TestBackendContract(t *testing.T) {
 		t.Fatal("the harness catalog is empty")
 	}
 	stubHarnessLookup(t, map[string]string{knownAIHarnesses[0].Command: "/opt/bin/" + knownAIHarnesses[0].Command})
+	stubGitHubCLI(t, "Work-Account")
 	path := contractHost(t)
 	clone := loadConfig(t, path).Sources["acct"].Repos["org/repo"].CloneFolder
 

@@ -218,8 +218,8 @@ func TestHostileServer(t *testing.T) {
 			"OpenFileInEditor": {func() error { return h.app.OpenFileInEditor(row.Path) }, "not_available_remote"},
 			"OpenInApp":        {func() error { return h.app.OpenInApp(row.Path, "code") }, "not_available_remote_path"},
 			"OpenProfile":      {func() error { return h.app.OpenProfile(row.Path, "wezterm-default") }, "not_available_remote_path"},
-			"OpenInAIHarness":  {func() error { return h.app.OpenInAIHarness(row.Path, "claude", []string{row.Repo}) }, "harness_not_allowed"},
-			"OpenInAIHarness/": {func() error { return h.app.OpenInAIHarness(row.Path, "claude", nil) }, "not_available_remote_path"},
+			"OpenInAIHarness":  {func() error { return h.app.OpenInAIHarness("", row.Path, "claude", []string{row.Repo}) }, "harness_not_allowed"},
+			"OpenInAIHarness/": {func() error { return h.app.OpenInAIHarness("", row.Path, "claude", nil) }, "not_available_remote_path"},
 		} {
 			if err := c.launch(); !codeIs(err, c.code) {
 				t.Errorf("%s with the remote path %.20q = %v, want %s", name, row.Path, err, c.code)
@@ -267,7 +267,7 @@ func TestHostileServer(t *testing.T) {
 	} else if payload := asJSON(t, harnesses[0].args[0]); strings.Contains(payload, "<script>") || !strings.Contains(payload, `"command":"/bin/sh"`) {
 		t.Errorf("harnesses:updated payload %s", payload)
 	}
-	if err := h.app.OpenInAIHarness("/srv/repo", "/bin/sh", nil); !codeIs(err, "harness_not_allowed") {
+	if err := h.app.OpenInAIHarness("", "/srv/repo", "/bin/sh", nil); !codeIs(err, "harness_not_allowed") {
 		t.Errorf("the host's /bin/sh harness = %v, want harness_not_allowed", err)
 	}
 	for _, name := range []string{"made:up", "update:quit"} {

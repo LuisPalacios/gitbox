@@ -50,6 +50,10 @@ export function ChangeCredentialType(arg1, arg2, arg3) {
   return window['go']['main']['App']['ChangeCredentialType'](arg1, arg2, arg3);
 }
 
+export function CheckGitHubCLIAccount(arg1) {
+  return window['go']['main']['App']['CheckGitHubCLIAccount'](arg1);
+}
+
 export function CheckGlobalGCMConfig() {
   return window['go']['main']['App']['CheckGlobalGCMConfig']();
 }
@@ -242,6 +246,10 @@ export function GetWindowMode() {
   return window['go']['main']['App']['GetWindowMode']();
 }
 
+export function HarnessProfileTargets() {
+  return window['go']['main']['App']['HarnessProfileTargets']();
+}
+
 export function IgnoreClone(arg1, arg2) {
   return window['go']['main']['App']['IgnoreClone'](arg1, arg2);
 }
@@ -322,8 +330,8 @@ export function OpenFileInEditor(arg1) {
   return window['go']['main']['App']['OpenFileInEditor'](arg1);
 }
 
-export function OpenInAIHarness(arg1, arg2, arg3) {
-  return window['go']['main']['App']['OpenInAIHarness'](arg1, arg2, arg3);
+export function OpenInAIHarness(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['OpenInAIHarness'](arg1, arg2, arg3, arg4);
 }
 
 export function OpenInApp(arg1, arg2) {

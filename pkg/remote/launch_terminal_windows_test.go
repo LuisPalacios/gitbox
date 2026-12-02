@@ -48,7 +48,7 @@ func TestWindowsTerminalArgvRoundTrip(t *testing.T) {
 		}
 		progAt := slices.Index(tmpl, launch.TokenShellCommand)
 		for i, h := range hostileNames {
-			remoteCmd, err := RemoteCommand(FamilyPOSIX, "/srv/"+h.name, nil)
+			remoteCmd, err := RemoteCommand(FamilyPOSIX, "/srv/"+h.name, nil, nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -111,7 +111,7 @@ func TestWindowsTerminalRealWezTerm(t *testing.T) {
 	stub := buildStub(t)
 	work := t.TempDir()
 	for i, name := range []string{"it's here", "a;rm -rf ~", "%PATH%", "$(touch M)", "ünïcödé ✓"} {
-		remoteCmd, err := RemoteCommand(FamilyPOSIX, "/srv/"+name, nil)
+		remoteCmd, err := RemoteCommand(FamilyPOSIX, "/srv/"+name, nil, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

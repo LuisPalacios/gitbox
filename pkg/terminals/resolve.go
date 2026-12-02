@@ -40,6 +40,10 @@ type LaunchRequest struct {
 	// HarnessArgv, when non-empty, runs the AI harness inside the profile's
 	// shell. nil means a plain terminal launch.
 	HarnessArgv []string
+	// HarnessEnv are variables set for the harness inside its shell: the
+	// account's harness config folder (#520). Ignored without HarnessArgv;
+	// nil keeps the environment unchanged.
+	HarnessEnv []launch.EnvVar
 	// GOOS overrides runtime.GOOS (tests). Empty means the current host.
 	GOOS string
 	// DefaultShell is used for harness launches when the profile has no
@@ -148,7 +152,10 @@ func ResolveLaunch(req LaunchRequest) (Launch, error) {
 			args := launch.ResolveArgs(launch.ProfileArgs{Template: profile.Args, Path: req.Path, ShellCommand: shell.Command, ShellArgs: shell.Args})
 			return Launch{Command: app.Command, Args: args, IsConsole: true}, nil
 		}
-		cmd, args := launch.HarnessInShell(shell.Command, shell.Args, req.HarnessArgv, goos)
+		cmd, args, err := launch.HarnessInShell(shell.Command, shell.Args, req.HarnessEnv, req.HarnessArgv, goos)
+		if err != nil {
+			return Launch{}, err
+		}
 		return Launch{Command: cmd, Args: args, IsConsole: true}, nil
 	}
 
@@ -176,7 +183,11 @@ func ResolveLaunch(req LaunchRequest) (Launch, error) {
 	// 2. macOS AppleScript terminals.
 	if goos == "darwin" && app.Command == "open" {
 		if name, ok := macAppleScriptApp(app.ArgsTemplate); ok {
-			return Launch{AppleScript: launch.MacAppleScript(name, req.Path, req.HarnessArgv)}, nil
+			script, err := launch.MacAppleScript(name, req.Path, req.HarnessEnv, req.HarnessArgv)
+			if err != nil {
+				return Launch{}, err
+			}
+			return Launch{AppleScript: script}, nil
 		}
 	}
 
@@ -193,7 +204,10 @@ func ResolveLaunch(req LaunchRequest) (Launch, error) {
 		}
 		shellArgs = []string{"-l"}
 	}
-	cmd, args := launch.HarnessInShell(shellCmd, shellArgs, req.HarnessArgv, goos)
+	cmd, args, err := launch.HarnessInShell(shellCmd, shellArgs, req.HarnessEnv, req.HarnessArgv, goos)
+	if err != nil {
+		return Launch{}, err
+	}
 	if launch.TemplateHasToken(template, launch.TokenShellCommand) && !launch.TemplateHasToken(template, launch.TokenShellArgs) {
 		cmd = launch.JoinPOSIX(append([]string{cmd}, args...))
 		args = nil

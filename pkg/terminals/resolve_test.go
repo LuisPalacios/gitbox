@@ -386,3 +386,55 @@ func TestResolveProgramLaunch(t *testing.T) {
 		t.Error("an empty argv was accepted")
 	}
 }
+
+// A harness launch with a profile carries the variable inside the shell
+// command of every branch: wrapped shell, AppleScript and bare shell (#520).
+func TestResolveLaunch_HarnessEnv(t *testing.T) {
+	isolateUserTerminalConfig(t)
+	env := []launch.EnvVar{{Name: "CLAUDE_CONFIG_DIR", Value: "/Users/me/.claude-work"}}
+	g := config.GlobalConfig{
+		TerminalApps: []config.TerminalApp{
+			{ID: "gnome-terminal", Name: "GNOME Terminal", Command: "/usr/bin/gnome-terminal",
+				ArgsTemplate: []string{"--working-directory=" + launch.TokenPath, "--", launch.TokenShellCommand, launch.TokenShellArgs}},
+			{ID: "terminal", Name: "Terminal", Command: "open", ArgsTemplate: []string{"-a", "Terminal"}},
+		},
+		Shells: []config.ShellEntry{pwshShell()},
+		TerminalProfiles: []config.TerminalProfile{
+			{ID: "gnome-terminal", TerminalID: "gnome-terminal"}, {ID: "terminal", TerminalID: "terminal"},
+			{ID: "bare-pwsh", ShellID: "pwsh"},
+		},
+	}
+	h, err := ResolveLaunch(LaunchRequest{Global: g, ProfileID: "gnome-terminal", Path: "/r", GOOS: "linux", DefaultShell: "/bin/zsh", HarnessArgv: []string{"claude"}, HarnessEnv: env})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := h.Args[len(h.Args)-1]; got != `export CLAUDE_CONFIG_DIR='/Users/me/.claude-work'; 'claude'; exec '/bin/zsh' '-l'` {
+		t.Errorf("wrapped shell script = %q", got)
+	}
+	if h.Env != nil {
+		t.Errorf("the variable must travel in the shell command, not only the terminal env: %v", h.Env)
+	}
+	mac, err := ResolveLaunch(LaunchRequest{Global: g, ProfileID: "terminal", Path: "/r", GOOS: "darwin", HarnessArgv: []string{"claude"}, HarnessEnv: env})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(mac.AppleScript, `cd '/r' && env CLAUDE_CONFIG_DIR='/Users/me/.claude-work' 'claude'`) {
+		t.Errorf("AppleScript = %q", mac.AppleScript)
+	}
+	bare, err := ResolveLaunch(LaunchRequest{Global: g, ProfileID: "bare-pwsh", Path: `C:\r`, GOOS: "windows", HarnessArgv: []string{claudeCmd}, HarnessEnv: env})
+	if err != nil {
+		t.Fatal(err)
+	}
+	script, err := launch.PSDecode(bare.Args[len(bare.Args)-1])
+	if err != nil || !strings.HasPrefix(script, `$env:CLAUDE_CONFIG_DIR = '/Users/me/.claude-work'; & `) {
+		t.Errorf("bare pwsh script = %q (%v)", script, err)
+	}
+	// A plain terminal ignores HarnessEnv.
+	plain, err := ResolveLaunch(LaunchRequest{Global: g, ProfileID: "gnome-terminal", Path: "/r", GOOS: "linux", HarnessEnv: env})
+	if err != nil || strings.Contains(strings.Join(plain.Args, " "), "CLAUDE_CONFIG_DIR") {
+		t.Errorf("plain launch carried the variable: %q %v", plain.Args, err)
+	}
+	if _, err := ResolveLaunch(LaunchRequest{Global: g, ProfileID: "gnome-terminal", Path: "/r", GOOS: "linux", HarnessArgv: []string{"claude"}, HarnessEnv: []launch.EnvVar{{Name: "X", Value: "a\nb"}}}); err == nil {
+		t.Error("a variable with a newline was accepted")
+	}
+}

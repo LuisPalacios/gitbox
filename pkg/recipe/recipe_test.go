@@ -284,3 +284,48 @@ func TestRecipeWithMirrorsStillImports(t *testing.T) {
 		t.Fatalf("accounts %d, sources %d after import, want 2 and 1", len(dest.Accounts), len(dest.Sources))
 	}
 }
+
+// Harness profiles are machine-local folders (#520): a recipe never carries
+// them, and an import keeps the destination's own.
+func TestHarnessProfilesStayLocal(t *testing.T) {
+	src := fleet(t)
+	acct := src.Accounts["unshared-key"]
+	acct.HarnessProfiles = map[string]string{"claude": "/Users/me/.claude-private-profile"}
+	src.Accounts["unshared-key"] = acct
+	r, err := Export(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := r.Document()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, forbidden := range []string{"harness_profiles", "harnessProfiles", "claude-private-profile"} {
+		if strings.Contains(doc, forbidden) {
+			t.Fatalf("recipe carried %q:\n%s", forbidden, doc)
+		}
+	}
+	r, err = Decode(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dest := &config.Config{Version: 6, Global: config.GlobalConfig{Roots: []string{t.TempDir(), t.TempDir()}},
+		Accounts: map[string]config.Account{"local-bob": {Provider: "github", URL: "https://github.com", Username: "bob", Name: "Bob", Email: "bob@dest.invalid", HarnessProfiles: map[string]string{"codex": "/Users/me/.codex-dest"}}},
+		Sources:  map[string]config.Source{"local-bob": {Account: "local-bob", Repos: map[string]config.Repo{}}}}
+	options := Options{Slots: map[string]string{"primary": dest.Global.Roots[0], "secondary-1": dest.Global.Roots[1]}, Identities: map[string]Identity{"https://code.example.org/git/alice": {"Alice", "alice@dest.invalid"}}}
+	plan, err := Plan(dest, r, options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Apply(dest, plan); err != nil {
+		t.Fatal(err)
+	}
+	if got := dest.Accounts["local-bob"].HarnessProfiles; !reflect.DeepEqual(got, map[string]string{"codex": "/Users/me/.codex-dest"}) {
+		t.Fatalf("import changed the destination's profiles: %v", got)
+	}
+	for key, a := range dest.Accounts {
+		if key != "local-bob" && a.HarnessProfiles != nil {
+			t.Fatalf("import created profiles on %q: %v", key, a.HarnessProfiles)
+		}
+	}
+}

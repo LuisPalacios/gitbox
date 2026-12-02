@@ -4,7 +4,7 @@
   //      provider, the account ⋯ menu and, in delete mode, its ✕
   //   2. health in words | the fix action, when one is needed
   //   3. repo counts | Pull, Find and + New
-  import { accounts, themeStore } from '../stores';
+  import { accounts, configStore, themeStore } from '../stores';
   import { statusColor, accountHealth, canDiscoverWith, canCreateWith, DISCOVER_DISABLED, CREATE_DISABLED } from '../status';
   import type { HealthFix } from '../status';
   import { providerLabel } from '../theme';
@@ -46,6 +46,9 @@
   $: credTip = [`${acct?.default_credential_type || 'gcm'} — ${cred.status}`, expiresOn].filter(Boolean).join('\n');
   $: canDiscover = canDiscoverWith(cred.status);
   $: canCreate = canCreateWith(cred.status);
+  // A harness profile folder missing or invalid on the host (#520), flagged
+  // before any launch uses it.
+  $: profileIssue = Object.keys($configStore?.harnessProfileIssues?.[accountKey] ?? {}).length > 0;
 </script>
 
 {#if acct}
@@ -73,6 +76,12 @@
       <span class="right"><button use:ro={'credentialStoreToken'} class="text-btn" on:click={() => fixCredential(accountKey, health.fix)}>{$t(health.fixKey)}</button></span>
     {/if}
   </div>
+  {/if}
+  {#if profileIssue}
+    <div class="line" data-profile-issue>
+      <span class="words" style="color: {sc('dirty')}">{$t('account.harnessProfileIssue')}</span>
+      <span class="right"><button use:ro={['updateAccount', 'renameAccount']} class="text-btn" on:click={() => openEditAccount(accountKey)}>{$t('account.edit')}</button></span>
+    </div>
   {/if}
   <div class="line">
     <span class="counts">

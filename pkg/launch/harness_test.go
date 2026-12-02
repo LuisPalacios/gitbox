@@ -27,7 +27,7 @@ func TestTemplateAcceptsCommand(t *testing.T) {
 
 func TestHarnessInShell_PowerShell(t *testing.T) {
 	for _, shell := range []string{`C:\Program Files\PowerShell\7\pwsh.exe`, `powershell.exe`, "pwsh"} {
-		cmd, args := HarnessInShell(shell, nil, []string{`C:\Users\me\AppData\Roaming\npm\claude.cmd`, "--model", "it's"}, "windows")
+		cmd, args := harnessInShell(shell, nil, []string{`C:\Users\me\AppData\Roaming\npm\claude.cmd`, "--model", "it's"}, "windows")
 		if cmd != shell {
 			t.Errorf("shell command changed: %q", cmd)
 		}
@@ -46,7 +46,7 @@ func TestHarnessInShell_PowerShell(t *testing.T) {
 }
 
 func TestHarnessInShell_Cmd(t *testing.T) {
-	_, args := HarnessInShell(`C:\Windows\System32\cmd.exe`, nil, []string{`C:\np m\claude.cmd`, "-v"}, "windows")
+	_, args := harnessInShell(`C:\Windows\System32\cmd.exe`, nil, []string{`C:\np m\claude.cmd`, "-v"}, "windows")
 	want := []string{"/K", `C:\np m\claude.cmd`, "-v"}
 	if !reflect.DeepEqual(args, want) {
 		t.Errorf("args = %v, want %v", args, want)
@@ -107,7 +107,7 @@ func TestHarnessInShell_POSIXFamilies(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			cmd, args := HarnessInShell(c.shell, c.shellArgs, c.harness, c.goos)
+			cmd, args := harnessInShell(c.shell, c.shellArgs, c.harness, c.goos)
 			if cmd != c.shell {
 				t.Errorf("shell command changed: %q", cmd)
 			}

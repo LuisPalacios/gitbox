@@ -2,12 +2,14 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"runtime"
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
 	"github.com/LuisPalacios/gitbox/pkg/git"
 	"github.com/LuisPalacios/gitbox/pkg/harness"
+	"github.com/LuisPalacios/gitbox/pkg/launch"
 	"github.com/LuisPalacios/gitbox/pkg/remote"
 	"github.com/LuisPalacios/gitbox/pkg/terminals"
 )
@@ -146,7 +148,10 @@ func (a *sessionAPI) openRemoteEditor(dir, command string) error {
 // profile starts ssh.exe in a console of its own (remote.StartConsole),
 // because Windows Terminal, cmd.exe and the other launchers re-parse a
 // command line.
-func (a *sessionAPI) openRemoteTerminal(dir, profileID string, program []string) error {
+//
+// env are variables for program alone, the host's harness profile (#520);
+// they travel inside the remote command, quoted for the host's shell.
+func (a *sessionAPI) openRemoteTerminal(dir, profileID string, env []launch.EnvVar, program []string) error {
 	t, err := a.remoteTarget()
 	if err != nil {
 		return err
@@ -154,7 +159,7 @@ func (a *sessionAPI) openRemoteTerminal(dir, profileID string, program []string)
 	if err := remote.ValidateRemotePath(t.hostOS, dir); err != nil {
 		return err
 	}
-	cmdline, err := remote.RemoteCommand(t.family, dir, program)
+	cmdline, err := remote.RemoteCommand(t.family, dir, env, program)
 	if err != nil {
 		return err
 	}
@@ -190,11 +195,16 @@ func (a *sessionAPI) openRemoteTerminal(dir, profileID string, program []string)
 }
 
 // openRemoteHarness runs an AI harness of the catalog in dir of the host,
-// in a terminal of the default profile.
-func (a *sessionAPI) openRemoteHarness(dir, command string, args []string) error {
+// in a terminal of the default profile, with the account's harness profile
+// of the host's config when it has one (#520).
+func (a *sessionAPI) openRemoteHarness(accountKey, dir, command string, args []string) error {
 	cmd, ok := harness.RemoteCommand(command, args)
 	if !ok {
 		return &remote.Error{Code: remote.CodeHarnessNotAllowed, Detail: "only an AI harness of the catalog runs on a remote host"}
+	}
+	env, err := a.remoteHarnessEnv(accountKey, cmd)
+	if err != nil {
+		return err
 	}
 	profileID := ""
 	if p, ok := terminals.DefaultLaunchProfile(a.shell.prefsGlobal()); ok {
@@ -203,7 +213,37 @@ func (a *sessionAPI) openRemoteHarness(dir, command string, args []string) error
 		// A Windows client falls back to a console of its own.
 		return errNoTerminalProfile
 	}
-	return a.openRemoteTerminal(dir, profileID, []string{cmd})
+	return a.openRemoteTerminal(dir, profileID, env, []string{cmd})
+}
+
+// remoteHarnessEnv reads the account's harness profile from the host's
+// config. The host is not trusted: the variable comes from this build's
+// catalog, never from the host, and the folder must be an absolute path of
+// the host with no control character. An empty accountKey has none.
+func (a *sessionAPI) remoteHarnessEnv(accountKey, command string) ([]launch.EnvVar, error) {
+	if accountKey == "" {
+		return nil, nil
+	}
+	cfg, err := a.be().GetConfig()
+	if err != nil {
+		return nil, err
+	}
+	acct, ok := cfg.Accounts[accountKey]
+	if !ok {
+		return nil, fmt.Errorf("account %q not found", accountKey)
+	}
+	tool, folder, ok := harness.ProfileEntry(acct.HarnessProfiles, command)
+	if !ok {
+		return nil, nil
+	}
+	t, err := a.remoteTarget()
+	if err != nil {
+		return nil, err
+	}
+	if err := remote.ValidateRemotePath(t.hostOS, folder); err != nil {
+		return nil, err
+	}
+	return []launch.EnvVar{{Name: tool.ConfigDirVar, Value: folder}}, nil
 }
 
 // remoteAccountFolder asks the host for an account's folder.

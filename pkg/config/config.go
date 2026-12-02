@@ -318,6 +318,13 @@ type Account struct {
 	// account's server; 0 (absent) keeps gitbox's default. Accounts on the
 	// same server share its slots, and the smallest setting among them wins.
 	FetchConcurrency int `json:"fetch_concurrency,omitempty"`
+	// HarnessProfiles maps an AI harness of the catalog, by its primary
+	// command (claude, codex, …), to an absolute folder on this machine.
+	// A launch of that harness from the account's clones sets the harness's
+	// config folder variable (CLAUDE_CONFIG_DIR, CODEX_HOME, …) to it
+	// (#520). Folder paths only, never a secret; absent keeps the harness's
+	// own default. Fleet recipes never carry it.
+	HarnessProfiles map[string]string `json:"harness_profiles,omitempty"`
 
 	extra extraJSON
 }

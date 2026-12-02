@@ -111,6 +111,8 @@ SetRepoContainer - Mark a repository as containing other clone folders.
 SetRepoWorkspace - Select the workspace file to open for a container.
 
 # Launchers and terminal manager
+CheckGitHubCLIAccount - Compare the GitHub CLI's active account on the host with an account's username.
+HarnessProfileTargets - List the AI harnesses that take a per-account configuration folder.
 MissingModernTerminal - Decide whether to show the Windows Terminal notice.
 OpenAccountFolder - Reveal an account's clone directory in the file manager.
 OpenAccountInAIHarness - Launch the selected harness for an account folder.
@@ -118,7 +120,7 @@ OpenAccountInApp - Launch the selected editor for an account folder.
 OpenAccountInBrowser - Open the provider page for an account through the link confirmation flow.
 OpenAccountProfile - Launch a terminal profile in an account folder.
 OpenFileInEditor - Open a selected local file in the editor.
-OpenInAIHarness - Launch the selected harness in a clone folder.
+OpenInAIHarness - Launch the selected harness in a folder of an account, with its harness profile.
 OpenInApp - Launch the selected editor in a clone folder.
 OpenInBrowser - Open an external link through the link confirmation flow.
 OpenInExplorer - Reveal a local path in the file manager.

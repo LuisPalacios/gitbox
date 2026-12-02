@@ -632,7 +632,7 @@ func TestRemoteTerminalOverSSH(t *testing.T) {
 				dir := base + "/" + name
 				c.sh("mkdir -p -- " + q(dir))
 				for _, program := range [][]string{{"pwd"}, nil} {
-					cmdline, err := remote.RemoteCommand(tc.family, dir, program)
+					cmdline, err := remote.RemoteCommand(tc.family, dir, nil, program)
 					if err != nil {
 						t.Fatal(err)
 					}
@@ -677,6 +677,7 @@ var readOnlyCalls = []struct {
 	{"AccountDeletionImpact", []any{"acct"}},
 	{"AccountFolder", []any{"acct"}},
 	{"BeginStatus", []any{1}},
+	{"CheckGitHubCLIAccount", []any{"acct"}},
 	{"CheckGlobalGCMConfig", []any{}},
 	{"CheckGlobalGitignore", []any{}},
 	{"CheckGlobalIdentity", []any{}},

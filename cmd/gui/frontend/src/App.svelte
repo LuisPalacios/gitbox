@@ -19,6 +19,7 @@
   import { resolveView, viewAccount, accountView, attentionCounts } from './lib/views';
   import { createTexts, languageStore, normalizeLanguage } from './lib/i18n';
   import { errorText } from './lib/notices';
+  import { launchWithGitHubCLICheck } from './lib/ghcheck';
   import { Quit } from '../wailsjs/runtime/runtime';
   import { TitleBarDoubleClick } from '../wailsjs/go/main/App';
   import type { ConfigDTO, CredentialFinding, CredentialStatus, RepoState, EditorInfo, AIHarnessInfo, TerminalAppInfo, ShellInfo, TerminalProfileInfo, WorkspaceChoiceDTO, RepoDetailView, GlobalIdentityWarn, GCMWarn, GitignoreWarn, GitignoreInstalled, StartupSnapshot } from './lib/types';
@@ -1008,7 +1009,7 @@
       retry: forDetail ? () => void loadRepoDetail(source, name) : retry,
       credential: account ? () => fixCredential(account, 'change') : undefined,
       editor: path && editor ? () => void bridge.openInApp(path, editor.command).catch((error) => pushNotice('error', $t('notice.openEditor'), [errorText(error)])) : undefined,
-      terminal: path && profile ? () => void bridge.openProfile(path, profile.id).catch((error) => pushNotice('error', $t('notice.openTerminalFailed'), [errorText(error)])) : undefined,
+      terminal: path && profile ? () => void launchWithGitHubCLICheck(account, () => bridge.openProfile(path, profile.id)).catch((error) => pushNotice('error', $t('notice.openTerminalFailed'), [errorText(error)])) : undefined,
       upstream: account && owner && repo && !extra && canCreateWith(credentialStatus) ? () => void createRepoDialog.openCreateRepo(account, { owner, name: repo }) : undefined,
     };
   }

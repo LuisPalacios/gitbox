@@ -191,3 +191,67 @@ func TestHarnessAllowlist(t *testing.T) {
 		}
 	}
 }
+
+func TestConfigDirVarColumn(t *testing.T) {
+	md := `| Tool Name | Company | Category | OS | Executable / CLI Command | Use | URL | Well-known locations | Config folder variable |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **A** | x | Agentic CLI | Any | ` + "`a`" + ` | u | x | _N/A_ | ` + "`A_HOME`" + ` |
+| **B** | x | Agentic CLI | Any | ` + "`b`" + ` | u | x | _N/A_ | _N/A_ |
+| **C** | x | Agentic CLI | Any | ` + "`c`" + ` | u | x | _N/A_ | ` + "`lower_case`" + ` |
+| **D** | x | Agentic CLI | Any | ` + "`d`" + ` | u | x | _N/A_ | ` + "`ONE` `TWO`" + ` |
+| **E** | x | Agentic CLI | Any | ` + "`e`" + ` | u | x | _N/A_ | ` + "`X=1; rm -rf /`" + ` |
+| **F** | x | Agentic CLI | Any | ` + "`f`" + ` | u | x |
+`
+	want := map[string]string{"A": "A_HOME", "B": "", "C": "", "D": "", "E": "", "F": ""}
+	got := parseDirectory(md)
+	if len(got) != len(want) {
+		t.Fatalf("got %d tools, want %d", len(got), len(want))
+	}
+	for _, tool := range got {
+		if tool.ConfigDirVar != want[tool.Name] {
+			t.Errorf("%s: ConfigDirVar = %q, want %q", tool.Name, tool.ConfigDirVar, want[tool.Name])
+		}
+	}
+}
+
+func TestEmbeddedConfigDirVars(t *testing.T) {
+	// The four variables confirmed in the vendors' documentation (#520).
+	want := map[string]string{"claude": "CLAUDE_CONFIG_DIR", "codex": "CODEX_HOME", "copilot": "COPILOT_HOME", "vibe": "VIBE_HOME"}
+	got := map[string]string{}
+	for _, tool := range ProfileTools() {
+		got[tool.Command] = tool.ConfigDirVar
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("ProfileTools = %v, want %v", got, want)
+	}
+}
+
+func TestToolForCommand(t *testing.T) {
+	cases := map[string]string{
+		"claude":                      "claude",
+		"/Users/me/.local/bin/claude": "claude",
+		`C:\Users\me\AppData\Roaming\npm\codex.cmd`: "codex",
+		`C:\Tools\Claude.EXE`:                       "claude",
+		"cursor-agent":                              "agent",
+		"/usr/bin/":                                 "",
+		"not-a-harness":                             "",
+		"":                                          "",
+	}
+	for in, want := range cases {
+		tool, ok := ToolForCommand(in)
+		if got := tool.Command; ok != (want != "") || got != want {
+			t.Errorf("ToolForCommand(%q) = %q, %v; want %q", in, got, ok, want)
+		}
+	}
+}
+
+func TestProfileTool(t *testing.T) {
+	if tool, ok := ProfileTool("claude"); !ok || tool.ConfigDirVar != "CLAUDE_CONFIG_DIR" {
+		t.Errorf("ProfileTool(claude) = %+v, %v", tool, ok)
+	}
+	for _, key := range []string{"aider", "Claude", "CLAUDE_CONFIG_DIR", "", "gemini"} {
+		if _, ok := ProfileTool(key); ok {
+			t.Errorf("ProfileTool(%q) accepted a key without a profile", key)
+		}
+	}
+}

@@ -81,6 +81,7 @@ export namespace config {
 	    gcm?: GCMConfig;
 	    credential_transition?: CredentialTransition;
 	    fetch_concurrency?: number;
+	    harness_profiles?: Record<string, string>;
 	
 	    static createFrom(source: any = {}) {
 	        return new Account(source);
@@ -98,6 +99,7 @@ export namespace config {
 	        this.gcm = this.convertValues(source["gcm"], GCMConfig);
 	        this.credential_transition = this.convertValues(source["credential_transition"], CredentialTransition);
 	        this.fetch_concurrency = source["fetch_concurrency"];
+	        this.harness_profiles = source["harness_profiles"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -909,6 +911,7 @@ export namespace main {
 	    sources: Record<string, SourceDTO>;
 	    pathConflicts?: config.PathConflict[];
 	    freshness?: FreshnessDTO;
+	    harnessProfileIssues?: Record<string, any>;
 	
 	    static createFrom(source: any = {}) {
 	        return new ConfigDTO(source);
@@ -923,6 +926,7 @@ export namespace main {
 	        this.sources = this.convertValues(source["sources"], SourceDTO, true);
 	        this.pathConflicts = this.convertValues(source["pathConflicts"], config.PathConflict);
 	        this.freshness = this.convertValues(source["freshness"], FreshnessDTO);
+	        this.harnessProfileIssues = source["harnessProfileIssues"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -1181,6 +1185,40 @@ export namespace main {
 	    }
 	}
 	
+	export class GitHubCLICheck {
+	    host?: string;
+	    active?: string;
+	    username?: string;
+	    mismatch: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new GitHubCLICheck(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.host = source["host"];
+	        this.active = source["active"];
+	        this.username = source["username"];
+	        this.mismatch = source["mismatch"];
+	    }
+	}
+	export class HarnessProfileTarget {
+	    command: string;
+	    name: string;
+	    variable: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new HarnessProfileTarget(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.command = source["command"];
+	        this.name = source["name"];
+	        this.variable = source["variable"];
+	    }
+	}
 	export class IdentityProofDTO {
 	    account: string;
 	    server: string;
@@ -2343,6 +2381,7 @@ export namespace main {
 	    name: string;
 	    email: string;
 	    fetchConcurrency?: number;
+	    harnessProfiles?: Record<string, string>;
 	
 	    static createFrom(source: any = {}) {
 	        return new UpdateAccountRequest(source);
@@ -2357,6 +2396,7 @@ export namespace main {
 	        this.name = source["name"];
 	        this.email = source["email"];
 	        this.fetchConcurrency = source["fetchConcurrency"];
+	        this.harnessProfiles = source["harnessProfiles"];
 	    }
 	}
 	export class ViewModeDTO {

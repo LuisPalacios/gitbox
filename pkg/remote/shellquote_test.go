@@ -147,14 +147,14 @@ func TestRemoteTerminalArgv(t *testing.T) {
 	// A CR, LF or NUL is refused in every family, before anything runs.
 	for _, family := range []Family{FamilyPOSIX, FamilyFish, FamilyCmd, FamilyPowerShell, FamilyOther} {
 		for _, bad := range []string{"/srv/a\nb", "/srv/a\rb", "/srv/a\x00b"} {
-			if _, err := RemoteCommand(family, bad, nil); codeOfErr(err) != CodeNotAvailablePath {
+			if _, err := RemoteCommand(family, bad, nil, nil); codeOfErr(err) != CodeNotAvailablePath {
 				t.Errorf("%s accepted %q: %v", family, bad, err)
 			}
 			if err := ValidateRemotePath("linux", bad); codeOfErr(err) != CodeNotAvailablePath {
 				t.Errorf("ValidateRemotePath accepted %q", bad)
 			}
 		}
-		if _, err := RemoteCommand(family, "/srv", []string{"claude\nid"}); codeOfErr(err) != CodeHarnessNotAllowed {
+		if _, err := RemoteCommand(family, "/srv", nil, []string{"claude\nid"}); codeOfErr(err) != CodeHarnessNotAllowed {
 			t.Errorf("%s accepted a program with a newline: %v", family, err)
 		}
 	}
@@ -191,7 +191,7 @@ func TestRemoteTerminalArgv(t *testing.T) {
 		for _, fam := range families {
 			base, dirs := hostileDirs(t)
 			for _, dir := range dirs {
-				cmdline, err := RemoteCommand(fam, dir, program)
+				cmdline, err := RemoteCommand(fam, dir, nil, program)
 				if err != nil {
 					t.Fatalf("%s/%s %q: %v", name, fam, dir, err)
 				}
@@ -225,7 +225,7 @@ func loginShell(t *testing.T, name, shell string, family Family) {
 		t.Fatal(err)
 	}
 	for _, dir := range dirs {
-		cmdline, err := RemoteCommand(family, dir, nil)
+		cmdline, err := RemoteCommand(family, dir, nil, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

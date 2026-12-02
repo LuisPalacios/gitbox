@@ -53,6 +53,7 @@
   import { fade } from 'svelte/transition';
   import { bridge } from '../bridge';
   import { openRepoExternal } from '../external';
+  import { launchWithGitHubCLICheck } from '../ghcheck';
   import { pushNotice, errorText } from '../notices';
   import { repoStates, prSettings, prsByAccount, lookupPRSummary, sources, workspaceMembers, workspaceUnknown, workspaceDiagnostics, themeStore } from '../stores';
   import { statusColor, rowGlyph, COUNT_BADGES } from '../status';
@@ -174,7 +175,7 @@
   async function openRepoProfile(repoKey: string, profileID: string) {
     const path = requireRepoPath(repoKey, $t('notice.openTerminal'));
     if (path) {
-      try { await bridge.openProfile(path, profileID); }
+      try { await launchWithGitHubCLICheck(rowAccountKey, () => bridge.openProfile(path, profileID)); }
       catch (e) { pushNotice('error', $t('notice.openTerminalFailed'), [errorText(e)]); }
     }
     closeActionMenu();
@@ -188,7 +189,8 @@
       return;
     }
     try {
-      await bridge.openInAIHarness(state.path, harness.command, harness.args || []);
+      const path = state.path;
+      await launchWithGitHubCLICheck(rowAccountKey, () => bridge.openInAIHarness(rowAccountKey, path, harness.command, harness.args || []));
     } catch (e) {
       pushNotice('error', $t('notice.openFailed', { name: harness.name }), [errorText(e)]);
     }

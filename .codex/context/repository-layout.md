@@ -32,7 +32,8 @@ pkg/                      Shared Go library
   update/                 Auto-update: version check, signature + checksum verified download, self-replace (AppImage build is notify-only); release-signing-key.pub is the pinned release key
   diag/                   Local support bundle schema, allowlist and bounded operation history
   doctor/                 External-tool detection (git, GCM, ssh, …): point-of-use precheck + the GUI's tool check; `LookupIn` is the Setenv-free resolver (extra dirs, ~/.local/bin, Windows shims) shared by harness detection
-  harness/                Embedded AI-tool catalog (tools-directory.md: alternates + well-known locations) + pure `Sync` that flags uninstalled harnesses `missing` instead of deleting them
+  harness/                Embedded AI-tool catalog (tools-directory.md: alternates, well-known locations, config folder variable) + pure `Sync` that flags uninstalled harnesses `missing` instead of deleting them; profiles.go validates per-account harness folders
+  ghcli/                  The GitHub CLI's active account for a host: runs only `gh config get --host <host> user` and lets only a login-shaped name out
   identity/               Global `~/.gitconfig` user.name/user.email detection + removal
   gitignore/              Global `~/.gitignore_global` managed-block install with sentinel dedup + timestamped backups
 internal/

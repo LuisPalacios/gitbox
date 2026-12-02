@@ -482,6 +482,10 @@ type ConfigDTO struct {
 	// Freshness is the session's freshness, resolved by the window that
 	// shows it (overlayPrefs, #436); a host sends none.
 	Freshness *FreshnessDTO `json:"freshness,omitempty"`
+	// HarnessProfileIssues flags, per account and harness, a profile folder
+	// that is missing or invalid on the host that holds the clones (#520):
+	// "missing" or "invalid".
+	HarnessProfileIssues map[string]map[string]string `json:"harnessProfileIssues,omitempty"`
 }
 
 // SourceDTO mirrors config.Source but exposes repos as a map.
@@ -520,6 +524,7 @@ func (s *localSession) configDTO() (ConfigDTO, error) {
 	dto := ConfigDTO{Revision: s.configRevision, Version: s.cfg.Version, Global: s.cfg.Global, Accounts: s.cfg.Accounts,
 		Sources: sources}
 	dto.PathConflicts = conflicts
+	dto.HarnessProfileIssues = harnessProfileIssues(s.cfg.Accounts)
 	data, err := json.Marshal(dto)
 	if err != nil {
 		return ConfigDTO{}, fmt.Errorf("copying config: %w", err)
@@ -1227,32 +1232,42 @@ func (s *localSession) harnessProfileID() (string, error) {
 	return p.ID, nil
 }
 
-// OpenInAIHarness launches the given AI harness in the clone folder inside
-// the default Terminal Profile's shell (issue #80). Takes the harness
-// command + args directly (rather than looking up by ID) so both
-// auto-detected and config-stored entries call the same contract. Errors are
-// actionable strings the frontend can surface verbatim.
+// OpenInAIHarness launches the given AI harness in a folder of the
+// account's clones inside the default Terminal Profile's shell (issue #80).
+// Takes the harness command + args directly (rather than looking up by ID)
+// so both auto-detected and config-stored entries call the same contract.
+// accountKey names the clone's account: its harness profile, when it has
+// one for this harness, sets the harness's config folder variable (#520).
+// The caller passes the folder, so a launch in another folder of the
+// account (a linked worktree) uses the same contract. An empty accountKey
+// launches without a profile. Errors are actionable strings the frontend
+// can surface verbatim.
 //
 // In a remote window the harness runs on the host, in the folder, through a
-// local terminal that runs ssh -t; only a catalog harness runs (#243).
-func (a *App) OpenInAIHarness(path string, command string, args []string) error {
+// local terminal that runs ssh -t; only a catalog harness runs (#243), and
+// the profile is the host's.
+func (a *App) OpenInAIHarness(accountKey string, path string, command string, args []string) error {
 	if command == "" {
 		return fmt.Errorf("AI harness command is required")
 	}
 	if a.capabilities().SSHLaunch {
-		return a.api(a.activeSession()).openRemoteHarness(path, command, args)
+		return a.api(a.activeSession()).openRemoteHarness(accountKey, path, command, args)
+	}
+	env, err := a.localSession.harnessEnv(accountKey, command)
+	if err != nil {
+		return err
 	}
 	profileID, err := a.localSession.harnessProfileID()
 	if err != nil {
 		return err
 	}
-	return a.localSession.launchProfile(path, profileID, buildHarnessArgv(command, args))
+	return a.localSession.launchProfile(path, profileID, buildHarnessArgv(command, args), env)
 }
 
 // OpenAccountInAIHarness launches the given AI harness in the account's
 // parent folder (<global.folder>/<accountKey>) inside the default Terminal
-// Profile's shell. Errors out when the account is unknown or the folder is
-// missing, matching OpenAccountProfile.
+// Profile's shell, with the account's harness profile. Errors out when the
+// account is unknown or the folder is missing, matching OpenAccountProfile.
 func (a *sessionAPI) OpenAccountInAIHarness(accountKey string, command string, args []string) error {
 	if a.capabilities().SSHLaunch {
 		if command == "" {
@@ -1262,7 +1277,7 @@ func (a *sessionAPI) OpenAccountInAIHarness(accountKey string, command string, a
 		if err != nil {
 			return err
 		}
-		return a.openRemoteHarness(dir, command, args)
+		return a.openRemoteHarness(accountKey, dir, command, args)
 	}
 	return a.be().OpenAccountInAIHarness(accountKey, command, args)
 }
@@ -1276,11 +1291,15 @@ func (s *localSession) openAccountInAIHarnessLocal(accountKey string, command st
 	if err != nil {
 		return err
 	}
+	env, err := s.harnessEnv(accountKey, command)
+	if err != nil {
+		return err
+	}
 	profileID, err := s.harnessProfileID()
 	if err != nil {
 		return err
 	}
-	return s.launchProfile(path, profileID, buildHarnessArgv(command, args))
+	return s.launchProfile(path, profileID, buildHarnessArgv(command, args), env)
 }
 
 // ─── Platform helpers ─────────────────────────────────────────────────────
@@ -2003,6 +2022,9 @@ type UpdateAccountRequest struct {
 	// FetchConcurrency is the account's fetch_concurrency: 0 keeps the
 	// default, otherwise 1 to fetchAllConcurrency.
 	FetchConcurrency int `json:"fetchConcurrency,omitempty"`
+	// HarnessProfiles is the account's harness_profiles, whole: a harness
+	// command to an absolute folder of the host. Empty clears them.
+	HarnessProfiles map[string]string `json:"harnessProfiles,omitempty"`
 }
 
 // errFetchConcurrency refuses a fetch limit outside 0..fetchAllConcurrency.
@@ -2042,6 +2064,12 @@ func (s *localSession) updateAccountLocal(req UpdateAccountRequest) error {
 		return errFetchConcurrency
 	}
 	acct.FetchConcurrency = req.FetchConcurrency
+	profiles, err := harness.NormalizeProfiles(req.HarnessProfiles)
+	if err != nil {
+		s.mu.Unlock()
+		return err
+	}
+	acct.HarnessProfiles = profiles
 
 	if err := s.cfg.UpdateAccount(req.Key, acct); err != nil {
 		s.mu.Unlock()
