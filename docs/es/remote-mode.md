@@ -4,7 +4,7 @@
 
 El modo remoto gestiona los clones de otro ordenador, como un servidor sin interfaz gráfica, desde GitboxApp en este ordenador. En la primera conexión, GitboxApp instala por sí sola un `gitbox-server` compatible en el host: sin root, sin internet en el host y sin ningún puerto a la escucha. Los hosts deben ejecutar Linux (amd64 o arm64) o macOS en Apple silicon. Los hosts Windows no están soportados.
 
-<!-- IMAGE: ../diagrams/remote-connection.png | alt: GitboxApp ejecuta el ssh del sistema hacia el host, donde gitbox-server se une a un daemon que ejecuta git y llama al proveedor; VS Code Remote-SSH y los terminales ssh -t abren carpetas del host desde este ordenador. -->
+![GitboxApp ejecuta el ssh del sistema hacia el host, donde gitbox-server se une a un daemon que ejecuta git y llama al proveedor; VS Code Remote-SSH y los terminales ssh -t abren carpetas del host desde este ordenador. La primera conexión instala gitbox-server tras comprobar su SHA-256; cada conexión solo lo arranca cuando su hash coincide. Desinstalar borra solo lo que Gitbox instaló.](../diagrams/remote-connection.png)
 
 ## Antes de conectar: un alias que no pide nada
 
@@ -26,7 +26,7 @@ Host my-server
 
 Elige **Gestionar equipos remotos…** en el menú **+** que sigue a las pestañas, o en el selector de host junto al título. La página **Equipos remotos** se abre bajo **Este ordenador** en la ventana principal, también cuando se elige desde una sesión remota o una ventana remota independiente. **Volver** o **Esc** regresan al panel principal. `GitboxApp --remotes-window` abre la misma página al arrancar. Las preferencias no guardan ninguna lista de hosts; su sección **Equipo {host}** pertenece al host que está en pantalla.
 
-<!-- IMAGE: ../../assets/annotated-remote.png | alt: La página Equipos remotos anotada: añadir un host con autocompletado del alias y carpeta del servidor, la lista de hosts y sus detalles, Conectar, Editor, Color de las ventanas remotas y el menú contextual con Desinstalar el servidor de gitbox… y Quitar de esta lista. -->
+![La página Equipos remotos anotada: añadir un host con autocompletado del alias y carpeta del servidor, la lista de hosts y sus detalles, Conectar, Editor, Color de las ventanas remotas y el menú contextual con Desinstalar el servidor de gitbox… y Quitar de esta lista.](../../assets/annotated-remote.png)
 
 ### Añadir un host
 

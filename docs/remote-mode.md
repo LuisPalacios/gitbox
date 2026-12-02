@@ -4,7 +4,7 @@
 
 Remote mode manages the clones of another computer, such as a headless server, from GitboxApp on this computer. On the first connection, GitboxApp installs a matching `gitbox-server` on the host by itself: no root, no internet on the host, no listening port. Hosts must run Linux (amd64 or arm64) or macOS on Apple silicon. Windows hosts are not supported.
 
-<!-- IMAGE: docs/diagrams/remote-connection.png | alt: GitboxApp runs the system ssh to the host, where gitbox-server joins a daemon that runs git and calls the provider; VS Code Remote-SSH and ssh -t terminals open host folders from this computer. -->
+![GitboxApp runs the system ssh to the host, where gitbox-server joins a daemon that runs git and calls the provider; VS Code Remote-SSH and ssh -t terminals open host folders from this computer. The first connection installs gitbox-server after a SHA-256 check; each connection starts it only when its hash matches. Uninstall deletes only what Gitbox installed.](diagrams/remote-connection.png)
 
 ## Before connecting: an alias that needs no prompt
 
@@ -26,7 +26,7 @@ Host my-server
 
 Choose **Manage remote hosts…** in the **+** menu after the tabs, or in the host switcher next to the title. The **Remote hosts** page opens under **This computer** in the main window, also when chosen from a remote session or a standalone remote window. **Back** or **Esc** returns to the dashboard. `GitboxApp --remotes-window` opens the same page at startup. Preferences hold no host list; their **Host {host}** section belongs to the host on screen.
 
-<!-- IMAGE: assets/annotated-remote.png | alt: The Remote hosts page annotated: Add a host with alias completion and server folder, the host list and its details, Connect, Editor, Remote window color, and the context menu with Uninstall the gitbox server… and Remove from this list. -->
+![The Remote hosts page annotated: Add a host with alias completion and server folder, the host list and its details, Connect, Editor, Remote window color, and the context menu with Uninstall the gitbox server… and Remove from this list.](../assets/annotated-remote.png)
 
 ### Adding a host
 

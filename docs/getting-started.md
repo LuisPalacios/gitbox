@@ -8,7 +8,7 @@ Install Gitbox first, as the [README](../readme.md#install) explains. Browser si
 
 ## Step 1: choose the projects folder
 
-<!-- IMAGE: assets/screenshot-onboarding.png | alt: The Welcome to gitbox screen at Step 1 of 3, asking for the projects folder, with a folder field, a Browse button, a preview of the folder layout and the Guided setup button -->
+![The Welcome to gitbox screen at Step 1 of 3, asking for the projects folder, with a folder field, a Browse button, a preview of the folder layout and the Guided setup button](../assets/screenshot-onboarding.png)
 
 The **Welcome to gitbox** screen asks where the projects live. Type a folder or pick one with **Browse**, such as `~/00.git` or `C:\repos`. This folder is the first clone root: Gitbox puts every downloaded project inside it.
 
@@ -70,7 +70,7 @@ When the credential works, choose **Done**. The account's sidebar entry and card
 
 ## Choose a credential type
 
-<!-- IMAGE: docs/diagrams/credential-choice.png | alt: A decision diagram: GCM for desktop sign-in with GitHub or GitLab, a token for remote hosts, Gitea, Forgejo and headless use, and SSH for SSH keys plus a companion API token -->
+![A decision diagram: GCM for desktop sign-in with GitHub or GitLab, a token for remote hosts, Gitea, Forgejo and headless use, and SSH for SSH keys plus a companion API token](diagrams/credential-choice.png)
 
 Each account has one credential type:
 
@@ -82,7 +82,7 @@ The type can change later; Gitbox verifies the new credential and updates the cl
 
 ## Find projects and pull them
 
-<!-- IMAGE: assets/screenshot-find.png | alt: The Find projects dialog with owner badges, the Filter projects field, the Select all checkbox, a list of repositories where already added ones are dimmed, and the Add & Pull button -->
+![The Find projects dialog with owner badges, the Filter projects field, the Select all checkbox, a list of repositories where already added ones are dimmed, and the Add & Pull button](../assets/screenshot-find.png)
 
 Select the account in the sidebar and choose **Find** on its card, or **Find projects** in the account's ⋯ menu. Gitbox asks the provider for every repository the account can see and lists them from A to Z:
 
@@ -97,7 +97,7 @@ For an SSH account without an API token, **Find** opens a **Discovery token** di
 
 ## Read the window
 
-<!-- IMAGE: assets/annotated-window.png | alt: The main window with numbered callouts on the logo bar, the session tabs, the sidebar, an account card, a clone row and the status bar -->
+![The main window with numbered callouts on the logo bar, the session tabs, the sidebar, an account card, a clone row and the status bar](../assets/annotated-window.png)
 
 The numbers match the callouts in the image:
 

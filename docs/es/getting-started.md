@@ -8,7 +8,7 @@ Instala Gitbox primero, como explica el [README](../../readme.md#install). El in
 
 ## Paso 1: elegir la carpeta de proyectos
 
-<!-- IMAGE: ../../assets/screenshot-onboarding.png | alt: La pantalla Bienvenido a gitbox en el paso 1 de 3, que pide la carpeta de proyectos, con un campo de carpeta, un botón Examinar, una vista previa de la estructura de carpetas y el botón Configuración guiada -->
+![La pantalla Bienvenido a gitbox en el paso 1 de 3, que pide la carpeta de proyectos, con un campo de carpeta, un botón Examinar, una vista previa de la estructura de carpetas y el botón Configuración guiada](../../assets/screenshot-onboarding.png)
 
 La pantalla **Bienvenido a gitbox** pregunta dónde viven los proyectos. Escribe una carpeta o elige una con **Examinar**, como `~/00.git` o `C:\repos`. Esta carpeta es la primera raíz de clones: Gitbox guarda dentro de ella cada proyecto que descarga.
 
@@ -70,7 +70,7 @@ Cuando la credencial funciona, elige **Hecho**. La entrada de la cuenta en la ba
 
 ## Elegir un tipo de credencial
 
-<!-- IMAGE: ../diagrams/credential-choice.png | alt: Un diagrama de decisión: GCM para iniciar sesión en escritorio con GitHub o GitLab, un token para hosts remotos, Gitea, Forgejo y uso sin interfaz gráfica, y SSH para claves SSH más un token de API complementario -->
+![Un diagrama de decisión: GCM para iniciar sesión en escritorio con GitHub o GitLab, un token para hosts remotos, Gitea, Forgejo y uso sin interfaz gráfica, y SSH para claves SSH más un token de API complementario](../diagrams/credential-choice.png)
 
 Cada cuenta tiene un tipo de credencial:
 
@@ -82,7 +82,7 @@ El tipo se puede cambiar más adelante; Gitbox verifica la nueva credencial y ac
 
 ## Buscar proyectos y traerlos
 
-<!-- IMAGE: ../../assets/screenshot-find.png | alt: El diálogo Buscar proyectos con distintivos de propietario, el campo Filtrar proyectos..., la casilla Seleccionar todo, una lista de repositorios donde los ya añadidos aparecen atenuados y el botón Añadir y Pull -->
+![El diálogo Buscar proyectos con distintivos de propietario, el campo Filtrar proyectos..., la casilla Seleccionar todo, una lista de repositorios donde los ya añadidos aparecen atenuados y el botón Añadir y Pull](../../assets/screenshot-find.png)
 
 Selecciona la cuenta en la barra lateral y elige **Buscar** en su tarjeta, o **Buscar proyectos** en el menú ⋯ de la cuenta. Gitbox pide al proveedor todos los repositorios que la cuenta puede ver y los enumera de la A a la Z:
 
@@ -97,7 +97,7 @@ En una cuenta SSH sin token de API, **Buscar** abre en su lugar un diálogo **To
 
 ## Leer la ventana
 
-<!-- IMAGE: ../../assets/annotated-window.png | alt: La ventana principal con llamadas numeradas sobre la barra del logo, las pestañas de sesión, la barra lateral, una tarjeta de cuenta, una fila de clon y la barra de estado -->
+![La ventana principal con llamadas numeradas sobre la barra del logo, las pestañas de sesión, la barra lateral, una tarjeta de cuenta, una fila de clon y la barra de estado](../../assets/annotated-window.png)
 
 Los números coinciden con las llamadas de la imagen:
 

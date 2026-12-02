@@ -143,7 +143,7 @@ A clone or pull that succeeds shows **Checking…** until its `status:one` arriv
 
 ## Fetch pipeline
 
-<!-- IMAGE: docs/diagrams/fetch-pipeline.png | alt: Fetch pipeline. Triggers (quick check timer, Fetch all, startup, network recovery, idle sweep, explicit fetch) feed the session planner, which runs the quick check and queues clones per host by priority. The dispatcher runs them under global and per-host slots behind the network guard; each job repairs .git/config, runs git fetch --prune and emits fetch:done and status:one. On a host the daemon runs the same planner. -->
+![Fetch pipeline. Triggers (quick check timer, Fetch all, startup, network recovery, idle sweep, explicit fetch) feed the session planner, which runs the quick check and queues clones per host by priority. The dispatcher runs them under global and per-host slots behind the network guard; each job repairs .git/config, runs git fetch --prune and emits fetch:done and status:one. On a host the daemon runs the same planner. When a server answers again, the network watcher starts a new cycle.](diagrams/fetch-pipeline.png)
 
 Each session has one fetch planner. The quick check timer, **Fetch all**, startup and network recovery run a fetch cycle; an explicit fetch submits one clone. A remote session's planner runs on its host's server.
 

@@ -20,7 +20,7 @@ En macOS la ventana no tiene fila de título: los controles de la ventana están
 
 ### La barra lateral
 
-<!-- IMAGE: ../../assets/screenshot-attention.png | alt: La barra lateral desplegada y la vista Requiere atención, con un grupo Credenciales y después los clones agrupados en Requiere atención, Trabajo local, Por detrás · listo para pull y No clonado -->
+![La barra lateral y la vista Requiere atención: un grupo Credenciales con una cuenta que falla y Arreglar credencial, y después los clones agrupados en Requiere atención, Trabajo local y Por detrás · listo para pull](../../assets/screenshot-attention.png)
 
 - **Requiere atención** muestra las cuentas cuya credencial necesita un arreglo en **Credenciales**, y después los clones que necesitan una acción en **Requiere atención**, **Trabajo local**, **Por detrás · listo para pull** y **No clonado**, con una cabecera por cuenta. Un clon anidado en el contenedor de otra cuenta muestra una etiqueta "en *padre*". Una fila sale de la vista en cuanto queda bien.
 - **Todos los repos** muestra todos los clones por cuenta.
@@ -45,7 +45,7 @@ Haz clic en la cabecera de una cuenta en **Todos los repos** o **Requiere atenci
 
 ## Estados de las filas
 
-<!-- IMAGE: ../../assets/annotated-statuses.png | alt: Filas de clones con anotaciones para cada estado, una insignia de rama y una insignia roja de HEAD desacoplado -->
+![Filas de clones en los estados habituales (por detrás, al día, no clonado, cambios locales, rama local, por delante y divergido), con una anotación sobre una insignia de rama](../../assets/annotated-statuses.png)
 
 - **Al día** (verde): coincide con su upstream.
 - **N por detrás** (magenta): hay commits nuevos para hacer pull.
@@ -136,7 +136,7 @@ Gitbox escanea las raíces de clonado al arrancar, al recibir el foco la ventana
 
 Un clon se reconoce cuando una cuenta de su servidor puntúa por encima de todas las demás y por encima de una simple coincidencia de servidor: el propietario de la URL es igual al nombre de usuario (+3), el clon está en la carpeta de la cuenta (+5), la URL HTTPS incluye el nombre de usuario (+10) o `credential.<url>.username` lo nombra (+10). Los clones adoptados reciben aislamiento de credenciales, la identidad de la cuenta y una URL remota que coincide.
 
-<!-- IMAGE: ../../assets/screenshot-found-on-disk.png | alt: La lista Clones sin ubicar con los motivos, un selector de cuenta, los botones Adoptar e Ignorar y un grupo de carpetas omitidas -->
+![El diálogo Clones sin ubicar: un aviso de carpetas omitidas con Mostrar carpetas y después tres clones con sus motivos (sin remoto, ninguna cuenta en este servidor, coinciden varias cuentas), un selector Cuenta con Adoptar, Añadir cuenta, botones de carpeta y de terminal, e Ignorar](../../assets/screenshot-found-on-disk.png)
 
 El resto espera en **Clones sin ubicar**, que se abre desde **Encontrados en disco**, con un motivo:
 

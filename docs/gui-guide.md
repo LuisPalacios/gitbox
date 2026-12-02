@@ -20,7 +20,7 @@ On macOS the window has no title row: the window controls sit in the logo bar, a
 
 ### The sidebar
 
-<!-- IMAGE: assets/screenshot-attention.png | alt: The expanded sidebar and the Needs attention view, with a Credentials group, then clones grouped under Needs attention, Local work, Behind · ready to pull and Not cloned -->
+![The sidebar and the Needs attention view: a Credentials group with a failing account and Fix credential, then clones grouped under Needs attention, Local work and Behind · ready to pull](../assets/screenshot-attention.png)
 
 - **Needs attention** lists the accounts whose credential needs a fix under **Credentials**, then the clones that need action under **Needs attention**, **Local work**, **Behind · ready to pull** and **Not cloned**, with a header per account. A clone nested in another account's container shows an "in *parent*" tag. A row leaves the view as soon as it turns fine.
 - **All repos** lists every clone by account.
@@ -45,7 +45,7 @@ Click an account's header in **All repos** or **Needs attention** to fold its cl
 
 ## Row statuses
 
-<!-- IMAGE: assets/annotated-statuses.png | alt: Clone rows with callouts for each status, a branch badge and a red detached badge -->
+![Clone rows in the common statuses (behind, up to date, not cloned, local changes, local branch, ahead and diverged), with a callout on a branch badge](../assets/annotated-statuses.png)
 
 - **Up to date** (green): matches its upstream.
 - **N behind** (magenta): new commits to pull.
@@ -136,7 +136,7 @@ Gitbox scans the clone roots at startup, on window focus, after **Fetch all** an
 
 A clone is recognised when one account on its server scores above every other and above a bare server match: the URL owner equals the username (+3), the clone sits in the account's folder (+5), the HTTPS URL embeds the username (+10), or `credential.<url>.username` names it (+10). Adopted clones get credential isolation, the account's identity and a matching remote URL.
 
-<!-- IMAGE: assets/screenshot-found-on-disk.png | alt: The Unmatched clones list with reasons, an account picker, Adopt and Ignore buttons, and a group of skipped folders -->
+![The Unmatched clones dialog: a skipped-folder notice with Show folders, then three clones with their reasons (no remote, no account on this server, several accounts match), an Account picker with Adopt, Add account, folder and terminal buttons, and Ignore](../assets/screenshot-found-on-disk.png)
 
 The rest waits in **Unmatched clones**, opened from **Found on disk**, with a reason:
 

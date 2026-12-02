@@ -18,7 +18,7 @@ Each account's credential covers git operations (clone, fetch, pull) and discove
 
 On a [remote host](#remote-hosts), only Token and SSH work.
 
-<!-- IMAGE: docs/diagrams/credential-choice.png | alt: Decision diagram from provider and place (desktop, headless Linux, remote host) to GCM, Token or SSH, marking when a companion PAT is needed. -->
+![Decision diagram from provider and place (desktop, headless Linux, remote host) to GCM, Token or SSH, marking when a companion PAT is needed.](diagrams/credential-choice.png)
 
 ## Where secrets live
 
@@ -32,7 +32,7 @@ Each PAT lives in its own file, `~/.config/gitbox/credentials/<accountKey>`, in 
 
 ### API token lookup order
 
-Gitbox uses the first token found:
+A GCM account asks GCM first and falls back to this list when GCM has no usable token. Every other account goes straight to the list, and Gitbox uses the first token found:
 
 1. `GITBOX_TOKEN_<ACCOUNT_KEY>`, the key upper-cased with hyphens as underscores (`GITBOX_TOKEN_GITHUB_ALEXDEV`).
 2. `GIT_TOKEN`, a single-account fallback for CI.
@@ -163,7 +163,7 @@ An account set to GCM on a host shows **Not supported on remote hosts** with the
 - **Re-check** runs the check again.
 - A blue hint links to the OS section below when the OS seems to block the network.
 
-<!-- IMAGE: assets/annotated-credential.png | alt: The Current status panel annotated: Primary row and error, API token row with Setup API token, Re-check, and the blue OS hint. -->
+![The Change credential dialog for a token account, annotated: the Primary row with its Error status, the underlying error, Re-check, the Type picker, Setup and Delete current TOKEN credential](../assets/annotated-credential.png)
 
 ### "Repository not found"
 

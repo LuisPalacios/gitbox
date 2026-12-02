@@ -6,7 +6,7 @@
 
 ## Preferences
 
-<!-- IMAGE: assets/screenshot-preferences.png | alt: The Preferences page with the section index, the search field and the General and This computer options -->
+![The Preferences page with the section index, the search field and the General and This computer options](../assets/screenshot-preferences.png)
 
 The gear icon opens **Preferences** in place of the current view; **Back**, the gear or **Esc** returns. The index jumps to each section, **Search preferences** filters options by name and meaning, and each **?** button explains its option.
 

@@ -143,7 +143,7 @@ Un clone o un pull que termina bien muestra **Comprobando…** hasta que llega s
 
 ## Canal de fetch
 
-<!-- IMAGE: ../diagrams/fetch-pipeline.png | alt: Canal de fetch. Los disparadores (temporizador de la comprobación rápida, Fetch de todo, arranque, recuperación de la red, barrido en reposo, fetch explícito) alimentan el planificador de la sesión, que ejecuta la comprobación rápida y encola los clones por host según su prioridad. El despachador los ejecuta con plazas globales y por host detrás de la protección de red; cada trabajo repara .git/config, ejecuta git fetch --prune y emite fetch:done y status:one. En un host, el daemon ejecuta el mismo planificador. -->
+![Canal de fetch. Los disparadores (temporizador de la comprobación rápida, Fetch de todo, arranque, recuperación de la red, barrido en reposo, fetch explícito) alimentan el planificador de la sesión, que ejecuta la comprobación rápida y encola los clones por host según su prioridad. El despachador los ejecuta con plazas globales y por host detrás de la protección de red; cada trabajo repara .git/config, ejecuta git fetch --prune y emite fetch:done y status:one. En un host, el daemon ejecuta el mismo planificador. Cuando un servidor vuelve a responder, el vigilante de red inicia un nuevo ciclo.](../diagrams/fetch-pipeline.png)
 
 Cada sesión tiene un planificador de fetch. El temporizador de la comprobación rápida, **Fetch de todo**, el arranque y la recuperación de la red ejecutan un ciclo de fetch; un fetch explícito envía un solo clon. El planificador de una sesión remota se ejecuta en el servidor de su host.
 

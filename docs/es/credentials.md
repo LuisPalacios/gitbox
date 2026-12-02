@@ -18,7 +18,7 @@ La credencial de cada cuenta cubre las operaciones de git (clone, fetch, pull) y
 
 En un [host remoto](#hosts-remotos) solo funcionan Token y SSH.
 
-<!-- IMAGE: ../diagrams/credential-choice.png | alt: Diagrama de decisión que va del proveedor y el lugar (escritorio, Linux sin interfaz gráfica, host remoto) a GCM, Token o SSH, y marca cuándo hace falta un PAT complementario. -->
+![Diagrama de decisión que va del proveedor y el lugar (escritorio, Linux sin interfaz gráfica, host remoto) a GCM, Token o SSH, y marca cuándo hace falta un PAT complementario.](../diagrams/credential-choice.png)
 
 ## Dónde viven los secretos
 
@@ -32,7 +32,7 @@ Cada PAT vive en su propio archivo, `~/.config/gitbox/credentials/<accountKey>`,
 
 ### Orden de búsqueda del token de API
 
-Gitbox usa el primer token que encuentra:
+Una cuenta GCM pregunta primero a GCM y recurre a esta lista cuando GCM no tiene un token utilizable. Las demás cuentas van directamente a la lista, y Gitbox usa el primer token que encuentra:
 
 1. `GITBOX_TOKEN_<ACCOUNT_KEY>`, la clave en mayúsculas con los guiones como guiones bajos (`GITBOX_TOKEN_GITHUB_ALEXDEV`).
 2. `GIT_TOKEN`, un respaldo de una sola cuenta para CI.
@@ -163,7 +163,7 @@ Una cuenta configurada con GCM en un host muestra **No disponible en hosts remot
 - **Volver a comprobar** ejecuta de nuevo la comprobación.
 - Una pista azul enlaza con la sección del sistema operativo de más abajo cuando parece que el sistema operativo bloquea la red.
 
-<!-- IMAGE: ../../assets/annotated-credential.png | alt: El panel Estado actual anotado: la fila Principal y su error, la fila de token de API con Configurar token de API, Volver a comprobar y la pista azul del sistema operativo. -->
+![El diálogo Cambiar credencial de una cuenta de token, anotado: la fila Principal con su estado Error, el error subyacente, Volver a comprobar, el selector Tipo, Configurar y Eliminar la credencial TOKEN actual](../../assets/annotated-credential.png)
 
 ### "Repository not found"
 
