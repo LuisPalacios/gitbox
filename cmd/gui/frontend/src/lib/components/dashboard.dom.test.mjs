@@ -715,14 +715,16 @@ test('a clone opens on its own page with every action of its row, and Back and E
   await finish()
 })
 
-test('a clone opens beside the list by default, and Preferences moves it under its row (#547)', async t => {
-  const { hydrate, screen, within, fireEvent, waitFor, window, completed, finish } = await dashboard(t, launchers, {
+test('a clone opens beside the list by default, and Preferences or its mini switch moves it (#547)', async t => {
+  const { hydrate, screen, within, fireEvent, waitFor, window, native, finish } = await dashboard(t, launchers, {
     responses: { SetCloneLayout: async () => {} },
   })
   await hydrate()
   const doc = window.document
+  const saved = () => native.calls.filter(call => call.name === 'SetCloneLayout').map(call => call.args[0])
   // Preferences replaces the list, so each look finds it anew.
   const listRow = () => doc.querySelector(`.clones-list .repo-row[data-repo-key="${source}/${target}"]`)
+  const switchIn = element => within(within(element).getByRole('radiogroup', { name: 'Where the clone shows' }))
 
   // Split, the default: the list stays usable beside the clone, its row
   // marked open, and the clone's header repeats nothing of that row.
@@ -734,6 +736,7 @@ test('a clone opens beside the list by default, and Preferences moves it under i
   assert.equal(side.querySelector('.repo-row'), null)
   assert.equal(within(side).getByRole('heading', { level: 2 }).textContent, target)
   assert.ok(within(side).getByRole('button', { name: 'History' }))
+  assert.equal(switchIn(side).getByRole('radio', { name: 'Split' }).getAttribute('aria-checked'), 'true')
   await fireEvent.keyDown(window, { key: 'Escape' })
   await waitFor(() => assert.equal(doc.querySelector('.clone-page'), null))
   assert.equal(listRow().getAttribute('aria-current'), null)
@@ -743,22 +746,30 @@ test('a clone opens beside the list by default, and Preferences moves it under i
   const choices = within(await waitFor(() => doc.querySelector('[data-option="cloneLayout"]')))
   assert.equal(choices.getByRole('radio', { name: 'Split' }).getAttribute('aria-checked'), 'true')
   await fireEvent.click(choices.getByRole('radio', { name: 'Inline' }))
-  assert.deepEqual(completed('SetCloneLayout')?.args, ['inline'])
+  assert.deepEqual(saved(), ['inline'])
   await fireEvent.click(screen.getByRole('button', { name: /Back/ }))
 
-  // Inline: the panel opens under the row; its control opens the page, and
-  // Back folds the page back into the panel.
+  // Inline: the panel opens under the row with the mini switch, which
+  // moves the open clone beside the list and then over it.
   await waitFor(() => assert.ok(listRow()))
   await fireEvent.click(listRow())
   const panel = await waitFor(() => doc.querySelector('.clones-list .repo-detail'))
   assert.equal(doc.querySelector('.clone-page'), null)
-  await fireEvent.click(within(panel).getByRole('button', { name: /Open in its own page/ }))
+  await fireEvent.click(switchIn(panel).getByRole('radio', { name: 'Split' }))
+  const beside = await waitFor(() => doc.querySelector('.clones.split .clone-page:not(.cover)'))
+  assert.equal(doc.querySelector('.clones-list .repo-detail'), null)
+  await waitFor(() => assert.equal(doc.activeElement, switchIn(beside).getByRole('radio', { name: 'Split' })))
+  await fireEvent.click(switchIn(beside).getByRole('radio', { name: 'Page' }))
   const page = await waitFor(() => doc.querySelector('.clone-page.cover'))
   assert.equal(doc.querySelector('.clones-list').inert, true)
   assert.ok(page.querySelector('.repo-row'))
+  assert.equal(switchIn(page).getByRole('radio', { name: 'Page' }).getAttribute('aria-checked'), 'true')
+  assert.deepEqual(saved(), ['inline', 'split', 'page'])
+
+  // Back from the page leaves the clone and lands on its row.
   await fireEvent.click(within(page).getByRole('button', { name: /Back/ }))
   await waitFor(() => assert.equal(doc.querySelector('.clone-page'), null))
-  assert.ok(doc.querySelector('.clones-list .repo-detail'))
+  assert.equal(doc.querySelector('.clones-list .repo-detail'), null)
   assert.equal(doc.activeElement, listRow())
   await finish()
 })

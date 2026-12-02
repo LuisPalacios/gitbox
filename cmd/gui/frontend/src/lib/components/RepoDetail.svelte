@@ -7,6 +7,8 @@
   import { statusColor, countBadge } from '../status';
   import { t } from '../i18n';
   import IdentityProof from './IdentityProof.svelte';
+  import CloneLayoutSwitch from './CloneLayoutSwitch.svelte';
+  import type { CloneLayout } from '../bridge';
   import Rich from '../Rich.svelte';
   import ErrorExplanation from './ErrorExplanation.svelte';
   import { errorInfo, repoIssue } from '../explain';
@@ -26,8 +28,9 @@
   export let onFixCredential: () => void;
   // Inline under the row, or the body of the clone's page.
   export let variant: 'inline' | 'page' = 'inline';
-  // The inline panel's control that opens the clone's page.
-  export let onExpand: (() => void) | undefined = undefined;
+  // The inline panel's mini layout switch (#547): it moves the clone beside
+  // the list or over it, as Preferences does.
+  export let onLayout: ((layout: CloneLayout) => void) | undefined = undefined;
 
   let selected: 'changes' | 'history' | 'identity' | undefined;
   $: tab = selected ?? (state.status === 'clean' ? 'identity' : 'changes');
@@ -49,8 +52,8 @@
     <button type="button" aria-pressed={tab === 'changes'} on:click={() => selected = 'changes'}>{$t('proof.changes')}</button>
     <button type="button" aria-pressed={tab === 'history'} on:click={() => selected = 'history'}>{$t('detail.history')}</button>
     <button type="button" aria-pressed={tab === 'identity'} on:click={() => selected = 'identity'}>{$t('proof.tab')}</button>
-    {#if onExpand}
-      <button type="button" class="detail-expand" on:click={onExpand}>{$t('detail.expand')} <span aria-hidden="true">↗</span></button>
+    {#if onLayout}
+      <span class="detail-layout"><CloneLayoutSwitch layout="inline" onSelect={onLayout} /></span>
     {/if}
   </div>
   {#if tab === 'history'}
@@ -148,8 +151,8 @@
     max-height: 180px; overflow-y: auto; font-size: 12px;
   }
   .proof-panel { max-height: 440px; }
-  .detail-tabs .detail-expand { margin-left: auto; color: var(--text-muted); }
-  .detail-tabs .detail-expand:hover { color: var(--text-primary); }
+  .detail-tabs { align-items: center; }
+  .detail-layout { margin-left: auto; display: inline-flex; }
   /* On the clone's page the panel fills the page and scrolls with it. */
   .repo-detail.page {
     max-height: none; overflow: visible; margin: 0; padding: 12px 24px 24px;

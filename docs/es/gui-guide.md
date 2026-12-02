@@ -102,15 +102,15 @@ Las comprobaciones en segundo plano nunca toman el bloqueo del índice de Git y 
 
 ## Detalles del clon
 
-Haz clic en el nombre de un clon que requiere atención para abrirlo. **Preferencias › Apariencia › Clon abierto** elige dónde se muestra:
+Haz clic en el nombre de un clon que requiere atención para abrirlo. **Preferencias › Apariencia › Clon abierto** elige dónde se muestra, y también el selector de tres iconos a la derecha del clon abierto, que mantiene el clon abierto en su nuevo sitio:
 
 - **Dividida** (por defecto) muestra el clon junto a la lista. Su fila sigue marcada en la lista con su estado y sus acciones, así que la cabecera del clon muestra solo **Volver** y su nombre.
 - **Página** muestra el clon sobre la lista. La cabecera repite la fila del clon con todas las acciones que ofrece en la lista: los lanzadores, **Fetch**, **Pull**, el menú **⋯** y las acciones de reparación.
-- **En línea** abre el clon debajo de su fila; **Abrir en su propia página** lo muestra como en **Página**, y **Volver** lo pliega de nuevo bajo la fila.
+- **En línea** abre el clon debajo de su fila, con el selector a la derecha de sus pestañas.
 
-**Volver** o **Esc** regresa a la lista con la misma posición de desplazamiento y el foco en la fila de ese clon. En la pestaña de un host, el clon muestra los datos de ese host.
+En **Dividida** y **Página**, **Volver** o **Esc** regresa a la lista con la misma posición de desplazamiento y el foco en la fila de ese clon. En la pestaña de un host, el clon muestra los datos de ese host.
 
-La página tiene tres pestañas: **Cambios**, **Historial** y **Configuración git**. **Historial** queda vacía hasta que llegue el grafo de ramas.
+El clon abierto tiene tres pestañas: **Cambios**, **Historial** y **Configuración git**. **Historial** queda vacía hasta que llegue el grafo de ramas.
 
 **Cambios** muestra la rama con sus recuentos por delante y por detrás, los commits entrantes, los archivos modificados y los archivos sin seguimiento, según la última comprobación. Abrirlo nunca hace fetch ni pull.
 

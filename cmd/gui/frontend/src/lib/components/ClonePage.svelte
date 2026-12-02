@@ -10,6 +10,7 @@
   import RepoRow from './RepoRow.svelte';
   import type { RowProps } from './RepoRow.svelte';
   import RepoDetail from './RepoDetail.svelte';
+  import CloneLayoutSwitch from './CloneLayoutSwitch.svelte';
 
   // "source/repo": the source key has no slash, the repo name may.
   export let repoKey: string;
@@ -22,7 +23,7 @@
   $: sourceKey = repoKey.slice(0, slash);
   $: repoName = repoKey.slice(slash + 1);
   // The row here never opens anything: the page is already open.
-  $: ({ expandedRepo, repoDetail, detailLoading, cloneLayout, expandClone, findWorkspaceFolder, repoActions, credentialStatuses,
+  $: ({ expandedRepo, repoDetail, detailLoading, cloneLayout, setCloneLayout, findWorkspaceFolder, repoActions, credentialStatuses,
     fixProofCredential, activateRepoRow, ...shared } = rowProps);
   $: state = $repoStates[repoKey] || { status: 'unknown' as const, progress: 0, behind: 0, modified: 0, untracked: 0, ahead: 0 };
   $: accountKey = $sources[sourceKey]?.account;
@@ -46,6 +47,7 @@
     {:else}
       <h2 class="clone-title" translate="no">{repoName}</h2>
     {/if}
+    <span class="clone-layout" class:after-row={cover}><CloneLayoutSwitch layout={cloneLayout} onSelect={setCloneLayout} /></span>
   </header>
   <div class="clone-body">
     <RepoDetail variant="page" {state} {repoDetail} {detailLoading} {accountKey}
@@ -75,5 +77,8 @@
     flex: 1; min-width: 0; margin: 0; font-size: 13px; font-weight: 600; color: var(--text-repo);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
+  /* After the row, a thin rule keeps the switch apart from its launchers. */
+  .clone-layout { flex: none; display: inline-flex; }
+  .clone-layout.after-row { padding-left: 10px; border-left: 1px solid var(--border); }
   .clone-body { flex: 1; min-height: 0; overflow-y: auto; }
 </style>

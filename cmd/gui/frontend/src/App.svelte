@@ -728,36 +728,35 @@
 
   // ── Clone page (#547) ──
   // An opened clone shows beside the list (split, the default), on its own
-  // page over the list, or under its row with a control that opens the
-  // page (inline): global.clone_layout, chosen in Preferences.
+  // page over the list, or under its row (inline): global.clone_layout,
+  // chosen in Preferences or with the opened clone's mini switch. A switch
+  // keeps the clone open in its new place.
   let cloneLayout: CloneLayout = 'split';
-  function setCloneLayout(next: CloneLayout) {
+  async function setCloneLayout(next: CloneLayout) {
+    if (next === cloneLayout) return;
     cloneLayout = next;
-    cloneExpanded = false;
     bridge.setCloneLayout(next).catch((e) => settingsSaveFailed(e, () => setCloneLayout(next)));
+    // The switch I used may be gone with its old place: the focus follows
+    // the clone to the switch in its new one.
+    if (!expandedRepo || page !== 'dashboard') return;
+    await tick();
+    // An inline panel on its way out still holds its own switch.
+    const place = next === 'inline' ? '.clones-list .repo-detail' : '.clone-page';
+    clonesEl?.querySelector<HTMLElement>(`${place} .layout-switch [aria-checked="true"]`)?.focus();
   }
-  // The inline panel's control opened the page.
-  let cloneExpanded = false;
-  $: if (!expandedRepo) cloneExpanded = false;
-  $: clonePage = !!expandedRepo && (cloneLayout !== 'inline' || cloneExpanded);
-  $: cloneCovers = clonePage && cloneLayout !== 'split';
+  $: clonePage = !!expandedRepo && cloneLayout !== 'inline';
+  $: cloneCovers = clonePage && cloneLayout === 'page';
   let clonesList: HTMLElement | undefined;
-
-  const expandClone = () => { cloneExpanded = true; };
+  let clonesEl: HTMLElement | undefined;
 
   // closeClone is Back and Esc: the list comes back as I left it, with the
   // focus on the clone's row. The list stayed mounted under the page, so
-  // its scroll position never moved. In the inline layout the page folds
-  // back into the panel under the row.
+  // its scroll position never moved.
   async function closeClone() {
     const key = expandedRepo;
-    if (cloneLayout === 'inline') {
-      cloneExpanded = false;
-    } else {
-      detailLoader.cancel();
-      expandedRepo = null;
-      repoDetail = null;
-    }
+    detailLoader.cancel();
+    expandedRepo = null;
+    repoDetail = null;
     await tick();
     const rows = clonesList?.querySelectorAll<HTMLElement>('.repo-row[data-repo-key]') ?? [];
     [...rows].find((row) => row.dataset.repoKey === key)?.focus();
@@ -1285,7 +1284,7 @@
   $: rowProps = {
     deleteMode, folderDeleteFailures, fetchingRepos: $fetchingRepos, collapsedRepos, workspaceChoices: $workspaceChoices,
     revealLabel, configEditors, configProfiles, configAIHarnesses, actionMenuRepo, openPRPopover,
-    expandedRepo, repoDetail, detailLoading, cloneLayout, expandClone, repoActions, credentialStatuses: $credStatuses, fixProofCredential,
+    expandedRepo, repoDetail, detailLoading, cloneLayout, setCloneLayout, repoActions, credentialStatuses: $credStatuses, fixProofCredential,
     activateRepoRow, askDelete, syncRepo, cloneRepo, fetchRepo, toggleActionMenu, closeActionMenu,
     togglePRPopover, sweepBranches,
     toggleContainer, rescanContainer, chooseWorkspace, findWorkspaceFolder, toggleRepoCollapsed, isContainerRepo, showAccountView,
@@ -1610,7 +1609,7 @@
         {setPRIncludeDrafts} {setCheckGitignorePref} {openTerminalsManagerWindow} />
     {:else}
     <!-- ── CLONES: the list, and an opened clone's page over it or beside it (#547) ── -->
-    <div class="clones" class:split={clonePage && !cloneCovers}>
+    <div class="clones" class:split={clonePage && !cloneCovers} bind:this={clonesEl}>
     <div class="clones-list" bind:this={clonesList} inert={cloneCovers} aria-hidden={cloneCovers ? 'true' : undefined}>
     {#if currentView === 'attention'}
       <!-- ── NEEDS ATTENTION ── -->

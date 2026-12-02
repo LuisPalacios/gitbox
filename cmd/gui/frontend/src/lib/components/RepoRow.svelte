@@ -26,10 +26,10 @@
     expandedRepo: string | null;
     repoDetail: RepoDetailView | null;
     detailLoading: boolean;
-    // Where an opened clone shows (#547): its own page, beside the list, or
-    // under its row with a control that opens the page.
+    // Where an opened clone shows (#547): beside the list, on its own page,
+    // or under its row; the opened clone's mini switch changes it.
     cloneLayout: CloneLayout;
-    expandClone: () => void;
+    setCloneLayout: (layout: CloneLayout) => void;
     repoActions: (source: string, name: string, state: RepoState, forDetail: boolean, credentialStatus?: string) => ErrorActions;
     credentialStatuses: Record<string, CredentialStatus>;
     fixProofCredential: (account: string) => void;
