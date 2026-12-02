@@ -2,6 +2,7 @@ package gitignore
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -541,5 +542,146 @@ func TestInstall_RespectsExistingExcludesfile(t *testing.T) {
 	}
 	if !strings.Contains(string(data), SentinelBegin) {
 		t.Errorf("custom file missing managed block")
+	}
+}
+
+// harnessPatterns are the AI harness lines of the managed block, in their
+// documented order (#521).
+var harnessPatterns = []string{
+	"**/.claude/settings.local.json",
+	"CLAUDE.local.md",
+	"**/.claude/worktrees/",
+	".aider.chat.history.md",
+	".aider.input.history",
+	".aider.tags.cache.v*/",
+	"**/.factory/settings.local.json",
+}
+
+func TestRecommendedBody_ListsHarnessLocalFilesInOrder(t *testing.T) {
+	body := RecommendedBody()
+	section := body[strings.Index(body, "# ─── AI harnesses"):] + "\n"
+	last := -1
+	for _, p := range harnessPatterns {
+		i := strings.Index(section, "\n"+p+"\n")
+		if i < 0 {
+			t.Fatalf("the harness section lacks %q:\n%s", p, section)
+		}
+		if i < last {
+			t.Errorf("%q is out of order", p)
+		}
+		last = i
+	}
+	for _, shared := range []string{".claude/settings.json", "CLAUDE.md", ".claude/", ".aider*", ".aider.conf.yml", ".aiderignore", ".codex/"} {
+		if _, owned := managedPatternSet()[shared]; owned {
+			t.Errorf("the block owns the shared pattern %q", shared)
+		}
+	}
+}
+
+// An install from before the harness section reads as out of date, and
+// Install brings it up to date without touching lines outside the block.
+func TestInstall_UpgradesBlockWithoutHarnessSection(t *testing.T) {
+	home := isolateHome(t)
+	path := filepath.Join(home, ".gitignore_global")
+	old := recommendedBody[:strings.Index(recommendedBody, "\n\n# ─── AI harnesses")]
+	seed := "node_modules/\n!keep.lnk\n\n" + SentinelBegin + "\n" + old + "\n" + SentinelEnd + "\n# mine after\n*.swp\n"
+	if err := os.WriteFile(path, []byte(seed), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := git.GlobalConfigSet(ExcludesfileKey, filepath.ToSlash(path)); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Check()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !s.BlockPresent || s.BlockUpToDate || !s.NeedsAction {
+		t.Fatalf("an install without the harness section = %+v, want present, out of date, needs action", s)
+	}
+	if _, err := Install(); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(path)
+	got := string(data)
+	for _, keep := range []string{"node_modules/\n", "!keep.lnk\n", "# mine after\n", "*.swp\n"} {
+		if !strings.Contains(got, keep) {
+			t.Errorf("the line %q outside the block was lost:\n%s", keep, got)
+		}
+	}
+	if s, _ := Check(); s.NeedsAction {
+		t.Errorf("after Install: %+v", s)
+	}
+}
+
+// checkIgnored runs git check-ignore in repo and reports whether rel is
+// ignored.
+func checkIgnored(t *testing.T, repo, rel string) bool {
+	t.Helper()
+	cmd := exec.Command(git.GitBin(), "check-ignore", "-q", "--no-index", rel)
+	cmd.Dir = repo
+	err := cmd.Run()
+	if err == nil {
+		return true
+	}
+	if exit, ok := err.(*exec.ExitError); ok && exit.ExitCode() == 1 {
+		return false
+	}
+	t.Fatalf("git check-ignore %s: %v", rel, err)
+	return false
+}
+
+// The installed block makes git ignore the harness files and nothing that a
+// project shares, with HOME and XDG_CONFIG_HOME pointing at scratch folders.
+// A line Claude Code wrote outside the block before moves into it, and the
+// file stays ignored.
+func TestInstall_GitIgnoresHarnessLocalFiles(t *testing.T) {
+	home := isolateHome(t)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	path := filepath.Join(home, ".gitignore_global")
+	// What Claude Code appends to the excludes file on its first write.
+	if err := os.WriteFile(path, []byte("*.swp\n**/.claude/settings.local.json\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := git.GlobalConfigSet(ExcludesfileKey, filepath.ToSlash(path)); err != nil {
+		t.Fatal(err)
+	}
+	repo := filepath.Join(home, "repo")
+	if out, err := exec.Command(git.GitBin(), "init", "-q", repo).CombinedOutput(); err != nil {
+		t.Fatalf("git init: %v %s", err, out)
+	}
+	if !checkIgnored(t, repo, ".claude/settings.local.json") {
+		t.Fatal("positive control: Claude Code's own line does not ignore the file")
+	}
+	s, err := Check()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !s.HasDuplicates || len(s.Duplicates) != 1 || s.Duplicates[0] != "**/.claude/settings.local.json" {
+		t.Errorf("duplicates = %v, want Claude Code's line", s.Duplicates)
+	}
+	if _, err := Install(); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(path)
+	if n := strings.Count(string(data), "**/.claude/settings.local.json"); n != 1 {
+		t.Errorf("Claude Code's line appears %d times after Install, want once, in the block", n)
+	}
+	for _, rel := range []string{
+		".claude/settings.local.json", "sub/dir/.claude/settings.local.json", "CLAUDE.local.md", "docs/CLAUDE.local.md",
+		".claude/worktrees/feature/file.go", ".aider.chat.history.md", ".aider.input.history",
+		".aider.tags.cache.v4/cache.db", ".factory/settings.local.json", "notes.swp",
+	} {
+		if !checkIgnored(t, repo, rel) {
+			t.Errorf("%s is not ignored after Install", rel)
+		}
+	}
+	for _, rel := range []string{
+		".claude/settings.json", "CLAUDE.md", ".claude/agents/reviewer.md", ".aider.conf.yml", ".aiderignore",
+		".factory/settings.json", "AGENTS.md", ".codex/config.toml",
+	} {
+		if checkIgnored(t, repo, rel) {
+			t.Errorf("the shared file %s is ignored after Install", rel)
+		}
 	}
 }

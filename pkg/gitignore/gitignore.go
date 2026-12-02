@@ -1,7 +1,7 @@
 // Package gitignore manages the user's global gitignore file
 // (~/.gitignore_global) by installing a recommended block of OS-level
-// junk patterns inside sentinel markers, so per-project .gitignore files
-// don't have to repeat them.
+// junk patterns and the local-only files of AI harnesses inside sentinel
+// markers, so per-project .gitignore files don't have to repeat them.
 package gitignore
 
 import (
@@ -36,8 +36,16 @@ const (
 // recommendedBody is the canonical content of the managed block (between
 // the sentinel markers, exclusive). Update this when the recommendation
 // changes; existing installs will be detected as out-of-date and re-applied.
+//
+// The AI harness section lists only files each tool's documentation (or,
+// for Aider's cache, its source) calls local to one person. Shared project
+// files such as .claude/settings.json, CLAUDE.md, .aider.conf.yml or
+// .aiderignore must never match. In a global excludes file a pattern with
+// a slash inside is anchored at the repository root, so those start with
+// **/ to match in any folder.
 const recommendedBody = `# Global Gitignore — managed by gitbox
-# Covers OS-level files for macOS, Windows, and Linux.
+# Covers OS-level files for macOS, Windows, and Linux,
+# and the local-only files of AI harnesses.
 # Source of truth: https://github.com/github/gitignore (Global/)
 
 # ─── macOS ───────────────────────────────
@@ -79,7 +87,19 @@ $RECYCLE.BIN/
 .fuse_hidden*
 .directory
 .Trash-*
-.nfs*`
+.nfs*
+
+# ─── AI harnesses (local-only files) ─────
+# Claude Code: personal settings, instructions and worktrees
+**/.claude/settings.local.json
+CLAUDE.local.md
+**/.claude/worktrees/
+# Aider: chat and input history, repo map cache
+.aider.chat.history.md
+.aider.input.history
+.aider.tags.cache.v*/
+# Droid (Factory): personal settings
+**/.factory/settings.local.json`
 
 // RecommendedBlock returns the full sentinel-wrapped managed block,
 // terminated by a single newline.
