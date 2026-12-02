@@ -125,10 +125,14 @@ func (b *Bitbucket) RepoExists(ctx context.Context, _, token, username, owner, r
 
 // --- OrgLister ---
 
+// ListUserOrgs lists the other workspaces the token can reach. Bitbucket
+// Cloud removed GET /2.0/user/permissions/workspaces (it answers 404);
+// GET /2.0/user/workspaces replaces it with the same values[].workspace.slug
+// layout and needs read:workspace:bitbucket (#538).
 func (b *Bitbucket) ListUserOrgs(ctx context.Context, _, token, username string) (OrgList, error) {
 	ctx, cancel := context.WithTimeout(ctx, listingTimeout)
 	defer cancel()
-	apiURL := "https://api.bitbucket.org/2.0/user/permissions/workspaces?pagelen=100"
+	apiURL := "https://api.bitbucket.org/2.0/user/workspaces?pagelen=100"
 	headers := b.authHeaders(token, username)
 	var result OrgList
 	for range 10 {

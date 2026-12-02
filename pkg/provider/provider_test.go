@@ -353,6 +353,9 @@ func TestBitbucketAPITokenAuth(t *testing.T) {
 	if len(paths) != 5 {
 		t.Fatalf("requests = %v, want one per call", paths)
 	}
+	if paths[2] != "GET /2.0/user/workspaces" {
+		t.Errorf("ListUserOrgs request = %q, want GET /2.0/user/workspaces", paths[2])
+	}
 
 	reject = true
 	_, err := CheckAuth(ctx, "bitbucket", "https://bitbucket.org", token, "me")
@@ -828,6 +831,9 @@ func TestGitLabOrgPagination(t *testing.T) {
 	}
 }
 
+// Bitbucket lists workspaces through GET /2.0/user/workspaces, whose values
+// wrap each workspace in a workspace_access object; the retired
+// /2.0/user/permissions/workspaces answers 404 (#538).
 func TestBitbucketOrgPagination(t *testing.T) {
 	var hits int
 	SetDoerForTest(t, doerFunc(func(req *http.Request) (*http.Response, error) {
@@ -835,13 +841,19 @@ func TestBitbucketOrgPagination(t *testing.T) {
 		if req.URL.Host != "api.bitbucket.org" || req.Header.Get("Authorization") == "" {
 			t.Fatalf("unexpected Bitbucket request to %v", req.URL)
 		}
+		if req.Method != http.MethodGet || req.URL.Path != "/2.0/user/workspaces" {
+			t.Fatalf("request = %s %s, want GET /2.0/user/workspaces", req.Method, req.URL.Path)
+		}
 		page := req.URL.Query().Get("page")
 		var body string
 		switch page {
 		case "":
-			body = `{"values":[{"workspace":{"slug":"first"}},{"workspace":{"slug":"me"}}],"next":"https://api.bitbucket.org/2.0/user/permissions/workspaces?page=2"}`
+			if got := req.URL.Query().Get("pagelen"); got != "100" {
+				t.Errorf("pagelen = %q, want 100", got)
+			}
+			body = `{"pagelen":100,"page":1,"values":[{"type":"workspace_access","administrator":true,"workspace":{"type":"workspace_base","slug":"first","uuid":"{1}"}},{"type":"workspace_access","administrator":false,"workspace":{"type":"workspace_base","slug":"me","uuid":"{2}"}}],"next":"https://api.bitbucket.org/2.0/user/workspaces?pagelen=100&page=2"}`
 		case "2":
-			body = `{"values":[{"workspace":{"slug":"last"}}]}`
+			body = `{"pagelen":100,"page":2,"values":[{"type":"workspace_access","administrator":false,"workspace":{"type":"workspace_base","slug":"last","uuid":"{3}"}}]}`
 		default:
 			t.Fatalf("unexpected page %q", page)
 		}
