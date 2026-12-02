@@ -143,6 +143,7 @@ const callsOf = (app: Bindings) => ({
   setWindowAway: (away: boolean, at: number): Promise<void> => app.SetWindowAway(away, at),
   setShowPullPlan: app.SetShowPullPlan,
   setTheme: (choice: string): Promise<void> => app.SetTheme(choice),
+  setCloneLayout: (layout: CloneLayout): Promise<void> => app.SetCloneLayout(layout),
   showWindow: (): Promise<void> => app.ShowWindow(),
   checkGlobalIdentity: (): Promise<any> => app.CheckGlobalIdentity(),
   removeGlobalIdentity: (): Promise<void> => app.RemoveGlobalIdentity(),
@@ -313,6 +314,16 @@ export interface SessionInfo {
 // session or a pill that switches between sessions.
 export type SessionView = 'tabs' | 'pill';
 export const SESSION_VIEWS: readonly SessionView[] = ['tabs', 'pill'];
+
+// Where an opened clone shows (#547), as global.clone_layout saves it:
+// beside the list, on its own page over the list, or under its row. The
+// first is the layout of a configuration without the key.
+export type CloneLayout = 'split' | 'page' | 'inline';
+export const CLONE_LAYOUTS: readonly CloneLayout[] = ['split', 'page', 'inline'];
+export function cloneLayoutOf(saved: string | undefined): CloneLayout {
+  const value = (saved || '').trim().toLowerCase();
+  return CLONE_LAYOUTS.find((l) => l === value) ?? 'split';
+}
 
 // ViewModeInfo is the view of the window's sessions, as GetViewMode
 // reports it (mirror cmd/gui/session_dispatch.go ViewModeDTO): mode is the

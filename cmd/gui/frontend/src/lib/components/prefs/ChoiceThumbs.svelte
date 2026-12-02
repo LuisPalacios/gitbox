@@ -1,13 +1,13 @@
 <script lang="ts" context="module">
-  export type ThumbArt = 'system' | 'light' | 'dark' | 'tabs' | 'pill';
+  export type ThumbArt = 'system' | 'light' | 'dark' | 'tabs' | 'pill' | 'cloneSplit' | 'clonePage' | 'cloneInline';
   export interface ThumbChoice { value: string; label: string; art: ThumbArt }
 </script>
 
 <script lang="ts">
   // A visual choice of the Preferences page (#475): each choice is a
   // thumbnail that depicts it, with its name under it. The theme
-  // thumbnails show the theme's own colours; the session views draw in
-  // the current theme's.
+  // thumbnails show the theme's own colours; the session views and the
+  // clone layouts draw in the current theme's.
   import { t } from '../../i18n';
 
   export let choices: ThumbChoice[];
@@ -60,6 +60,35 @@
           <rect class="v-tab v-tab-off" x="25" y="8" width="14" height="5" rx="2" />
           <rect class="v-card" x="4" y="13" width="56" height="23" rx="3" />
           <rect class="v-band" x="4" y="13" width="56" height="2.5" />
+        {:else if choice.art === 'cloneSplit'}
+          <!-- The list on the left, its marked row, the clone on the right. -->
+          <rect class="v-chrome" width="64" height="40" rx="4" />
+          <rect class="v-card" x="4" y="5" width="26" height="31" rx="2" />
+          <rect class="c-line" x="7" y="9" width="18" height="2.5" rx="1.2" />
+          <rect class="c-mark" x="6" y="15" width="22" height="4" rx="1.5" />
+          <rect class="c-line" x="7" y="23" width="16" height="2.5" rx="1.2" />
+          <rect class="c-line" x="7" y="29" width="19" height="2.5" rx="1.2" />
+          <rect class="v-card" x="32" y="5" width="28" height="31" rx="2" />
+          <rect class="c-head" x="35" y="9" width="14" height="3" rx="1.2" />
+          <rect class="c-line" x="35" y="16" width="21" height="2.5" rx="1.2" />
+          <rect class="c-line" x="35" y="21" width="17" height="2.5" rx="1.2" />
+        {:else if choice.art === 'clonePage'}
+          <!-- The clone over the whole content: Back, its row and its tabs. -->
+          <rect class="v-chrome" width="64" height="40" rx="4" />
+          <rect class="v-card" x="4" y="5" width="56" height="31" rx="2" />
+          <rect class="c-head" x="8" y="9" width="8" height="4" rx="1.5" />
+          <rect class="c-line" x="19" y="10" width="28" height="2.5" rx="1.2" />
+          <rect class="c-line" x="8" y="18" width="40" height="2.5" rx="1.2" />
+          <rect class="c-line" x="8" y="23" width="34" height="2.5" rx="1.2" />
+          <rect class="c-line" x="8" y="28" width="44" height="2.5" rx="1.2" />
+        {:else if choice.art === 'cloneInline'}
+          <!-- The clone opens under its row, between the other rows. -->
+          <rect class="v-chrome" width="64" height="40" rx="4" />
+          <rect class="v-card" x="4" y="5" width="56" height="31" rx="2" />
+          <rect class="c-line" x="8" y="8" width="30" height="2.5" rx="1.2" />
+          <rect class="c-mark" x="7" y="13" width="50" height="4" rx="1.5" />
+          <rect class="c-panel" x="10" y="18.5" width="46" height="9" rx="1.5" />
+          <rect class="c-line" x="8" y="30" width="26" height="2.5" rx="1.2" />
         {:else if choice.art === 'pill'}
           <rect class="v-chrome" width="64" height="40" rx="4" />
           <rect class="v-pill" x="6" y="4" width="20" height="6" rx="3" />
@@ -98,5 +127,9 @@
   .v-tab-off { fill: var(--bg-hover); }
   .v-pill { fill: var(--bg-card); stroke: var(--text-muted); stroke-width: 0.8; }
   .v-band { fill: var(--border-hover); }
+  .c-line { fill: var(--text-dim, var(--border-hover)); opacity: 0.6; }
+  .c-head { fill: var(--text-muted); }
+  .c-mark { fill: var(--bg-hover); stroke: var(--accent, #4B95E9); stroke-width: 0.6; }
+  .c-panel { fill: var(--bg-hover); stroke: var(--border-hover); stroke-width: 0.5; }
   .thumb-label { line-height: 1.2; }
 </style>

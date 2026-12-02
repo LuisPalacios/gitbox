@@ -115,6 +115,9 @@ type ClientPrefs struct {
 	// SessionView is global.session_view, the view of the main window's
 	// sessions (#391); empty means tabs.
 	SessionView string
+	// CloneLayout is global.clone_layout, where an opened clone shows
+	// (#547); empty means split.
+	CloneLayout string
 	// OpenSessions is global.open_sessions, the host sessions the main
 	// window had open when it last quit (#523); nil when it had none.
 	OpenSessions *OpenSessions
@@ -147,6 +150,7 @@ func ExtractPrefs(c *Config) ClientPrefs {
 		RemoteTint:       g.RemoteTint,
 		Local:            g.Local,
 		SessionView:      g.SessionView,
+		CloneLayout:      g.CloneLayout,
 		OpenSessions:     g.OpenSessions,
 	}
 	return p.clone()
@@ -171,6 +175,7 @@ func ApplyPrefs(c *Config, p ClientPrefs) {
 	g.RemoteTint = p.RemoteTint
 	g.Local = p.Local
 	g.SessionView = p.SessionView
+	g.CloneLayout = p.CloneLayout
 	g.OpenSessions = p.OpenSessions
 
 	switch {
@@ -456,6 +461,29 @@ func SessionViewOf(saved string) string {
 		return saved
 	}
 	return SessionViewTabs
+}
+
+// The layouts of an opened clone (#547): beside the list, on its own page
+// over the list, or under its row with a control that opens its page.
+const (
+	CloneLayoutSplit  = "split"
+	CloneLayoutPage   = "page"
+	CloneLayoutInline = "inline"
+)
+
+// CloneLayouts are the values of global.clone_layout; the first one is the
+// layout of a configuration without the key.
+var CloneLayouts = []string{CloneLayoutSplit, CloneLayoutPage, CloneLayoutInline}
+
+// CloneLayoutOf is the layout a saved global.clone_layout stands for: the
+// value when it is one of CloneLayouts, otherwise split. A hand-edited
+// unknown value still loads.
+func CloneLayoutOf(saved string) string {
+	saved = strings.ToLower(strings.TrimSpace(saved))
+	if slices.Contains(CloneLayouts, saved) {
+		return saved
+	}
+	return CloneLayoutSplit
 }
 
 // ValidRemoteAlias reports whether alias may name a remote: 1 to 64 bytes of

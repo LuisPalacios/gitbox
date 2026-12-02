@@ -8,7 +8,7 @@
   import { onMount, tick } from 'svelte';
   import { get } from 'svelte/store';
   import { bridge, settingsSaveFailed, bridgeFor, SESSION_VIEWS, reloadFreshness } from '../../bridge';
-  import type { SessionView, ViewModeInfo } from '../../bridge';
+  import type { SessionView, ViewModeInfo, CloneLayout } from '../../bridge';
   import { activeSession, configStore, prSettings, remoteHost, capabilities } from '../../stores';
   import { t } from '../../i18n';
   import { ro, remoteOff } from '../../ro';
@@ -43,6 +43,8 @@
   export let openRoots: () => void;
   export let setLanguage: (lang: 'en' | 'es') => Promise<void>;
   export let setTheme: (choice: ThemeChoice) => void;
+  export let cloneLayout: CloneLayout;
+  export let setCloneLayout: (layout: CloneLayout) => void;
   export let setFetchInterval: (val: string) => void;
   export let toggleAutostart: () => Promise<void>;
   export let setPRBadgesEnabled: (enabled: boolean) => Promise<void>;
@@ -104,6 +106,13 @@
     }
   }
   onMount(loadViewMode);
+
+  // ── Where an opened clone shows (#547) ──
+  const cloneLayoutChoices: ThumbChoice[] = [
+    { value: 'split', label: 'settings.cloneLayoutSplit', art: 'cloneSplit' },
+    { value: 'page', label: 'settings.cloneLayoutPage', art: 'clonePage' },
+    { value: 'inline', label: 'settings.cloneLayoutInline', art: 'cloneInline' },
+  ];
 
   const themeChoices: ThumbChoice[] = [
     { value: 'system', label: 'theme.system', art: 'system' },
@@ -227,6 +236,11 @@
                       {:else if opt.id === 'sessionView' && view}
                         <PrefOption option={opt}>
                           <ChoiceThumbs choices={viewChoices} selected={view.mode} labelledBy="pref-sessionView-label" onSelect={setViewMode} />
+                        </PrefOption>
+                      {:else if opt.id === 'cloneLayout'}
+                        <PrefOption option={opt}>
+                          <ChoiceThumbs choices={cloneLayoutChoices} selected={cloneLayout} labelledBy="pref-cloneLayout-label"
+                            onSelect={(v) => { if (v === 'split' || v === 'page' || v === 'inline') setCloneLayout(v); }} />
                         </PrefOption>
                       {:else if opt.id === 'runAtStartup'}
                         <PrefOption option={opt} group>

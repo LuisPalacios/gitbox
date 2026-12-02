@@ -530,6 +530,10 @@ export function SetCheckGlobalGitignore(arg1) {
   return window['go']['main']['App']['SetCheckGlobalGitignore'](arg1);
 }
 
+export function SetCloneLayout(arg1) {
+  return window['go']['main']['App']['SetCloneLayout'](arg1);
+}
+
 export function SetCollapsed(arg1) {
   return window['go']['main']['App']['SetCollapsed'](arg1);
 }

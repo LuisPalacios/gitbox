@@ -115,6 +115,10 @@ type GlobalConfig struct {
 	// SessionView selects tabs (the default) or a pill to switch sessions
 	// in the main window. SessionViewOf resolves this client preference.
 	SessionView string `json:"session_view,omitempty"`
+	// CloneLayout is where an opened clone shows (#547): beside the list
+	// (split, the default), on its own page over the list, or under its
+	// row. CloneLayoutOf resolves this client preference.
+	CloneLayout string `json:"clone_layout,omitempty"`
 	// OpenSessions are the host sessions the main window had open when it
 	// last quit (#523), which the next launch reopens. A client preference:
 	// see OpenSessions in prefs.go.

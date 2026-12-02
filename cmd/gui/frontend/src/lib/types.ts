@@ -12,6 +12,8 @@ export interface GlobalConfig {
   show_pull_plan?: boolean;
   // GUI colour theme: 'light' or 'dark'; absent follows the OS.
   theme?: string;
+  // Where an opened clone shows (#547): 'split' (absent), 'page' or 'inline'.
+  clone_layout?: string;
   collapsed?: CollapsedState;
   editors?: EditorInfo[];
   // v2.1 Terminal Profile model (issue #69). SyncProfiles populates these

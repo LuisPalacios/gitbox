@@ -168,5 +168,9 @@
     .worktree-row { gap: 4px; --indent: 12px; }
     .path { display: none; }
     .name { flex: 1; }
+    /* As in a clone row: the words give way before the launchers, and a
+       calm worktree drops its "no local changes". */
+    .branch-badge, .tag, .words { min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
+    .worktree-row.calm .words.muted { display: none; }
   }
 </style>

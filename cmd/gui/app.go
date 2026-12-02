@@ -1573,6 +1573,18 @@ func (a *App) SetTheme(choice string) error {
 	return a.clientPrefs().Update(func(p *config.ClientPrefs) { p.Theme = choice })
 }
 
+// SetCloneLayout saves where an opened clone shows (#547): "split" (the
+// default, which omits global.clone_layout), "page" or "inline".
+func (a *App) SetCloneLayout(layout string) error {
+	if !slices.Contains(config.CloneLayouts, layout) {
+		return fmt.Errorf("invalid clone layout")
+	}
+	if layout == config.CloneLayoutSplit {
+		layout = ""
+	}
+	return a.clientPrefs().Update(func(p *config.ClientPrefs) { p.CloneLayout = layout })
+}
+
 // GetLanguage returns the configured human-facing UI language.
 func (a *App) GetLanguage() string {
 	return i18n.Normalize(a.clientPrefs().Get().Language)

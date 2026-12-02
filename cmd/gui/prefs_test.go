@@ -515,3 +515,33 @@ func TestUnreadablePrefsKeepMemory(t *testing.T) {
 		t.Fatalf("invalid file overwritten: %q, %v", data, err)
 	}
 }
+
+// SetCloneLayout saves where an opened clone shows (#547): split, the
+// default, leaves global.clone_layout out of the file, and an unknown
+// layout is refused and keeps the saved one.
+func TestSetCloneLayout(t *testing.T) {
+	path := seedConfig(t, "gitbox.json", nil)
+	a := newTestApp(withCfg(loadConfig(t, path)), withCfgPath(path), withCfgLoaded())
+	saved := func() string { return loadConfig(t, path).Global.CloneLayout }
+	for _, c := range []struct{ layout, disk string }{
+		{"page", "page"}, {"inline", "inline"}, {"split", ""},
+	} {
+		if err := a.SetCloneLayout(c.layout); err != nil {
+			t.Fatalf("SetCloneLayout(%s) = %v", c.layout, err)
+		}
+		if got := saved(); got != c.disk {
+			t.Errorf("after SetCloneLayout(%s) clone_layout = %q, want %q", c.layout, got, c.disk)
+		}
+		if got := config.CloneLayoutOf(a.clientPrefs().Get().CloneLayout); got != c.layout {
+			t.Errorf("after SetCloneLayout(%s) the preference reads %q", c.layout, got)
+		}
+	}
+	if err := a.SetCloneLayout("page"); err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []string{"", "full", "PAGE"} {
+		if err := a.SetCloneLayout(bad); err == nil || saved() != "page" {
+			t.Errorf("SetCloneLayout(%q) = %v, saved %q; want a refusal that keeps page", bad, err, saved())
+		}
+	}
+}
