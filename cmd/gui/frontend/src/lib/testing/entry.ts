@@ -31,3 +31,10 @@ export { defaultBundle } from '../session/active'
 // The clone details panel and its Git configuration tab (#476).
 export { default as RepoDetail } from '../components/RepoDetail.svelte'
 export { blockedActionHint, ro, remoteOff } from '../ro'
+// The first-project step of onboarding and Find projects (#532).
+export { default as FirstProject } from '../FirstProject.svelte'
+export { default as DiscoverModal } from '../modals/DiscoverModal.svelte'
+// A component rendered alone has no session to release its events: a test
+// makes the window's events follow a router that is already past startup.
+export { events } from '../bridge'
+export { createEventRouter } from '../events'

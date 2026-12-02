@@ -412,7 +412,7 @@
             <label class="ob-label" for="ob-account-folder">{$t('onboard.accountFolder')}</label>
             <input id="ob-account-folder" class="ob-input ob-full" bind:value={customKey} placeholder={suggestedKey} spellcheck="false" />
           {:else if suggestedKey}
-            <div class="ob-row"><span>{$t('onboard.accountFolder')} <code>{suggestedKey}</code></span>
+            <div class="ob-row ob-folder"><span class="ob-hint">{$t('onboard.accountFolder')} <code>{suggestedKey}</code></span>
               <button class="ob-link" on:click={() => { customKey = suggestedKey; editingKey = true; }}>{$t('onboard.editFolder')}</button>
             </div>
           {/if}
@@ -511,6 +511,10 @@
 
   .ob-label { display: block; font-size: 11px; font-weight: 600; color: var(--text-muted); margin: 10px 0 4px; }
   .ob-row { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .ob-folder { align-items: baseline; justify-content: space-between; }
+  .ob-folder .ob-hint { margin: 0; min-width: 0; }
+  .ob-folder code { overflow-wrap: anywhere; }
+  .ob-folder .ob-link { flex-shrink: 0; font-size: 11px; }
   .ob-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .ob-input {
     flex: 1; min-width: 0; padding: 6px 8px; font-size: 12px; border: 1px solid var(--border);
