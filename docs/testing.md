@@ -115,7 +115,7 @@ Ordinary `go test` runs the seed corpora:
 go test ./pkg/config/ ./pkg/workspace/ ./pkg/status/ ./pkg/rpc/ ./pkg/git/ ./pkg/provider/
 ```
 
-`HEALTH_FUZZ=1 ./scripts/health.sh fuzz` adds mutation passes for eight targets at once, each with a fixed execution count (about 10 seconds); the mac lane and the Linux PR job set the flag. They cover config round trips, JSONC stripping, clone path containment, the server frame reader, `packed-refs`, GraphQL branch heads, `ls-remote --symref` and `for-each-ref`. `FuzzStatusRecords` runs its seeds only. For a longer run I pick one target:
+`HEALTH_FUZZ=1 ./scripts/health.sh fuzz` adds mutation passes for ten targets at once, each with a fixed execution count (about 10 seconds); the mac lane and the Linux PR job set the flag. They cover config round trips, JSONC stripping, clone path containment, the server frame reader, `packed-refs`, GraphQL branch heads, `ls-remote --symref`, `for-each-ref`, `git status` records and the History graph's lane layout. For a longer run I pick one target:
 
 ```bash
 go test ./pkg/config/ -run='^$' -fuzz='^FuzzDecodeRoundTrip$' -fuzztime=1m -parallel=2

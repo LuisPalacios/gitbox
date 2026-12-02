@@ -180,7 +180,7 @@ func readGraphRefs(ctx context.Context, repoPath string) (graphRefs, error) {
 	refs := graphRefs{byHash: map[string][]GraphRef{}}
 	tips := map[string]string{}
 	var upstreamRef string
-	for _, line := range strings.Split(out, "\n") {
+	for line := range strings.SplitSeq(out, "\n") {
 		if line == "" {
 			continue
 		}
@@ -285,7 +285,7 @@ func readGraphMarks(ctx context.Context, repoPath string) (ahead, behind map[str
 		return nil, nil, err
 	}
 	ahead, behind = map[string]bool{}, map[string]bool{}
-	for _, line := range strings.Split(out, "\n") {
+	for line := range strings.SplitSeq(out, "\n") {
 		switch {
 		case strings.HasPrefix(line, "<"):
 			ahead[line[1:]] = true

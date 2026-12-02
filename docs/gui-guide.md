@@ -110,9 +110,20 @@ Click the name of a clone that needs attention to open it. **Preferences › App
 
 In **Split** and **Page**, **Back** or **Esc** returns to the list with the same scroll position, and the focus on that clone's row. In a host's tab, the clone shows that host's data.
 
-The opened clone has three tabs: **Changes**, **History** and **Git configuration**. **History** stays empty until the branch graph arrives.
+The opened clone has three tabs: **Changes**, **History** and **Git configuration**.
 
 **Changes** shows the branch with its ahead and behind counts, incoming commits, changed files and untracked files, as of the last check. Opening it never fetches or pulls.
+
+**History** shows the clone's versions as a vertical graph, newest first: every local and remote branch, their merges and where each branch points. Reading it never fetches, never downloads missing objects of a partial clone and never changes the clone, in local sessions and on remote hosts, read-only ones included.
+
+- **You are here** marks the version the clone is on, with a halo in the logo's cyan.
+- **Unsaved changes**, a dashed node above it, appears when the clone has changed or new files.
+- A hollow blue ring marks a version that is **Not published** yet, and a dashed node marks an **Incoming** version the server has and the clone lacks.
+- Branch names are pills; the cloud marks how far the current branch's copy on the server reaches.
+- **Load older history** reads the next 200 versions, up to the latest 10,000. Only the rows in view are drawn, so long histories scroll smoothly.
+- The panel at the right names the one next step for the clone's state, such as **All up to date**, **Unsaved changes** or **Incoming**, and says where it happens.
+- **Git terms**, on by default, shows the Git word beside each plain label (`HEAD`, `working tree`, `ahead`, `behind`) and each version's short hash. Turning it off hides them on every clone page.
+- With reduced motion turned on in the system, every transition becomes a short fade.
 
 **Git configuration** shows **Explained contents of .git/config**: each value Git uses for the commit author, the fetch URL, the credential helpers and the sign-in username, with its source. A value that differs from the account is highlighted with the reason, such as a `user.email` in the repository config. **Repair** applies Gitbox's clone maintenance, **Fix credential** opens the credential screen (also offered when the last check failed or the token expires within 14 days), **Open .git/config** opens the file, and **Check again** rereads it.
 
