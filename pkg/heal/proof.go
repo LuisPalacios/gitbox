@@ -185,7 +185,8 @@ func Proof(ctx context.Context, cfg *config.Config, source, repoKey string, chec
 		}
 		p.Overrides = append(p.Overrides, ProofOverride{Scope: scope, Key: key, Value: "redacted"})
 	}
-	if credType != "ssh" && !hasURLUser && username != acct.Username {
+	gitUser := credential.GitUser(acct, credType)
+	if credType != "ssh" && !hasURLUser && username != gitUser {
 		p.Overrides = append(p.Overrides, ProofOverride{Scope: userSetting.Scope, Key: "credential.*.username", Value: "redacted"})
 	}
 
@@ -220,7 +221,7 @@ func Proof(ctx context.Context, cfg *config.Config, source, repoKey string, chec
 		}
 		value := ""
 		if username != "" {
-			value = shownValue(username, acct.Username)
+			value = shownValue(username, gitUser)
 		}
 		p.Settings = append(p.Settings, ProofSetting{Key: "credential.username", Value: value, Source: userSource})
 	}

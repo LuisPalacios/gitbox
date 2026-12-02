@@ -34,7 +34,8 @@ type bitbucketRepo struct {
 // authHeaders authenticates with an Atlassian API token as a Bearer token.
 // Basic auth with an API token needs the Atlassian account email, which
 // Gitbox does not keep; Bearer needs only the token (#525). Git over HTTPS
-// keeps the Bitbucket username, which Atlassian accepts with API tokens.
+// uses credential.BitbucketTokenUser, and the account user name names the
+// workspace that ListRepos lists.
 func (b *Bitbucket) authHeaders(token, _ string) map[string]string {
 	return map[string]string{
 		"Authorization": "Bearer " + token,

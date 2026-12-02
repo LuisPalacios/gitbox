@@ -176,13 +176,28 @@ func WriteCredentialFile(filePath string, acct config.Account, accountKey string
 	return writeCredentialFileAtomic(filePath, credentialLine(acct, token))
 }
 
+// BitbucketTokenUser is the user name Atlassian documents for Git over HTTPS
+// with a Bitbucket Cloud API token. The Bitbucket user name works too, but
+// only spelled exactly as its settings show it, and Gitbox's account user
+// name names the workspace that discovery lists (#525).
+const BitbucketTokenUser = "x-bitbucket-api-token-auth"
+
+// GitUser returns the user name Git sends over HTTPS for an account with the
+// given credential type: the account's own, except for a Bitbucket token.
+func GitUser(acct config.Account, credType string) string {
+	if credType == "token" && acct.Provider == "bitbucket" {
+		return BitbucketTokenUser
+	}
+	return acct.Username
+}
+
 func credentialLine(acct config.Account, token string) []byte {
 	hostname := extractHostname(acct.URL)
 	scheme := "https"
 	if u, err := url.Parse(acct.URL); err == nil && u.Scheme == "http" {
 		scheme = "http"
 	}
-	username := acct.Username
+	username := GitUser(acct, "token")
 	if acct.Provider == "gitlab" && username == "" {
 		username = "oauth2"
 	}
