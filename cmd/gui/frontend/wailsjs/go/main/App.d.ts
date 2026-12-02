@@ -102,6 +102,8 @@ export function GetConfigPath():Promise<string>;
 
 export function GetFreshness():Promise<main.FreshnessDTO>;
 
+export function GetGraphActions(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string):Promise<main.GraphActionsDTO>;
+
 export function GetIdentityProof(arg1:string,arg2:string):Promise<main.IdentityProofDTO>;
 
 export function GetLanguage():Promise<string>;
@@ -321,6 +323,8 @@ export function ShowWindow():Promise<void>;
 export function StopTrackingRepo(arg1:string,arg2:string):Promise<void>;
 
 export function SuggestAccountKey(arg1:string,arg2:string):Promise<string>;
+
+export function SwitchBranch(arg1:string,arg2:string,arg3:string,arg4:boolean):Promise<main.SwitchResultDTO>;
 
 export function TakeManageRemotesRequest():Promise<boolean>;
 

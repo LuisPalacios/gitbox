@@ -74,6 +74,8 @@ type Backend interface {
 	GetPRsForRepo(sourceKey, repoKey string) PRSummaryDTO
 	GetRepoDetail(sourceKey, repoKey string) RepoDetail
 	GetRepoGraph(sourceKey, repoKey string, skip int, unsaved bool) RepoGraphDTO
+	GetGraphActions(sourceKey, repoKey, kind, name, hash string) GraphActionsDTO
+	SwitchBranch(sourceKey, repoKey, branch string, remote bool) (SwitchResultDTO, error)
 	GetIdentityProof(source, repo string) (IdentityProofDTO, error)
 	RepairRepoIdentity(source, repo string) error
 	GetStartupSnapshot() (StartupSnapshot, error)
@@ -249,6 +251,12 @@ func (b localBackend) GetRepoDetail(sourceKey, repoKey string) RepoDetail {
 }
 func (b localBackend) GetRepoGraph(sourceKey, repoKey string, skip int, unsaved bool) RepoGraphDTO {
 	return b.s.getRepoGraphLocal(sourceKey, repoKey, skip, unsaved)
+}
+func (b localBackend) GetGraphActions(sourceKey, repoKey, kind, name, hash string) GraphActionsDTO {
+	return b.s.getGraphActionsLocal(sourceKey, repoKey, kind, name, hash)
+}
+func (b localBackend) SwitchBranch(sourceKey, repoKey, branch string, remote bool) (SwitchResultDTO, error) {
+	return b.s.switchBranchLocal(sourceKey, repoKey, branch, remote)
 }
 func (b localBackend) GetStartupSnapshot() (StartupSnapshot, error) {
 	return b.s.getStartupSnapshotLocal()

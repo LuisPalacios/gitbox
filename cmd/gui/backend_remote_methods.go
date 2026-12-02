@@ -154,6 +154,12 @@ func (r *RemoteBackend) GetRepoDetail(sourceKey, repoKey string) RepoDetail {
 func (r *RemoteBackend) GetRepoGraph(sourceKey, repoKey string, skip int, unsaved bool) RepoGraphDTO {
 	return remoteValue[RepoGraphDTO](r, "GetRepoGraph", sourceKey, repoKey, skip, unsaved)
 }
+func (r *RemoteBackend) GetGraphActions(sourceKey, repoKey, kind, name, hash string) GraphActionsDTO {
+	return remoteValue[GraphActionsDTO](r, "GetGraphActions", sourceKey, repoKey, kind, name, hash)
+}
+func (r *RemoteBackend) SwitchBranch(sourceKey, repoKey, branch string, remote bool) (SwitchResultDTO, error) {
+	return remoteCall[SwitchResultDTO](r, "SwitchBranch", sourceKey, repoKey, branch, remote)
+}
 func (r *RemoteBackend) GetStartupSnapshot() (StartupSnapshot, error) {
 	snap, err := remoteCall[StartupSnapshot](r, "GetStartupSnapshot")
 	capConfig(r, &snap.Config)

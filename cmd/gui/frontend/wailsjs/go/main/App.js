@@ -190,6 +190,10 @@ export function GetFreshness() {
   return window['go']['main']['App']['GetFreshness']();
 }
 
+export function GetGraphActions(arg1, arg2, arg3, arg4, arg5) {
+  return window['go']['main']['App']['GetGraphActions'](arg1, arg2, arg3, arg4, arg5);
+}
+
 export function GetIdentityProof(arg1, arg2) {
   return window['go']['main']['App']['GetIdentityProof'](arg1, arg2);
 }
@@ -628,6 +632,10 @@ export function StopTrackingRepo(arg1, arg2) {
 
 export function SuggestAccountKey(arg1, arg2) {
   return window['go']['main']['App']['SuggestAccountKey'](arg1, arg2);
+}
+
+export function SwitchBranch(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['SwitchBranch'](arg1, arg2, arg3, arg4);
 }
 
 export function TakeManageRemotesRequest() {

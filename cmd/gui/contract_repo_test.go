@@ -215,6 +215,12 @@ func repoMutationRows() []contractRow {
 		{name: "PullRepo unknown repo", terminal: checkoutTerminal("pull:done"), call: func(b Backend) (any, error) { b.PullRepo("acct", "org/none"); return nil, nil }},
 		{name: "RepairRepoIdentity", call: func(b Backend) (any, error) { return none(b.RepairRepoIdentity("acct", "org/repo")) }},
 		{name: "RepairRepoIdentity again", call: func(b Backend) (any, error) { return none(b.RepairRepoIdentity("acct", "org/repo")) }},
+		// The clone is on main, which tracks origin/main: both switches
+		// find the branch current and change nothing (#549).
+		{name: "SwitchBranch current", call: func(b Backend) (any, error) { return b.SwitchBranch("acct", "org/repo", "main", false) }},
+		{name: "SwitchBranch tracked remote", call: func(b Backend) (any, error) { return b.SwitchBranch("acct", "org/repo", "origin/main", true) }},
+		{name: "SwitchBranch missing branch", call: func(b Backend) (any, error) { return b.SwitchBranch("acct", "org/repo", "none", false) }},
+		{name: "SwitchBranch unknown repo", call: func(b Backend) (any, error) { return b.SwitchBranch("acct", "org/none", "main", false) }},
 		{name: "ConfirmSweep", call: func(b Backend) (any, error) {
 			return b.ConfirmSweep("acct", "org/repo", b.PreviewSweep("acct", "org/repo")), nil
 		}},

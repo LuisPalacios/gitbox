@@ -18,6 +18,7 @@ var commandPolicyExceptions = map[commandRoute]string{
 	{"DeleteRepoFolder", "ops.removeCloneFolder", "remove folder"}: "Advanced uses a dedicated clone deletion confirmation",
 	{"DeleteAccount", "ops.removeCloneFolder", "remove folder"}:    "account confirmation requires the Advanced folder opt-in",
 	{"ConfirmSweep", "git.deletePinnedBranch", "git update-ref"}:   "the confirmed sweep deletes only previewed branch tips under ref locks",
+	{"SwitchBranch", "git.runSwitch", "git switch"}:                "switches only after a clean-tree, nothing-in-progress, no-other-worktree preflight under the clone gate, on local objects only",
 }
 
 type commandRoute struct {
@@ -64,6 +65,35 @@ func fixtureHelper(path string) {
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("negative fixture: got %v, want %v", got, want)
+	}
+}
+
+// A bound method that reaches git switch without its own exception fails,
+// even beside the switch route that has one (#549).
+func TestBoundCommandPolicyRejectsSwitchFixture(t *testing.T) {
+	graph := loadCommandGraph(t)
+	file, err := parser.ParseFile(token.NewFileSet(), "fixture.go", `package main
+import (
+	"context"
+	"github.com/LuisPalacios/gitbox/pkg/git"
+)
+func (a *App) FixtureSwitch(path, branch string) { fixtureSwitchHelper(path, branch) }
+func fixtureSwitchHelper(path, branch string) {
+	args := append([]string{"switch", "--no-guess"}, branch)
+	git.Default.Run(context.Background(), git.Request{Dir: path, Args: args})
+}
+`, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	graph.addFile(file)
+	got := graph.violations()
+	want := []string{"FixtureSwitch reaches main.fixtureSwitchHelper: git switch"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("switch fixture: got %v, want %v", got, want)
+	}
+	if op := dangerousGitArgs([]string{"-c", "core.hooksPath=x", "switch", "-c", "topic"}); op != "git switch" {
+		t.Fatalf("dangerousGitArgs(switch) = %q", op)
 	}
 }
 
@@ -410,6 +440,8 @@ func dangerousGitArgs(words []string) string {
 			return "git push"
 		case "commit", "merge", "rebase", "clean", "checkout", "update-ref":
 			return "git " + word
+		case "switch":
+			return "git switch"
 		case "reset":
 			if slices.Contains(words[i+1:], "--hard") {
 				return "git reset --hard"

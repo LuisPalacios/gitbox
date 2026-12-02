@@ -86,6 +86,7 @@ var servedMethods = []string{
 	"GetConfig",
 	"GetConfigLoadError",
 	"GetConfigPath",
+	"GetGraphActions",
 	"GetIdentityProof",
 	"GetNestedScanDepth",
 	"GetOS",
@@ -138,6 +139,7 @@ var servedMethods = []string{
 	"SetRepoWorkspace",
 	"StopTrackingRepo",
 	"SuggestAccountKey",
+	"SwitchBranch",
 	"SyncAIHarnesses",
 	"UpdateAccount",
 	"ValidateRemotePath",
@@ -242,6 +244,7 @@ var mutationIdempotence = map[string]string{
 	"SetRepoContainer":           "setting the same flag again changes nothing",
 	"SetRepoWorkspace":           "setting the same workspace again changes nothing",
 	"UpdateAccount":              "writing the same fields again changes nothing; a missing account returns config.not_found",
+	"SwitchBranch":               "a second switch finds the branch already current and changes nothing",
 }
 
 // newRPCServer returns the server that answers servedMethods from h's

@@ -104,6 +104,8 @@ var remoteWorkBounds = map[string]time.Duration{
 	"DeleteRepoFolder": statusTimeout,
 	"StopTrackingRepo": statusTimeout,
 	"ConfirmSweep":     statusTimeout,
+	// A branch switch (#549), then the status check that reports it.
+	"SwitchBranch": switchTimeout + healReadTimeout,
 	// The token credentials (#242): a store or a type change reconfigures
 	// every clone of the account.
 	"CredentialStoreToken": reconcileBound,
@@ -138,6 +140,7 @@ var remoteWorkBounds = map[string]time.Duration{
 	"OpenRepoInBrowser":              healReadTimeout,
 	"GetRepoDetail":                  statusTimeout,
 	"GetRepoGraph":                   graphReadTimeout,
+	"GetGraphActions":                statusTimeout,
 	"PreviewSweep":                   statusTimeout,
 	"RepoWorkspaceFiles":             statusTimeout,
 	"CheckGlobalIdentity":            statusTimeout,
