@@ -656,7 +656,7 @@ async function rowActions({ within, fireEvent, waitFor }, row) {
 }
 
 test('a clone opens on its own page with every action of its row, and Back and Esc restore the list (#547)', async t => {
-  const ui = await dashboard(t, launchers)
+  const ui = await dashboard(t, { ...launchers, clone_layout: 'page' })
   const { hydrate, screen, within, fireEvent, waitFor, window, completed, finish } = ui
   await hydrate()
   const doc = window.document
@@ -715,39 +715,50 @@ test('a clone opens on its own page with every action of its row, and Back and E
   await finish()
 })
 
-test('the trial switch shows a clone beside the list or under its row with a way to its page (#547)', async t => {
-  const { hydrate, within, fireEvent, waitFor, window, finish } = await dashboard(t, launchers)
+test('a clone opens beside the list by default, and Preferences moves it under its row (#547)', async t => {
+  const { hydrate, screen, within, fireEvent, waitFor, window, completed, finish } = await dashboard(t, launchers, {
+    responses: { SetCloneLayout: async () => {} },
+  })
   await hydrate()
   const doc = window.document
-  const list = doc.querySelector('.clones-list')
-  const listRow = () => list.querySelector(`.repo-row[data-repo-key="${source}/${target}"]`)
-  const trial = within(doc.querySelector('.layout-trial'))
+  // Preferences replaces the list, so each look finds it anew.
+  const listRow = () => doc.querySelector(`.clones-list .repo-row[data-repo-key="${source}/${target}"]`)
 
-  // Split: the list stays usable beside the clone, its row marked open.
-  await fireEvent.click(trial.getByRole('button', { name: 'Split' }))
+  // Split, the default: the list stays usable beside the clone, its row
+  // marked open, and the clone's header repeats nothing of that row.
   await fireEvent.click(listRow())
   const side = await waitFor(() => doc.querySelector('.clones.split .clone-page:not(.cover)'))
-  assert.equal(list.inert, false)
+  assert.equal(doc.querySelector('.clones-list').inert, false)
   assert.equal(listRow().getAttribute('aria-current'), 'true')
-  assert.equal(list.querySelector('.repo-detail'), null)
+  assert.equal(doc.querySelector('.clones-list .repo-detail'), null)
+  assert.equal(side.querySelector('.repo-row'), null)
+  assert.equal(within(side).getByRole('heading', { level: 2 }).textContent, target)
   assert.ok(within(side).getByRole('button', { name: 'History' }))
   await fireEvent.keyDown(window, { key: 'Escape' })
   await waitFor(() => assert.equal(doc.querySelector('.clone-page'), null))
   assert.equal(listRow().getAttribute('aria-current'), null)
 
+  // Preferences: the layout is a choice of Appearance, saved at once.
+  await fireEvent.click(screen.getByTitle('Preferences'))
+  const choices = within(await waitFor(() => doc.querySelector('[data-option="cloneLayout"]')))
+  assert.equal(choices.getByRole('radio', { name: 'Split' }).getAttribute('aria-checked'), 'true')
+  await fireEvent.click(choices.getByRole('radio', { name: 'Inline' }))
+  assert.deepEqual(completed('SetCloneLayout')?.args, ['inline'])
+  await fireEvent.click(screen.getByRole('button', { name: /Back/ }))
+
   // Inline: the panel opens under the row; its control opens the page, and
   // Back folds the page back into the panel.
-  await fireEvent.click(trial.getByRole('button', { name: 'Inline' }))
+  await waitFor(() => assert.ok(listRow()))
   await fireEvent.click(listRow())
-  const panel = await waitFor(() => list.querySelector('.repo-detail'))
+  const panel = await waitFor(() => doc.querySelector('.clones-list .repo-detail'))
   assert.equal(doc.querySelector('.clone-page'), null)
   await fireEvent.click(within(panel).getByRole('button', { name: /Open in its own page/ }))
   const page = await waitFor(() => doc.querySelector('.clone-page.cover'))
-  assert.equal(list.inert, true)
+  assert.equal(doc.querySelector('.clones-list').inert, true)
+  assert.ok(page.querySelector('.repo-row'))
   await fireEvent.click(within(page).getByRole('button', { name: /Back/ }))
   await waitFor(() => assert.equal(doc.querySelector('.clone-page'), null))
-  assert.ok(list.querySelector('.repo-detail'))
+  assert.ok(doc.querySelector('.clones-list .repo-detail'))
   assert.equal(doc.activeElement, listRow())
-  assert.equal(window.localStorage.getItem('gitbox.cloneLayoutTrial'), 'inline')
   await finish()
 })

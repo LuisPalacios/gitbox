@@ -441,6 +441,7 @@ export namespace config {
 	    remote_tint?: string;
 	    local?: SessionPrefs;
 	    session_view?: string;
+	    clone_layout?: string;
 	    open_sessions?: OpenSessions;
 	
 	    static createFrom(source: any = {}) {
@@ -474,6 +475,7 @@ export namespace config {
 	        this.remote_tint = source["remote_tint"];
 	        this.local = this.convertValues(source["local"], SessionPrefs);
 	        this.session_view = source["session_view"];
+	        this.clone_layout = source["clone_layout"];
 	        this.open_sessions = this.convertValues(source["open_sessions"], OpenSessions);
 	    }
 	

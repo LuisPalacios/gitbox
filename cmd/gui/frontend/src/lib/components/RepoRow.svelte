@@ -7,7 +7,7 @@
   // RowProps is what every row shares with its list: App builds it once and
   // each view passes it down unchanged. The detail fields feed RepoTree, the
   // rest RepoRow. Rows never write it back; they call the close callbacks.
-  export type CloneLayout = 'page' | 'split' | 'inline';
+  import type { CloneLayout } from '../bridge';
 
   export interface RowProps {
     deleteMode: boolean;

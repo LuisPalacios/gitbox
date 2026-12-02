@@ -231,6 +231,11 @@
                     "enum": ["tabs", "pill"],
                     "description": "The main window shows one tab per session or a pill to switch sessions. The default is tabs. Changes take effect immediately. A client preference."
                 },
+                "clone_layout": {
+                    "type": "string",
+                    "enum": ["split", "page", "inline"],
+                    "description": "Where an opened clone shows: beside the list (split, the default), on its own page over the list, or under its row with a control that opens its page. A client preference."
+                },
                 "open_sessions": {
                     "type": "object",
                     "description": "The host sessions the main window had open when it last quit. The next launch opens This computer and reconnects them in the background, in the same order. Written on quit; absent when no host was open. A client preference.",

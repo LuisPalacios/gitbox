@@ -38,6 +38,7 @@ var globalKeyClass = map[string]string{
 	"remote_tint":            "client",
 	"local":                  "client",
 	"session_view":           "client",
+	"clone_layout":           "client",
 	"open_sessions":          "client",
 }
 
@@ -63,6 +64,7 @@ func fullPrefs() ClientPrefs {
 		Local: &SessionPrefs{PeriodicSync: "30m", ShowPullPlan: "auto", SidebarCollapsed: new(true),
 			Window: &WindowState{X: 3, Y: 4, Width: 1000, Height: 650}},
 		SessionView:  SessionViewPill,
+		CloneLayout:  CloneLayoutPage,
 		OpenSessions: &OpenSessions{Hosts: []string{"my-server", "other"}, Active: "other"},
 	}
 }
@@ -80,6 +82,22 @@ func TestSessionViewOf(t *testing.T) {
 	}
 	if SessionViews[0] != SessionViewTabs || len(SessionViews) != 2 {
 		t.Errorf("views = %v, want tabs first of two", SessionViews)
+	}
+}
+
+// The layout of an opened clone reads as split when absent or unknown
+// (#547), and a known layout reads as itself whatever its case.
+func TestCloneLayoutOf(t *testing.T) {
+	for saved, want := range map[string]string{
+		"": "split", "split": "split", "page": "page", " Inline ": "inline",
+		"PAGE": "page", "full": "split", "tabs": "split",
+	} {
+		if got := CloneLayoutOf(saved); got != want {
+			t.Errorf("CloneLayoutOf(%q) = %q, want %q", saved, got, want)
+		}
+	}
+	if CloneLayouts[0] != CloneLayoutSplit || len(CloneLayouts) != 3 {
+		t.Errorf("layouts = %v, want split first of three", CloneLayouts)
 	}
 }
 

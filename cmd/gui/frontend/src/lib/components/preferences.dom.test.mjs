@@ -13,9 +13,9 @@ function prefsProps(extra = {}) {
   const later = async () => {}
   return {
     onClose: noop, onRecipeImported: noop, configPath: '/fixture/gitbox.json', languageChoice: 'en',
-    themeChoice: 'system', fetchInterval: 'off', lastFetchTime: '', autostartSupported: true, autostartOn: false,
+    themeChoice: 'system', cloneLayout: 'split', fetchInterval: 'off', lastFetchTime: '', autostartSupported: true, autostartOn: false,
     checkGitignorePref: false, doctorSummary: '', terminalsManagerOpening: false, appVersion: 'test',
-    openRoots: noop, setLanguage: later, setTheme: noop, setFetchInterval: noop, toggleAutostart: later,
+    openRoots: noop, setLanguage: later, setTheme: noop, setCloneLayout: noop, setFetchInterval: noop, toggleAutostart: later,
     setPRBadgesEnabled: later, setPRIncludeDrafts: later, setCheckGitignorePref: later,
     openTerminalsManagerWindow: later,
     ...extra,
@@ -72,7 +72,7 @@ test('every option reachable from the old panel has a home on the page', async (
   render(PreferencesPage, { props: prefsProps() })
   await settled(ui)
   const ids = [...ui.window.document.querySelectorAll('[data-option]')].map((el) => el.dataset.option)
-  assert.deepEqual(ids, ['language', 'theme', 'sessionView', 'runAtStartup', 'configFile', 'fleetRecipe', 'roots',
+  assert.deepEqual(ids, ['language', 'theme', 'sessionView', 'cloneLayout', 'runAtStartup', 'configFile', 'fleetRecipe', 'roots',
     'quickCheck', 'maxFetchAge', 'idleSweep', 'pullPlan', 'prBadges', 'includeDrafts', 'globalGitignore',
     'terminals', 'systemCheck', 'version', 'author'])
   assert.ok(screen.getByRole('button', { name: 'Open in Editor' }))

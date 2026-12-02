@@ -992,8 +992,8 @@ test('a clone page in a host\'s tab shows the host\'s data and keeps a slow read
   const doc = window.document
   const row = await waitFor(() => doc.querySelector('.repo-row[data-repo-key="worksrc/example/work-behind"]'))
   await fireEvent.click(row)
-  const page = await waitFor(() => doc.querySelector('.clone-page.cover'))
-  assert.match(page.querySelector('.repo-row').textContent, /example\/work-behind/)
+  const page = await waitFor(() => doc.querySelector('.clone-page'))
+  assert.equal(within(page).getByRole('heading', { level: 2 }).textContent, 'example/work-behind')
   await waitFor(() => assert.ok(native.calls.some((c) => c.name === 'GetRepoDetail')))
   assert.deepEqual(native.calls.filter((c) => c.name === 'GetRepoDetail').map((c) => [c.session, ...c.args]),
     [[remoteID, 'worksrc', 'example/work-behind']])
@@ -1009,7 +1009,7 @@ test('a clone page in a host\'s tab shows the host\'s data and keeps a slow read
 
   // Back on the host's tab, its page shows what the host answered.
   await fireEvent.click(tab(remoteID))
-  const back = await waitFor(() => doc.querySelector('.clone-page.cover'))
+  const back = await waitFor(() => doc.querySelector('.clone-page'))
   await waitFor(() => assert.match(within(back).getByText(/Branch:/).textContent, /work-branch/))
   assert.equal(native.calls.filter((c) => c.name === 'GetRepoDetail').length, 1)
 })

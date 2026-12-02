@@ -32,7 +32,9 @@
   import AttentionView from './lib/components/AttentionView.svelte';
   import AccountView from './lib/components/AccountView.svelte';
   import RepoList from './lib/components/RepoList.svelte';
-  import type { RowProps, CloneLayout } from './lib/components/RepoRow.svelte';
+  import type { RowProps } from './lib/components/RepoRow.svelte';
+  import { cloneLayoutOf } from './lib/bridge';
+  import type { CloneLayout } from './lib/bridge';
   import ClonePage from './lib/components/ClonePage.svelte';
   import Footer from './lib/components/Footer.svelte';
   import UpdatePill from './lib/components/UpdatePill.svelte';
@@ -725,23 +727,14 @@
   }
 
   // ── Clone page (#547) ──
-  // An opened clone shows on its own page over the list, beside the list
-  // (split), or under its row with a control that opens the page (inline).
-  // TEMPORARY: the layout switch exists only for the smoke test; once one
-  // layout is chosen, the others and the switch go away.
-  const LAYOUT_TRIAL_KEY = 'gitbox.cloneLayoutTrial';
-  const LAYOUTS: CloneLayout[] = ['page', 'split', 'inline'];
-  function savedLayout(): CloneLayout {
-    try {
-      const saved = window.localStorage.getItem(LAYOUT_TRIAL_KEY);
-      return LAYOUTS.find((l) => l === saved) ?? 'page';
-    } catch { return 'page'; }
-  }
-  let cloneLayout: CloneLayout = savedLayout();
+  // An opened clone shows beside the list (split, the default), on its own
+  // page over the list, or under its row with a control that opens the
+  // page (inline): global.clone_layout, chosen in Preferences.
+  let cloneLayout: CloneLayout = 'split';
   function setCloneLayout(next: CloneLayout) {
     cloneLayout = next;
     cloneExpanded = false;
-    try { window.localStorage.setItem(LAYOUT_TRIAL_KEY, next); } catch { /* the choice lasts this run only */ }
+    bridge.setCloneLayout(next).catch((e) => settingsSaveFailed(e, () => setCloneLayout(next)));
   }
   // The inline panel's control opened the page.
   let cloneExpanded = false;
@@ -1323,6 +1316,7 @@
     const cfg = snapshot.config;
     themeChoice = themeChoiceOf(cfg.global?.theme);
     applyTheme();
+    cloneLayout = cloneLayoutOf(cfg.global?.clone_layout);
     const collapsed = cfg.global?.collapsed;
     collapsedSources = new Set(collapsed?.sources || []);
     collapsedRepos = new Set(collapsed?.repos || []);
@@ -1610,7 +1604,7 @@
     {:else if page === 'preferences'}
       <!-- ── PREFERENCES (#475) ── -->
       <PreferencesPage bind:page={prefsPage} onClose={closePage} {onRecipeImported} configPath={$configPath}
-        {languageChoice} {themeChoice} {fetchInterval} lastFetchTime={$lastFetchTime} {autostartSupported} {autostartOn}
+        {languageChoice} {themeChoice} {cloneLayout} {setCloneLayout} {fetchInterval} lastFetchTime={$lastFetchTime} {autostartSupported} {autostartOn}
         {checkGitignorePref} bind:doctorSummary bind:credentialFindings={$credentialFindings} {terminalsManagerOpening} {appVersion}
         {openRoots} {setLanguage} {setTheme} {setFetchInterval} {toggleAutostart} {setPRBadgesEnabled}
         {setPRIncludeDrafts} {setCheckGitignorePref} {openTerminalsManagerWindow} />
@@ -1637,13 +1631,6 @@
         <ClonePage repoKey={expandedRepo} {rowProps} cover={cloneCovers} onBack={closeClone} />
       {/key}
     {/if}
-    <!-- TEMPORARY (#547): the layout switch for the smoke test. -->
-    <div class="layout-trial" role="group" aria-label={$t('detail.layoutTrial')}>
-      <span>{$t('detail.layoutTrial')}</span>
-      {#each LAYOUTS as layout (layout)}
-        <button type="button" aria-pressed={cloneLayout === layout} on:click={() => setCloneLayout(layout)}>{$t(`detail.layout.${layout}`)}</button>
-      {/each}
-    </div>
     </div>
     {/if}
     </main>
@@ -1749,16 +1736,6 @@
   .clones { flex: 1; min-height: 0; display: flex; position: relative; }
   .clones-list { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; container: content / inline-size; }
   .clones.split > .clones-list { flex: 0 1 42%; border-right: 1px solid var(--border); }
-  /* TEMPORARY (#547): the layout switch for the smoke test. */
-  .layout-trial {
-    position: absolute; right: 12px; bottom: 8px; z-index: 3; display: flex; align-items: center; gap: 4px;
-    padding: 3px 6px; font-size: 11px; color: var(--text-muted);
-    background: var(--bg-card); border: 1px dashed var(--border-hover); border-radius: 6px;
-  }
-  .layout-trial button {
-    padding: 1px 6px; font: inherit; border-radius: 4px; cursor: pointer;
-    border: 1px solid transparent; background: transparent; color: var(--text-secondary);
-  }
-  .layout-trial button[aria-pressed="true"] { background: var(--bg-hover); color: var(--text-primary); border-color: var(--border); }
+
   /* Holds the rail's place while the full sidebar opens over the content. */
 </style>

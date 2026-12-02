@@ -17,6 +17,7 @@ SetMaxFetchAge - Change the shown session's maximum full-fetch age.
 SetPeriodicSync - Change the shown session's quick check interval.
 SetShowPullPlan - Save whether Pull all opens its plan.
 SetTheme - Save the light, dark or system theme preference.
+SetCloneLayout - Save where an opened clone shows: beside the list, on its own page or under its row.
 SetWindowAway - Report whether the window is hidden, unfocused or without input.
 ShowWindow - Reveal the window after the renderer applies its layout.
 TitleBarDoubleClick - Zoom, fill, minimise or keep the window as the macOS title bar setting says.

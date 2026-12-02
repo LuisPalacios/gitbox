@@ -1,7 +1,9 @@
 <script lang="ts">
   // A clone on its own page (#547): Back, the clone's row with every action
   // it offers in the list, then its Changes, History and Git configuration
-  // tabs. It covers the list, or sits beside it in the split layout.
+  // tabs. It covers the list, or sits beside it in the split layout, where
+  // the list's marked row already shows the clone's state and actions, so
+  // the header names the clone and repeats nothing.
   import { onMount } from 'svelte';
   import { sources, repoStates } from '../stores';
   import { t } from '../i18n';
@@ -35,11 +37,15 @@
 <section class="clone-page" class:cover aria-label={repoName}>
   <header class="clone-head">
     <button bind:this={back} type="button" class="clone-back" title={$t('detail.backTip')} on:click={onBack}><span aria-hidden="true">←</span> {$t('detail.back')}</button>
-    <div class="clone-row">
-      <RepoRow {...shared} activateRepoRow={() => {}} {sourceKey} rowSourceKey={sourceKey} {repoName} depth={0} childCount={0} descendants={[]}
-        rowAccountKey={accountKey || sourceKey} {repoKey} isContainer={!!$sources[sourceKey]?.repos[repoName]?.container} {state}
-        rowOpensDetail={false} showAccount />
-    </div>
+    {#if cover}
+      <div class="clone-row">
+        <RepoRow {...shared} activateRepoRow={() => {}} {sourceKey} rowSourceKey={sourceKey} {repoName} depth={0} childCount={0} descendants={[]}
+          rowAccountKey={accountKey || sourceKey} {repoKey} isContainer={!!$sources[sourceKey]?.repos[repoName]?.container} {state}
+          rowOpensDetail={false} showAccount />
+      </div>
+    {:else}
+      <h2 class="clone-title" translate="no">{repoName}</h2>
+    {/if}
   </header>
   <div class="clone-body">
     <RepoDetail variant="page" {state} {repoDetail} {detailLoading} {accountKey}
@@ -65,5 +71,9 @@
     border: 1px solid var(--border-hover); background: transparent; color: var(--text-primary);
   }
   .clone-back:hover { background: var(--bg-hover); }
+  .clone-title {
+    flex: 1; min-width: 0; margin: 0; font-size: 13px; font-weight: 600; color: var(--text-repo);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
   .clone-body { flex: 1; min-height: 0; overflow-y: auto; }
 </style>

@@ -106,6 +106,7 @@ type GlobalInfo struct {
 	PRIncludeDrafts      bool             `json:"prIncludeDrafts"`
 	CheckGlobalGitignore bool             `json:"checkGlobalGitignore"`
 	SessionView          string           `json:"sessionView"`
+	CloneLayout          string           `json:"cloneLayout"`
 	RemoteTint           string           `json:"remoteTint,omitempty"`
 	Local                *SessionPrefInfo `json:"local,omitempty"`
 	CredentialSSH        bool             `json:"credentialSsh"`
@@ -364,6 +365,7 @@ func projectGlobal(g config.GlobalConfig) GlobalInfo {
 		PRIncludeDrafts:      g.PRDraftsIncluded(),
 		CheckGlobalGitignore: g.ShouldCheckGlobalGitignore(),
 		SessionView:          config.SessionViewTabs,
+		CloneLayout:          config.CloneLayoutOf(g.CloneLayout),
 		RemoteTint:           choice(g.RemoteTint, config.RemoteTintPresets),
 		Local:                sessionPrefs(g.Local),
 		CredentialSSH:        g.CredentialSSH != nil,
