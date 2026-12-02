@@ -125,6 +125,16 @@ The opened clone has three tabs: **Changes**, **History** and **Git configuratio
 - **Git terms**, on by default, shows the Git word beside each plain label (`HEAD`, `working tree`, `ahead`, `behind`) and each version's short hash. Turning it off hides them on every clone page.
 - With reduced motion turned on in the system, every transition becomes a short fade.
 
+Click or right-click a branch pill to open its menu, or press the menu key or Shift+F10 while the pill has focus. Right-click a version to open the menu of that version. The menu asks the clone which actions apply first, and an action that cannot run shows a lock and one sentence that says why, such as **Save your 3 changes first.**
+
+- **Switch to this branch** moves the clone to that branch with `git switch`. It runs only when the clone has no unsaved changes, no conflict and no merge or rebase in progress, and it never fetches or prompts.
+- On a remote branch such as `origin/feature`, it makes a local branch `feature` that follows the remote one. When a local `feature` already follows something else, the entry stays locked and says so.
+- A branch that another folder of the clone (a linked worktree) has checked out stays locked, and the sentence names that folder.
+- Partial clones and clones with Git LFS files stay locked, because switching could download files: switch them in your terminal.
+- On a version, **Switch to this version** stays locked: switching to a single version stays in your terminal.
+- After a switch, a short message says how many files changed in the folder, **You are here** glides to its new row, and **Go back** returns the clone to the branch it was on.
+- In a host's tab, the switch runs on that host. A read-only host shows the switch locked and refuses it.
+
 **Git configuration** shows **Explained contents of .git/config**: each value Git uses for the commit author, the fetch URL, the credential helpers and the sign-in username, with its source. A value that differs from the account is highlighted with the reason, such as a `user.email` in the repository config. **Repair** applies Gitbox's clone maintenance, **Fix credential** opens the credential screen (also offered when the last check failed or the token expires within 14 days), **Open .git/config** opens the file, and **Check again** rereads it.
 
 ### Pull request badges

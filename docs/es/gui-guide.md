@@ -125,6 +125,16 @@ El clon abierto tiene tres pestañas: **Cambios**, **Historial** y **Configuraci
 - **Términos git**, activado por defecto, muestra la palabra de Git junto a cada etiqueta sencilla (`HEAD`, `working tree`, `ahead`, `behind`) y el hash corto de cada versión. Al desactivarlo se ocultan en todas las páginas de clon.
 - Con el movimiento reducido activado en el sistema, cada transición se convierte en un fundido breve.
 
+Haz clic o clic derecho en la píldora de una rama para abrir su menú, o pulsa la tecla de menú o Mayús+F10 con la píldora enfocada. Haz clic derecho en una versión para abrir el menú de esa versión. El menú pregunta antes al clon qué acciones aplican, y una acción que no puede ejecutarse muestra un candado y una frase que dice por qué, como **Guarda antes tus 3 cambios.**
+
+- **Cambiar a esta rama** lleva el clon a esa rama con `git switch`. Solo se ejecuta cuando el clon no tiene cambios sin guardar, ni conflictos, ni un merge o rebase en curso, y nunca hace fetch ni pregunta nada.
+- En una rama remota como `origin/feature`, crea una rama local `feature` que sigue a la remota. Cuando ya existe una `feature` local que sigue a otra cosa, la entrada queda bloqueada y lo dice.
+- Una rama que tiene activa otra carpeta del clon (un worktree enlazado) queda bloqueada, y la frase nombra esa carpeta.
+- Los clones parciales y los clones con archivos de Git LFS quedan bloqueados, porque cambiar de rama podría descargar archivos: cámbialos en tu terminal.
+- En una versión, **Cambiar a esta versión** queda bloqueada: cambiar a una sola versión se queda en tu terminal.
+- Tras un cambio de rama, un mensaje breve dice cuántos archivos cambiaron en la carpeta, **Estás aquí** se desliza a su nueva fila y **Volver** devuelve el clon a la rama en la que estaba.
+- En la pestaña de un host, el cambio de rama se ejecuta en ese host. Un host de solo lectura muestra el cambio bloqueado y lo rechaza.
+
 **Configuración git** muestra **Contenido explicado de .git/config**: cada valor que Git usa para el autor del commit, la URL de fetch, los helpers de credenciales y el nombre de usuario de inicio de sesión, con su origen. Un valor que difiere de la cuenta se resalta con el motivo, como un `user.email` en la configuración del repositorio. **Reparar** aplica el mantenimiento de clones de Gitbox, **Corregir credencial** abre la pantalla de credenciales (también se ofrece cuando la última comprobación falló o el token caduca en 14 días o menos), **Abrir .git/config** abre el archivo y **Comprobar de nuevo** lo vuelve a leer.
 
 ### Insignias de pull requests
