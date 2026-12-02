@@ -67,7 +67,7 @@
                 "remote_tint": {
                     "type": "string",
                     "enum": ["#3b82f6", "#14b8a6", "#8b5cf6", "#f59e0b", "#f43f5e", "#22c55e"],
-                    "description": "The color that tints the top bar and the sidebar of remote windows. Absent means the default blue. A client preference."
+                    "description": "The color that tints the band and the sidebar of remote windows. Absent means the default blue. A client preference."
                 },
                 "remotes": {
                     "type": "array",

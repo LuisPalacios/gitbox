@@ -104,7 +104,7 @@ type GlobalConfig struct {
 	// see ClientPrefs in prefs.go. Remote mode is always on (#336); the
 	// retired experimental_remote key is read and dropped (extensions.go).
 	Remotes []RemoteEntry `json:"remotes,omitempty"`
-	// RemoteTint is the color that tints the top bar and the sidebar of
+	// RemoteTint is the color that tints the band and the sidebar of
 	// remote windows (#331), one of RemoteTintPresets; empty means the
 	// default blue. A client preference.
 	RemoteTint string `json:"remote_tint,omitempty"`
