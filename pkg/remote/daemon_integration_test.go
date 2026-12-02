@@ -129,6 +129,36 @@ func (l *eventLog) count(name string) int {
 	return len(l.payloads[name])
 }
 
+// total is the number of events the log got, of every name.
+func (l *eventLog) total() int {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return len(l.names)
+}
+
+// whileProgressing waits for cond as long as log keeps getting events. It
+// fails when no event came for stall, or after limit in all: a run's
+// length depends on its work and the host's load, so a fixed window would
+// fail a slow run that still progresses.
+func whileProgressing(t *testing.T, what string, log *eventLog, stall, limit time.Duration, cond func() bool) {
+	t.Helper()
+	start := time.Now()
+	seen, last := log.total(), start
+	for !cond() {
+		now := time.Now()
+		if n := log.total(); n != seen {
+			seen, last = n, now
+		}
+		switch {
+		case now.Sub(last) > stall:
+			t.Fatalf("timed out waiting for %s: no event for %v (%d events)", what, stall, seen)
+		case now.Sub(start) > limit:
+			t.Fatalf("timed out waiting for %s: still running after %v (%d events)", what, limit, seen)
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+}
+
 // fleetHostConfig is a host with n small repositories, all cloned, whose
 // origin the git daemon of the container serves.
 func fleetHostConfig(names []string) string {
@@ -226,7 +256,11 @@ func TestKillSSHDuringFetchAll(t *testing.T) {
 	if !conn2.client.Resumed().Resumed {
 		t.Fatal("the new session did not resume from the daemon it left")
 	}
-	eventually(t, "the run to end", func() bool { return after.count("fetch:alldone") == 1 })
+	// The 35 repositories left take about 20 seconds, two at a time: a
+	// fixed window that long fails as soon as the host is a little slow.
+	whileProgressing(t, "the run to end", after, 30*time.Second, 2*time.Minute, func() bool {
+		return after.count("fetch:alldone") == 1
+	})
 	seen := before.repos("fetch:done")
 	for r := range after.repos("fetch:done") {
 		seen[r] = true

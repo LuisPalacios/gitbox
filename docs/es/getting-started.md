@@ -45,6 +45,8 @@ El último paso confirma el proveedor, el servidor y el usuario que se han conec
 
 Elige un proyecto. Aparece un filtro cuando la lista es larga. **Carpeta del proyecto** muestra adónde va el proyecto o dónde está ya. Elige **Descargar** o **Usar** seguido del nombre del proyecto y espera a que el proyecto esté listo. **Hecho** abre la ventana principal.
 
+Cuando la descarga falla, el paso nombra la causa y ofrece su arreglo: un inicio de sesión de Git fallido muestra **Debes iniciar sesión** y ofrece **Arreglar credencial**, que vuelve a la credencial.
+
 **Omitir por ahora** en los pasos 2 y 3 sale de la configuración y abre la ventana principal. Salir después del paso 1 tiene el mismo efecto: el siguiente arranque abre la ventana principal. Mientras no existe ninguna cuenta, la vista **Requiere atención** ofrece **Añadir cuenta**.
 
 En los arranques posteriores, Gitbox muestra de inmediato los clones de la última ejecución y marca con un indicador giratorio cada clon que todavía está comprobando.
@@ -94,6 +96,8 @@ Selecciona la cuenta en la barra lateral y elige **Buscar** en su tarjeta, o **B
 Elige **Añadir y Pull**. Gitbox guarda la selección y clona cada repositorio en la raíz de clones de la cuenta. Con dos o más raíces de clones, primero pregunta adónde van: elige una y elige **Clonar aquí**. Buscar proyectos solo añade repositorios; nunca quita ninguno.
 
 En una cuenta SSH sin token de API, **Buscar** abre en su lugar un diálogo **Token de descubrimiento**, porque las credenciales SSH no pueden llegar a la API del proveedor. Pega allí un token y elige **Guardar y descubrir**. **Buscar** sigue desactivado mientras la cuenta no tiene una credencial que funcione.
+
+Cuando el proveedor no conoce el usuario o el workspace de la cuenta, el diálogo lo dice y no ofrece **Abrir ajustes de credenciales**, porque la credencial funcionó. Comprueba el usuario, o el workspace de Bitbucket, en **Editar cuenta…**.
 
 ## Leer la ventana
 

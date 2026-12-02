@@ -48,6 +48,7 @@ async function firstRun(t, { preview = {}, initRoot, withTabs = false } = {}) {
     }),
     CheckGlobalIdentity: async () => ({ name: '', email: '' }),
     InitRoot: initRoot ?? (async (folder) => { saved = folder }),
+    SuggestAccountKey: async (kind, user) => `${kind}-${user}`,
     GetStartupSnapshot: async () => snapshot(),
     BeginStatus: async () => {},
     RunTask: async () => 'finished',
@@ -90,6 +91,24 @@ test('Bitbucket asks for the workspace that discovery lists, not the user name (
   await waitFor(() => assert.ok(screen.getByLabelText('Your Bitbucket workspace')))
   assert.equal(screen.getByLabelText('Your Bitbucket workspace').getAttribute('autocomplete'), 'off')
   assert.ok(screen.getByText(/bitbucket\.org\/<workspace>\/<repo>, which can differ from your user name/))
+  assert.deepEqual(native.unexpected, [])
+})
+
+test('the suggested account folder reads as a hint beside its edit link (#532)', async (t) => {
+  const { screen, fireEvent, waitFor, window, native } = await firstRun(t)
+  await waitFor(() => assert.equal(guided(screen).disabled, false))
+  await fireEvent.click(guided(screen))
+  await waitFor(() => assert.ok(screen.getByText('Connect where your projects are stored')))
+  await fireEvent.input(window.document.getElementById('ob-user'), { target: { value: 'fixture' } })
+  const value = await screen.findByText('github-fixture', { selector: 'code' })
+  const row = value.closest('.ob-row')
+  assert.equal(value.parentElement.className.split(' ').includes('ob-hint'), true, 'the label matches the form hints')
+  assert.ok(row.classList.contains('ob-folder'))
+  assert.match(value.parentElement.textContent, /^Account folder name github-fixture$/)
+  const edit = screen.getByRole('button', { name: 'Edit folder name' })
+  assert.equal(edit.parentElement, row)
+  await fireEvent.click(edit)
+  assert.equal(window.document.getElementById('ob-account-folder').value, 'github-fixture')
   assert.deepEqual(native.unexpected, [])
 })
 
