@@ -5,6 +5,8 @@ export interface FirstCloneResult {
   repo: string;
   path?: string;
   error?: string;
+  // The typed cause of a failed clone, such as git.auth_failed.
+  code?: string;
   skipped?: boolean;
   warnings?: string[];
 }

@@ -45,6 +45,8 @@ The last step confirms the provider, server and username that connected, then of
 
 Pick one project. A filter appears when the list is long. **Project folder** shows where the project goes or where it already is. Choose **Download** or **Use** followed by the project name, and wait for the project to be ready. **Done** opens the main window.
 
+When the download fails, the step names the cause and offers its fix: a failed Git sign-in reads **Sign-in needed** and offers **Fix credential**, which goes back to the credential.
+
 **Skip for now** in steps 2 and 3 leaves the setup and opens the main window. Quitting after step 1 has the same effect: the next launch opens the main window. While no account exists, the **Needs attention** view offers **Add account**.
 
 On later launches, Gitbox shows the clones from the last run straight away and marks with a spinner each clone it is still checking.
@@ -94,6 +96,8 @@ Select the account in the sidebar and choose **Find** on its card, or **Find pro
 Choose **Add & Pull**. Gitbox saves the selection and clones each repository into the account's clone root. With two or more clone roots, it first asks where they go: pick one and choose **Clone here**. Finding projects only adds repositories; it never removes any.
 
 For an SSH account without an API token, **Find** opens a **Discovery token** dialog instead, because SSH credentials cannot reach the provider API. Paste a token there and choose **Store & discover**. **Find** stays disabled while the account has no working credential.
+
+When the provider does not know the account's username or workspace, the dialog says so and leaves out **Open credential settings**, because the credential worked. Check the username, or the Bitbucket workspace, in **Edit account…**.
 
 ## Read the window
 

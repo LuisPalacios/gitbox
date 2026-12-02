@@ -19,6 +19,7 @@
   let discoverModal: string | null = null;
   let discoverLoading = false;
   let discoverError = ''; // last error from Discover, shown inside the Find-projects modal
+  let discoverCode = ''; // its typed cause, such as provider.not_found
   let discoverRepos: DiscoverResult[] = [];
   let discoverSelected: Record<string, boolean> = {};
   let discoverFilter = '';
@@ -28,6 +29,7 @@
     discoverModal = accountKey;
     discoverLoading = true;
     discoverError = '';
+    discoverCode = '';
     discoverRepos = [];
     discoverSelected = {};
     discoverFilter = '';
@@ -52,10 +54,12 @@
       // hid auth failures (e.g. Forgejo refusing GCM-cached passwords) and
       // made discovery look broken when it was really credential-broken.
       discoverError = String(data.error);
+      discoverCode = data.problem?.code || '';
       discoverRepos = [];
       return;
     }
     discoverError = '';
+    discoverCode = '';
     discoverRepos = (data.repos || []).sort((a: DiscoverResult, b: DiscoverResult) => a.fullName.localeCompare(b.fullName));
     discoverSelected = {};
   }
@@ -149,8 +153,11 @@
   // specific discovery failure mode (auth vs. network vs. permission). The
   // raw Go error is already shown to the user; this just adds a one-line
   // "what to do" above the action buttons.
-  function detectDiscoveryHint(msg: string, acctKey: string | null): string {
+  function detectDiscoveryHint(msg: string, code: string, acctKey: string | null): string {
     if (!msg) return '';
+    // A 404 on the listing names a user or workspace the server doesn't
+    // have: the credential worked, so the hint points at the user name.
+    if (code === 'provider.not_found') return 'discover.hintNotFound';
     const m = msg.toLowerCase();
     const acct = acctKey ? $accounts[acctKey] : null;
     const credType = acct?.default_credential_type || '';
@@ -185,7 +192,7 @@
         {#if discoverLoading}
           <div class="loading"><div class="spinner"></div><span>{$t('discover.checking')}</span></div>
         {:else if discoverError}
-          {@const hint = detectDiscoveryHint(discoverError, discoverModal)}
+          {@const hint = detectDiscoveryHint(discoverError, discoverCode, discoverModal)}
           <div class="discover-error">
             <p class="discover-error-title">{$t('discover.failed')}</p>
             <p class="discover-error-detail">{discoverError}</p>
@@ -194,7 +201,9 @@
             {/if}
             <div class="discover-error-actions">
               <button class="btn-cancel" on:click={() => { if (discoverModal) { discoverLoading = true; discoverError = ''; bridge.discover(discoverModal); } }}>{$t('discover.retry')}</button>
+              {#if discoverCode !== 'provider.not_found'}
               <button use:ro={'credentialStoreToken'} class="btn-add" on:click={() => { const k = discoverModal; discoverModal = null; if (k) openCredChange(k, $accounts[k]?.default_credential_type || ''); }}>{$t('discover.openCredentials')}</button>
+              {/if}
             </div>
           </div>
         {:else if discoverRepos.length === 0}

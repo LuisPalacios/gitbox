@@ -35,6 +35,8 @@
   let outcome: 'ready' | 'attention' | '' = '';
   let error = '';
   let listProblem: ErrorInfo | undefined;
+  // Why the selected project failed, when the clone or the bridge said so.
+  let prepareProblem: ErrorInfo | undefined;
   let revision = 0;
   let requested = new Set<string>(); // retries of rows this wizard registered
   let stopListing: (() => void) | undefined;
@@ -50,7 +52,7 @@
     const rev = ++revision;
     stopListing?.(); stopListing = undefined;
     route = next;
-    choices = []; selected = null; destination = ''; filter = ''; error = ''; listProblem = undefined;
+    choices = []; selected = null; destination = ''; filter = ''; error = ''; listProblem = undefined; prepareProblem = undefined;
     loading = true;
     try {
       const config = await api.getConfig();
@@ -83,7 +85,7 @@
   async function choose(choice: Choice) {
     selected = choice;
     destination = choice.path;
-    error = '';
+    error = ''; prepareProblem = undefined;
     if (route === 'adopt') return;
     try {
       const path = await bridge.previewClonePath(accountKey, choice.name);
@@ -100,7 +102,7 @@
     const project = selected;
     const target = destination;
     const rev = revision;
-    saving = true; error = '';
+    saving = true; error = ''; prepareProblem = undefined;
     try {
       if (route === 'adopt') {
         const ready = await api.adoptFirstProject(accountKey, project.name, project.path);
@@ -119,17 +121,21 @@
           try {
             const result = await firstCloneOutcome(event, target, api.getAllStatus);
             if (rev !== revision) return;
-            if (result === 'failed') error = $t('onboard.prepareFailed');
-            else outcome = result;
+            if (result !== 'failed') outcome = result;
+            else if (event.error || event.code) prepareProblem = errorInfo({ code: event.code }, event.error);
+            else error = $t('onboard.prepareFailed');
           } catch { if (rev === revision) error = $t('onboard.prepareFailed'); }
           finally { if (rev === revision) saving = false; }
         });
         await api.cloneRepo(accountKey, project.name);
       }
-    } catch {
+    } catch (failure) {
       if (rev !== revision) return;
       stopClone?.(); stopClone = undefined;
-      error = $t('onboard.prepareFailed'); saving = false;
+      const issue = caughtIssue(failure);
+      if (issue.code) prepareProblem = issue;
+      else error = $t('onboard.prepareFailed');
+      saving = false;
     }
   }
 </script>
@@ -167,6 +173,9 @@
     <ErrorExplanation info={listProblem} {accountKey} scopes={tokenScopes} actions={{ retry: () => list(route), credential: reopenCredential, token: openTokenPage }} />
   {:else if !error}
     <p>{route === 'adopt' ? $t('onboard.noLocalProjects') : $t('onboard.projectsNone')}</p>
+  {/if}
+  {#if prepareProblem}
+    <ErrorExplanation info={prepareProblem} {accountKey} scopes={tokenScopes} path={destination} actions={{ retry: prepare, credential: reopenCredential, token: openTokenPage }} busy={saving} />
   {/if}
   {#if error}
     <p role="alert">{error}</p>
