@@ -70,7 +70,10 @@ function goSessions(m) {
   }
   // end closes the session id for good, as an expired tab or an eviction does.
   const end = (id) => list.splice(list.findIndex((s) => s.id === id), 1)
-  return { go, calls, end, active: () => active }
+  // hold opens the session id in Go without showing it, as the reopening
+  // of the last quit's hosts does (#523).
+  const hold = (id, extra = {}) => list.push({ id, kind: 'remote', alias: id.slice('remote:'.length), state: 'connecting', capabilities: m.REMOTE_CAPABILITIES, ...extra })
+  return { go, calls, end, hold, active: () => active }
 }
 
 const local = { id: 'local', kind: 'local', state: 'connected', capabilities: {} }
@@ -133,6 +136,37 @@ test('the registry opens each session in its own tab and keeps Go on the tab on 
   assert.notEqual(fresh.stores, entryB.stores, 'an ended session leaves nothing to reuse')
   registry.stopAll()
   assert.deepEqual(m.get(registry.sessions), [])
+})
+
+// The hosts Go reopens from the last quit get their tabs in Go's order,
+// with their own bundles, and the window stays on this computer (#523).
+test('adopt gives a tab to each session Go holds without showing it', async () => {
+  const m = await load()
+  const g = goSessions(m)
+  const registry = m.createSessionRegistry({ calls: g.go, defaultInfo: local })
+  g.hold('remote:c')
+  g.hold('remote:old', { closed: true })
+  g.hold('remote:a')
+
+  const live = await registry.adopt()
+  assert.deepEqual(live.map((s) => s.id), ['local', 'remote:c', 'remote:old', 'remote:a'], 'adopt returns Go\'s list')
+  assert.deepEqual(m.get(registry.sessions).map((s) => s.info.id), ['remote:c', 'remote:a'], 'closed tabs aside, in Go\'s order')
+  assert.ok(!g.calls.some((c) => c[0] === 'OpenSession'), 'adopting shows nothing')
+  assert.equal(m.get(registry.active), 'local')
+  assert.equal(g.active(), 'local')
+  const [c] = m.get(registry.sessions)
+  assert.equal(c.stores.id, 'remote:c')
+  assert.deepEqual(m.get(c.stores.capabilities), m.REMOTE_CAPABILITIES)
+
+  g.hold('remote:b')
+  await registry.adopt()
+  assert.deepEqual(m.get(registry.sessions).map((s) => s.info.id), ['remote:c', 'remote:a', 'remote:b'], 'a later host comes last')
+  assert.equal(m.get(registry.sessions)[0].stores, c.stores, 'an adopted tab keeps its bundle')
+
+  await registry.open('remote:a')
+  assert.equal(m.get(registry.sessions).length, 3, 'showing an adopted tab builds nothing')
+  assert.equal(m.get(registry.active), 'remote:a')
+  registry.stopAll()
 })
 
 // The ✕ of a host's tab ends its session (#474): Go keeps nothing, the

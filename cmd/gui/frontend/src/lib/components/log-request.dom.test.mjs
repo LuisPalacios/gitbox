@@ -49,6 +49,7 @@ async function openWindow(t, { view = 'tabs', held = false, connecting = false }
   const state = connecting ? 'connecting' : 'connected'
   const alpha = { id: remoteID, kind: 'remote', alias, state, capabilities: { sshLaunch: true } }
   const go = [{ id: 'local', kind: 'local', state: 'connected', capabilities: { ...LOCAL } }, ...(held ? [alpha] : [])]
+  let shown = held ? remoteID : 'local'
   let sequence = 100
   const emit = (name, payload, session) => native.emit(name, { schema: 1, sequence: ++sequence, operationID: String(sequence), configRevision: 1, payload, ...(session ? { session } : {}) })
   const connectedInfo = { state: 'connected', alias, serverOS: 'linux', serverArch: 'amd64', remoteEditors: [] }
@@ -57,11 +58,14 @@ async function openWindow(t, { view = 'tabs', held = false, connecting = false }
     MarkStartup: async () => {},
     GetWindowMode: async () => 'main',
     GetViewMode: async () => ({ mode: view, saved: view }),
-    ListSessions: async () => go.map((s) => ({ ...s })),
+    // A launch shows the host it held; OpenSession shows the one it opens.
+    ListSessions: async () => go.map((s) => ({ ...s, ...(s.id === shown ? { active: true } : {}) })),
     OpenSession: async (id) => {
       if (!go.some((s) => s.id === id)) go.push({ ...alpha })
+      shown = id
       return { ...go.find((s) => s.id === id) }
     },
+    SetTabOrder: async () => {},
     // Go's replay of the log requests made before the window listened.
     ReplayLogRequests: async () => { if (held) emit('remote:show-log', null, remoteID) },
     CheckUpdateRecovery: async () => '',

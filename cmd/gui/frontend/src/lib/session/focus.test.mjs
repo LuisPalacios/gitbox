@@ -5,10 +5,12 @@ import { after, test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { build } from 'vite'
 
-// Sessions Go shows in this window (#388): at start the shell opens each
-// session Go already holds beside the default one, closed tabs aside, and
-// asks Go once to replay the log requests it missed (#461). A refused open,
-// a failed list or a failed replay breaks nothing else. focus.ts is
+// Sessions Go shows in this window (#388): at start each session Go
+// already holds beside the default one gets its tab, closed tabs aside,
+// only the one Go shows is shown, so hosts reopened from the last quit
+// leave this computer on screen (#523), and the shell asks Go once to
+// replay the log requests it missed (#461). A refused open, a failed
+// adopt or a failed replay breaks nothing else. focus.ts is
 // bundled with vite, as in registry.test.mjs. No host, no account, no token.
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 const lib = fileURLToPath(new URL('../', import.meta.url))
@@ -24,24 +26,43 @@ const out = join(scratch, 'focus.mjs')
 await writeFile(out, (Array.isArray(bundle) ? bundle[0] : bundle).output[0].code)
 const { showHeldSessions } = await import(pathToFileURL(out).href)
 
-test('the sessions Go holds at start open in the registry, but the default one and closed tabs', async () => {
+test('the sessions Go holds at start get their tabs, and only the one Go shows is shown', async () => {
   const opened = []
+  let adopted = 0
   let replays = 0
   await showHeldSessions({
     replayLogRequests: async () => { replays++ },
     open: async (id) => { opened.push(id) },
-    listSessions: async () => [
-      { id: 'local', kind: 'local', state: 'connected' },
-      { id: 'remote:box', kind: 'remote', state: 'connecting' },
-      { id: 'remote:old', kind: 'remote', state: 'connected', closed: true },
-      { id: 'remote:nas', kind: 'remote', state: 'connected' },
-    ],
+    adopt: async () => {
+      adopted++
+      return [
+        { id: 'local', kind: 'local', state: 'connected' },
+        { id: 'remote:box', kind: 'remote', state: 'connecting', active: true },
+        { id: 'remote:old', kind: 'remote', state: 'connected', closed: true },
+        { id: 'remote:nas', kind: 'remote', state: 'connected' },
+      ]
+    },
   })
-  assert.deepEqual(opened, ['remote:box', 'remote:nas'])
+  assert.equal(adopted, 1, 'every held session gets its tab')
+  assert.deepEqual(opened, ['remote:box'], 'only the session Go shows is shown')
   assert.equal(replays, 1, 'the window asks Go once for the log requests it missed')
 })
 
-test('a refused open, a failed list or a failed replay breaks nothing else', async () => {
+test('hosts reopened from the last quit get their tabs without taking this computer away', async () => {
+  const opened = []
+  await showHeldSessions({
+    replayLogRequests: async () => {},
+    open: async (id) => { opened.push(id) },
+    adopt: async () => [
+      { id: 'local', kind: 'local', state: 'connected', active: true },
+      { id: 'remote:box', kind: 'remote', state: 'connecting' },
+      { id: 'remote:nas', kind: 'remote', state: 'connecting' },
+    ],
+  })
+  assert.deepEqual(opened, [], 'the window stays on this computer')
+})
+
+test('a refused open, a failed adopt or a failed replay breaks nothing else', async () => {
   const opened = []
   const errors = []
   let replays = 0
@@ -51,19 +72,19 @@ test('a refused open, a failed list or a failed replay breaks nothing else', asy
   try {
     await showHeldSessions({
       open: async (id) => { if (id === 'remote:full') throw new Error('session.limit'); opened.push(id) },
-      listSessions: async () => [{ id: 'local' }, { id: 'remote:full' }, { id: 'remote:box' }],
+      adopt: async () => [{ id: 'local' }, { id: 'remote:full', active: true }, { id: 'remote:box' }],
       replayLogRequests: replay,
     })
-    await showHeldSessions({ open: async () => {}, listSessions: async () => { throw new Error('no sessions') }, replayLogRequests: replay })
+    await showHeldSessions({ open: async () => {}, adopt: async () => { throw new Error('no sessions') }, replayLogRequests: replay })
     await showHeldSessions({
       open: async (id) => { opened.push(id) },
-      listSessions: async () => [{ id: 'local' }, { id: 'remote:nas' }],
+      adopt: async () => [{ id: 'local' }, { id: 'remote:nas', active: true }],
       replayLogRequests: async () => { throw new Error('no replay') },
     })
   } finally {
     console.error = prev
   }
-  assert.deepEqual(opened, ['remote:box', 'remote:nas'])
-  assert.equal(replays, 2, 'a failed list still asks for the missed log requests')
+  assert.deepEqual(opened, ['remote:nas'])
+  assert.equal(replays, 2, 'a failed adopt still asks for the missed log requests')
   assert.deepEqual(errors.map((e) => e.message), ['session.limit', 'no sessions', 'no replay'])
 })

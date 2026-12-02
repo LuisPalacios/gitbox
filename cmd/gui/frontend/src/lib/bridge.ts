@@ -45,6 +45,9 @@ const callsOf = (app: Bindings) => ({
   // The main window switches between tabs and the pill on session:view.
   getViewMode: (): Promise<ViewModeInfo> => app.GetViewMode() as Promise<ViewModeInfo>,
   setViewMode: (mode: SessionView): Promise<void> => app.SetViewMode(mode),
+  // Tells Go the order of the host tabs, which it saves at quit for the
+  // next launch (#523).
+  setTabOrder: (ids: string[]): Promise<void> => app.SetTabOrder(ids),
   beginStatus: app.BeginStatus,
   getStartupTiming: app.GetStartupTiming,
   markStartup: app.MarkStartup,
@@ -295,6 +298,8 @@ export interface SessionInfo {
   capabilities: Capabilities;
   /** True while the session's tab is closed and the session still alive (#386). */
   closed?: boolean;
+  /** True for the session Go shows, as ListSessions reports it (#523). */
+  active?: boolean;
 }
 
 // SessionView is a view of the main window's sessions (#391): one tab per
