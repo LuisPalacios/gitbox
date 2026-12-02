@@ -52,7 +52,7 @@ Reconcile is the counterpart on disk. `pkg/reconcile` reads back which clones ex
 | `pkg/credential` | Token files, permission audit, API token resolution, SSH keys and config entries, agent report, per-repo credential config, global GCM helper check. |
 | `pkg/provider` | Provider API clients: listing, auth and token expiry, repo creation, organizations, branch heads, pull requests. |
 | `pkg/git` | Every git process: runner, typed errors, cancellation, status reads, remote heads, SSH connection reuse. |
-| `pkg/status` | Clone states and their priority, root-offline detection, nesting of clones inside containers. |
+| `pkg/status` | Clone states and their priority, root-offline detection, nesting of clones inside containers, each clone's linked worktrees. |
 | `pkg/freshness` | Pure fetch policy: which clones need a fetch and why. `pkg/freshness/probe` gathers the facts. |
 | `pkg/heal` | Idempotent repair and proof of a clone's `.git/config`, and the unsafe-config check. |
 | `pkg/identity` | Per-repo `user.name` and `user.email`, and the global identity check. |

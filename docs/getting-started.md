@@ -88,9 +88,10 @@ The type can change later; Gitbox verifies the new credential and updates the cl
 
 Select the account in the sidebar and choose **Find** on its card, or **Find projects** in the account's ⋯ menu. Gitbox asks the provider for every repository the account can see and lists them from A to Z:
 
-- Owner badges, one per user or organization with its count, show or hide that owner's repositories. Their checkbox selects all of them.
+- Owner badges, one per user or organization with its count, show or hide that owner's repositories. Their checkbox selects all of that owner's shown repositories.
 - **Filter projects...** narrows the list as text is typed.
-- **Select all** selects every visible repository and respects the filter.
+- **Hide forks** and **Hide archived**, shown when the list holds any, take those repositories out of the list. Both start off each time the dialog opens and are never saved. Turning one on also clears the selection of the repositories it hides.
+- **Select all** selects every shown repository and respects the filter and both toggles.
 - Repositories already in the config read **added** and cannot be selected again. Archived repositories and forks carry a tag.
 
 Choose **Add & Pull**. Gitbox saves the selection and clones each repository into the account's clone root. With two or more clone roots, it first asks where they go: pick one and choose **Clone here**. Finding projects only adds repositories; it never removes any.

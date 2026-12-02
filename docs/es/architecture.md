@@ -52,7 +52,7 @@ La reconciliación es su contrapartida en disco. `pkg/reconcile` vuelve a leer q
 | `pkg/credential` | Ficheros de token, auditoría de permisos, resolución de tokens de API, claves SSH y entradas de configuración, informe del agente, configuración de credenciales por repositorio, comprobación del helper global de GCM. |
 | `pkg/provider` | Clientes de las API de los proveedores: listados, autenticación y caducidad de tokens, creación de repositorios, organizaciones, cabezas de rama, pull requests. |
 | `pkg/git` | Todo proceso git: ejecutor, errores tipados, cancelación, lecturas de estado, cabezas remotas, reutilización de conexiones SSH. |
-| `pkg/status` | Estados de los clones y su prioridad, detección de raíces sin conexión, anidamiento de clones dentro de contenedores. |
+| `pkg/status` | Estados de los clones y su prioridad, detección de raíces sin conexión, anidamiento de clones dentro de contenedores, worktrees enlazados de cada clon. |
 | `pkg/freshness` | Política pura de fetch: qué clones necesitan un fetch y por qué. `pkg/freshness/probe` recoge los datos. |
 | `pkg/heal` | Reparación idempotente y prueba del `.git/config` de un clon, y la comprobación de configuración insegura. |
 | `pkg/identity` | `user.name` y `user.email` por repositorio, y la comprobación de la identidad global. |
