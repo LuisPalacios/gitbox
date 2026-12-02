@@ -67,7 +67,8 @@ const remoteSession = (id) => ({ id, kind: 'remote', alias: id.slice('remote:'.l
 // shows the first held one; the hosts of the last quit leave this computer,
 // #523), ownedElsewhere the hosts another process owns, and view Go's view
 // mode at start (#390), which setView changes as SetViewMode does.
-async function openWindow(t, { held = [], shown = held.find((s) => !s.closed)?.id ?? 'local', ownedElsewhere = [], view = 'tabs', pendingManage = false } = {}) {
+// remoteExtra adds answers of alpha's session.
+async function openWindow(t, { held = [], shown = held.find((s) => !s.closed)?.id ?? 'local', ownedElsewhere = [], view = 'tabs', pendingManage = false, remoteExtra = {} } = {}) {
   const ui = await mount(t)
   const { Window, render, fakeBridge, waitFor, window } = ui
   // The sessions Go holds: the local default one, and alpha once opened.
@@ -154,6 +155,7 @@ async function openWindow(t, { held = [], shown = held.find((s) => !s.closed)?.i
       GetAllStatus: async () => workRows,
       RefreshStatus: async () => { emit('status:updated', workRows, remoteID) },
       GetPRSettings: async () => ({ enabled: false, includeDrafts: false }),
+      ...remoteExtra,
     },
     // A second host, for the tab order and the tab keys (#460); the rest of
     // its answers are the shared ones.
@@ -204,8 +206,8 @@ async function chooseHost({ screen, fireEvent, waitFor, within }, name) {
   return item
 }
 
-async function tabbedWindow(t) {
-  const ui = await openWindow(t)
+async function tabbedWindow(t, options = {}) {
+  const ui = await openWindow(t, options)
   assert.equal(ui.tab('local').getAttribute('aria-selected'), 'true')
   // The + menu opens alpha as a tab, through Go's Connect.
   await chooseHost(ui, /alpha/)
@@ -979,4 +981,35 @@ test('the + saves a typed user@host as it is and connects to it', async (t) => {
   assert.deepEqual(native.calls.filter((c) => c.name === 'AddRemote').map((c) => c.args), [['me@host.example.invalid', '']])
   assert.deepEqual(native.calls.filter((c) => c.name === 'ConnectRemote').map((c) => c.args[0]), ['me@host.example.invalid'])
   assert.deepEqual(native.unexpected, [])
+})
+
+// #547: a clone page opened in a host's tab reads that host, and a read
+// still running when I switch tabs lands in the host's tab only.
+test('a clone page in a host\'s tab shows the host\'s data and keeps a slow read in that tab', async (t) => {
+  const detail = Promise.withResolvers()
+  const ui = await tabbedWindow(t, { remoteExtra: { GetRepoDetail: () => detail.promise } })
+  const { native, tab, fireEvent, waitFor, within, window } = ui
+  const doc = window.document
+  const row = await waitFor(() => doc.querySelector('.repo-row[data-repo-key="worksrc/example/work-behind"]'))
+  await fireEvent.click(row)
+  const page = await waitFor(() => doc.querySelector('.clone-page.cover'))
+  assert.match(page.querySelector('.repo-row').textContent, /example\/work-behind/)
+  await waitFor(() => assert.ok(native.calls.some((c) => c.name === 'GetRepoDetail')))
+  assert.deepEqual(native.calls.filter((c) => c.name === 'GetRepoDetail').map((c) => [c.session, ...c.args]),
+    [[remoteID, 'worksrc', 'example/work-behind']])
+
+  // This computer's tab shows its own list, and the read ends meanwhile.
+  await fireEvent.click(tab('local'))
+  await waitFor(() => assert.equal(tab('local').getAttribute('aria-selected'), 'true'))
+  await waitFor(() => assert.ok(doc.querySelector('.repo-row[data-repo-key="homesrc/example/home-dirty"]')))
+  detail.resolve({ branch: 'work-branch', ahead: 0, behind: 2, changed: [], untracked: [], incoming: [] })
+  await ui.tick()
+  assert.equal(doc.querySelector('.clone-page'), null)
+  assert.doesNotMatch(doc.querySelector('main').textContent, /work-branch/)
+
+  // Back on the host's tab, its page shows what the host answered.
+  await fireEvent.click(tab(remoteID))
+  const back = await waitFor(() => doc.querySelector('.clone-page.cover'))
+  await waitFor(() => assert.match(within(back).getByText(/Branch:/).textContent, /work-branch/))
+  assert.equal(native.calls.filter((c) => c.name === 'GetRepoDetail').length, 1)
 })

@@ -1,6 +1,8 @@
 <script lang="ts">
-  // A list of clone rows from repo-tree.ts, each followed by its detail
-  // panel when open. Every repo view renders its rows through here.
+  // A list of clone rows from repo-tree.ts. In the inline layout an open
+  // clone's detail panel follows its row; the other layouts (#547) show it
+  // on its own page and only mark the row. Every repo view renders its
+  // rows through here.
   import { sources, repoStates } from '../stores';
   import { opensDetail } from '../status';
   import RepoRow from './RepoRow.svelte';
@@ -29,7 +31,7 @@
   // account view do, Needs attention does not.
   export let showWorktrees = false;
 
-  $: ({ expandedRepo, repoDetail, detailLoading, findWorkspaceFolder, repoActions, credentialStatuses, fixProofCredential, ...shared } = rowProps);
+  $: ({ expandedRepo, repoDetail, detailLoading, cloneLayout, expandClone, findWorkspaceFolder, repoActions, credentialStatuses, fixProofCredential, ...shared } = rowProps);
 </script>
 
 {#each rows as { key, sourceKey: rowSourceKey, repoName, depth, childCount, descendants, placeholders, placeholder } (key)}
@@ -44,9 +46,9 @@
   <RepoRow {...shared} sourceKey={groupSource || rowSourceKey} {rowSourceKey} {repoName} {depth} {childCount} {descendants} {placeholders}
     rowAccountKey={$sources[rowSourceKey]?.account || rowSourceKey} {repoKey}
     isContainer={!!$sources[rowSourceKey]?.repos[repoName]?.container} {state} rowOpensDetail={opensDetail(state.status)}
-    {showAccount} parentLabel={parentLabels[repoKey] || ''} {fadeHealthy} />
-  {#if expandedRepo === repoKey}
-    <RepoDetail {state} {repoDetail} {detailLoading} {accountKey} actions={repoActions(rowSourceKey, repoName, state, true, accountStatus)}
+    {showAccount} parentLabel={parentLabels[repoKey] || ''} {fadeHealthy} open={cloneLayout !== 'inline' && expandedRepo === repoKey} />
+  {#if cloneLayout === 'inline' && expandedRepo === repoKey}
+    <RepoDetail {state} {repoDetail} {detailLoading} {accountKey} onExpand={expandClone} actions={repoActions(rowSourceKey, repoName, state, true, accountStatus)}
       issueActions={repoActions(rowSourceKey, repoName, state, false, accountStatus)}
       source={rowSourceKey} repo={repoName} credentialStatus={credentialStatuses[accountKey]}
       onFixCredential={() => fixProofCredential(accountKey || rowSourceKey)} />

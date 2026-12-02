@@ -15,7 +15,7 @@
   import { canCreateWith, type HealthFix } from './lib/status';
   import { editorOff } from './lib/remotehost';
   import type { ErrorActions } from './lib/explain';
-  import { commandKey, typingIn } from './lib/keyboard';
+  import { commandKey, typingIn, dialogOnScreen } from './lib/keyboard';
   import { resolveView, viewAccount, accountView, attentionCounts } from './lib/views';
   import { createTexts, languageStore, normalizeLanguage } from './lib/i18n';
   import { errorText } from './lib/notices';
@@ -32,7 +32,8 @@
   import AttentionView from './lib/components/AttentionView.svelte';
   import AccountView from './lib/components/AccountView.svelte';
   import RepoList from './lib/components/RepoList.svelte';
-  import type { RowProps } from './lib/components/RepoRow.svelte';
+  import type { RowProps, CloneLayout } from './lib/components/RepoRow.svelte';
+  import ClonePage from './lib/components/ClonePage.svelte';
   import Footer from './lib/components/Footer.svelte';
   import UpdatePill from './lib/components/UpdatePill.svelte';
   import { prStatus, type PRSelection } from './lib/pr-status';
@@ -723,6 +724,62 @@
     detailLoading = false;
   }
 
+  // ── Clone page (#547) ──
+  // An opened clone shows on its own page over the list, beside the list
+  // (split), or under its row with a control that opens the page (inline).
+  // TEMPORARY: the layout switch exists only for the smoke test; once one
+  // layout is chosen, the others and the switch go away.
+  const LAYOUT_TRIAL_KEY = 'gitbox.cloneLayoutTrial';
+  const LAYOUTS: CloneLayout[] = ['page', 'split', 'inline'];
+  function savedLayout(): CloneLayout {
+    try {
+      const saved = window.localStorage.getItem(LAYOUT_TRIAL_KEY);
+      return LAYOUTS.find((l) => l === saved) ?? 'page';
+    } catch { return 'page'; }
+  }
+  let cloneLayout: CloneLayout = savedLayout();
+  function setCloneLayout(next: CloneLayout) {
+    cloneLayout = next;
+    cloneExpanded = false;
+    try { window.localStorage.setItem(LAYOUT_TRIAL_KEY, next); } catch { /* the choice lasts this run only */ }
+  }
+  // The inline panel's control opened the page.
+  let cloneExpanded = false;
+  $: if (!expandedRepo) cloneExpanded = false;
+  $: clonePage = !!expandedRepo && (cloneLayout !== 'inline' || cloneExpanded);
+  $: cloneCovers = clonePage && cloneLayout !== 'split';
+  let clonesList: HTMLElement | undefined;
+
+  const expandClone = () => { cloneExpanded = true; };
+
+  // closeClone is Back and Esc: the list comes back as I left it, with the
+  // focus on the clone's row. The list stayed mounted under the page, so
+  // its scroll position never moved. In the inline layout the page folds
+  // back into the panel under the row.
+  async function closeClone() {
+    const key = expandedRepo;
+    if (cloneLayout === 'inline') {
+      cloneExpanded = false;
+    } else {
+      detailLoader.cancel();
+      expandedRepo = null;
+      repoDetail = null;
+    }
+    await tick();
+    const rows = clonesList?.querySelectorAll<HTMLElement>('.repo-row[data-repo-key]') ?? [];
+    [...rows].find((row) => row.dataset.repoKey === key)?.focus();
+  }
+
+  // Esc closes the clone page unless something above it takes the key: a
+  // dialog, an open menu, the PR list or a text field.
+  function clonePageKey(e: KeyboardEvent) {
+    if (e.key !== 'Escape' || !active || !clonePage || page !== 'dashboard' || e.defaultPrevented) return;
+    if (prSelection || actionMenuRepo || actionMenuAccount || typingIn(e.target) || dialogOnScreen(document)) return;
+    if ([...document.querySelectorAll('[role="menu"]')].some((el) => !el.closest('.inactive'))) return;
+    e.preventDefault();
+    void closeClone();
+  }
+
   // Auto-collapse expanded detail when the clone becomes unavailable.
   $: if (expandedRepo) {
     const st = $repoStates[expandedRepo];
@@ -1235,7 +1292,7 @@
   $: rowProps = {
     deleteMode, folderDeleteFailures, fetchingRepos: $fetchingRepos, collapsedRepos, workspaceChoices: $workspaceChoices,
     revealLabel, configEditors, configProfiles, configAIHarnesses, actionMenuRepo, openPRPopover,
-    expandedRepo, repoDetail, detailLoading, repoActions, credentialStatuses: $credStatuses, fixProofCredential,
+    expandedRepo, repoDetail, detailLoading, cloneLayout, expandClone, repoActions, credentialStatuses: $credStatuses, fixProofCredential,
     activateRepoRow, askDelete, syncRepo, cloneRepo, fetchRepo, toggleActionMenu, closeActionMenu,
     togglePRPopover, sweepBranches,
     toggleContainer, rescanContainer, chooseWorkspace, findWorkspaceFolder, toggleRepoCollapsed, isContainerRepo, showAccountView,
@@ -1462,6 +1519,7 @@
 }} on:keydown={(e) => {
   sidebarKey(e);
   if (e.key === 'Escape' && prSelection && active) closePRAndFocusBadge();
+  else clonePageKey(e);
 }} />
 
 <!-- ════════════════════════════════════════════════════════════ -->
@@ -1556,7 +1614,11 @@
         {checkGitignorePref} bind:doctorSummary bind:credentialFindings={$credentialFindings} {terminalsManagerOpening} {appVersion}
         {openRoots} {setLanguage} {setTheme} {setFetchInterval} {toggleAutostart} {setPRBadgesEnabled}
         {setPRIncludeDrafts} {setCheckGitignorePref} {openTerminalsManagerWindow} />
-    {:else if currentView === 'attention'}
+    {:else}
+    <!-- ── CLONES: the list, and an opened clone's page over it or beside it (#547) ── -->
+    <div class="clones" class:split={clonePage && !cloneCovers}>
+    <div class="clones-list" bind:this={clonesList} inert={cloneCovers} aria-hidden={cloneCovers ? 'true' : undefined}>
+    {#if currentView === 'attention'}
       <!-- ── NEEDS ATTENTION ── -->
       <AttentionView {rankOf} repoNesting={$repoNesting} credStatuses={$credStatuses} {rowProps} {setView} {fixCredential} onAddAccount={addAccount} {askDeleteAccount} />
     {:else if currentView === 'all'}
@@ -1568,6 +1630,21 @@
       <AccountView accountKey={viewAcct} repoNesting={$repoNesting} {rankOf} credStatuses={$credStatuses} {actionMenuAccount} {rowProps}
         {toggleAccountMenu} {closeAccountMenu} {askDeleteAccount} {openEditAccount} {openCredChange} {openDiscover} {openCreateRepo} {fixCredential}
         {pullBusy} {pullAccount} />
+    {/if}
+    </div>
+    {#if clonePage && expandedRepo}
+      {#key expandedRepo}
+        <ClonePage repoKey={expandedRepo} {rowProps} cover={cloneCovers} onBack={closeClone} />
+      {/key}
+    {/if}
+    <!-- TEMPORARY (#547): the layout switch for the smoke test. -->
+    <div class="layout-trial" role="group" aria-label={$t('detail.layoutTrial')}>
+      <span>{$t('detail.layoutTrial')}</span>
+      {#each LAYOUTS as layout (layout)}
+        <button type="button" aria-pressed={cloneLayout === layout} on:click={() => setCloneLayout(layout)}>{$t(`detail.layout.${layout}`)}</button>
+      {/each}
+    </div>
+    </div>
     {/if}
     </main>
   </div>
@@ -1667,5 +1744,21 @@
   /* In the card, the first item of every view keeps some air under the
      session's band (#474), like the sidebar (Sidebar.svelte). */
   :global(html[data-frame]) .content { padding-top: 10px; }
+  /* The list and an opened clone (#547). The list stays mounted under a
+     page that covers it, so it keeps its scroll; split shares the width. */
+  .clones { flex: 1; min-height: 0; display: flex; position: relative; }
+  .clones-list { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; container: content / inline-size; }
+  .clones.split > .clones-list { flex: 0 1 42%; border-right: 1px solid var(--border); }
+  /* TEMPORARY (#547): the layout switch for the smoke test. */
+  .layout-trial {
+    position: absolute; right: 12px; bottom: 8px; z-index: 3; display: flex; align-items: center; gap: 4px;
+    padding: 3px 6px; font-size: 11px; color: var(--text-muted);
+    background: var(--bg-card); border: 1px dashed var(--border-hover); border-radius: 6px;
+  }
+  .layout-trial button {
+    padding: 1px 6px; font: inherit; border-radius: 4px; cursor: pointer;
+    border: 1px solid transparent; background: transparent; color: var(--text-secondary);
+  }
+  .layout-trial button[aria-pressed="true"] { background: var(--bg-hover); color: var(--text-primary); border-color: var(--border); }
   /* Holds the rail's place while the full sidebar opens over the content. */
 </style>

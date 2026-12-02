@@ -7,6 +7,8 @@
   // RowProps is what every row shares with its list: App builds it once and
   // each view passes it down unchanged. The detail fields feed RepoTree, the
   // rest RepoRow. Rows never write it back; they call the close callbacks.
+  export type CloneLayout = 'page' | 'split' | 'inline';
+
   export interface RowProps {
     deleteMode: boolean;
     folderDeleteFailures: Record<string, string>;
@@ -24,6 +26,10 @@
     expandedRepo: string | null;
     repoDetail: RepoDetailView | null;
     detailLoading: boolean;
+    // Where an opened clone shows (#547): its own page, beside the list, or
+    // under its row with a control that opens the page.
+    cloneLayout: CloneLayout;
+    expandClone: () => void;
     repoActions: (source: string, name: string, state: RepoState, forDetail: boolean, credentialStatus?: string) => ErrorActions;
     credentialStatuses: Record<string, CredentialStatus>;
     fixProofCredential: (account: string) => void;
@@ -82,6 +88,8 @@
   export let isContainer: boolean;
   export let state: RepoState;
   export let rowOpensDetail: boolean;
+  // The clone shown on its page or beside the list (#547).
+  export let open = false;
   // Views without the account groups name the row's account, and a nested
   // clone shown away from its container names that parent.
   export let showAccount = false;
@@ -325,7 +333,8 @@
 {/snippet}
 
 <div class="repo-row" class:repo-row-clickable={rowOpensDetail}
-  class:repo-row-nested={depth > 0} class:calm
+  class:repo-row-nested={depth > 0} class:calm class:repo-row-open={open}
+  data-repo-key={repoKey} aria-current={open ? 'true' : undefined}
   style="--depth: {depth}"
   role="button"
   tabindex={rowOpensDetail ? 0 : -1}
@@ -561,4 +570,5 @@
   /* ── Repo detail panel ── */
   .repo-row-clickable { cursor: pointer; }
   .repo-row-clickable:hover { background: var(--bg-row-hover); }
+  .repo-row-open, .repo-row-open:hover { background: var(--bg-hover); box-shadow: inset 3px 0 0 var(--accent, #4B95E9); }
 </style>

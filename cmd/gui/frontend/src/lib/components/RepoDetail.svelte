@@ -1,5 +1,6 @@
 <script lang="ts">
-  // I show incoming commits alongside the clone's local file details.
+  // I show incoming commits alongside the clone's local file details, under
+  // the row (inline) or as the body of the clone's own page (#547).
   import { slide } from 'svelte/transition';
   import { themeStore } from '../stores';
   import { derivePresentation } from '../presentation';
@@ -23,8 +24,12 @@
   export let repo: string;
   export let credentialStatus: CredentialStatus | undefined;
   export let onFixCredential: () => void;
+  // Inline under the row, or the body of the clone's page.
+  export let variant: 'inline' | 'page' = 'inline';
+  // The inline panel's control that opens the clone's page.
+  export let onExpand: (() => void) | undefined = undefined;
 
-  let selected: 'changes' | 'identity' | undefined;
+  let selected: 'changes' | 'history' | 'identity' | undefined;
   $: tab = selected ?? (state.status === 'clean' ? 'identity' : 'changes');
 
   $: sc = (s: string) => statusColor(s, $themeStore);
@@ -39,19 +44,26 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (I make the scrollable region reachable by keyboard.) -->
-<div class="repo-detail" class:proof-panel={tab === 'identity'} role="region" aria-label={$t('detail.title')} tabindex="0" aria-busy={detailLoading} transition:slide={{ duration: 150 }}>
+<div class="repo-detail" class:page={variant === 'page'} class:proof-panel={tab === 'identity'} role="region" aria-label={$t('detail.title')} tabindex="0" aria-busy={detailLoading} transition:slide={{ duration: variant === 'inline' ? 150 : 0 }}>
   <div class="detail-tabs" aria-label={$t('detail.title')}>
     <button type="button" aria-pressed={tab === 'changes'} on:click={() => selected = 'changes'}>{$t('proof.changes')}</button>
+    <button type="button" aria-pressed={tab === 'history'} on:click={() => selected = 'history'}>{$t('detail.history')}</button>
     <button type="button" aria-pressed={tab === 'identity'} on:click={() => selected = 'identity'}>{$t('proof.tab')}</button>
+    {#if onExpand}
+      <button type="button" class="detail-expand" on:click={onExpand}>{$t('detail.expand')} <span aria-hidden="true">↗</span></button>
+    {/if}
   </div>
-  {#if tab === 'identity'}
+  {#if tab === 'history'}
+    <!-- The graph fills this tab in its own task (#548). -->
+    <p class="detail-clean">{$t('detail.historyEmpty')}</p>
+  {:else if tab === 'identity'}
     <IdentityProof {source} {repo} {credentialStatus} {onFixCredential} />
   {/if}
   {#if tab === 'changes' && issue}
     <ErrorExplanation info={issue} {accountKey} path={state.path || ''} actions={issueActions} />
   {/if}
-  {#if tab === 'identity'}
-    <!-- The identity read is independent of commit and file details. -->
+  {#if tab !== 'changes'}
+    <!-- The identity read and the history are independent of commit and file details. -->
   {:else if detailLoading}
     <span class="detail-loading">{$t('detail.loading')}</span>
   {:else if repoDetail?.problem || repoDetail?.error}
@@ -136,6 +148,13 @@
     max-height: 180px; overflow-y: auto; font-size: 12px;
   }
   .proof-panel { max-height: 440px; }
+  .detail-tabs .detail-expand { margin-left: auto; color: var(--text-muted); }
+  .detail-tabs .detail-expand:hover { color: var(--text-primary); }
+  /* On the clone's page the panel fills the page and scrolls with it. */
+  .repo-detail.page {
+    max-height: none; overflow: visible; margin: 0; padding: 12px 24px 24px;
+    background: transparent; border: none; border-radius: 0; font-size: 13px;
+  }
   .detail-loading,
   .detail-clean {
     color: var(--text-muted); font-style: italic;

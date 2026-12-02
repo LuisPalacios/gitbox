@@ -102,7 +102,9 @@ Background checks never take Git's index lock and keep working while an `index.l
 
 ## Clone details
 
-Click the name of a clone that needs attention to open a panel below its row.
+Click the name of a clone that needs attention to open its own page. The page header repeats the clone's row with every action it offers in the list: the launchers, **Fetch**, **Pull**, the **⋯** menu and the repair actions. **Back** or **Esc** returns to the list with the same scroll position, and the focus on that clone's row. In a host's tab, the page shows that host's clone.
+
+The page has three tabs: **Changes**, **History** and **Git configuration**. **History** stays empty until the branch graph arrives.
 
 **Changes** shows the branch with its ahead and behind counts, incoming commits, changed files and untracked files, as of the last check. Opening it never fetches or pulls.
 
