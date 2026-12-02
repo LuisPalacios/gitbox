@@ -22,7 +22,7 @@ Un carril borra su clon tras pasar (`GATE_KEEP=1` lo conserva) y lo conserva tra
 
 Todos los carriles salvo remote-it compilan como un release: el frontend, los tres binarios `gitbox-server` (comprobados contra su SHA-256 fijado) y la GUI con `wails@v2.16.0 build -tags serverbin`. Comprueban que los bindings regenerados coinciden con los del commit, y `scripts/check-gui-artifact.sh` comprueba el sello, los tres destinos del servidor y el límite de tamaño de `scripts/size-ceilings.txt`.
 
-- **mac**: `HEALTH_FUZZ=1 ./scripts/health.sh` (todos los checkers, incluidos los ocho objetivos fuzz y la comprobación de deriva del harness) y las tres suites de coordinación. El build apunta a macOS 13.
+- **mac**: `HEALTH_FUZZ=1 ./scripts/health.sh` (todos los checkers, incluidos los nueve objetivos fuzz y la comprobación de deriva del harness) y las tres suites de coordinación. El build apunta a macOS 13.
 - **linux**: `go vet ./...`, `go test -short ./...` y `bash scripts/test-bootstrap.sh`, y después el build con `-tags webkit2_41`.
 - **win**: las tres suites de coordinación, `go test -short ./...` y los fixtures de bootstrap, y después el build. Fija `core.autocrlf=false` y `core.longpaths=true` solo mediante `GIT_CONFIG_COUNT`, así que la config global de Git del host nunca cambia.
 - **remote-it**: `scripts/remote-it.sh` en el host linux, en `GITBOX_SHARDS` procesos (3 por defecto), cada prueba contra un contenedor nuevo. No compila ninguna GUI. Consulta [Pruebas › Pruebas del modo remoto](testing.md#pruebas-del-modo-remoto).

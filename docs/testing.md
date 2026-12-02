@@ -103,7 +103,7 @@ Concurrency tests use loopback servers and isolated git config. A fake `wsl.exe`
 ./scripts/health.sh -v           # every finding instead of the first 15
 ```
 
-It is read-only, fails on any finding, and exits with code 2 on an unknown check or on `fuzz` without `HEALTH_FUZZ=1`. It covers gofmt, vet, staticcheck, modernize, govulncheck, deadcode and `go test -short` (plus a race pass on macOS and Linux); `npm test`, `svelte-check`, build warnings, the browser funnel, `npm ci` warnings (npm 11.19 or newer) and `npm audit`; shellcheck, actionlint, markdownlint, `docs-parity` (exceptions in `docs/.parity-ignore`), the harness drift check, the installer fixtures and its own `selftest`.
+It is read-only, fails on any finding, and exits with code 2 on an unknown check or on `fuzz` without `HEALTH_FUZZ=1`. It covers gofmt, vet, staticcheck, modernize, govulncheck, deadcode and `go test -short` (plus a race pass on macOS and Linux); `npm test`, `svelte-check`, build warnings, the browser funnel, `npm ci` warnings (npm 11.19 or newer) and `npm audit`; shellcheck, actionlint, markdownlint, `docs-parity` and its checker's own tests (exceptions in `docs/.parity-ignore`), the harness drift check, the installer fixtures and its own `selftest`.
 
 Go analyzers install at pinned versions. I keep shellcheck 0.11.0, actionlint 1.7.12, pnpm 12.9.1, uv and Node on `PATH`, as CI does.
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # I check that health.sh refuses an invocation that would run no check (#257),
-# and that a failed go test shows its failure ahead of other output (#346).
+# that a failed go test shows its failure ahead of other output (#346), and
+# that run_fuzz lists every Fuzz target in pkg/ (#527).
 # Every case exits during argument validation, so no checker runs.
 # HEALTH_SH points the fixture at another copy, for example the script before a fix.
 set -euo pipefail
@@ -55,6 +56,20 @@ bash "$health" -h >"$fixture/help"
 while read -r name; do
     grep -qw -- "$name" "$fixture/help" || fail "help does not list check $name"
 done <<<"$accepted"
+
+# run_fuzz lists every Fuzz target under pkg/, and nothing else. A fixture
+# line proves each extraction pattern matches.
+fuzz_specs() { grep -oE '[a-z]+:Fuzz[A-Za-z0-9]+:[0-9]+' | cut -d: -f1,2; }
+fuzz_funcs() { sed -nE 's|^pkg/([a-z]+)/[^:]*_test\.go:func (Fuzz[A-Za-z0-9]+)\(.*|\1:\2|p'; }
+[[ "$(printf '        git:FuzzParseTracking:550000; do\n' | fuzz_specs)" == git:FuzzParseTracking ]] \
+    || fail 'fuzz-spec pattern no longer matches a run_fuzz entry'
+[[ "$(printf 'pkg/git/fuzz_test.go:func FuzzParseTracking(f *testing.F) {\n' | fuzz_funcs)" == git:FuzzParseTracking ]] \
+    || fail 'fuzz-func pattern no longer matches a Fuzz declaration'
+listed="$(sed -n '/^run_fuzz() {$/,/^}$/p' "$health" | fuzz_specs | sort -u)"
+declared="$(git grep -E '^func Fuzz' -- 'pkg/*_test.go' | fuzz_funcs | sort -u)"
+[[ -n "$listed" && -n "$declared" ]] || fail 'read no fuzz targets from run_fuzz or pkg/'
+[[ "$listed" == "$declared" ]] \
+    || fail "run_fuzz and the Fuzz targets in pkg/ differ: $(diff <(echo "$declared") <(echo "$listed") | tr '\n' ' ')"
 
 # A failed go test puts the failure and its messages first, so the
 # truncated summary names the test, and drops only the ok lines (#346).

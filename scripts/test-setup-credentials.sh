@@ -10,7 +10,7 @@
 # The script:
 #   1. Verifies API tokens against each provider
 #   2. Generates SSH key pairs (skips existing)
-#   3. Adds Host entries to ~/.ssh/config (skips existing)
+#   3. Adds Host entries to <fixture ssh_folder>/config, never ~/.ssh/config (skips existing)
 #   4. Verifies SSH connections
 #
 # Idempotent — safe to run multiple times.
