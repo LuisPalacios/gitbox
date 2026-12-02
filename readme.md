@@ -16,8 +16,6 @@
   <img src="assets/screenshot-gui.png" alt="Gitbox: an account card listing its clones, each with its status and buttons to open it in an AI harness, an editor or a terminal" width="640">
 </p>
 
-> For anyone deciding whether to use Gitbox: what it does, how to install it, and where to read next.
-
 ## What it is
 
 Several Git accounts, such as a personal GitHub, a work GitLab and a self-hosted Forgejo, end in tangled credentials, commits under the wrong identity and manual re-cloning on every machine.
