@@ -101,8 +101,9 @@ func classifyShell(shellCommand string) shellFamily {
 //   - POSIX: export N='v'; before the harness.
 //   - fish: set -gx N 'v'; before the harness.
 //   - PowerShell: $env:N = 'v'; before the call, inside the encoded command.
-//   - cmd: set N=v && before the harness (quoted by Go when the value has
-//     a space); a value with a character cmd.exe interprets is refused.
+//   - cmd: set N=v&& before the harness, with no space before the &&, so
+//     the value gets no trailing space (cmdSetWords). A value cmd.exe or
+//     Windows Terminal would read differently is refused.
 //   - wsl: export N="$(wslpath -u 'v')"; so a Windows folder reaches the
 //     Linux harness as a path of the distro.
 //
@@ -130,10 +131,11 @@ func HarnessInShell(shellCommand string, shellArgs []string, env []EnvVar, harne
 	case familyCmd:
 		args := append(base, "/K")
 		for _, e := range env {
-			if strings.ContainsAny(e.Value, cmdUnsafe) {
-				return "", nil, ErrEnvNotCarried
+			words, err := cmdSetWords(e)
+			if err != nil {
+				return "", nil, err
 			}
-			args = append(args, "set", e.Name+"="+e.Value, "&&")
+			args = append(args, words...)
 		}
 		return shellCommand, append(args, harness...), nil
 	case familyFish:
@@ -267,8 +269,64 @@ var ErrEnvNotCarried = errors.New("the launch cannot carry this harness configur
 var envNameRE = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
 // cmdUnsafe are the characters cmd.exe interprets in an unquoted word, and
-// those it interprets even inside double quotes.
-const cmdUnsafe = "%!\"^&|<>()"
+// those it interprets even inside double quotes, plus the ; that Windows
+// Terminal reads as the end of its command.
+const cmdUnsafe = "%!\"^&|<>();\t"
+
+// cmdSetWords renders `set N=v&&` as argv words that reach cmd.exe /K
+// exactly as written, whatever carries them (#520):
+//
+//   - No word holds a space, a tab or a quote, so Go's syscall.EscapeArg
+//     leaves each one bare: it would otherwise wrap it in quotes and write
+//     an inner quote as \", which cmd.exe does not understand. A value
+//     with spaces is split at them into several words; joined back with
+//     one space each, they rebuild the value.
+//   - The && is glued to the last word: `set N=v && x` would set N to "v "
+//     with a trailing space.
+//   - The value holds none of cmdUnsafe, so cmd.exe has nothing to expand
+//     or split in it, and Windows Terminal no ; to cut its command at.
+//
+// A value that starts or ends with a space or holds two in a row cannot be
+// rebuilt this way and is refused. This form is for a shell a terminal app
+// runs (Windows Terminal, WezTerm, …); a bare cmd.exe profile, which
+// gitbox starts through an outer `cmd /C start`, gets its variables as
+// process environment instead (ProcessEnv), so no && meets the outer cmd.
+func cmdSetWords(e EnvVar) ([]string, error) {
+	v := e.Value
+	if strings.ContainsAny(v, cmdUnsafe) || strings.HasPrefix(v, " ") || strings.HasSuffix(v, " ") || strings.Contains(v, "  ") {
+		return nil, ErrEnvNotCarried
+	}
+	words := strings.Split(e.Name+"="+v, " ")
+	words[len(words)-1] += "&&"
+	return append([]string{"set"}, words...), nil
+}
+
+// ProcessEnv returns env as the process environment of a shell gitbox
+// starts itself, a bare-shell profile (#520). That shell inherits the
+// environment, so no value has to cross a command line: on Windows the
+// launch goes through an outer `cmd /C start`, which would expand % and
+// act on & | < > ^ before the shell ever ran. WSL passes a Windows
+// variable into the distro only when WSLENV names it; /p translates the
+// folder into a path of the distro. wslenv is the current WSLENV.
+func ProcessEnv(shellCommand string, env []EnvVar, wslenv string) (map[string]string, error) {
+	env, err := sortedEnv(env)
+	if err != nil || len(env) == 0 {
+		return nil, err
+	}
+	out := make(map[string]string, len(env)+1)
+	var shared []string
+	for _, e := range env {
+		out[e.Name] = e.Value
+		shared = append(shared, e.Name+"/p")
+	}
+	if classifyShell(shellCommand) == familyWSL {
+		if wslenv != "" {
+			shared = append([]string{wslenv}, shared...)
+		}
+		out["WSLENV"] = strings.Join(shared, ":")
+	}
+	return out, nil
+}
 
 // sortedEnv checks env and returns a copy sorted by name, so the command a
 // launch builds is the same every time.

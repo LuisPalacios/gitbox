@@ -295,3 +295,22 @@ func TestLaunchAsCloneAccountSmoke(t *testing.T) {
 		t.Errorf("gh ran %q", got)
 	}
 }
+
+// A bare-shell profile, which openTerminalRawAt starts through `cmd /C
+// start` on Windows, gets the account's folder as process environment and
+// never on its command line (#520).
+func TestBareShellHarnessGetsProcessEnv(t *testing.T) {
+	launches := recordLocalLaunch(t)
+	shells := []config.ShellEntry{{ID: "sh", Name: "sh", Command: "/bin/sh"}}
+	profiles := []config.TerminalProfile{{ID: "bare-sh", ShellID: "sh", Default: true}}
+	a := appWithProfilesAndHarnesses(t, nil, shells, profiles, nil)
+	folder := filepath.Join(t.TempDir(), "claude work")
+	setProfiles(a, "github-alice", map[string]string{"claude": folder})
+	if err := a.OpenInAIHarness("github-alice", "/repo", "claude", nil); err != nil {
+		t.Fatal(err)
+	}
+	l := (*launches)[0]
+	if l.Env["CLAUDE_CONFIG_DIR"] != folder || !l.IsConsole || strings.Contains(strings.Join(l.Args, " "), "CLAUDE_CONFIG_DIR") {
+		t.Errorf("bare launch = %+v", l)
+	}
+}

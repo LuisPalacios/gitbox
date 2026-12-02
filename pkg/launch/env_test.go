@@ -101,10 +101,19 @@ func TestHarnessInShellEnvPerFamily(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"/K", "set", `CODEX_HOME=C:\Users\me\codex work`, "&&", `C:\npm\codex.cmd`}; !reflect.DeepEqual(args, want) {
+	// No word holds a space or a quote, so Go's EscapeArg passes each one
+	// bare, and the && touches the value: no trailing space.
+	if want := []string{"/K", "set", `CODEX_HOME=C:\Users\me\codex`, "work&&", `C:\npm\codex.cmd`}; !reflect.DeepEqual(args, want) {
 		t.Errorf("cmd args = %q, want %q", args, want)
 	}
-	for _, bad := range []string{`C:\a&b`, `C:\100%`, `C:\Program Files (x86)\c`, `C:\a^b`} {
+	if got := strings.Join(args, " "); got != `/K set CODEX_HOME=C:\Users\me\codex work&& C:\npm\codex.cmd` {
+		t.Errorf("cmd line = %q", got)
+	}
+	_, args, err = HarnessInShell("cmd.exe", nil, []EnvVar{{"CODEX_HOME", `C:\x`}}, []string{"codex"}, "windows")
+	if want := []string{"/K", "set", `CODEX_HOME=C:\x&&`, "codex"}; err != nil || !reflect.DeepEqual(args, want) {
+		t.Errorf("cmd args = %q (%v), want %q", args, err, want)
+	}
+	for _, bad := range []string{`C:\a&b`, `C:\100%`, `C:\Program Files (x86)\c`, `C:\a^b`, `C:\a;b`, `C:\a  b`, ` C:\a`, `C:\a `, "C:\\a\tb", `C:\a!b`} {
 		if _, _, err := HarnessInShell("cmd.exe", nil, []EnvVar{{"CODEX_HOME", bad}}, []string{"codex"}, "windows"); !errors.Is(err, ErrEnvNotCarried) {
 			t.Errorf("cmd accepted %q: %v", bad, err)
 		}
@@ -196,4 +205,28 @@ func slicesWithout(env []string, prefix string) []string {
 		}
 	}
 	return out
+}
+
+// ProcessEnv carries the variables of a bare-shell launch, which never
+// cross the outer `cmd /C start` command line; WSL also gets WSLENV.
+func TestProcessEnv(t *testing.T) {
+	env := []EnvVar{{"CLAUDE_CONFIG_DIR", `C:\a&b %PATH%`}}
+	got, err := ProcessEnv(`C:\pwsh\pwsh.exe`, env, "WT_SESSION")
+	if want := map[string]string{"CLAUDE_CONFIG_DIR": `C:\a&b %PATH%`}; err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("pwsh env = %v (%v), want %v", got, err, want)
+	}
+	got, _ = ProcessEnv("wsl.exe", env, "WT_SESSION:WT_PROFILE_ID::")
+	if want := "WT_SESSION:WT_PROFILE_ID:::CLAUDE_CONFIG_DIR/p"; got["WSLENV"] != want {
+		t.Errorf("WSLENV = %q, want %q", got["WSLENV"], want)
+	}
+	got, _ = ProcessEnv(`C:\Windows\System32\wsl.exe`, env, "")
+	if got["WSLENV"] != "CLAUDE_CONFIG_DIR/p" {
+		t.Errorf("WSLENV without a previous value = %q", got["WSLENV"])
+	}
+	if got, err := ProcessEnv("cmd.exe", nil, "X"); got != nil || err != nil {
+		t.Errorf("no env = %v, %v", got, err)
+	}
+	if _, err := ProcessEnv("cmd.exe", []EnvVar{{"X", "a\nb"}}, ""); !errors.Is(err, ErrEnvNotCarried) {
+		t.Errorf("a newline was carried: %v", err)
+	}
 }

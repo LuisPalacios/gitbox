@@ -2,6 +2,7 @@ package terminals
 
 import (
 	"fmt"
+	"os"
 	"runtime"
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
@@ -125,7 +126,8 @@ func LookupProfile(g config.GlobalConfig, profileID string) (config.TerminalProf
 // Harness launches add, in order:
 //
 //  1. DIRECT bare-shell profile → the shell itself hosts the harness
-//     (launch.HarnessInShell), IsConsole = true.
+//     (launch.HarnessInShell), IsConsole = true. HarnessEnv goes into the
+//     shell's process environment (launch.ProcessEnv), never its argv.
 //  2. macOS Terminal.app / iTerm (`open -a <App>`) → AppleScript.
 //  3. Template without a shell or {command} slot → error naming the profile.
 //  4. Otherwise the wrapped shell (override shell, else profile shell, else
@@ -152,11 +154,18 @@ func ResolveLaunch(req LaunchRequest) (Launch, error) {
 			args := launch.ResolveArgs(launch.ProfileArgs{Template: profile.Args, Path: req.Path, ShellCommand: shell.Command, ShellArgs: shell.Args})
 			return Launch{Command: app.Command, Args: args, IsConsole: true}, nil
 		}
-		cmd, args, err := launch.HarnessInShell(shell.Command, shell.Args, req.HarnessEnv, req.HarnessArgv, goos)
+		// gitbox starts this shell itself (through `cmd /C start` on
+		// Windows), so it inherits the variables as process environment
+		// and no value crosses the outer command line (#520).
+		env, err := launch.ProcessEnv(shell.Command, req.HarnessEnv, os.Getenv("WSLENV"))
 		if err != nil {
 			return Launch{}, err
 		}
-		return Launch{Command: cmd, Args: args, IsConsole: true}, nil
+		cmd, args, err := launch.HarnessInShell(shell.Command, shell.Args, nil, req.HarnessArgv, goos)
+		if err != nil {
+			return Launch{}, err
+		}
+		return Launch{Command: cmd, Args: args, Env: env, IsConsole: true}, nil
 	}
 
 	template := profile.Args
