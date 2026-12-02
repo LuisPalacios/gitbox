@@ -1,414 +1,269 @@
-# Credential setup
+# Credentials
 
-Each Gitbox account needs credentials to do two things:
+> For anyone adding or fixing an account: which credential type to pick, where each secret lives, and how to fix a failing credential check.
 
-- **Operations** — git operations like clone, fetch, and pull.
-- **Discovery** — calling your provider's REST API to list your repositories, create new ones, and check their sync status.
-
-You choose one credential type per account. Depending on the type — and the provider — Gitbox may need one or two secrets to cover both.
+Each account's credential covers git operations (clone, fetch, pull) and discovery, the provider API calls that list and create repositories. Some types need two secrets for that.
 
 <p align="center">
-  <img src="diagrams/credential-types.png" alt="Credential Types" width="850" />
+  <img src="diagrams/credential-types.png" alt="GCM, Token and SSH side by side: where each secret lives, what git uses and what the provider API uses, the API token lookup order, and a remote-host lane where GCM is refused." width="850" />
 </p>
 
-## Which type should I use?
+## Which type to use
 
-| Type      | Secrets                                                           | Operations | Discovery / API                      | Best for                                       |
-| --------- | ----------------------------------------------------------------- | ---------- | ------------------------------------ | ---------------------------------------------- |
-| **GCM**   | 1 (credential that GCM stores in the OS credential store)         | Yes        | Depends on provider — see note below | Desktop users (Windows, macOS, Linux with GUI) |
-| **Token** | 1 (PAT in `~/.config/gitbox/credentials/`)                        | Yes        | Yes                                  | All platforms, CI/CD, Gitea/Forgejo            |
-| **SSH**   | 2 (SSH key in `~/.ssh/` + PAT in `~/.config/gitbox/credentials/`) | Yes        | Needs the companion PAT              | Users who prefer SSH keys                      |
+| Type | Secrets | Discovery | Best for |
+| --- | --- | --- | --- |
+| **GCM** | 1, in the OS credential store | GitHub, GitLab: yes. Gitea, Forgejo, Bitbucket: may need a companion PAT | Desktops with a graphical session |
+| **Token** | 1, a PAT in `~/.config/gitbox/credentials/` | Yes | Every platform, headless and remote hosts |
+| **SSH** | 2, a key pair in `~/.ssh/` and a companion PAT | Only with the PAT | People who prefer SSH keys |
 
-### When do I need a PAT alongside GCM?
+On a [remote host](#remote-hosts), only Token and SSH work.
 
-It depends on the provider:
+![Decision diagram from provider and place (desktop, headless Linux, remote host) to GCM, Token or SSH, marking when a companion PAT is needed.](diagrams/credential-choice.png)
 
-- **GitHub, GitLab:** GCM stores an **OAuth token** that doubles as a valid API bearer. GCM alone covers discovery and repo creation.
-- **Gitea, Forgejo, Bitbucket (basic auth):** GCM prompts you for a **username and password** and stores whatever you paste. These providers may refuse passwords at their REST API and accept only PATs. Pick one of two recovery paths:
-  1. **Paste a PAT into GCM's password prompt** during setup. GCM stores it, and git and the API both work with a single credential. This is the easiest path.
-  2. **Keep your password in GCM** (it works for `git push`/`pull`) and store a **separate PAT** in the Gitbox credential file for API operations. The **Setup API token** button in the account's Current-status panel does this.
+## Where secrets live
 
-Gitbox's credential check tells you which situation you're in. If the account reads **Credential works**, you're done. If it reads **Works, with a warning** and the API token row of the Current-status panel says _API rejected the GCM credential (HTTP 401)_, the API refuses your GCM credential: use one of the two recovery paths above.
+Each PAT lives in its own file, `~/.config/gitbox/credentials/<accountKey>`, in plain text and git-credential-store format (`https://user:token@host`); older one-line token files still work. On macOS and Linux the folder has mode `0700` and each file `0600`. On Windows the access-control lists decide access.
 
-## PAT storage
+- **Token**: git reads the file through `credential.helper = store --file <path>`, and Gitbox reads it for API calls.
+- **GCM**: GCM keeps the git credential in Windows Credential Manager, the macOS Keychain or the Linux Secret Service. The file holds only an optional API PAT.
+- **SSH**: the key pair lives in `~/.ssh/`; the file holds the companion PAT.
 
-I keep each Personal Access Token (PAT) in one file per account, `~/.config/gitbox/credentials/<accountKey>`. On macOS and Linux, Gitbox creates the directory with mode `0700` and files with mode `0600`. On Windows, access-control lists (ACLs) determine access; the Unix mode does not establish who can read a file. Deleting an account removes its file, so a new account with the same key never inherits the old token.
+`gitbox.json` never holds a secret, and clone URLs and command lines never carry a token. A failed clone keeps what git left at the destination, reports its path and leaves `origin` alone. Deleting an account deletes its PAT file, key pair and `Host` entry.
 
-Saving a PAT or renaming an account writes **git-credential-store format** (`https://user:token@host`):
+### API token lookup order
 
-- **Token accounts** let git read this file through `credential.helper = store --file <path>`. Gitbox reads the same file for API calls.
-- **SSH and GCM accounts** use the file only for Gitbox API calls (discovery, repo creation). SSH still authenticates with the keys in `~/.ssh/`, and GCM keeps its own git credential in the OS credential store.
+A GCM account asks GCM first and falls back to this list when GCM has no usable token. Every other account goes straight to the list, and Gitbox uses the first token found:
 
-Gitbox still reads existing raw-token files (the PAT string, one line). It parses the file as a URL first and falls back to a raw token.
-
-For an update, Gitbox prepares a temporary file in the same directory, flushes and closes it, then replaces the destination. It preserves the previous file if preparation fails and avoids rewriting identical content. A normal write can restore Unix file mode `0600`; the permission audit below never changes permissions.
-
-When Gitbox needs a token, it looks in this order:
-
-1. Account-specific environment variable (`GITBOX_TOKEN_<ACCOUNT_KEY>`, the account key uppercased with hyphens turned into underscores)
-2. Generic `GIT_TOKEN` env var (CI fallback)
-3. Credential file (`~/.config/gitbox/credentials/<accountKey>`)
+1. `GITBOX_TOKEN_<ACCOUNT_KEY>`, the key upper-cased with hyphens as underscores (`GITBOX_TOKEN_GITHUB_ALEXDEV`).
+2. `GIT_TOKEN`, a single-account fallback for CI.
+3. The credential file.
 
 ### Credential file permissions
 
-At startup, Gitbox audits the credential directory and its entries using metadata only: it does not read token contents. On macOS and Linux, it expects directory mode `0700` and file mode `0600`. On Windows, it inspects the directory and file ACLs and flags grants to identities other than the owner, SYSTEM or Administrators. It also reports permissions it cannot verify, symbolic links and unexpected entry types.
-
-Open **Preferences → Tools → Diagnostics → System check** to inspect the findings and their suggested actions. If the audit detects exposure, the bottom status bar shows a warning. The warning opens the same report. A failed inspection appears as a finding rather than a successful check.
-
-Review and change permissions with your operating system's tools, then click **Check again** in System check to audit again. The audit never repairs permissions automatically.
+At startup, Gitbox audits the credential folder's metadata, never the tokens. It expects `0700` and `0600` on macOS and Linux; on Windows it flags grants to anyone but the owner, SYSTEM and Administrators. It also reports unverifiable permissions, symbolic links and unexpected entries. On exposure, the status bar shows **Review credential storage permissions**, whose **Review permissions** opens **Preferences → Tools → Diagnostics → System check**. Gitbox never repairs permissions: fix them with the OS tools, then click **Check again**.
 
 ## GCM (Git Credential Manager)
 
-GCM handles everything through a single login. GCM stores one credential and uses it for git operations; whether it also works for the API depends on the provider (see [When do I need a PAT alongside GCM?](#when-do-i-need-a-pat-alongside-gcm)).
+Install it on macOS with `brew install --cask git-credential-manager`, on Linux from the [GCM install guide](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md). Git for Windows includes it.
 
-### Prerequisites
+For GitHub and GitLab, GCM signs in through the browser with OAuth. For Gitea, Forgejo and Bitbucket, it asks for a user name and password. It stores the result in the OS credential store; git uses it, and Gitbox reads it with `git credential fill` for API calls. GitboxApp always asks for GCM's own window. After 5 minutes without sign-in, it stops and names any `GCM_*` variable it found (see [Windows: GCM sign-in times out](#windows-gcm-sign-in-times-out)).
 
-- **Windows:** already installed with Git for Windows.
-- **macOS:** `brew install --cask git-credential-manager`
-- **Linux:** see the [GCM install docs](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md)
-
-### How it works
-
-1. Gitbox starts the GCM sign-in.
-2. For GitHub and GitLab, GCM opens your browser for OAuth authentication.
-3. For Gitea and Forgejo, GCM prompts for a username and password. To cover git and the API with one credential, paste a PAT into the password field.
-4. GCM stores the credential in the OS credential store (Windows Credential Manager, macOS Keychain, or Secret Service on Linux).
-5. Git operations use that credential, and Gitbox reads it through `git credential fill` for API calls.
-
-GitboxApp always asks GCM for its own sign-in window, whatever your environment says. If the sign-in doesn't finish within 5 minutes, Gitbox stops waiting and names any `GCM_*` variables it found (see [Windows: GCM sign-in times out](#windows-gcm-sign-in-times-out)).
+Browser sign-in works on Windows, on macOS (even over SSH) and on Linux with X11 or Wayland. On headless Linux, use a Token.
 
 ### Global gitconfig requirements
 
-GCM needs two global entries in `~/.gitconfig`: a `credential.helper` that resolves to Git Credential Manager, and `credential.credentialStore = <keychain|wincredman|secretservice>`. Without them, `git credential fill` falls back to a terminal prompt, which fails in a GUI app with `fatal: could not read Password ... Device not configured`.
+GCM needs two global entries in `~/.gitconfig`:
 
-A helper resolves to GCM when it is `manager`, the legacy `manager-core`, or an absolute path to the `git-credential-manager` binary (the form `git-credential-manager configure` writes).
+- `credential.helper` resolving to GCM: `manager`, the legacy `manager-core`, or a path to `git-credential-manager`, including the chain `git-credential-manager configure` writes.
+- `credential.credentialStore`: `keychain` on macOS, `wincredman` on Windows, `secretservice` on Linux.
 
-When at least one account uses GCM and these entries are missing or wrong, Gitbox shows an orange banner with a **Configure** button. It writes `credential.helper = manager` and the OS default `credential.credentialStore` to `~/.gitconfig`, and records the same defaults in `gitbox.json`. A helper chain that already resolves to GCM stays untouched. Browser sign-in during account setup runs the same fix first. Per-host overrides in `~/.gitconfig` (for example `[credential "https://github.com"]` pinning `gh auth git-credential`) still take precedence, so the fix is always safe.
+Without them, sign-in fails with `fatal: could not read Password ... Device not configured`. While any account uses GCM, a bad entry shows **Global Git Credential Manager settings need review** in the status bar. **Configure** writes `credential.helper = manager` and the OS store, replaces a helper chain that misses GCM, keeps one that resolves to it, and records the defaults in `global.credential_gcm`. Browser sign-in runs the same fix first; ✕ dismisses the warning. Per-host `[credential "https://…"]` sections keep precedence.
 
-### Browser detection
+### When GCM needs a companion PAT
 
-GCM opens a browser for OAuth sign-in (GitHub, GitLab). Whether a browser can open depends on your environment:
-
-- **Windows:** always works — the system browser opens directly.
-- **macOS:** always works, even via SSH — macOS's `open` command forwards to the desktop session.
-- **Linux desktop:** works when a display server is available (X11 or Wayland).
-- **Linux SSH / headless:** no browser available. GitboxApp itself needs a desktop session, so this only matters for a host you reach over SSH. GCM still prompts on the next `git clone` or `git fetch` from a terminal there. When browser sign-in isn't practical, switch the account to the Token credential type.
+GitHub and GitLab OAuth tokens also work for the API. Gitea, Forgejo and Bitbucket may refuse a password at the API. Then the account reads **Works, with a warning** and its API token row says _API rejected the GCM credential (HTTP 401)_. Either redo the setup and paste a PAT into GCM's password prompt, so one credential covers both, or keep the password and click **Setup API token** in **Current status** to add an API-only PAT.
 
 ## Token (Personal Access Token)
 
-A PAT is a password-like string you generate on your provider's website. One token handles both discovery and git operations.
-
 ### How to create a PAT
 
-When you set up a Token credential, Gitbox shows the link to your provider's token page and the permissions to select:
+Gitbox shows a link to the provider's token page and the scopes to select.
 
-1. Click the link Gitbox gives you (it opens your provider's token page).
-2. Name the token something like `gitbox-<your-account>`.
-3. Select the scopes for what you plan to do, as listed in [Token scopes by capability](#token-scopes-by-capability).
-4. Copy the generated token.
-5. Paste it into Gitbox.
+1. Click the link and sign in.
+2. Name the token, for example `gitbox-github-alexdev`.
+3. Select the scopes from [Token scopes by capability](#token-scopes-by-capability).
+4. Copy the token, paste it into Gitbox and save.
 
-After a successful token save, Gitbox clears the input before checking the credential. If saving fails, I keep the value in the form to correct it and retry. Closing the form also clears the value.
-
-**Storage:** 1 secret → `~/.config/gitbox/credentials/<account>` (git-credential-store format, read by both Gitbox and git).
-
-## SSH
-
-SSH uses a key pair for git operations. Gitbox generates the key pair and configures everything for you.
-
-SSH keys **cannot** call your provider's API, so discovery and repo creation need a separate PAT. This makes SSH a two-secret setup.
-
-### Setup flow
-
-1. Gitbox creates an ed25519 key pair in `~/.ssh/`.
-2. It writes the `~/.ssh/config` entry, with the host alias `gitbox-<account-key>`.
-3. It shows you the public key and a direct link to your provider's SSH key page.
-4. You paste the public key there and click save.
-5. Gitbox verifies the SSH connection.
-6. You store a PAT for API access (discovery, repo creation).
-
-Deleting an account removes its key pair and its `Host` entry too, so a new account with the same key gets a new key.
-
-### Connection reuse
-
-On macOS and Linux, consecutive fetches and pulls to one SSH server reuse one authenticated connection. Gitbox starts the same `ssh` that git would start, with an OpenSSH control master (`ControlMaster=auto`) that stays for 60 seconds after its last command. The control sockets live in a private Gitbox folder, `$XDG_RUNTIME_DIR/gbx` or `/tmp/gbx-<uid>`, so a `git fetch` or `ssh` that I run from my terminal behaves as before. Gitbox never edits `~/.ssh/config` or the global git config for this.
-
-- Each host alias gets its own connection, so two accounts on the same server never share one.
-- A clone whose remotes reach more than one SSH alias, after git's `insteadOf` rewrites, fetches as before.
-- A clone that sets `core.sshCommand` or `ssh.variant`, a clone with submodules, and an environment that sets `GIT_SSH_COMMAND`, `GIT_SSH` or `GIT_SSH_VARIANT` keep their SSH command unchanged.
-- A socket left behind by a master that died is bypassed: `ssh` removes it and opens a new connection.
-- Hooks that git runs during a fetch or pull inherit the reuse options in `GIT_SSH_COMMAND`, which is harmless.
-- Windows keeps its plain `ssh`, because the OpenSSH that ships with it has no connection multiplexing.
-
-### SSH companion PAT
-
-The companion PAT covers:
-
-- **Discovery** — listing repos from the provider API.
-- **Repo creation** — creating new repos through the provider API.
-
-It needs the same scopes as a Token account's PAT: see [Token scopes by capability](#token-scopes-by-capability).
-
-**Storage:** 2 secrets:
-
-- **Operations** → SSH key pair in `~/.ssh/` (private key + public key + config entry).
-- **API access** → PAT in `~/.config/gitbox/credentials/<account>` (git-credential-store format; existing raw-token files remain readable).
-
-Without the PAT, the account works for git operations but can't discover or create repos.
+A successful save clears the field before the check; a failed one keeps the value to correct. Closing the form clears it.
 
 ## Token scopes by capability
 
-This is the reference for every PAT Gitbox uses: Token accounts, SSH companion PATs, and the PAT a GCM account stores for the API. The first column is the minimum every account needs. Each other column adds what one capability needs on top. Give each account only the scopes it needs.
+These apply to every PAT: a Token account's, an SSH companion's and a GCM API PAT. The first column is the minimum; each other column adds one capability.
 
-| Provider        | Discovery + clone + fetch                | Owner pickers (orgs) | Create repo (**Create repo**) |
-| --------------- | ---------------------------------------- | -------------------- | ----------------------------- |
-| GitHub          | `repo`                                   | `read:org`           | `repo`                        |
-| GitLab          | `api`                                    | `api`                | `api`                         |
-| Gitea / Forgejo | `read:repository`, `read:user`           | `read:organization`  | `write:repository`            |
-| Bitbucket Cloud | Repositories: Read, Write, Account: Read | —                    | Repositories: Admin           |
+| Provider | Discovery, clone and fetch | Owner pickers (organizations) | **Create repo** |
+| --- | --- | --- | --- |
+| GitHub | `repo` | `read:org` | `repo` |
+| GitLab | `api` | `api` | `api` |
+| Gitea / Forgejo | `read:repository`, `read:user` | `read:organization` | `write:repository` |
+| Bitbucket Cloud | Repositories: Read, Write; Account: Read | none | Repositories: Admin |
 
-On a Gitea or Forgejo token page, these scopes appear as permission levels: **repository** Read and Write, **user** Read, and **organization** Read cover every column. On Bitbucket, Gitbox opens the app password page.
+On Gitea and Forgejo, **repository** Read and Write, **user** Read and **organization** Read cover every column. For Bitbucket, the link opens the app password page. Gitbox suggests new scopes only when the provider signals a missing permission; a rate limit or a plain HTTP 403 means something else.
 
-Gitbox suggests changing token scopes when the provider signals a missing permission. A rate limit means the server wants fewer requests, and an HTTP 403 without a scope signal means it denied access. For a missing scope, use the token page and permission list for the action above.
+## SSH
+
+### SSH setup
+
+1. Gitbox creates an ed25519 key pair in `~/.ssh/` and a `Host gitbox-<accountKey>` entry with `IdentitiesOnly yes`.
+2. It shows the public key and the provider's SSH key page. Add the key there.
+3. Gitbox verifies the connection.
+4. Store a companion PAT with the [usual scopes](#token-scopes-by-capability). Without it, the account cannot discover or create repositories.
+
+### Connection reuse
+
+On macOS and Linux, back-to-back fetches to one SSH alias share one connection for 60 seconds, with its socket in a private folder (`$XDG_RUNTIME_DIR/gbx` or `/tmp/gbx-<uid>`). Gitbox never edits `~/.ssh/config` for it. Clones with `core.sshCommand`, `ssh.variant`, submodules or several aliases, and `GIT_SSH*` variables, keep their own command. Windows OpenSSH cannot reuse connections.
 
 ## Changing credentials
 
-I use **Change credential…** to select the replacement. Gitbox prepares and verifies it with the provider before saving the new method, updates the existing clones, and then removes unused local artifacts from the old method. If I switch to SSH, I add the displayed public key at the provider and click **Retry** to verify it and complete the switch.
+Choose **Change credential…** in the account's ⋯ menu and pick the new type. Gitbox verifies the replacement with the provider, saves the account, updates every clone, then removes the old credential's leftovers. For SSH, add the shown key at the provider and click **Retry**.
 
-If preparation, verification or the account save fails, Gitbox keeps the previous method active. Both credentials can be usable from verification until cleanup. If Gitbox cannot update a clone or remove an old artifact, the dialog names the failed step. I resolve the problem and click **Retry**. I can reopen the account dialog after restarting Gitbox to resume a saved change. Any clone configured to use the old method keeps the credential it still needs.
+If verification or the save fails, the old method stays. If a later step fails, the dialog names it; fix it and click **Retry**, even after a restart.
 
-Changing an account key in **Edit account** preserves the clone folders. Gitbox prepares copies of the account's managed credentials and changes the account key before updating clones and retiring the old copies. Custom SSH identities stay in place. If the rename stops partway through, I reopen **Edit account** and retry the pending rename.
+| Old type | PAT file | GCM cached credential | SSH key pair and `Host` entry |
+| --- | --- | --- | --- |
+| Token | Deleted | Not used | Not used |
+| GCM | Deleted if present | Deleted (`git credential reject`) | Not used |
+| SSH | Deleted if present | Not used | Deleted |
 
-Gitbox also repairs the identity, remote and credential settings of a clone before each fetch. If a Git include still overrides them, Gitbox warns and skips the fetch for that clone.
+The red **Delete current {type} credential** button runs the same cleanup with no replacement; the account then reads **No credential set up**.
 
-Gitbox trusts my global and system Git config. A global `core.hooksPath`, such as a personal folder of `commit-msg` and `pre-commit` hooks, works as usual. When a clone's own config sets `core.hooksPath` outside the clone, `core.fsmonitor` to a program, or a `url.*.insteadOf` rule that sends `origin` to another server, Gitbox pauses fetch and pull for that clone, changes nothing, and explains in the row where the setting lives and how to remove it.
+Renaming the account key in **Edit account…** keeps clone folders and moves managed credentials, while custom SSH identities stay in place; retry there if it stops. Before each fetch, Gitbox repairs each clone's identity, remote and credential settings; when a Git include overrides them, it warns and skips that clone.
 
 ## Fetch remotes
 
-When Gitbox refreshes a clone, it fetches and prunes `origin`. To include every remote configured in a particular clone, I set `fetch_all_remotes` to `true` on that repo entry in `gitbox.json`. I check its remote destinations before enabling this option.
+A refresh fetches and prunes `origin` only. To fetch every remote of a clone, set `fetch_all_remotes` to `true` on its repo in `gitbox.json`, after checking where those remotes point.
 
 ## Verifying credentials
 
-You can verify credentials at any time:
+Each account shows its health in words: **Credential works** (green), **Works, with a warning** (orange), **Credential failed** or **Offline · can't reach the server** (red). Broken accounts head **Needs attention** with a fix button. A GitHub or GitLab token expiring within 14 days shows **Token expires in {n} days** in orange; GitLab reports expiry from 15.5, for personal access tokens. A rejected token makes the account fail. **Re-check** in the **Current status** panel checks again. A clone's [Git configuration](gui-guide.md) panel shows its helper chain and credential file, never contents.
 
-- Each account's sidebar entry and card show its health in words next to a mark: green (working), orange (limited), or red (broken or offline). Broken accounts also head the Needs attention view, with their fix button.
-- A GitHub or GitLab token that expires within 14 days turns the health words orange: "Token expires in N days". GitHub reads the expiry when it checks the authenticated user. On GitLab, reporting an expiry needs GitLab 15.5 or later and a personal access token. A Token account whose token the server rejects (HTTP 401, for example once it expires) shows as failing.
-- Pick **Change credential…** from the account's ⋯ menu to open the Change Credential modal. Its Current-status panel shows the real status of the primary credential and of the API token, with the underlying error message (if any).
-- Click **Re-check** in that panel to run the verification again.
+## Missing tools
 
-I can also open [Git configuration](gui-guide.md#git-configuration) from a clone's details. Its credential helpers row shows the helper chain after Git's last empty reset, and a credential file row shows the location for a matching token helper. The panel displays paths and credential-check timestamps from the clone's host and hides credential contents, arbitrary helper commands and URL credentials. Opening the panel reads local Git settings and uses the session's existing verification result. To check the credential again, I use **Fix credential** and **Re-check**.
+GCM needs `git-credential-manager`; SSH needs `ssh`, `ssh-keygen` and `ssh-add`. The add-account and change-credential dialogs check first. A yellow banner names a missing tool with its install command: install it and click **Re-check**. [System check](customizing.md) lists every tool.
 
-## Missing tools on the host
-
-Credential types rely on external binaries that may be missing on the current machine: GCM needs `git-credential-manager`, SSH needs `ssh`, `ssh-keygen` and `ssh-add`. Gitbox checks for them before it starts a setup:
-
-- **Setup flows** — opening the add-account or change-credential modal runs a pre-flight check. If a required tool is missing, a yellow banner names it with the install command for your OS. The setup doesn't run automatically until you install it and click **Re-check**; you can still proceed manually.
-- **System check** — open **Preferences → Tools → Diagnostics → System check** for a full inventory at any time: every tool Gitbox may call (`git`, `git-credential-manager`, `ssh`, `ssh-keygen`, `ssh-add`, and `wsl` on Windows), where it's installed, its version, and whether your current config needs it. The same report also audits [credential file permissions](#credential-file-permissions).
-
-Typical fix on each OS:
-
-- macOS: `brew install --cask git-credential-manager` (`ssh` and `ssh-keygen` are preinstalled).
-- Linux: install your distro's GCM package (see the [GCM install docs](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md)); `sudo apt install openssh-client` for SSH.
-- Windows: GCM comes with Git for Windows and doesn't need to be on `PATH`: Gitbox asks `git credential-manager --version` first, then checks the Git for Windows and standalone GCM install folders. The OpenSSH client is a built-in optional feature.
+- **macOS**: `brew install --cask git-credential-manager`; SSH comes with the system.
+- **Linux**: the distribution's GCM package and `openssh-client`.
+- **Windows**: Gitbox finds GCM from Git for Windows off `PATH`, through `git credential-manager --version` and its install folders. OpenSSH is a built-in optional feature.
 
 ## Remote hosts
 
-In a [remote window](remote-mode.md), the credentials live on the host, because the host clones, fetches and calls the provider. The token and SSH work there; GCM does not:
+In a [remote session](remote-mode.md), credentials live on the host, which clones, fetches and calls the provider.
 
-- **Token**: works. You paste the token in the remote window. It travels to the host once, inside the SSH connection, and the host stores it as on a desktop: `~/.config/gitbox/credentials/<accountKey>`, mode `0600` in a `0700` folder. It never comes back to the window, and no log, error or command line on either computer holds it. Right after the store, the window shows what the [permission audit](#credential-file-permissions) found on the host, never the file's contents.
-- **GCM**: not offered. GCM signs in with a browser or a window on the computer that runs it, which on a host nobody sees, and it keeps the credential in a store an SSH session cannot use reliably. The host refuses it with `gcm_unsupported_remote` without trying, because whether GCM works there depends on the state of its keyring:
-  - Linux: the Secret Service keyring (`secretservice`) needs an unlocked desktop session, which a headless server does not have.
-  - macOS: the login keychain stays locked in an SSH session.
-  - Windows: Windows Credential Manager (`wincredman`) does not work reliably over SSH.
-- **SSH**: works. The host makes the key pair in its own `~/.ssh/`, next to its `Host gitbox-<accountKey>` entry, and keeps the private key: only the public key comes back to the window. **Copy to clipboard** puts it in this computer's clipboard, and the provider link opens in this computer's browser. Once I add the key on the provider, **Verify connection** tests it from the host. **Regenerate SSH key** replaces the key on the host, and I add the new one on the provider.
+- **Token** works. It travels to the host once, inside SSH, into `~/.config/gitbox/credentials/<accountKey>` (`0600` in a `0700` folder). It never comes back, and no log, error or command line holds it. The window then shows the host's [permission audit](#credential-file-permissions).
+- **GCM** is refused with `gcm_unsupported_remote`: its sign-in window shows on nobody's screen, Linux needs an unlocked Secret Service keyring, and the macOS keychain stays locked over SSH.
+- **SSH** works. The host keeps the key pair and its `Host` entry. **Copy to clipboard** copies the public key on this computer, the provider link opens here, **Verify connection** tests from the host, **Regenerate SSH key** replaces the key there.
 
-Linux hosts and Macs with Apple silicon are supported. On a Mac, the token file lives in the same place with the same modes, and the locked keychain is the reason GCM is refused. On a Windows host the token file will get an ACL that only my user can read, which comes with Windows host support.
+Linux hosts and Macs with Apple silicon work. Windows hosts are not supported.
 
 ### SSH agent forwarding and account keys
 
-When my SSH connection to the host forwards this computer's agent (`ssh -A`, or `ForwardAgent yes` in my `~/.ssh/config`), git on the host can reach this computer's keys too. The SSH key setup and the **Change credential** status of an SSH account in a remote window say which key git uses there:
-
-- The `Host` entry Gitbox writes says `IdentitiesOnly yes`, so ssh on the host offers only the account's key through the `gitbox-<accountKey>` alias, even when the agent holds others. The window says that this computer's keys reach the host and that git still uses the account's key.
-- If someone edited the entry and removed `IdentitiesOnly yes`, ssh may offer a forwarded key first, and git reaches the provider as whoever owns that key. The window warns and names the line to add back.
-- If this computer's agent holds the account's key itself, git signs in as the account either way.
-
-Gitbox compares SHA-256 fingerprints only: those `ssh-add -l` lists on the host and the one of the account's `.pub` file. No key material crosses the connection, and the agent's key comments stay on the host.
+With agent forwarding (`ssh -A`, `ForwardAgent yes`), git on the host can reach this computer's keys. The `IdentitiesOnly yes` line Gitbox writes keeps git on the account's key, and the window says so. Without it, ssh may offer a forwarded key first and reach the provider as its owner: the window warns and names the line. If the agent holds the account's key, either copy works. Only SHA-256 fingerprints cross the connection.
 
 ### Switching a GCM account to a token
 
-An account that the host's `gitbox.json` already sets to GCM shows **Not supported on remote hosts** in the Change Credential modal, with the reason for the host's system and a **Switch to token** button. The button opens the token steps. Paste the token and click **Store token** to verify it and change the account. A new account on a remote host starts with a token, and onboarding connects with one.
+An account set to GCM on a host shows **Not supported on remote hosts** with the reason and **Switch to token**. Paste a token and click **Store token**. New accounts on a host start with a token.
 
 ## Troubleshooting
 
-### Reading the GUI Current-status panel
+### Reading the Current status panel
 
-Pick **Change credential…** from any account's ⋯ menu. The Current-status panel inside the Change Credential modal shows:
+**Change credential…** shows it:
 
-- **Primary (GCM/SSH/TOKEN):** the status of the primary credential (OK / Warning / Offline / Error / Not configured) and, below the row, the underlying error. That error text is the first place to look: it identifies the host and reports the HTTP status or a safe description of the connection failure.
-- **API token (PAT):** the status of the companion PAT (GCM and SSH only). When GCM already covers the API, the row reads _Not created_ and its detail starts with _API via GCM_. When no PAT covers the API, a **Setup API token** button appears next to the row; when a stored PAT fails, a **Replace API token** button appears instead.
-- A **Re-check** button re-runs the verification without leaving the modal.
-- A blue hint appears under the panel when the error looks like the OS blocking network access, with a link to the matching section below.
+- **Primary ({type}):** **OK**, **Warning**, **Offline**, **Error** or **Not configured**, with the underlying error below. Start there: it names the host and the HTTP status or failure.
+- **API token (PAT):** for GCM and SSH. **Not created** with _API via GCM_ means GCM covers the API. **Setup API token** adds a PAT; **Replace API token** replaces a failing one.
+- **Re-check** runs the check again.
+- A blue hint links to the OS section below when the OS seems to block the network.
 
-Copy that error text as-is when you file a bug report.
+![The Change credential dialog for a token account, annotated: the Primary row with its Error status, the underlying error, Re-check, the Type picker, Setup and Delete current TOKEN credential](../assets/annotated-credential.png)
 
-### "Repository not found" on clone
+### "Repository not found"
 
-**Symptom.** A clone fails with `Repository not found`.
+The `owner/repo` name is wrong or the account lacks access. Check the name and run `git ls-remote <url>`.
 
-**Cause.** The `org/repo` name is wrong, or the account has no access to that repo.
+### "API rejected the GCM credential (HTTP 401)"
 
-**Fix.**
+See [When GCM needs a companion PAT](#when-gcm-needs-a-companion-pat).
 
-- Check that the `org/repo` name matches the actual repo.
-- Check your credentials from a shell: `git ls-remote <url>`.
-- For repos in another organization, make sure your account has access.
+### GCM signs in as the wrong account
 
-### HTTP 401 from Forgejo or Gitea
+The browser reuses another login. Remove the stored credential, sign out in the browser and redo the setup:
 
-**Symptom.** A GCM account reads **Works, with a warning**, and the API token row says _API rejected the GCM credential (HTTP 401)_.
-
-**Cause.** Either the GCM credential is wrong, or your Forgejo or Gitea server refuses passwords at its REST API. A real account password works for `git push` / `pull` but not for `/api/v1/*`.
-
-**Fix.** One of:
-
-- Delete the current GCM credential and redo the credential setup, pasting a **PAT** into GCM's password prompt. GCM stores it the same way, and it works for the API too.
-- Keep GCM as it is and click **Setup API token** in the Current-status panel to store a companion PAT in the Gitbox credential file. The API uses the PAT; git operations keep using GCM.
-
-### GCM opens the wrong browser account
-
-**Symptom.** GCM setup signs in with a different account than the one configured in Gitbox.
-
-**Cause.** The browser already holds a session for another login, and GCM reuses it.
-
-**Fix.** Clear the stored credentials for that host, sign out of the other account in the browser, and redo the credential setup:
-
-- **Windows:** Control Panel > Credential Manager > remove `git:https://github.com` entries
-- **macOS:** Keychain Access > search `github.com` > delete
-- **Linux:** `secret-tool clear protocol https host github.com`
+- **Windows**: Credential Manager, remove `git:https://github.com` entries.
+- **macOS**: Keychain Access, delete the `github.com` entries.
+- **Linux**: `secret-tool clear protocol https host github.com`.
 
 ### SSH verification fails
 
-**Symptom.** The credential check fails for an SSH account.
-
-**Cause.** The public key isn't registered at the provider, `~/.ssh/config` points at the wrong key, or `ssh-agent` isn't running.
-
-**Fix.** Test the connection from a shell with the account's host alias (`ssh.host` in the account, `gitbox-<account-key>` by default) and read the verbose output:
+The key is not at the provider, `~/.ssh/config` names the wrong key, or `ssh-agent` is not running. Test with the account's alias (`ssh.host`, `gitbox-<accountKey>` by default):
 
 ```bash
-ssh -T git@gitbox-<account-key> -v
+ssh -T git@gitbox-github-alexdev -v
 ```
 
-Check that the public key is registered at the provider, that the `IdentityFile` in `~/.ssh/config` points at the right key, and that `ssh-agent` is running.
+### "no such host" or "server misbehaving"
 
-### DNS errors
+The name does not resolve (typo, VPN down, private DNS missing). Test with `dig +short <host>`, fix DNS, click **Re-check**.
 
-**Symptom.** The detail line contains `no such host`, `server misbehaving`, or `i/o timeout` during DNS lookup.
+### "x509: certificate signed by unknown authority"
 
-**Cause.** This machine can't resolve the hostname in the account URL: a typo in the URL, a VPN or split-horizon DNS that isn't up, or a private DNS resolver that isn't configured.
+Add the internal CA to the OS trust store: Keychain, the Windows certificate store, or `/usr/local/share/ca-certificates/` plus `update-ca-certificates`. Gitbox has no per-app bypass.
 
-**Fix.** Try `dig +short <host>` or `nslookup <host>` from a shell. Fix your DNS, then re-check in Gitbox.
+### "connection refused"
 
-### TLS / certificate errors
-
-**Symptom.** The detail line contains `x509:`, `certificate signed by unknown authority`, or `tls: failed to verify certificate`.
-
-**Cause.** The server presents a certificate that the system can't validate: usually a self-signed certificate, one signed by an internal CA that isn't in the system trust store, or a hostname mismatch.
-
-**Fix.** Add the internal CA certificate to your OS trust store (macOS Keychain, Windows certificate store, or Linux `/usr/local/share/ca-certificates/` + `update-ca-certificates`). Gitbox uses the system trust store and has no per-app bypass.
-
-### "Connection refused" (any OS)
-
-**Symptom.** The detail line contains `connect: connection refused`.
-
-**Cause.** The server is reachable, but nothing listens on the target port: the service is down, or the host or port is wrong.
-
-**Fix.** Check the server URL in the account settings (click the account name on its card), then check the service on the server side.
+Nothing listens on that port. Check the URL in **Edit account…**, then the service.
 
 ### macOS: local network permission
 
-**Symptom.** An account whose server is on your LAN (`192.168.x.x`, `10.x.x.x`, or a `.local` hostname) shows _Offline_, and the detail line contains `connect: no route to host`. `curl` or `git` from Terminal reach the same server.
+**Symptom.** A LAN account (`192.168.x.x`, `10.x.x.x`, `.local`) shows **Offline** with `connect: no route to host`, while Terminal reaches the server.
 
-**Cause.** macOS gates connections to the local network behind the **Local Network** privacy permission, per app. GitboxApp hasn't been approved yet, was denied (common for ad-hoc builds), or was moved or renamed, so macOS no longer recognizes it. Short refusals right after launch are normal: Gitbox retries offline credential checks, and fetches refused within milliseconds, for up to 10 seconds before it marks the account offline.
+**Cause.** macOS asks each app for **Local Network** access. GitboxApp was not approved, was denied (common for unsigned builds), or was moved. Gitbox retries for 10 seconds before marking an account offline.
 
-**Fix.** Quit GitboxApp (⌘Q), then as the user who runs it:
+**Fix.** Quit GitboxApp (⌘Q), then as its user:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/GitboxApp.app
 codesign --force --deep --sign - /Applications/GitboxApp.app   # ad-hoc signature
-tccutil reset LocalNetwork                                     # forget existing decisions
+tccutil reset LocalNetwork
 open /Applications/GitboxApp.app
 ```
 
-The ad-hoc signature needs no Apple Developer account; it gives macOS a stable identity to remember the permission by. On the first LAN connection, macOS asks _"GitboxApp would like to find and connect to devices on your local network"_. Click **Allow**.
-
-**If `tccutil` fails.** It often prints `tccutil: Failed to reset LocalNetwork`. Run it as your normal user, not with `sudo`, from a terminal that has **Full Disk Access**. macOS may still ask for permission on the next LAN connection anyway. If it doesn't, open _System Settings → Privacy & Security → Local Network_ and turn GitboxApp on. If GitboxApp isn't listed, relaunch it and click **Re-check** on a LAN account so macOS adds it.
+Click **Allow** when macOS asks. If `tccutil` fails, run it without `sudo` from a terminal with Full Disk Access. Otherwise turn GitboxApp on in **System Settings → Privacy & Security → Local Network**; if it is missing, relaunch and click **Re-check** on a LAN account.
 
 ### Windows: firewall
 
-**Symptom.** An account on your LAN shows _Offline_, and the detail line contains `A connection attempt failed` or `No route to host`.
+**Symptom.** A LAN account shows **Offline** with `A connection attempt failed` or `No route to host`.
 
-**Cause.** Windows Defender Firewall, or a third-party endpoint product, blocks outbound connections from `GitboxApp.exe` to the LAN. The rule is per executable, so a browser or `git.exe` getting through says nothing about GitboxApp.
+**Cause.** The firewall blocks `GitboxApp.exe`; rules are per program.
 
-**Fix.**
-
-1. Open _Windows Security → Firewall & network protection → Allow an app through firewall_.
-2. Click _Change settings_ → _Allow another app_ → browse to the installed `GitboxApp.exe`.
-3. Check the **Private** and **Public** columns for the network you use.
-4. If corporate endpoint software is in place, ask IT for a rule, giving them the executable path and the target server.
-
-Re-check in the GUI once the rule is live.
+**Fix.** Open **Windows Security → Firewall & network protection → Allow an app through firewall**, click **Change settings** and **Allow another app**, pick `GitboxApp.exe`, and tick **Private** and **Public**. With corporate endpoint software, ask IT for a rule. Then click **Re-check**.
 
 ### Linux: network troubleshooting
 
-**Symptom.** An account on your LAN or a private IP shows _Offline_, and the detail line contains `connect: no route to host`, `connect: network is unreachable`, or `connect: connection refused`.
+**Symptom.** A LAN account shows **Offline** with `no route to host`, `network is unreachable` or `connection refused`.
 
-**Cause.** Linux desktops usually have no OS-level network permission. Either the network is down (VPN off, wrong interface, wrong subnet) or a host firewall (`ufw`, `firewalld`, nftables) blocks the outbound connection.
+**Cause.** Linux has no per-app permission: the network or a host firewall blocks it.
 
 **Fix.**
 
-1. Try the same request from a shell: `curl -sSI https://<host>/`. If that also fails, the problem is the network, not the app.
-2. Confirm the VPN is up (if needed) and the route exists: `ip route get <server-ip>`.
-3. Inspect your firewall: `sudo ufw status verbose`, `sudo firewall-cmd --list-all`, or `sudo nft list ruleset`. Allow outbound TCP to the target server.
-4. If the shell reaches the server but the GUI doesn't, a sandbox (Flatpak, Snap) may restrict the app. Launch it from a plain terminal to confirm.
+1. Run `curl -sSI https://<host>/`. If it fails, fix the network.
+2. Check the VPN and `ip route get <server-ip>`.
+3. Check `sudo ufw status verbose`, `sudo firewall-cmd --list-all` or `sudo nft list ruleset`.
+4. If only the app fails, a Flatpak or Snap sandbox may block it.
 
-### macOS: "Device not configured" during GCM setup
+### "Device not configured" during GCM setup
 
-**Symptom.** Setting up a GCM credential returns `fatal: could not read Password ... Device not configured`.
-
-**Cause.** `credential.helper` or `credential.credentialStore` is missing or wrong in `~/.gitconfig`, so git falls back to a terminal prompt, which a GUI app doesn't have (see [Global gitconfig requirements](#global-gitconfig-requirements)).
-
-**Fix.** Click **Configure** on the credential helper banner, then redo the credential setup.
+Click **Configure** on the status bar warning from [Global gitconfig requirements](#global-gitconfig-requirements), then redo the setup.
 
 ### Windows: GCM sign-in times out
 
-**Symptom.** Setting up a GCM credential never shows the GCM window and stops after 5 minutes with a message that names `GCM_*` variables. Or the sign-in works, but GCM keeps the secret in clear text under `%USERPROFILE%\.gcm\store\`. Another Windows user on the same PC, with the same `~/.gitconfig`, doesn't have the problem.
+**Symptom.** No GCM window and a stop after 5 minutes naming `GCM_*` variables, or secrets in clear text under `%USERPROFILE%\.gcm\store\`.
 
-**Cause.** Per-user `GCM_*` environment variables override `~/.gitconfig`. Setup scripts meant for SSH or headless use sometimes set them:
+**Cause.** User `GCM_*` variables override `~/.gitconfig`: `GCM_GUI_PROMPT=false`, `GCM_INTERACTIVE=never`, `GCM_CREDENTIAL_STORE=plaintext` (or `dpapi`, `cache`) and `GCM_GITHUB_AUTHMODES=device`.
 
-- `GCM_GUI_PROMPT=false` makes GCM ask on a terminal, which GitboxApp doesn't have.
-- `GCM_INTERACTIVE=never` makes the sign-in fail instead of prompting.
-- `GCM_CREDENTIAL_STORE=plaintext` (or `dpapi`, `cache`) wins over `credential.credentialStore = wincredman`, so GCM keeps secrets outside Windows Credential Manager.
-- `GCM_GITHUB_AUTHMODES=device` forces the GitHub device-code flow, whose code shows only on a terminal.
-
-Gitbox forces GCM's window during sign-in, but the variables still change where and how GCM stores the credential. Remove them.
-
-**Check.** As the affected user, in PowerShell:
+**Fix.** List them, as the user, in PowerShell:
 
 ```powershell
 [Environment]::GetEnvironmentVariables('User').Keys | Where-Object { $_ -like 'GCM_*' }
 [Environment]::GetEnvironmentVariables('Machine').Keys | Where-Object { $_ -like 'GCM_*' }
 ```
 
-**Fix as the affected user.** Delete the user-level variables, then sign out and back in, because Explorer reads the environment only at sign-in:
+Delete them, then sign out and in. A `Machine` hit needs an elevated shell with `'Machine'`:
 
 ```powershell
 'GCM_GUI_PROMPT','GCM_INTERACTIVE','GCM_CREDENTIAL_STORE','GCM_GITHUB_AUTHMODES' |
   ForEach-Object { [Environment]::SetEnvironmentVariable($_, $null, 'User') }
 ```
 
-A `Machine` hit needs an elevated PowerShell with `'Machine'` in place of `'User'`, and affects every user on the PC.
-
-**Fix from an administrator account.** While the affected user is signed out, load their registry hive, delete the values and unload it. Run elevated, replace `<user>`, and keep the user signed out until `reg unload` succeeds, or Windows gives them a temporary profile:
+An administrator can fix a signed-out user's hive; keep them signed out until `reg unload` succeeds:
 
 ```powershell
 reg load 'HKU\gbx_tmp' 'C:\Users\<user>\NTUSER.DAT'
@@ -418,13 +273,8 @@ foreach ($n in 'GCM_GUI_PROMPT','GCM_INTERACTIVE','GCM_CREDENTIAL_STORE','GCM_GI
 [GC]::Collect(); reg unload 'HKU\gbx_tmp'
 ```
 
-**Afterwards.** Sign in as the user, redo the GCM setup in GitboxApp and confirm the GCM window appears. Once the credential lives in Windows Credential Manager, delete `%USERPROFILE%\.gcm\store\`, which still holds the old secrets in clear text.
+Redo the GCM setup, then delete `%USERPROFILE%\.gcm\store\`, which still holds old secrets in clear text.
 
 ### Reporting an unusual error
 
-Gitbox shows the underlying error verbatim, without translating or summarizing it. Copy the exact string into an issue at [github.com/LuisPalacios/gitbox/issues](https://github.com/LuisPalacios/gitbox/issues) along with:
-
-- The OS and version (e.g. "macOS 14.5 Sonoma").
-- The credential type in use (GCM / SSH / Token) and the provider (GitHub / Forgejo / ...).
-- The error text from the Current-status panel in the account's credential settings.
-- Whether the same request works from `curl` in a shell on the same machine.
+Open an issue at [github.com/LuisPalacios/gitbox/issues](https://github.com/LuisPalacios/gitbox/issues) with the **Current status** error, OS version, credential type, provider and whether `curl` works. Attach **Export diagnostics…** from **System check** (see [customizing.md](customizing.md)).

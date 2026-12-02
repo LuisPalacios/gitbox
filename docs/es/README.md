@@ -1,38 +1,38 @@
 # Documentación
 
+> Para todo el mundo: qué documento responde a cada pregunta y cuánto se tarda en leer cada uno.
+
 [Read the documentation in English](../README.md)
+
+¿Es la primera vez con Gitbox? Lee el [README](../../readme.md) para instalarlo y luego [Primeros pasos](getting-started.md). Entre los dos se leen en unos 12 minutos.
 
 ## Para usuarios
 
-| Doc                            | Qué contiene                                                                                    |
-| ------------------------------ | ----------------------------------------------------------------------------------------------- |
-| [Guía de la GUI](gui-guide.md) | Instalación, primer arranque, cuentas, sincronización, acciones, contenedores, ajustes          |
-| [Credenciales](credentials.md) | Configuración de GCM, token y SSH, scopes de token, resolución de problemas                     |
-| [Modo remoto](remote-mode.md)  | Repositorios de otro ordenador por SSH, configuración, códigos de error                         |
+| Documento | Responde a | Tiempo de lectura |
+| --- | --- | --- |
+| [Primeros pasos](getting-started.md) | ¿Cómo paso del primer arranque al primer clon? | 8 min |
+| [Usar Gitbox](gui-guide.md) | ¿Qué hace cada parte de la ventana y cómo mantengo los clones sincronizados? | 14 min |
+| [Personalizar](customizing.md) | ¿Dónde están las preferencias, los editores, las terminales, los harnesses de IA, los workspaces y las actualizaciones? | 14 min |
+| [Credenciales](credentials.md) | ¿Qué tipo de credencial encaja con una cuenta y cómo arreglo una que falla? | 13 min |
+| [Modo remoto](remote-mode.md) | ¿Cómo gestiono los clones de otro ordenador por SSH? | 14 min |
+| [Referencia de configuración](config-reference.md) | ¿Qué significa cada clave de `gitbox.json` y cómo se gestionan las versiones y las copias de seguridad? | 8 min |
+| [Notas de la próxima versión](release-notes.md) | ¿Qué cambia en la próxima release? | 1 min |
+
+El [ejemplo comentado](../../json/gitbox.jsonc) muestra un `gitbox.json` completo, y el [JSON Schema](../../json/gitbox.schema.json) aporta validación y autocompletado a los editores.
 
 ## Para colaboradores
 
-Empieza por la guía de desarrollo y luego sigue con las pruebas. Multiplataforma es opcional, pero recomendable.
+| Documento | Responde a | Tiempo de lectura |
+| --- | --- | --- |
+| [Guía de desarrollo](developer-guide.md) | ¿Cómo compilo Gitbox, sigo sus reglas de diseño y lo amplío? | 10 min |
+| [Arquitectura](architecture.md) | ¿Cómo está construido Gitbox, paquete a paquete, en local y en un host remoto? | 23 min |
+| [Pruebas](testing.md) | ¿Qué pruebas existen, cómo las ejecuto y qué debe pasar antes de un PR o de una release? | 12 min |
+| [Multiplataforma](multiplatform.md) | ¿Cómo compilo, envío y hago smoke tests en mis hosts macOS, Linux y Windows? | 6 min |
+| [Flujo de worktrees](worktree-workflow.md) | ¿Cómo trabajo issues en worktrees paralelos y hago su merge? | 6 min |
 
-| Doc                                                             | Qué contiene                                                                                      |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| [Guía de desarrollo](developer-guide.md)                        | Requisitos previos, compilación, comprobación de salud, ampliación del código, proceso de release |
-| [Pruebas](testing.md)                                           | Niveles de prueba, el fixture de pruebas, checklists pre-PR y de release                          |
-| [Referencia de pruebas](testing-reference.md)                   | Inventario de pruebas por paquete y detalles internos del harness                                 |
-| [Multiplataforma](multiplatform.md)                             | Compilar, enviar y hacer smoke tests en hosts remotos por SSH                                     |
-| [Flujo de worktrees](worktree-workflow.md)                      | Trabajo paralelo por issue con una sesión de agente por worktree                                  |
-| [Gate local](local-gate.md)                                     | Verificar cada commit en mis hosts macOS, Linux y Windows antes del merge                         |
-| [Arquitectura](architecture.md)                                 | Diseño, responsabilidades de los paquetes, referencia del archivo de config                       |
-| [Firma de releases](release-signing.md)                         | Cómo se firman y verifican las releases, configuración del agente, forks                          |
-| [Notas de la próxima versión](release-notes.md)                 | Cambios destacados de la próxima versión                                                          |
-| [Firma en macOS](macos-signing.md)                              | Firma de código y notarización opcionales de Apple en CI                                          |
-| [Directorio del ecosistema agentic](agentic-tools-directory.md) | Cómo lee su catálogo la detección de AI harnesses                                                 |
-| [Spike del modo remoto](../remote-spike.md)                     | Registro de decisiones de las mediciones del modo remoto (#234), solo en inglés                   |
+## Para mantenedores
 
-## Referencia
-
-| Doc                                                                        | Qué contiene                                                       |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| [Referencia del archivo de config](architecture.md#4-formato-de-config-v6) | Todas las claves de `gitbox.json`, estructura de carpetas, backups |
-| [Ejemplo anotado](../../json/gitbox.jsonc)                                 | Un `gitbox.json` completo con comentarios                          |
-| [JSON Schema](../../json/gitbox.schema.json)                               | Schema para validación y autocompletado en el editor               |
+| Documento | Responde a | Tiempo de lectura |
+| --- | --- | --- |
+| [Gate local](local-gate.md) | ¿Cómo se verifica un commit en tres plataformas antes de su merge y qué sigue ejecutándose en GitHub? | 6 min |
+| [Publicar releases](releasing.md) | ¿Cómo versiono, firmo, notarizo y publico una release? | 8 min |

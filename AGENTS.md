@@ -249,13 +249,13 @@ For check selection and release verification, read `.codex/context/testing-patte
 
 A feature is not complete until all affected documents are updated. Review this table after every change:
 
-| Change type                       | Documents to review                                                              |
-| --------------------------------- | -------------------------------------------------------------------------------- |
-| New feature / behavior change     | `docs/gui-guide.md`, `docs/credentials.md`, `docs/architecture.md`               |
-| New/changed tests                 | `docs/testing.md`, `docs/testing-reference.md`, `ai/context/testing-patterns.md` |
-| New tooling (skill, hook, script) | `docs/developer-guide.md`, `docs/multiplatform.md` (dev scripts)                 |
-| Repo structure change             | `ai/main.md` (repository layout), `docs/README.md` (index)                       |
-| All of the above                  | `ai/main.md` (relevant sections)                                                 |
+| Change type                       | Documents to review                                                                                                                          |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| New feature / behavior change     | `docs/gui-guide.md`, `docs/customizing.md`, `docs/credentials.md`, `docs/remote-mode.md`, `docs/config-reference.md`, `docs/architecture.md` |
+| New/changed tests                 | `docs/testing.md`, `ai/context/testing-patterns.md`                                                                                          |
+| New tooling (skill, hook, script) | `docs/developer-guide.md`, `docs/multiplatform.md` (dev scripts)                                                                             |
+| Repo structure change             | `ai/main.md` (repository layout), `docs/README.md` (index)                                                                                   |
+| All of the above                  | `ai/main.md` (relevant sections)                                                                                                             |
 
 Every English doc under `docs/` has a counterpart under `docs/es/`; update both (see "Documentation language and translations").
 
