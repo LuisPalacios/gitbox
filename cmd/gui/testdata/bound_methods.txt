@@ -88,6 +88,7 @@ Discover - Start discovery of provider repositories for an account.
 FetchRepo - Fetch a single tracked clone.
 GetAllStatus - Read the current fleet status results.
 GetRepoDetail - Show a clone's branch, working tree and incoming history.
+GetRepoGraph - Show a page of a clone's history as a read-only graph.
 ListAccountOrgs - List organizations the account can select as repository owners.
 PreviewPullAll - Prepare a pull plan with eligible and skipped clones.
 PreviewSweep - Inspect a clone and prepare a branch sweep preview.

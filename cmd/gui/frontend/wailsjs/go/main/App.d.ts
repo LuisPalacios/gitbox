@@ -118,6 +118,8 @@ export function GetRemoteTint():Promise<string>;
 
 export function GetRepoDetail(arg1:string,arg2:string):Promise<main.RepoDetail>;
 
+export function GetRepoGraph(arg1:string,arg2:string,arg3:number,arg4:boolean):Promise<main.RepoGraphDTO>;
+
 export function GetScheduledTasks():Promise<Array<main.ScheduledTaskDTO>>;
 
 export function GetStartupSnapshot():Promise<main.StartupSnapshot>;

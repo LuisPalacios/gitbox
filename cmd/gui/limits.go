@@ -137,6 +137,7 @@ var remoteWorkBounds = map[string]time.Duration{
 	"OpenAccountInBrowser":           healReadTimeout,
 	"OpenRepoInBrowser":              healReadTimeout,
 	"GetRepoDetail":                  statusTimeout,
+	"GetRepoGraph":                   graphReadTimeout,
 	"PreviewSweep":                   statusTimeout,
 	"RepoWorkspaceFiles":             statusTimeout,
 	"CheckGlobalIdentity":            statusTimeout,

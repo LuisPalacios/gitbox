@@ -142,6 +142,10 @@ func (a *App) GetRepoDetail(sourceKey, repoKey string) RepoDetail {
 	return a.defaultAPI().GetRepoDetail(sourceKey, repoKey)
 }
 
+func (a *App) GetRepoGraph(sourceKey, repoKey string, skip int, unsaved bool) RepoGraphDTO {
+	return a.defaultAPI().GetRepoGraph(sourceKey, repoKey, skip, unsaved)
+}
+
 func (a *App) GetStartupSnapshot() (StartupSnapshot, error) {
 	return a.defaultAPI().GetStartupSnapshot()
 }
