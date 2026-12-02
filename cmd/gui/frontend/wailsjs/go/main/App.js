@@ -78,6 +78,10 @@ export function CloseSession(arg1) {
   return window['go']['main']['App']['CloseSession'](arg1);
 }
 
+export function CommitChanges(arg1, arg2, arg3, arg4, arg5) {
+  return window['go']['main']['App']['CommitChanges'](arg1, arg2, arg3, arg4, arg5);
+}
+
 export function ConfirmSweep(arg1, arg2, arg3) {
   return window['go']['main']['App']['ConfirmSweep'](arg1, arg2, arg3);
 }
@@ -172,6 +176,10 @@ export function GetAutostart() {
 
 export function GetCheckGlobalGitignore() {
   return window['go']['main']['App']['GetCheckGlobalGitignore']();
+}
+
+export function GetCommitPlan(arg1, arg2) {
+  return window['go']['main']['App']['GetCommitPlan'](arg1, arg2);
 }
 
 export function GetConfig() {
@@ -420,6 +428,10 @@ export function PullAll(arg1, arg2, arg3) {
 
 export function PullRepo(arg1, arg2) {
   return window['go']['main']['App']['PullRepo'](arg1, arg2);
+}
+
+export function PushBranch(arg1, arg2, arg3) {
+  return window['go']['main']['App']['PushBranch'](arg1, arg2, arg3);
 }
 
 export function Reconcile() {

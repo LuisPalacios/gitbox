@@ -316,6 +316,7 @@ func contractRows(clone string, revision uint64) []contractRow {
 		{name: "GetRepoDetail", call: func(b Backend) (any, error) { return b.GetRepoDetail("acct", "org/repo"), nil }},
 		{name: "GetRepoGraph", call: func(b Backend) (any, error) { return b.GetRepoGraph("acct", "org/repo", 0, true), nil }},
 		{name: "GetGraphActions", call: func(b Backend) (any, error) { return b.GetGraphActions("acct", "org/repo", "local", "main", ""), nil }},
+		{name: "GetCommitPlan", call: func(b Backend) (any, error) { return b.GetCommitPlan("acct", "org/repo"), nil }},
 		{name: "CredentialVerify", call: func(b Backend) (any, error) { return b.CredentialVerify("acct"), nil }},
 		{name: "PreviewSweep", call: func(b Backend) (any, error) { return b.PreviewSweep("acct", "org/repo"), nil }},
 		{name: "SuggestAccountKey", call: func(b Backend) (any, error) { return b.SuggestAccountKey("github", "alice"), nil }},

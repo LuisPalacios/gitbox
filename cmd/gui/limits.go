@@ -96,7 +96,11 @@ const (
 
 var remoteWorkBounds = map[string]time.Duration{
 	// The repository mutations (#295), as long as their work may take.
-	"PullRepo":         healReadTimeout + pullTimeout + fetchTimeout,
+	"PullRepo": healReadTimeout + pullTimeout + fetchTimeout,
+	// Save version and Publish (#550): a commit with its hooks and signing,
+	// and a push after its own fetch.
+	"CommitChanges":    healReadTimeout + commitTimeout,
+	"PushBranch":       healReadTimeout + fetchTimeout + 2*healReadTimeout + pushTimeout,
 	"CreateNewRepo":    createRepoTimeout,
 	"Reconcile":        reconcileBound,
 	"AdoptClones":      reconcileBound,
@@ -141,6 +145,7 @@ var remoteWorkBounds = map[string]time.Duration{
 	"GetRepoDetail":                  statusTimeout,
 	"GetRepoGraph":                   graphReadTimeout,
 	"GetGraphActions":                statusTimeout,
+	"GetCommitPlan":                  statusTimeout + healReadTimeout,
 	"PreviewSweep":                   statusTimeout,
 	"RepoWorkspaceFiles":             statusTimeout,
 	"CheckGlobalIdentity":            statusTimeout,

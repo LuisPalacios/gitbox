@@ -90,6 +90,9 @@ GetAllStatus - Read the current fleet status results.
 GetGraphActions - List the History menu's actions for a commit or branch, each with why it cannot run.
 GetRepoDetail - Show a clone's branch, working tree and incoming history.
 GetRepoGraph - Show a page of a clone's history as a read-only graph.
+GetCommitPlan - Show what Save version and Publish would start from.
+CommitChanges - Save the selected files of a clone as a new version (commit).
+PushBranch - Publish a clone's current branch to its upstream (push).
 ListAccountOrgs - List organizations the account can select as repository owners.
 PreviewPullAll - Prepare a pull plan with eligible and skipped clones.
 PreviewSweep - Inspect a clone and prepare a branch sweep preview.

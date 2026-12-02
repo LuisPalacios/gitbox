@@ -258,6 +258,18 @@ func (a *App) RepairRepoIdentity(source, repo string) error {
 	return a.defaultAPI().RepairRepoIdentity(source, repo)
 }
 
+func (a *App) GetCommitPlan(source, repo string) CommitPlanDTO {
+	return a.defaultAPI().GetCommitPlan(source, repo)
+}
+
+func (a *App) CommitChanges(source, repo, message string, paths []string, expectedHead string) (CommitResultDTO, error) {
+	return a.defaultAPI().CommitChanges(source, repo, message, paths, expectedHead)
+}
+
+func (a *App) PushBranch(source, repo string, setUpstream bool) (PushResultDTO, error) {
+	return a.defaultAPI().PushBranch(source, repo, setUpstream)
+}
+
 func (a *App) RepoNesting() map[string]string { return a.defaultAPI().RepoNesting() }
 
 func (a *App) RepoWorkspaceFiles(sourceKey, repoKey string) []string {

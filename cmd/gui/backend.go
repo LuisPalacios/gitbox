@@ -78,6 +78,9 @@ type Backend interface {
 	SwitchBranch(sourceKey, repoKey, branch string, remote bool) (SwitchResultDTO, error)
 	GetIdentityProof(source, repo string) (IdentityProofDTO, error)
 	RepairRepoIdentity(source, repo string) error
+	GetCommitPlan(source, repo string) CommitPlanDTO
+	CommitChanges(source, repo, message string, paths []string, expectedHead string) (CommitResultDTO, error)
+	PushBranch(source, repo string, setUpstream bool) (PushResultDTO, error)
 	GetStartupSnapshot() (StartupSnapshot, error)
 	GetTokenGuide(accountKey string) TokenGuideInfo
 	IgnoreClone(path string, ignore bool) error
@@ -384,4 +387,16 @@ func (b localBackend) GetIdentityProof(source, repo string) (IdentityProofDTO, e
 
 func (b localBackend) RepairRepoIdentity(source, repo string) error {
 	return b.s.repairRepoIdentityLocal(source, repo)
+}
+
+func (b localBackend) GetCommitPlan(source, repo string) CommitPlanDTO {
+	return b.s.getCommitPlanLocal(source, repo)
+}
+
+func (b localBackend) CommitChanges(source, repo, message string, paths []string, expectedHead string) (CommitResultDTO, error) {
+	return b.s.commitChangesLocal(source, repo, message, paths, expectedHead)
+}
+
+func (b localBackend) PushBranch(source, repo string, setUpstream bool) (PushResultDTO, error) {
+	return b.s.pushBranchLocal(source, repo, setUpstream)
 }
