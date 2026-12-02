@@ -84,6 +84,7 @@ async function dashboard(t, global = {}, extra = {}) {
     GetAllStatus: async () => revision === 1 ? rows : reloadStatuses.promise,
     GetRepoDetail: async () => ({ branch: 'fixture-branch', changed: [], untracked: [], incoming: [] }),
     GetIdentityProof: async () => ({ git: {} }),
+    GetRepoGraph: async () => ({ branch: 'fixture-branch', more: false, rows: [{ col: 0, in: null, through: null, out: null, hash: 'c'.repeat(40), parents: null, subject: 'Fixture version', author: 'Fixture Person', time: 1700000000, head: true }] }),
     CredentialVerify: async () => tokenStored
       ? { primary: 'ok', pat: 'none', status: 'ok' }
       : { primary: 'none', pat: 'none', status: 'none' },
@@ -682,12 +683,12 @@ test('a clone opens on its own page with every action of its row, and Back and E
   for (const control of before.controls) assert.ok(after.controls.includes(control), `the page keeps ${control}`)
   assert.deepEqual(after.entries, before.entries)
 
-  // The tabs: Changes shows the clone's details, History waits for its graph.
+  // The tabs: Changes shows the clone's details, History its graph (#548).
   const tabs = within(page.querySelector('.detail-tabs'))
   for (const name of ['Changes', 'History', 'Git configuration']) assert.ok(tabs.getByRole('button', { name }))
   await waitFor(() => assert.match(page.textContent, /fixture-branch/))
   await fireEvent.click(tabs.getByRole('button', { name: 'History' }))
-  assert.match(page.textContent, /The history of this clone will appear here/)
+  await waitFor(() => assert.match(within(page).getByRole('list', { name: 'Versions of this clone' }).textContent, /Fixture version/))
 
   // Back: the same list, scrolled as I left it, with the focus on the row.
   await fireEvent.click(within(page).getByRole('button', { name: /Back/ }))

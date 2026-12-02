@@ -37,8 +37,14 @@ type GraphRef struct {
 
 // GraphRow is one row of the graph: a commit, or the unsaved changes above
 // the commit HEAD names.
+// The layout's fields are copied, not embedded: the window's binding
+// generator skips embedded structs.
 type GraphRow struct {
-	LayoutRow
+	Col     int         `json:"col"`
+	In      []GraphEdge `json:"in"`
+	Through []GraphEdge `json:"through"`
+	Out     []GraphEdge `json:"out"`
+	Main    bool        `json:"main,omitempty"`
 	// Hash is empty on the unsaved changes row.
 	Hash    string     `json:"hash"`
 	Parents []string   `json:"parents"`
@@ -131,14 +137,13 @@ func ReadGraph(ctx context.Context, repoPath string, skip int, unsaved bool) (Gr
 
 	if worktree {
 		if skip == 0 {
-			page.Rows = append(page.Rows, GraphRow{LayoutRow: layout[0], Parents: []string{refs.head}, Unsaved: true})
+			page.Rows = append(page.Rows, withLayout(GraphRow{Parents: []string{refs.head}, Unsaved: true}, layout[0]))
 		}
 		layout = layout[1:]
 	}
 	for i := skip; i < len(commits); i++ {
 		c := commits[i]
-		page.Rows = append(page.Rows, GraphRow{
-			LayoutRow:   layout[i],
+		page.Rows = append(page.Rows, withLayout(GraphRow{
 			Hash:        c.hash,
 			Parents:     c.parents,
 			Subject:     c.subject,
@@ -148,9 +153,20 @@ func ReadGraph(ctx context.Context, repoPath string, skip int, unsaved bool) (Gr
 			Head:        c.hash == refs.head,
 			Unpublished: ahead[c.hash],
 			Incoming:    behind[c.hash],
-		})
+		}, layout[i]))
 	}
 	return page, nil
+}
+
+// withLayout copies a row's layout into it.
+func withLayout(row GraphRow, l LayoutRow) GraphRow {
+	row.Col, row.In, row.Through, row.Out, row.Main = l.Col, l.In, l.Through, l.Out, l.Main
+	return row
+}
+
+// Layout returns the row's layout.
+func (r GraphRow) Layout() LayoutRow {
+	return LayoutRow{Col: r.Col, In: r.In, Through: r.Through, Out: r.Out, Main: r.Main}
 }
 
 // readGraphRefs reads the branches, HEAD, the current branch's upstream and

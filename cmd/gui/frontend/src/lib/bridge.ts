@@ -131,6 +131,9 @@ const callsOf = (app: Bindings) => ({
   repairRepoIdentity: (source: string, repo: string): Promise<void> => app.RepairRepoIdentity(source, repo),
   openRepoConfigInEditor: (source: string, repo: string): Promise<void> => app.OpenRepoConfigInEditor(source, repo),
   getRepoDetail: (sourceKey: string, repoKey: string): Promise<any> => app.GetRepoDetail(sourceKey, repoKey),
+  // One page of the History graph (#548): the rows past the first skip commits.
+  getRepoGraph: (sourceKey: string, repoKey: string, skip: number, unsaved: boolean) =>
+    app.GetRepoGraph(sourceKey, repoKey, skip, unsaved) as Promise<import('./types').RepoGraph>,
   getLanguage: (): Promise<string> => app.GetLanguage(),
   setLanguage: (lang: string): Promise<void> => app.SetLanguage(lang),
   getPeriodicSync: (): Promise<string> => app.GetPeriodicSync(),

@@ -7,6 +7,7 @@
   import { statusColor, countBadge } from '../status';
   import { t } from '../i18n';
   import IdentityProof from './IdentityProof.svelte';
+  import HistoryGraph from './HistoryGraph.svelte';
   import CloneLayoutSwitch from './CloneLayoutSwitch.svelte';
   import type { CloneLayout } from '../bridge';
   import Rich from '../Rich.svelte';
@@ -47,7 +48,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (I make the scrollable region reachable by keyboard.) -->
-<div class="repo-detail" class:page={variant === 'page'} class:proof-panel={tab === 'identity'} role="region" aria-label={$t('detail.title')} tabindex="0" aria-busy={detailLoading} transition:slide={{ duration: variant === 'inline' ? 150 : 0 }}>
+<div class="repo-detail" class:page={variant === 'page'} class:proof-panel={tab === 'identity'} class:history-tab={tab === 'history'} role="region" aria-label={$t('detail.title')} tabindex="0" aria-busy={detailLoading} transition:slide={{ duration: variant === 'inline' ? 150 : 0 }}>
   <div class="detail-tabs" aria-label={$t('detail.title')}>
     <button type="button" aria-pressed={tab === 'changes'} on:click={() => selected = 'changes'}>{$t('proof.changes')}</button>
     <button type="button" aria-pressed={tab === 'history'} on:click={() => selected = 'history'}>{$t('detail.history')}</button>
@@ -57,8 +58,7 @@
     {/if}
   </div>
   {#if tab === 'history'}
-    <!-- The graph fills this tab in its own task (#548). -->
-    <p class="detail-clean">{$t('detail.historyEmpty')}</p>
+    <HistoryGraph {source} {repo} {state} {variant} {accountKey} {actions} />
   {:else if tab === 'identity'}
     <IdentityProof {source} {repo} {credentialStatus} {onFixCredential} />
   {/if}
@@ -154,6 +154,8 @@
   .detail-tabs { align-items: center; }
   .detail-layout { margin-left: auto; display: inline-flex; }
   /* On the clone's page the panel fills the page and scrolls with it. */
+  /* The graph scrolls inside its own list (#548). */
+  .repo-detail.history-tab:not(.page) { max-height: none; }
   .repo-detail.page {
     max-height: none; overflow: visible; margin: 0; padding: 12px 24px 24px;
     background: transparent; border: none; border-radius: 0; font-size: 13px;

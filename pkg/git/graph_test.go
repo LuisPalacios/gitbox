@@ -112,7 +112,7 @@ func TestReadGraphFixture(t *testing.T) {
 	commits := make([]LayoutCommit, len(rows))
 	layout := make([]LayoutRow, len(rows))
 	for i, r := range rows {
-		commits[i], layout[i] = LayoutCommit{Hash: r.Hash, Parents: r.Parents}, r.LayoutRow
+		commits[i], layout[i] = LayoutCommit{Hash: r.Hash, Parents: r.Parents}, r.Layout()
 		if parents := gitLines(t, clone, "rev-list", "--parents", "-n1", r.Hash)[1:]; !slices.Equal(parents, r.Parents) {
 			t.Errorf("%s parents %v, want %v", r.Subject, r.Parents, parents)
 		}

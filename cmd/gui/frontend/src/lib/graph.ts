@@ -1,0 +1,169 @@
+// The History graph's pure helpers (#548): row normalisation, the lane
+// curves of one row, the branch pills and the panel's next step. Go lays
+// the lanes out (pkg/git/graph_layout.go); this file only draws them.
+import type { GraphEdge, GraphRef, GraphRow, RepoGraph } from './types';
+
+// Each row is this tall; the virtual list and the SVG gutter share it.
+export const ROW_HEIGHT = 44;
+// The widest a lane gets, and the narrowest, when many lanes share the gutter.
+export const LANE_WIDTH = 14;
+const MIN_LANE_WIDTH = 7;
+const MAX_GUTTER = 168;
+
+// normalizeRow turns Go's null lists into empty ones.
+export function normalizeRow(row: GraphRow): GraphRow {
+  return {
+    ...row,
+    in: row.in ?? [],
+    through: row.through ?? [],
+    out: row.out ?? [],
+    parents: row.parents ?? [],
+    refs: row.refs ?? [],
+  };
+}
+
+export function pageRows(page: RepoGraph): GraphRow[] {
+  return (page.rows ?? []).map(normalizeRow);
+}
+
+// commitCount is how many commits the window holds: the next page's skip.
+export function commitCount(rows: GraphRow[]): number {
+  return rows.filter((r) => !r.unsaved).length;
+}
+
+// lanes is how many lanes the rows use.
+export function lanes(rows: GraphRow[]): number {
+  let width = 1;
+  for (const r of rows) {
+    width = Math.max(width, r.col + 1);
+    for (const set of [r.in, r.through, r.out]) {
+      for (const e of set ?? []) width = Math.max(width, e.lane + 1);
+    }
+  }
+  return width;
+}
+
+// laneWidth shrinks the lanes when many of them would make the gutter wide.
+export function laneWidth(count: number): number {
+  return Math.max(MIN_LANE_WIDTH, Math.min(LANE_WIDTH, Math.floor(MAX_GUTTER / Math.max(1, count))));
+}
+
+export interface LanePath {
+  d: string;
+  main: boolean;
+  dashed: boolean;
+}
+
+// rowPaths draws one row's lanes: straight lines for the lanes that cross,
+// and smooth curves for the lanes that meet the node or leave it.
+export function rowPaths(row: GraphRow, width: number = LANE_WIDTH, height: number = ROW_HEIGHT): LanePath[] {
+  const x = (lane: number) => lane * width + width / 2;
+  const mid = height / 2;
+  const xc = x(row.col);
+  const path = (e: GraphEdge, d: string): LanePath => ({ d, main: !!e.main, dashed: !!e.dashed });
+  const paths: LanePath[] = [];
+  for (const e of row.through ?? []) paths.push(path(e, `M${x(e.lane)} 0V${height}`));
+  for (const e of row.in ?? []) {
+    const xl = x(e.lane);
+    paths.push(path(e, xl === xc ? `M${xc} 0V${mid}` : `M${xl} 0C${xl} ${mid / 2} ${xc} ${mid / 2} ${xc} ${mid}`));
+  }
+  for (const e of row.out ?? []) {
+    const xp = x(e.lane);
+    paths.push(path(e, xp === xc ? `M${xc} ${mid}V${height}` : `M${xc} ${mid}C${xc} ${mid + mid / 2} ${xp} ${mid + mid / 2} ${xp} ${height}`));
+  }
+  return paths;
+}
+
+export interface Pill {
+  name: string;
+  remote: boolean;
+  current: boolean;
+  // The cloud mark: the current branch's upstream reaches this commit.
+  cloud: boolean;
+}
+
+// pills lists a commit's branch labels. The current branch's upstream on
+// the same commit folds into the branch's own pill as its cloud mark.
+export function pills(refs: GraphRef[] | null | undefined): Pill[] {
+  const list = refs ?? [];
+  const current = list.find((r) => r.current && !r.remote);
+  const folded = !!current && list.some((r) => r.remote && r.upstream);
+  const out: Pill[] = [];
+  for (const r of list) {
+    if (folded && r.remote && r.upstream) continue;
+    out.push({ name: r.name, remote: !!r.remote, current: !!r.current, cloud: (!!r.current && folded) || (!!r.remote && !!r.upstream) });
+  }
+  const rank = (p: Pill) => (p.current ? 0 : p.remote ? 2 : 1);
+  return out.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+}
+
+export type StepKey = 'upToDate' | 'unsaved' | 'unpublished' | 'incoming' | 'diverged' | 'detached' | 'noUpstream' | 'upstreamGone' | 'conflict';
+
+// GIT_TERMS are the Git words beside each plain label while Git terms is on.
+// They are Git's own vocabulary, the same in every language.
+export const GIT_TERMS: Record<StepKey | 'head' | 'unsavedRow' | 'unpublishedRow' | 'incomingRow' | 'branch', string> = {
+  upToDate: 'up to date',
+  unsaved: 'working tree',
+  unpublished: 'ahead',
+  incoming: 'behind',
+  diverged: 'diverged',
+  detached: 'detached HEAD',
+  noUpstream: 'no upstream',
+  upstreamGone: 'upstream gone',
+  conflict: 'conflict',
+  head: 'HEAD',
+  unsavedRow: 'working tree',
+  unpublishedRow: 'ahead',
+  incomingRow: 'behind',
+  branch: 'branch',
+};
+
+export interface StepInput {
+  status: string;
+  ahead: number;
+  behind: number;
+  modified: number;
+  untracked: number;
+}
+
+export interface Step {
+  key: StepKey;
+  count: number;
+}
+
+// nextStep names the one thing that fits the clone's state, in the order
+// the panel shows them: conflicts first, unsaved work before publishing.
+export function nextStep(state: StepInput, graph: Pick<RepoGraph, 'detached' | 'branch' | 'upstream'> | null): Step {
+  const changes = (state.modified || 0) + (state.untracked || 0);
+  if (state.status === 'conflict') return { key: 'conflict', count: 0 };
+  if (graph?.detached) return { key: 'detached', count: 0 };
+  if (changes > 0 || state.status === 'dirty') return { key: 'unsaved', count: changes };
+  if (state.status === 'upstream gone') return { key: 'upstreamGone', count: 0 };
+  if ((state.ahead > 0 && state.behind > 0) || state.status === 'diverged') return { key: 'diverged', count: 0 };
+  if (state.ahead > 0) return { key: 'unpublished', count: state.ahead };
+  if (state.behind > 0) return { key: 'incoming', count: state.behind };
+  if (state.status === 'no upstream' || (graph?.branch && !graph.upstream)) return { key: 'noUpstream', count: 0 };
+  return { key: 'upToDate', count: 0 };
+}
+
+// shortHash is the hash Git shows by default.
+export function shortHash(hash: string): string {
+  return hash.slice(0, 7);
+}
+
+// prefersReducedMotion reports the system's reduced motion setting.
+export function prefersReducedMotion(): boolean {
+  try {
+    return !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+}
+
+// visibleRange is the slice of rows the virtual list renders: the rows in
+// view plus a few above and below.
+export function visibleRange(scrollTop: number, viewHeight: number, total: number, overscan = 8): [number, number] {
+  const start = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - overscan);
+  const end = Math.min(total, Math.ceil((scrollTop + viewHeight) / ROW_HEIGHT) + overscan);
+  return [start, Math.max(start, end)];
+}

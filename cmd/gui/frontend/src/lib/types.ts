@@ -214,6 +214,38 @@ export interface RepoState {
   worktreesOmitted?: number;
 }
 
+// The History graph (#548), as GetRepoGraph returns it (mirror
+// pkg/git/graph.go and graph_layout.go). Go's empty lists arrive as null.
+export interface GraphEdge { lane: number; main?: boolean; dashed?: boolean }
+export interface GraphRef { name: string; remote?: boolean; current?: boolean; upstream?: boolean }
+export interface GraphRow {
+  col: number;
+  in: GraphEdge[] | null;
+  through: GraphEdge[] | null;
+  out: GraphEdge[] | null;
+  main?: boolean;
+  hash: string;
+  parents: string[] | null;
+  subject: string;
+  author: string;
+  time: number;
+  refs?: GraphRef[] | null;
+  head?: boolean;
+  unsaved?: boolean;
+  unpublished?: boolean;
+  incoming?: boolean;
+}
+export interface RepoGraph {
+  rows: GraphRow[] | null;
+  more: boolean;
+  capped?: boolean;
+  branch?: string;
+  detached?: boolean;
+  upstream?: string;
+  error?: string;
+  problem?: ErrorInfo;
+}
+
 // Banner states from the global git config checks (App.svelte).
 export interface GlobalIdentityWarn { hasName: boolean; hasEmail: boolean; name: string; email: string }
 export interface GCMWarn {
