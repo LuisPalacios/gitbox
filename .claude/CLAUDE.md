@@ -12,7 +12,7 @@ A multi-component project for managing Git multi-account environments across pro
 
 ## Product scope
 
-Keep new features focused on managing Git identities, credentials and clones. Hand staging, commits, general branch pushes, rebases, merges, conflict resolution and history rewriting to the user's terminal, editor or provider. Hand repository transfers to the provider or the user’s Git client. Hand mirrors to the provider.
+Keep new features focused on managing Git identities, credentials and clones. Saving a version of the selected files (a commit under the account's identity) and publishing the current branch (a plain push that only adds versions) stay on the happy path: anything off it is refused with a reason. Hand partial staging, amends, force pushes, other branch pushes, rebases, merges, conflict resolution and history rewriting to the user's terminal, editor or provider. Hand repository transfers to the provider or the user’s Git client. Hand mirrors to the provider.
 
 ## Core Principles
 
