@@ -54,7 +54,7 @@ Click an account's header in **All repos** or **Needs attention** to fold its cl
 - **Diverged**, **Conflict**, **Upstream gone**, **Error** (red): click the name for details.
 - **Not cloned** (grey): **Clone** downloads it.
 - **Root offline** (grey): the clone root is missing, for example an unplugged drive.
-- **Local branch** (green): a feature branch without upstream, which is normal.
+- **Local branch** (green): a feature branch without upstream, which is normal. A clone with no `origin/HEAD` and no `main` or `master` has no default branch Gitbox can name, so its branches show here too.
 - **No upstream** (grey): the default branch has no upstream and needs attention.
 - **Detached HEAD** (grey): the clone is on a commit, not a branch, so it has nothing to compare with its upstream; it shows under **Local work**.
 

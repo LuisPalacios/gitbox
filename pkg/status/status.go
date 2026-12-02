@@ -171,10 +171,13 @@ func checkContext(ctx context.Context, repoPath string, forPull bool) RepoStatus
 	rs.Conflicts = st.Conflicts
 	rs.Branch = st.Branch
 
-	// Determine if current branch is the default.
+	// Determine if current branch is the default. A clone with no default
+	// to name (no origin/HEAD, no main or master) has none: its branch is
+	// not the default. Only a cancelled lookup leaves the answer unknown.
 	if st.Branch != "" && st.Branch != "(detached)" {
-		if def, err := git.DefaultBranchContext(ctx, repoPath); err == nil {
-			rs.IsDefault = st.Branch == def
+		def, err := git.DefaultBranchContext(ctx, repoPath)
+		if err == nil || ctx.Err() == nil {
+			rs.IsDefault = err == nil && st.Branch == def
 			rs.DefaultKnown = true
 		}
 	}

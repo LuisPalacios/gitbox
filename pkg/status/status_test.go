@@ -92,6 +92,23 @@ func TestCheck_FeatureBranch(t *testing.T) {
 	}
 }
 
+// A branch with no upstream in a clone whose default cannot be named (no
+// origin/HEAD, no main or master) is not the default: the check settles
+// instead of leaving the row waiting for an answer that never comes.
+func TestCheck_NoDefaultBranchSettles(t *testing.T) {
+	clone, _ := initTestRepo(t)
+	runGit(t, clone, "remote", "set-head", "origin", "-d")
+	runGit(t, clone, "checkout", "-q", "-b", "develop")
+	runGit(t, clone, "branch", "-q", "-D", "master")
+	rs := CheckContext(t.Context(), clone)
+	if rs.State != NoUpstream || rs.Branch != "develop" {
+		t.Fatalf("state = %v on %q, want NoUpstream on develop", rs.State, rs.Branch)
+	}
+	if !rs.DefaultKnown || rs.IsDefault {
+		t.Errorf("DefaultKnown = %v, IsDefault = %v, want a known non-default branch", rs.DefaultKnown, rs.IsDefault)
+	}
+}
+
 func TestCheck_DetachedHead(t *testing.T) {
 	clone, _ := initTestRepo(t)
 	// Detach HEAD at the current commit.
