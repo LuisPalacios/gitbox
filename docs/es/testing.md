@@ -103,7 +103,7 @@ Las pruebas de concurrencia usan servidores de loopback y una configuración de 
 ./scripts/health.sh -v           # todos los hallazgos en lugar de los 15 primeros
 ```
 
-Es de solo lectura, falla con cualquier hallazgo y sale con código 2 ante una comprobación desconocida o ante `fuzz` sin `HEALTH_FUZZ=1`. Cubre gofmt, vet, staticcheck, modernize, govulncheck, deadcode y `go test -short` (más una pasada con race en macOS y Linux); `npm test`, `svelte-check`, los avisos de compilación, el embudo del navegador, los avisos de `npm ci` (npm 11.19 o posterior) y `npm audit`; shellcheck, actionlint, markdownlint, `docs-parity` (excepciones en `docs/.parity-ignore`), la comprobación de desvío del harness, los fixtures del instalador y su propio `selftest`.
+Es de solo lectura, falla con cualquier hallazgo y sale con código 2 ante una comprobación desconocida o ante `fuzz` sin `HEALTH_FUZZ=1`. Cubre gofmt, vet, staticcheck, modernize, govulncheck, deadcode y `go test -short` (más una pasada con race en macOS y Linux); `npm test`, `svelte-check`, los avisos de compilación, el embudo del navegador, los avisos de `npm ci` (npm 11.19 o posterior) y `npm audit`; shellcheck, actionlint, markdownlint, `docs-parity` y las pruebas de su propio comprobador (excepciones en `docs/.parity-ignore`), la comprobación de desvío del harness, los fixtures del instalador y su propio `selftest`.
 
 Los analizadores de Go se instalan en versiones fijadas. Mantengo shellcheck 0.11.0, actionlint 1.7.12, pnpm 12.9.1, uv y Node en el `PATH`, como hace CI.
 

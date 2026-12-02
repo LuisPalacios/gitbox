@@ -54,6 +54,25 @@ func TestExpectedOriginURL_HTTPS_UsernameEmbedded(t *testing.T) {
 	}
 }
 
+// A Bitbucket token clone authenticates Git as the user Atlassian documents
+// for API tokens, since the account user name names the workspace. A GCM
+// account and other providers keep the account user name (#525).
+func TestExpectedOriginURL_BitbucketTokenUser(t *testing.T) {
+	acct := config.Account{Provider: "bitbucket", URL: "https://bitbucket.org", Username: "workspace"}
+	for credType, want := range map[string]string{
+		"token": "https://x-bitbucket-api-token-auth@bitbucket.org/workspace/repo.git",
+		"gcm":   "https://workspace@bitbucket.org/workspace/repo.git",
+	} {
+		if got := ExpectedOriginURL(acct, "workspace/repo", credType); got != want {
+			t.Errorf("%s: got %q, want %q", credType, got, want)
+		}
+	}
+	acct.Provider = "github"
+	if got := ExpectedOriginURL(acct, "workspace/repo", "token"); got != "https://workspace@bitbucket.org/workspace/repo.git" {
+		t.Errorf("a GitHub token kept no account user: %q", got)
+	}
+}
+
 // TestExpectedOriginURL_HTTPS_NoUsername falls back cleanly when the
 // account doesn't have a username on file (unusual but possible).
 func TestExpectedOriginURL_HTTPS_NoUsername(t *testing.T) {

@@ -22,7 +22,7 @@ A lane deletes its clone after a pass (`GATE_KEEP=1` keeps it) and keeps it afte
 
 Every lane but remote-it builds like a release: the frontend, the three `gitbox-server` binaries (checked against their pinned SHA-256) and the GUI with `wails@v2.16.0 build -tags serverbin`. It checks that the regenerated bindings match the committed ones, and `scripts/check-gui-artifact.sh` checks the stamp, the three server targets and the size ceiling in `scripts/size-ceilings.txt`.
 
-- **mac**: `HEALTH_FUZZ=1 ./scripts/health.sh` (every checker, including the eight fuzz targets and the harness drift check) and the three coordination suites. The build targets macOS 13.
+- **mac**: `HEALTH_FUZZ=1 ./scripts/health.sh` (every checker, including the nine fuzz targets and the harness drift check) and the three coordination suites. The build targets macOS 13.
 - **linux**: `go vet ./...`, `go test -short ./...` and `bash scripts/test-bootstrap.sh`, then the build with `-tags webkit2_41`.
 - **win**: the three coordination suites, `go test -short ./...` and the bootstrap fixtures, then the build. It sets `core.autocrlf=false` and `core.longpaths=true` through `GIT_CONFIG_COUNT` only, so the host's global Git config never changes.
 - **remote-it**: `scripts/remote-it.sh` on the linux host, in `GITBOX_SHARDS` processes (default 3), each test against a fresh container. It builds no GUI. See [Testing › Remote mode tests](testing.md#remote-mode-tests).

@@ -66,6 +66,10 @@
         <span class="detail-badge" style="color:{sc(countBadge('behind').color)}">{repoDetail.behind} {$t(countBadge('behind').word)}</span>
       {/if}
     </div>
+    {#if repoDetail.branch === '(detached)'}
+      <!-- A detached HEAD names a commit: there is no branch to compare (#528). -->
+      <p class="detail-freshness">{$t('detail.detached')}</p>
+    {/if}
     {#if repoDetail.behind > 0 || repoDetail.incoming.length > 0 || repoDetail.incomingError || repoDetail.incomingProblem}
       <div class="detail-section-title">{$t('detail.incoming')} <span class="sbadge" style="color:{sc('behind')}">{repoDetail.incoming.length}</span></div>
       <p class="detail-freshness">{$t('detail.incomingFreshness')}</p>

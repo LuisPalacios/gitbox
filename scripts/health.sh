@@ -330,7 +330,7 @@ run_fuzz() {
     for spec in config:FuzzDecodeRoundTrip:600000 workspace:FuzzStripJSONC:1000000 \
         status:FuzzRepoPath:1000000 rpc:FuzzDecodeFrame:1000000 git:FuzzPackedRefLookup:600000 \
         provider:FuzzBranchHeadsResponse:400000 git:FuzzParseOriginHeads:450000 \
-        git:FuzzParseTracking:550000; do
+        git:FuzzParseTracking:550000 git:FuzzStatusRecords:450000; do
         IFS=: read -r package target execs <<<"$spec"
         go test "./pkg/$package/" -run='^$' -fuzz="^$target$" -fuzztime="${execs}x" -parallel=2 \
             >"$tmp/fuzz-$target.full" 2>&1 &
@@ -482,7 +482,12 @@ run_markdown() {
     return "$rc"
 }
 
-run_docs_parity() { uv run -q scripts/docs_parity.py; }
+run_docs_parity() {
+    # The checker's own tests first, then the docs it checks.
+    uv run -q scripts/test_docs_parity.py >"$tmp/docs-parity-test.full" 2>&1 \
+        || { cat "$tmp/docs-parity-test.full"; return 1; }
+    uv run -q scripts/docs_parity.py
+}
 
 run_harness() {
     # Test shared maintenance tools, then verify both renders against ai/.

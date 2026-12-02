@@ -16,11 +16,16 @@ func TokenCreationURL(providerName, baseURL string) string {
 	case "gitea", "forgejo":
 		return fmt.Sprintf("%s/user/settings/applications", base)
 	case "bitbucket":
-		return fmt.Sprintf("%s/account/settings/app-passwords/new", base)
+		// Bitbucket Cloud retired app passwords: an API token with scopes is
+		// created in the Atlassian account, whatever the Bitbucket URL (#525).
+		return bitbucketTokenURL
 	default:
 		return ""
 	}
 }
+
+// bitbucketTokenURL is the Atlassian page that creates Bitbucket API tokens.
+const bitbucketTokenURL = "https://id.atlassian.com/manage-profile/security/api-tokens"
 
 // TokenRequiredScopes returns the scopes a gitbox PAT needs for a provider,
 // in the provider's own vocabulary. Every PAT gitbox uses gets the same list:
@@ -38,7 +43,7 @@ func TokenRequiredScopes(providerName string) string {
 	case "gitea", "forgejo":
 		return "repository (Read and Write), user (Read), organization (Read)"
 	case "bitbucket":
-		return "Repositories (Read, Write, Admin), Account (Read)"
+		return "read:user:bitbucket, read:workspace:bitbucket, read:repository:bitbucket, write:repository:bitbucket, admin:repository:bitbucket"
 	default:
 		return "full repository permissions"
 	}

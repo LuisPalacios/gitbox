@@ -126,7 +126,7 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
   // The version whose pill was dismissed, for this session only.
   const updateDismissed = writable('');
   const rollbackVersion = writable('');
-  // The color a remote window tints its top bar and sidebar with (#331).
+  // The color a remote window tints its band and sidebar with (#331).
   const remoteTint = writable('');
   // No folder configured yet: the window shows the first-run onboarding.
   const firstRun = writable(false);

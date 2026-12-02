@@ -158,6 +158,19 @@ test('Needs attention hydrates without replaying an older clone completion', asy
   await finish()
 })
 
+// A clone on a detached HEAD reports no upstream and never a default branch.
+// Its row settles on a final status in Local work instead of checking (#528).
+test('a clone on a detached HEAD leaves Checking and groups as local work (#528)', async t => {
+  const { emit, hydrate, screen, within, waitFor, finish } = await dashboard(t)
+  await hydrate()
+  const main = within(screen.getByRole('main'))
+  emit('status:updated', 16, '10', [{ ...status(target, 'no upstream'), branch: '(detached)' }, status(saved, 'clean')])
+  await waitFor(() => assert.ok(main.getByText('Detached HEAD')))
+  assert.equal(main.queryByText('Checking…'), null)
+  assert.match(main.getByText('Local work', { selector: '.group-h' }).textContent, /· 1$/)
+  await finish()
+})
+
 test('a clone paused for safety explains the setting, where it lives and how to fix it (#344)', async t => {
   const { emit, hydrate, screen, within, fireEvent, window, finish } = await dashboard(t)
   await hydrate()

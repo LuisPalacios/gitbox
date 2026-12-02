@@ -10,6 +10,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/LuisPalacios/gitbox/pkg/config"
 )
 
 func TestStoreToken_FormatsAndPermissions(t *testing.T) {
@@ -61,6 +63,29 @@ func TestStoreToken_FormatsAndPermissions(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertToken(storeLine)
+}
+
+// A Bitbucket API token is stored for the Git user Atlassian documents, so
+// the credential store answers the clone's origin user (#525).
+func TestStoreToken_BitbucketUsesAPITokenUser(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("GIT_TOKEN", "")
+	const key = "bitbucket-workspace"
+	t.Setenv(EnvVarName(key), "")
+	acct := config.Account{Provider: "bitbucket", URL: "https://bitbucket.org", Username: "workspace"}
+	if err := StoreTokenWithAccount(key, "fixture-api-token", acct); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(CredentialFilePath(key))
+	if err != nil || string(data) != "https://x-bitbucket-api-token-auth:fixture-api-token@bitbucket.org\n" {
+		t.Fatalf("credential contents = %q, error = %v", data, err)
+	}
+	if got, err := GetToken(key); err != nil || got != "fixture-api-token" {
+		t.Fatalf("token = %q, error = %v", got, err)
+	}
+	if GitUser(acct, "gcm") != "workspace" {
+		t.Fatalf("a Bitbucket GCM account should keep its user name")
+	}
 }
 
 func TestStoreToken_UnchangedPreservesFile(t *testing.T) {

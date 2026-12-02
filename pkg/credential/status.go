@@ -380,7 +380,7 @@ func isAPIAuthRejection(err error) bool {
 // account passwords at the auth layer (so a GCM-cached password won't work
 // for discovery / repo creation even though it works for `git push`/`pull`).
 // Forgejo and Gitea share that constraint; Bitbucket Cloud also requires
-// app passwords / PATs. GitHub and GitLab GCM entries are OAuth tokens and
+// an API token. GitHub and GitLab GCM entries are OAuth tokens and
 // do not fall into this bucket.
 func providerNeedsPATForAPI(p string) bool {
 	switch p {

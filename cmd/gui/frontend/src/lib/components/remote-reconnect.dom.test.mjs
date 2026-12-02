@@ -164,7 +164,7 @@ test('a reconnect that cannot resume reloads everything but keeps the view', asy
   assert.deepEqual(native.unexpected, [])
 })
 
-// A remote window tints its top bar and sidebar with this computer's color,
+// A remote window tints its band and sidebar with this computer's color,
 // and follows a new one without reconnecting (#331).
 test('a remote window paints its tint and follows a new color', async (t) => {
   const ui = await remoteWindow(t)
@@ -177,7 +177,6 @@ test('a remote window paints its tint and follows a new color', async (t) => {
   for (const k of ['--tint-chip-bg', '--tint-chip-fg', '--tint-chip-fg2', '--tint-chip-hover']) {
     assert.match(root.style.getPropertyValue(k), /^#[0-9a-f]{6}$/, k)
   }
-  assert.ok(window.document.querySelector('.topbar'), 'the top bar is there to be tinted')
   assert.ok(window.document.querySelector('.side'), 'the sidebar is there to be tinted')
   // The title still names the host.
   assert.ok(ui.screen.getAllByText(alias).length >= 1)

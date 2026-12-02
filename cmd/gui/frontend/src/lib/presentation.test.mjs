@@ -56,6 +56,20 @@ test('I classify every status for each branch identity', () => {
   }
 });
 
+// A detached HEAD has no branch, so its default is never known; the row
+// must still settle on a final status instead of checking forever (#528).
+test('I settle a detached HEAD as local work', () => {
+  for (const isDefault of [true, false, undefined]) {
+    const p = derivePresentation({ status: 'no upstream', branch: '(detached)', isDefault });
+    assert.deepEqual(p, {
+      kind: 'unpushed', attention: 1, primaryAction: 'open', labelKey: 'status.detached',
+      colour: 'no upstream', badges: false, stale: false,
+    }, JSON.stringify({ isDefault }));
+  }
+  // Local changes on a detached HEAD still read as local changes.
+  assert.equal(derivePresentation({ status: 'dirty', branch: '(detached)', modified: 1 }).labelKey, 'status.localChange');
+});
+
 test('I keep counts and singular forms', () => {
   for (const n of [0, 1, 3]) {
     const state = { status: 'dirty', modified: Math.min(1, n), untracked: Math.max(0, n - 1) };

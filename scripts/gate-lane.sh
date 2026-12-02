@@ -20,7 +20,7 @@
 #   remote-it  the sshd integration tests of remote mode (scripts/remote-it.sh);
 #          needs Docker on a Linux host, and builds no GUI
 #
-# Every lane but remote-it builds GitboxApp the way a release does: with the six
+# Every lane but remote-it builds GitboxApp the way a release does: with the three
 # gitbox-server binaries inside (scripts/build-server.sh, -tags serverbin),
 # checked for identity and size by scripts/check-gui-artifact.sh.
 #
@@ -155,7 +155,7 @@ unit_tests() { go test -short ./...; }
 
 bootstrap() { bash scripts/test-bootstrap.sh; }
 
-# The six gitbox-server binaries GitboxApp embeds, and the test that reads
+# The three gitbox-server binaries GitboxApp embeds, and the test that reads
 # each one back against its pin.
 server_build() {
     bash scripts/build-server.sh
@@ -186,7 +186,7 @@ bindings() {
     git -c core.fileMode=false diff --exit-code --ignore-space-at-eol -- cmd/gui/frontend/wailsjs/go
 }
 
-# The built executable reports the stamp it was built from, carries the six
+# The built executable reports the stamp it was built from, carries the three
 # server binaries of that same build, and is within its size ceiling.
 artifact() {
     local exe

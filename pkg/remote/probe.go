@@ -34,7 +34,7 @@ func (r *runner) probe(ctx context.Context) (Probe, error) {
 	if err != nil {
 		// A Windows host whose shell is cmd or PowerShell cannot run sh.
 		if res != nil && strings.Contains(strings.ToLower(string(res.stderr)), "is not recognized") {
-			return Probe{}, newError(CodeUnsupportedOS, "%s runs Windows without a POSIX shell, supported from a later version", r.alias)
+			return Probe{}, newError(CodeUnsupportedOS, "%s runs Windows without a POSIX shell; remote mode supports Linux and macOS hosts", r.alias)
 		}
 		return Probe{}, err
 	}
@@ -57,7 +57,7 @@ func (r *runner) probe(ctx context.Context) (Probe, error) {
 }
 
 // resolve maps uname's answer to Go's names, or says why the host is not
-// supported yet.
+// supported.
 func (p *Probe) resolve(alias string) error {
 	switch os := p.RawOS; {
 	case os == "Linux":
@@ -65,7 +65,7 @@ func (p *Probe) resolve(alias string) error {
 	case os == "Darwin":
 		p.OS = "darwin"
 	case strings.HasPrefix(os, "MINGW"), strings.HasPrefix(os, "MSYS"), strings.HasPrefix(os, "CYGWIN"):
-		return newError(CodeUnsupportedOS, "%s runs Windows, supported from a later version", alias)
+		return newError(CodeUnsupportedOS, "%s runs Windows; remote mode supports Linux and macOS hosts", alias)
 	default:
 		return newError(CodeUnsupportedOS, "%s runs an operating system that remote mode does not support", alias)
 	}

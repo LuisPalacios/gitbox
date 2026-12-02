@@ -356,7 +356,7 @@
   // Persisted as global.theme (empty = follow the OS).
   let themeChoice: ThemeChoice = 'system';
   let resolvedTheme: 'light' | 'dark' = 'dark';
-  // remoteTint is the color a remote window tints its top bar and sidebar
+  // remoteTint is the color a remote window tints its band and sidebar
   // with (#331); a local window never paints it.
   // The window shows the tint of the tab on screen.
   $: if (active) applyTint(document.documentElement, windowMode === 'remote' && $remoteTint ? $remoteTint : null, $themeStore);

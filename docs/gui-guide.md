@@ -56,6 +56,7 @@ Click an account's header in **All repos** or **Needs attention** to fold its cl
 - **Root offline** (grey): the clone root is missing, for example an unplugged drive.
 - **Local branch** (green): a feature branch without upstream, which is normal.
 - **No upstream** (grey): the default branch has no upstream and needs attention.
+- **Detached HEAD** (grey): the clone is on a commit, not a branch, so it has nothing to compare with its upstream; it shows under **Local work**.
 
 A branch badge marks a clone off its default branch, and a red `detached` badge a detached HEAD. When some rows need action, the others fade slightly.
 

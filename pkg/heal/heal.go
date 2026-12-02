@@ -186,14 +186,15 @@ func ExpectedOriginURL(acct config.Account, repoKey, credType string) string {
 		// HTTPS form with username@host (no password). For token
 		// accounts the credential-store file supplies the password
 		// at git-auth time; for GCM it's fetched from the OS keyring.
-		if acct.Username == "" {
+		user := credential.GitUser(acct, credType)
+		if user == "" {
 			return fmt.Sprintf("%s/%s.git", strings.TrimRight(acct.URL, "/"), repoKey)
 		}
 		u, err := url.Parse(acct.URL)
 		if err != nil {
 			return fmt.Sprintf("%s/%s.git", strings.TrimRight(acct.URL, "/"), repoKey)
 		}
-		u.User = url.User(acct.Username)
+		u.User = url.User(user)
 		return fmt.Sprintf("%s/%s.git", strings.TrimRight(u.String(), "/"), repoKey)
 	}
 }

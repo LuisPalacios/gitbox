@@ -10,6 +10,7 @@ interface State {
   status: string;
   repairWarnings?: string[];
   isDefault?: boolean;
+  branch?: string;
   ahead?: number;
   behind?: number;
   modified?: number;
@@ -43,6 +44,9 @@ const rules: Record<string, Rule> = {
   unknown:         { kind: 'checking', attention: CALM_RANK, labelKey: 'status.checking', colour: 'not cloned' },
 };
 const localBranch: Rule = { kind: 'saved', attention: CALM_RANK, labelKey: 'repo.localBranch', colour: 'clean' };
+// A detached HEAD names a commit, not a branch, so it has no default to wait
+// for: it settles as local work, like a default branch with no upstream (#528).
+const detached: Rule = { kind: 'unpushed', attention: 1, labelKey: 'status.detached', colour: 'no upstream' };
 const fallback: Rule = { kind: 'help', attention: CALM_RANK, labelKey: 'status.checking', colour: 'not cloned' };
 
 const actions: Record<Kind, Action> = {
@@ -71,6 +75,7 @@ export interface Presentation {
 
 function ruleFor(state: State): Rule {
   if (state.status === 'no upstream') {
+    if (state.branch === '(detached)') return detached;
     if (state.isDefault === undefined) return rules.unknown;
     if (!state.isDefault) return localBranch;
   }

@@ -85,9 +85,9 @@ Se aplican a todos los PAT: el de una cuenta Token, el complementario de SSH y e
 | GitHub | `repo` | `read:org` | `repo` |
 | GitLab | `api` | `api` | `api` |
 | Gitea / Forgejo | `read:repository`, `read:user` | `read:organization` | `write:repository` |
-| Bitbucket Cloud | Repositories: Read, Write; Account: Read | ninguno | Repositories: Admin |
+| Bitbucket Cloud | `read:repository:bitbucket`, `read:user:bitbucket` | `read:workspace:bitbucket` | `admin:repository:bitbucket` |
 
-En Gitea y Forgejo, Read y Write de **repository**, Read de **user** y Read de **organization** cubren todas las columnas. Para Bitbucket, el enlace abre la página de contraseñas de aplicación. Gitbox sugiere scopes nuevos solo cuando el proveedor indica que falta un permiso; un límite de peticiones o un HTTP 403 sin más significa otra cosa.
+En Gitea y Forgejo, Read y Write de **repository**, Read de **user** y Read de **organization** cubren todas las columnas. Bitbucket Cloud ya no acepta contraseñas de aplicación. Para Bitbucket, el enlace abre la página de tokens de API de Atlassian: selecciona **Create API token with scopes**, elige **Bitbucket** como aplicación, fija una fecha de caducidad y selecciona los scopes. Añade `write:repository:bitbucket` para que Git también pueda hacer push con el token. Gitbox envía el token a la API como token Bearer, y Git por HTTPS lo combina con el usuario `x-bitbucket-api-token-auth`, como documenta Atlassian. El nombre de usuario de la cuenta debe ser el workspace que contiene los repositorios, como en `bitbucket.org/<workspace>/<repo>`: la búsqueda lista ese workspace. Gitbox sugiere scopes nuevos solo cuando el proveedor indica que falta un permiso; un límite de peticiones o un HTTP 403 sin más significa otra cosa.
 
 ## SSH
 
