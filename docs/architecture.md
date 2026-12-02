@@ -89,7 +89,7 @@ The provider clients differ in how they authenticate:
 | GitHub | REST v3, GraphQL | Bearer token; GitHub Enterprise works |
 | GitLab | REST v4, GraphQL | `PRIVATE-TOKEN` header; self-hosted works |
 | Gitea, Forgejo | REST `/api/v1` | Token, with Basic fallback |
-| Bitbucket | REST v2 | HTTP Basic with an app password; Cloud only |
+| Bitbucket | REST v2 | Bearer API token; Cloud only |
 
 GitHub and GitLab report token expiry, and the window warns 14 days ahead. Optional capabilities (`RepoCreator`, `OrgLister`, `BranchHeadsProvider`) are type assertions, so a provider adds them one at a time.
 

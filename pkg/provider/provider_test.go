@@ -234,7 +234,7 @@ func TestTokenSetupGuide(t *testing.T) {
 		{"gitlab", "https://gitlab.com", "/-/user_settings/personal_access_tokens", []string{"api"}},
 		{"gitea", "https://git.example.com", "/user/settings/applications", []string{"repository", "user", "organization"}},
 		{"forgejo", "https://git.example.com", "/user/settings/applications", []string{"repository", "user", "organization"}},
-		{"bitbucket", "https://bitbucket.org", "/account/settings/app-passwords/new", []string{"Repositories", "Admin", "Account"}},
+		{"bitbucket", "https://id.atlassian.com", "/manage-profile/security/api-tokens", []string{"read:user:bitbucket", "read:workspace:bitbucket", "read:repository:bitbucket", "write:repository:bitbucket", "admin:repository:bitbucket"}},
 	}
 
 	for _, tt := range providers {
@@ -252,6 +252,71 @@ func TestTokenSetupGuide(t *testing.T) {
 	}
 	if TokenCreationURL("unknown", "https://example.com") != "" {
 		t.Error("unknown provider should have no creation URL")
+	}
+	// Bitbucket Cloud creates API tokens in the Atlassian account, never on
+	// the retired app password page (#525).
+	if got := TokenCreationURL("bitbucket", "https://bitbucket.org"); got != "https://id.atlassian.com/manage-profile/security/api-tokens" {
+		t.Errorf("Bitbucket TokenCreationURL = %q, want the Atlassian API token page", got)
+	}
+	if strings.Contains(strings.ToLower(TokenRequiredScopes("bitbucket")), "app password") {
+		t.Error("Bitbucket scopes should not mention app passwords")
+	}
+}
+
+// A Bitbucket API token authenticates every API call as a Bearer token, with
+// no username or email, and a rejected token is a credential error that
+// carries no secret (#525).
+func TestBitbucketAPITokenAuth(t *testing.T) {
+	const token = "fixture-api-token"
+	var reject bool
+	var paths []string
+	SetDoerForTest(t, doerFunc(func(req *http.Request) (*http.Response, error) {
+		if req.URL.Host != "api.bitbucket.org" {
+			t.Fatalf("unexpected Bitbucket request to %v", req.URL)
+		}
+		if got := req.Header.Get("Authorization"); got != "Bearer "+token {
+			t.Errorf("%s %s Authorization = %q, want the Bearer API token", req.Method, req.URL.Path, got)
+		}
+		paths = append(paths, req.Method+" "+req.URL.Path)
+		status, body := http.StatusOK, `{"values":[]}`
+		switch {
+		case reject:
+			status, body = http.StatusUnauthorized, `{"type":"error","error":{"message":"`+token+` is invalid"}}`
+		case req.Method == http.MethodPost:
+			status, body = http.StatusCreated, `{}`
+		case strings.HasPrefix(req.URL.Path, "/2.0/repositories/me/"):
+			body = `{"full_name":"me/repo"}`
+		}
+		return &http.Response{StatusCode: status, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(body))}, nil
+	}))
+	ctx := t.Context()
+	b := &Bitbucket{}
+	if _, err := CheckAuth(ctx, "bitbucket", "https://bitbucket.org", token, "me"); err != nil {
+		t.Fatalf("CheckAuth = %v", err)
+	}
+	if _, err := b.ListRepos(ctx, "", token, "me"); err != nil {
+		t.Fatalf("ListRepos = %v", err)
+	}
+	if _, err := b.ListUserOrgs(ctx, "", token, "me"); err != nil {
+		t.Fatalf("ListUserOrgs = %v", err)
+	}
+	if ok, err := b.RepoExists(ctx, "", token, "me", "", "repo"); err != nil || !ok {
+		t.Fatalf("RepoExists = %v, %v", ok, err)
+	}
+	if err := b.CreateRepo(ctx, "", token, "me", "", "new", "", true); err != nil {
+		t.Fatalf("CreateRepo = %v", err)
+	}
+	if len(paths) != 5 {
+		t.Fatalf("requests = %v, want one per call", paths)
+	}
+
+	reject = true
+	_, err := CheckAuth(ctx, "bitbucket", "https://bitbucket.org", token, "me")
+	if !IsUnauthorized(err) {
+		t.Fatalf("CheckAuth with a rejected token = %v, want an unauthorized credential error", err)
+	}
+	if strings.Contains(err.Error(), token) {
+		t.Fatalf("the error names the token: %v", err)
 	}
 }
 

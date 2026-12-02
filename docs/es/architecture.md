@@ -89,7 +89,7 @@ Los clientes de los proveedores difieren en cómo se autentican:
 | GitHub | REST v3, GraphQL | Token Bearer; GitHub Enterprise funciona |
 | GitLab | REST v4, GraphQL | Cabecera `PRIVATE-TOKEN`; el autoalojado funciona |
 | Gitea, Forgejo | REST `/api/v1` | Token, con Basic como alternativa |
-| Bitbucket | REST v2 | HTTP Basic con una app password; solo Cloud |
+| Bitbucket | REST v2 | Token de API Bearer; solo Cloud |
 
 GitHub y GitLab informan de la caducidad del token, y la ventana avisa con 14 días de antelación. Las capacidades opcionales (`RepoCreator`, `OrgLister`, `BranchHeadsProvider`) son aserciones de tipo, así que un proveedor las añade de una en una.
 

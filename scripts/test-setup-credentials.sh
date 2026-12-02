@@ -85,7 +85,7 @@ while IFS='|' read -r ACCT PROVIDER URL _ TOKEN SSH_HOST SSH_HOSTNAME KEY_TYPE; 
             github)        TOKEN_URL="$URL/settings/tokens" ;;
             gitlab)        TOKEN_URL="$URL/-/user_settings/personal_access_tokens" ;;
             gitea|forgejo) TOKEN_URL="$URL/user/settings/applications" ;;
-            bitbucket)     TOKEN_URL="$URL/account/settings/app-passwords/" ;;
+            bitbucket)     TOKEN_URL="https://id.atlassian.com/manage-profile/security/api-tokens" ;;
             *)             TOKEN_URL="$URL" ;;
         esac
         echo -e "  ${R}FAIL${N}  $ACCT ${D}($PROVIDER)${N} — token missing or placeholder"
@@ -131,7 +131,7 @@ while IFS='|' read -r ACCT PROVIDER URL _ TOKEN SSH_HOST SSH_HOSTNAME KEY_TYPE; 
             github)        TOKEN_URL="$URL/settings/tokens" ;;
             gitlab)        TOKEN_URL="$URL/-/user_settings/personal_access_tokens" ;;
             gitea|forgejo) TOKEN_URL="$URL/user/settings/applications" ;;
-            bitbucket)     TOKEN_URL="$URL/account/settings/app-passwords/" ;;
+            bitbucket)     TOKEN_URL="https://id.atlassian.com/manage-profile/security/api-tokens" ;;
             *)             TOKEN_URL="$URL" ;;
         esac
         if [[ "$HTTP_CODE" == "000" ]]; then

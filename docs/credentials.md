@@ -85,9 +85,9 @@ These apply to every PAT: a Token account's, an SSH companion's and a GCM API PA
 | GitHub | `repo` | `read:org` | `repo` |
 | GitLab | `api` | `api` | `api` |
 | Gitea / Forgejo | `read:repository`, `read:user` | `read:organization` | `write:repository` |
-| Bitbucket Cloud | Repositories: Read, Write; Account: Read | none | Repositories: Admin |
+| Bitbucket Cloud | `read:repository:bitbucket`, `read:user:bitbucket` | `read:workspace:bitbucket` | `admin:repository:bitbucket` |
 
-On Gitea and Forgejo, **repository** Read and Write, **user** Read and **organization** Read cover every column. For Bitbucket, the link opens the app password page. Gitbox suggests new scopes only when the provider signals a missing permission; a rate limit or a plain HTTP 403 means something else.
+On Gitea and Forgejo, **repository** Read and Write, **user** Read and **organization** Read cover every column. Bitbucket Cloud no longer accepts app passwords. For Bitbucket, the link opens the Atlassian API token page: select **Create API token with scopes**, choose **Bitbucket** as the app, set an expiry date and select the scopes. Add `write:repository:bitbucket` so Git can also push with the token. Gitbox sends the token to the API as a Bearer token, and Git over HTTPS pairs it with the Bitbucket username exactly as the Bitbucket settings show it. Gitbox suggests new scopes only when the provider signals a missing permission; a rate limit or a plain HTTP 403 means something else.
 
 ## SSH
 

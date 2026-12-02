@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"encoding/base64"
 	"fmt"
 	"net/url"
 	"strings"
@@ -32,10 +31,13 @@ type bitbucketRepo struct {
 	} `json:"parent"`
 }
 
-func (b *Bitbucket) authHeaders(token, username string) map[string]string {
-	basicAuth := base64.StdEncoding.EncodeToString([]byte(username + ":" + token))
+// authHeaders authenticates with an Atlassian API token as a Bearer token.
+// Basic auth with an API token needs the Atlassian account email, which
+// Gitbox does not keep; Bearer needs only the token (#525). Git over HTTPS
+// keeps the Bitbucket username, which Atlassian accepts with API tokens.
+func (b *Bitbucket) authHeaders(token, _ string) map[string]string {
 	return map[string]string{
-		"Authorization": "Basic " + basicAuth,
+		"Authorization": "Bearer " + token,
 	}
 }
 
