@@ -70,6 +70,13 @@ const actions = {
   'repo.conflict': 'terminal',
   'repo.upstream_gone': 'upstream',
   'repo.root_offline': null,
+  // Save version and Publish (#550).
+  'git.hook_rejected': 'terminal',
+  'git.signing_failed': 'terminal',
+  'git.protected_branch': 'terminal',
+  'git.push_rejected': 'terminal',
+  'git.diverged': 'terminal',
+  'git.write_denied': 'credential',
   'unknown': null,
 } satisfies Record<string, ErrorAction | null>;
 

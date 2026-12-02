@@ -1,8 +1,15 @@
 <script lang="ts">
   // I show incoming commits alongside the clone's local file details, under
   // the row (inline) or as the body of the clone's own page (#547).
+  import { onDestroy, setContext } from 'svelte';
+  import { get } from 'svelte/store';
   import { slide } from 'svelte/transition';
-  import { themeStore } from '../stores';
+  import { activeSession, themeStore } from '../stores';
+  import { bridgeFor } from '../bridge';
+  import { PULL_CONTEXT, planLoader } from '../saveplan';
+  import { planFiles } from '../save';
+  import SavePanel from './SavePanel.svelte';
+  import PublishPanel from './PublishPanel.svelte';
   import { derivePresentation } from '../presentation';
   import { statusColor, countBadge } from '../status';
   import { t } from '../i18n';
@@ -32,12 +39,29 @@
   // The inline panel's mini layout switch (#547): it moves the clone beside
   // the list or over it, as Preferences does.
   export let onLayout: ((layout: CloneLayout) => void) | undefined = undefined;
+  // The clone's Pull (fast-forward only), for Bring in updates (#550).
+  export let onPull: (() => void) | undefined = undefined;
+  const pull = () => onPull?.();
+  setContext(PULL_CONTEXT, pull);
 
   // An opened clone always starts on its History (#548).
   let selected: 'changes' | 'history' | 'identity' | undefined;
   $: tab = selected ?? 'history';
 
   $: sc = (s: string) => statusColor(s, $themeStore);
+
+  // Save version and Publish on the Changes tab (#550): the full form,
+  // read again whenever the clone's status moves.
+  const own = bridgeFor(get(activeSession));
+  const plan = planLoader(() => own.getCommitPlan(source, repo));
+  onDestroy(plan.stop);
+  const reloadPlan = () => { void plan.load(); };
+  $: planSignature = [source, repo, state.status, state.ahead, state.behind, state.modified, state.untracked, state.branch ?? ''].join('|');
+  $: if (tab === 'changes') void loadPlanFor(planSignature);
+  async function loadPlanFor(_signature: string) { await plan.load(); }
+  $: savePlan = $plan.plan;
+  $: showSave = planFiles(savePlan).length > 0;
+  $: showPublish = !!savePlan && !(savePlan.publishBlocked === 'nothingToPublish' && savePlan.behind === 0) && savePlan.publishBlocked !== 'detached';
 
   function kindIcon(kind: string): string {
     return kind === 'deleted' ? '−' : kind === 'added' ? '+' : kind === 'renamed' ? '→' : '~';
@@ -49,7 +73,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (I make the scrollable region reachable by keyboard.) -->
-<div class="repo-detail" class:page={variant === 'page'} class:proof-panel={tab === 'identity'} class:history-tab={tab === 'history'} role="region" aria-label={$t('detail.title')} tabindex="0" aria-busy={detailLoading} transition:slide={{ duration: variant === 'inline' ? 150 : 0 }}>
+<div class="repo-detail" class:page={variant === 'page'} class:proof-panel={tab === 'identity'} class:history-tab={tab === 'history'} class:changes-tab={tab === 'changes'} role="region" aria-label={$t('detail.title')} tabindex="0" aria-busy={detailLoading} transition:slide={{ duration: variant === 'inline' ? 150 : 0 }}>
   <div class="detail-tabs" aria-label={$t('detail.title')}>
     <button type="button" aria-pressed={tab === 'changes'} on:click={() => selected = 'changes'}>{$t('proof.changes')}</button>
     <button type="button" aria-pressed={tab === 'history'} on:click={() => selected = 'history'}>{$t('detail.history')}</button>
@@ -65,6 +89,19 @@
   {/if}
   {#if tab === 'changes' && issue}
     <ErrorExplanation info={issue} {accountKey} path={state.path || ''} actions={issueActions} />
+  {/if}
+  {#if tab === 'changes' && (showSave || showPublish || $plan.problem)}
+    <div class="save-publish">
+      {#if $plan.problem}
+        <ErrorExplanation info={$plan.problem} {accountKey} {actions} />
+      {/if}
+      {#if showSave}
+        <SavePanel {source} {repo} plan={savePlan} {actions} {accountKey} reload={reloadPlan} />
+      {/if}
+      {#if showPublish}
+        <PublishPanel {source} {repo} plan={savePlan} {actions} {accountKey} onPull={onPull ? pull : undefined} reload={reloadPlan} />
+      {/if}
+    </div>
   {/if}
   {#if tab !== 'changes'}
     <!-- The identity read and the history are independent of commit and file details. -->
@@ -157,6 +194,12 @@
   /* On the clone's page the panel fills the page and scrolls with it. */
   /* The graph scrolls inside its own list (#548). */
   .repo-detail.history-tab:not(.page) { max-height: none; }
+  /* The save form needs room under the row (#550). */
+  .repo-detail.changes-tab:not(.page) { max-height: 520px; }
+  .save-publish {
+    display: flex; flex-direction: column; gap: 12px; margin: 0 0 10px; padding: 10px 12px;
+    border: 1px solid var(--border); border-radius: 10px; background: var(--bg-base);
+  }
   .repo-detail.page {
     max-height: none; overflow: visible; margin: 0; padding: 12px 24px 24px;
     background: transparent; border: none; border-radius: 0; font-size: 13px;

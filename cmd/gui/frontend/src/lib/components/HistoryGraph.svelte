@@ -269,7 +269,7 @@
 
 <div class="history" class:page={variant === 'page'}>
   <div class="history-head">
-    <HistoryPanel {step} />
+    <HistoryPanel {step} {source} {repo} {state} {actions} />
     <label class="terms" title={$t('history.gitTermsTip')}>
       <input type="checkbox" role="switch" bind:checked={$gitTerms} />
       <span>{$t('history.gitTerms')}</span>
