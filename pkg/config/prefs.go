@@ -115,6 +115,17 @@ type ClientPrefs struct {
 	// SessionView is global.session_view, the view of the main window's
 	// sessions (#391); empty means tabs.
 	SessionView string
+	// OpenSessions is global.open_sessions, the host sessions the main
+	// window had open when it last quit (#523); nil when it had none.
+	OpenSessions *OpenSessions
+}
+
+// OpenSessions are the host sessions open in the main window at its last
+// quit (#523): their aliases in the order the window showed them, and the
+// alias of the one it showed, empty when it showed this computer.
+type OpenSessions struct {
+	Hosts  []string `json:"hosts"`
+	Active string   `json:"active,omitempty"`
 }
 
 // ExtractPrefs returns a detached copy of the client keys of c.
@@ -136,6 +147,7 @@ func ExtractPrefs(c *Config) ClientPrefs {
 		RemoteTint:       g.RemoteTint,
 		Local:            g.Local,
 		SessionView:      g.SessionView,
+		OpenSessions:     g.OpenSessions,
 	}
 	return p.clone()
 }
@@ -159,6 +171,7 @@ func ApplyPrefs(c *Config, p ClientPrefs) {
 	g.RemoteTint = p.RemoteTint
 	g.Local = p.Local
 	g.SessionView = p.SessionView
+	g.OpenSessions = p.OpenSessions
 
 	switch {
 	case p.SidebarCollapsed && g.Collapsed == nil:
@@ -379,6 +392,10 @@ func (p ClientPrefs) clone() ClientPrefs {
 	if p.Local != nil {
 		local := p.Local.clone()
 		p.Local = &local
+	}
+	if p.OpenSessions != nil {
+		open := OpenSessions{Hosts: slices.Clone(p.OpenSessions.Hosts), Active: p.OpenSessions.Active}
+		p.OpenSessions = &open
 	}
 	return p
 }

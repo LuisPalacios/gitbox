@@ -296,6 +296,8 @@ export function SetRepoWorkspace(arg1:string,arg2:string,arg3:string):Promise<vo
 
 export function SetShowPullPlan(arg1:string):Promise<void>;
 
+export function SetTabOrder(arg1:Array<string>):Promise<void>;
+
 export function SetTheme(arg1:string):Promise<void>;
 
 export function SetViewMode(arg1:string):Promise<void>;

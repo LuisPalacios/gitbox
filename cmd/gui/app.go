@@ -63,6 +63,11 @@ type App struct {
 	// logs holds the connection-log requests the window may have missed
 	// (#461, handoff.go).
 	logs heldLogs
+	// tabOrder is the order the main window shows its host tabs in, and
+	// restored marks the reopening of the last quit's hosts as done
+	// (#523, restore.go).
+	tabOrder tabOrder
+	restored atomic.Bool
 
 	diagnostics        diag.Activity
 	diagnosticsMu      sync.Mutex

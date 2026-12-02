@@ -139,6 +139,9 @@ type SessionDTO struct {
 	// Closed is true while the session's tab is closed and the session
 	// still alive (#386): OpenSession reopens it as it is.
 	Closed bool `json:"closed,omitempty"`
+	// Active is true for the session the window shows, as ListSessions
+	// reports it (#523).
+	Active bool `json:"active,omitempty"`
 }
 
 func (m *managedSession) dto() SessionDTO {
@@ -155,10 +158,14 @@ func (m *managedSession) dto() SessionDTO {
 // ListSessions returns the open sessions in the order they opened, closed
 // tabs still alive included.
 func (a *App) ListSessions() []SessionDTO {
-	list := a.sessions().list()
+	m := a.sessions()
+	list := m.list()
+	active := m.activeSession()
 	out := make([]SessionDTO, 0, len(list))
 	for _, s := range list {
-		out = append(out, s.dto())
+		d := s.dto()
+		d.Active = s == active
+		out = append(out, d)
 	}
 	return out
 }
@@ -194,37 +201,54 @@ func (a *App) openSession(id string, dial remoteDialer) (SessionDTO, error) {
 		m.setActive(id)
 		return s.dto(), nil
 	}
+	s, fresh, err := a.holdSession(id, dial)
+	if err != nil {
+		return SessionDTO{}, err
+	}
+	if fresh {
+		s.remote.start()
+	} else {
+		// Another call opened it meanwhile: show that one.
+		m.revive(id)
+	}
+	m.setActive(id)
+	return s.dto(), nil
+}
+
+// holdSession opens the remote session id beside the window's sessions,
+// as its owner, with its checks running, but neither connects it nor shows
+// it: the caller starts its connection (#523). fresh is false when another
+// call opened the session meanwhile, which holdSession then returns.
+func (a *App) holdSession(id string, dial remoteDialer) (s *managedSession, fresh bool, err error) {
+	m := a.sessions()
 	alias, ok := strings.CutPrefix(id, "remote:")
 	if !ok || !remote.ValidAlias(alias) {
-		return SessionDTO{}, &sessionRefusal{sessionUnknown, "this window cannot open that session"}
+		return nil, false, &sessionRefusal{sessionUnknown, "this window cannot open that session"}
 	}
 	if _, ok := findRemote(a.freshPrefs().Remotes, alias); !ok {
-		return SessionDTO{}, &remoteError{remoteUnknownAlias, "this remote is not configured on this computer"}
+		return nil, false, &remoteError{remoteUnknownAlias, "this remote is not configured on this computer"}
 	}
-	s := newRemoteEntry(a, alias, false)
+	s = newRemoteEntry(a, alias, false)
 	r := openRemoteSession(s)
 	r.dial = dial
 	if err := m.open(s, config.WindowsDir(a.prefsPath()), a.presenceOwner()); err != nil {
 		s.close()
-		if _, raced := m.session(id); raced {
-			// Another call opened it meanwhile: show that one.
-			return a.openSession(id, dial)
+		if other, raced := m.session(id); raced {
+			return other, false, nil
 		}
 		// The refusal keeps the owner, where a caller hands the session
 		// over (#388).
 		if owned, ok := errors.AsType[*ownedElsewhereError](err); ok {
-			return SessionDTO{}, refuseOwnedElsewhere(owned)
+			return nil, false, refuseOwnedElsewhere(owned)
 		}
 		if errors.Is(err, config.ErrPresenceHeld) {
-			return SessionDTO{}, &sessionRefusal{sessionOwnedElsewhere, "another window has this session open"}
+			return nil, false, &sessionRefusal{sessionOwnedElsewhere, "another window has this session open"}
 		}
-		return SessionDTO{}, err
+		return nil, false, err
 	}
 	a.syncTaskInterval()
 	s.startTasks(s.lifetime())
-	r.start()
-	m.setActive(id)
-	return s.dto(), nil
+	return s, true, nil
 }
 
 // CloseSession closes the open session id for good: calls still running on

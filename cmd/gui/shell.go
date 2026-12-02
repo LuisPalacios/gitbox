@@ -95,16 +95,29 @@ func (a *App) shutdown(_ context.Context) {
 }
 
 // beforeClose is called while the window is still alive, before it is destroyed.
-// We capture and persist the window position and size of this destination.
+// We capture and persist the window position and size of this destination,
+// and the main window's open host sessions, which the next launch reopens
+// (#523).
 //
 // The store refuses to save over a config it failed to load.
 func (a *App) beforeClose(_ context.Context) bool {
-	if x, y, w, h, ok := a.geometry(); ok {
-		ws := &config.WindowState{X: x, Y: y, Width: w, Height: h}
-		_ = a.clientPrefs().Update(func(p *config.ClientPrefs) {
-			p.SetWindow(a.windowAlias(), a.windowPerSession(), ws)
-		})
+	x, y, w, h, sized := a.geometry()
+	remember := a.multiSession()
+	if !sized && !remember {
+		return false
 	}
+	var open *config.OpenSessions
+	if remember {
+		open = a.openSessionsNow()
+	}
+	_ = a.clientPrefs().Update(func(p *config.ClientPrefs) {
+		if sized {
+			p.SetWindow(a.windowAlias(), a.windowPerSession(), &config.WindowState{X: x, Y: y, Width: w, Height: h})
+		}
+		if remember {
+			p.OpenSessions = open
+		}
+	})
 	return false // don't prevent closing
 }
 
@@ -230,8 +243,12 @@ func (a *App) domReady(_ context.Context) {
 
 	// A launch with --open-session <id> shows that session (#388). A new
 	// page listens to nothing yet: its log requests wait for it (#461).
+	// The host sessions of the last quit then reopen behind it (#523).
 	a.logs.reset()
-	go a.openRequested(a.launchArgs, dialSSH)
+	go func() {
+		a.openRequested(a.launchArgs, dialSSH)
+		a.restoreSessions(dialSSH)
+	}()
 }
 
 // ShowWindow reveals the Terminals window after its first frame.
