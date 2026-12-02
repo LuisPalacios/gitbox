@@ -12,7 +12,7 @@ New to Gitbox? Read the [README](../readme.md) to install it, then [Getting star
 | --- | --- | --- |
 | [Getting started](getting-started.md) | How do I go from the first launch to a first clone? | 8 min |
 | [Using Gitbox](gui-guide.md) | What does each part of the window do, and how do I keep clones in sync? | 14 min |
-| [Customizing](customizing.md) | Where are the preferences, editors, terminals, AI harnesses, workspaces and updates? | 14 min |
+| [Customizing](customizing.md) | Where are the preferences, editors, terminals, AI harnesses, workspaces and updates? | 15 min |
 | [Credentials](credentials.md) | Which credential type fits an account, and how do I fix one that fails? | 13 min |
 | [Remote mode](remote-mode.md) | How do I manage the clones of another computer over SSH? | 14 min |
 | [Config reference](config-reference.md) | What does each key of `gitbox.json` mean, and how are versions and backups handled? | 8 min |

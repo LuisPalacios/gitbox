@@ -122,6 +122,18 @@ En macOS, Terminal e iTerm2 ejecutan el harness mediante AppleScript, así que l
 
 Gitbox busca harnesses dos segundos después de arrancar, cada diez minutos y al recibir el foco (como mucho una vez por minuto). Además del `PATH`, busca en `~/.local/bin`, en los prefijos de Homebrew en macOS y en carpetas propias de cada herramienta, como `%LOCALAPPDATA%\agy\bin` para Antigravity en Windows. Cada harness queda en `global.ai_harnesses` con un `name`, un `command` y unos `args` opcionales, como `["--model", "sonnet-4.6"]`. Un harness desinstalado desaparece del menú pero se queda en la configuración, así que reinstalarlo recupera sus `args`. Gitbox nunca reescribe las entradas añadidas a mano.
 
+### Carpetas de harness por cuenta
+
+Claude Code, Codex, GitHub Copilot CLI y Mistral Vibe guardan su sesión, sus ajustes y su historial en una carpeta que una variable puede mover: `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME` y `VIBE_HOME`. Para mantener una sesión por cuenta, abre **Editar cuenta → Carpetas de los harnesses de IA** y da a un harness una carpeta absoluta, como `/Users/me/.claude-work`. Cuando ese harness se abre desde los clones o la carpeta de la cuenta, Gitbox asigna la carpeta a la variable para ese harness. Sin carpeta, el harness arranca con el entorno sin cambios.
+
+El editor rechaza una ruta relativa o un archivo. Una carpeta que todavía no existe se guarda y se señala en el editor y en la tarjeta de cuenta; el harness la recibe igualmente, y algunos harnesses la crean mientras que otros avisan. Un valor que no es absoluto, de una edición a mano, bloquea ese harness hasta que lo corrijas. En Windows, un shell Command Prompt dentro de una aplicación de terminal como Windows Terminal rechaza una carpeta con un carácter especial para él, como `%`, `&`, `(` o `;`, o con espacios dobles; un perfil de PowerShell o de Git Bash la transmite. Las carpetas son rutas, nunca secretos, pertenecen a este ordenador y quedan fuera de las recetas de flota. La clave es [`harness_profiles`](config-reference.md#claves-de-cuenta).
+
+## Cuenta de la CLI de GitHub
+
+Un clon hace commit y push como su cuenta, pero la CLI de GitHub (`gh`) mantiene una cuenta activa por host para todas las carpetas. Después de que un perfil de terminal o un harness de IA se abra en un clon o una carpeta de una cuenta de GitHub, Gitbox lee la cuenta activa con `gh config get --host <host> user`. Cuando es otra cuenta, el lanzamiento se abre igualmente y un aviso en la barra de estado la nombra. **Ver detalle** muestra `gh auth switch --hostname <host> --user <username>` con **Copiar**, y el aviso sigue hasta que lo cierras. Gitbox nunca ejecuta ese comando ni ningún comando `gh auth`, y nunca lee ni guarda un token de `gh`. No aparece nada cuando falta `gh`, no tiene sesión para el host o ya actúa como la cuenta, con cualquier combinación de mayúsculas y minúsculas.
+
+`GH_TOKEN` y `GITHUB_TOKEN` sustituyen la cuenta activa dentro de `gh`, y la comprobación no los ve, así que con cualquiera de ellos definido su aviso puede no coincidir con lo que hace `gh`.
+
 ## Workspaces de VS Code y contenedores multi-repo
 
 Un contenedor multi-repo es un clon que guarda otros clones en su árbol de trabajo, por ejemplo un proyecto cuyo archivo `.code-workspace` une varios clones. Gitbox nunca crea, edita ni borra archivos `.code-workspace`.

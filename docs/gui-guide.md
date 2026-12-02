@@ -176,7 +176,7 @@ The account's ⋯ menu, on its card and its **All repos** header, works on the a
 
 ### Editing an account
 
-**Edit account…** changes the **Account key** (letters, numbers and hyphens; a rename keeps folders and moves credentials, with **Retry** if a step fails), the provider, URL, username, name, email and default branch, and **Fetches at once**. **Default (2)** keeps a slow server from holding up the rest; accounts on one server share its slots and the lowest value wins, with 8 fetches at most overall.
+**Edit account…** changes the **Account key** (letters, numbers and hyphens; a rename keeps folders and moves credentials, with **Retry** if a step fails), the provider, URL, username, name, email and default branch, and **Fetches at once**. **Default (2)** keeps a slow server from holding up the rest; accounts on one server share its slots and the lowest value wins, with 8 fetches at most overall. **AI harness folders** gives a harness its own folder for this account ([Customizing Gitbox](customizing.md#per-account-harness-folders)); a missing or invalid one flags the account card.
 
 **Change credential…** verifies and saves a new credential before updating the clones and cleaning up the old one. **Delete current {type} credential** removes the secret. See [Credentials](credentials.md).
 

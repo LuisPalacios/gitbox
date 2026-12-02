@@ -66,7 +66,8 @@ La reconciliación es su contrapartida en disco. `pkg/reconcile` vuelve a leer q
 | `pkg/update` | Comprobación de releases, verificación de firma y checksums, instalación, vuelta atrás y relanzamiento. |
 | `pkg/terminals` | Catálogo de terminales y shells por sistema operativo, detección, perfiles, emparejamiento de perfiles de Windows Terminal y WezTerm. |
 | `pkg/launch` | Plantillas de argumentos para lanzar un perfil y envolver un harness de IA en un shell. |
-| `pkg/harness` | El catálogo integrado de harnesses de IA que guía la detección. |
+| `pkg/harness` | El catálogo integrado de harnesses de IA que guía la detección, y las carpetas de harness por cuenta. |
+| `pkg/ghcli` | La cuenta activa de la CLI de GitHub para un host, leída solo con `gh config get --host <host> user`. |
 | `pkg/i18n` | Normaliza los códigos de idioma a `en` o `es`. |
 | `pkg/pathkey` | Comparación de rutas con las reglas de mayúsculas y minúsculas de cada sistema de ficheros, conservando la grafía guardada. |
 | `pkg/usererr` | `UserError`, la única forma de error que puede salir del proceso. |
@@ -237,7 +238,7 @@ Un enlace o una ruta pueden venir del servidor de un host, de la API de un prove
 
 - `OpenExternal` es el único código que abre un enlace. Acepta `https`, o `http` después de que el usuario confirme la dirección completa, con host, sin información de usuario, sin caracteres de control y con un máximo de 2.048 bytes. El frontend llega al navegador solo a través de `lib/external.ts`, y la comprobación `funnel` de `scripts/health.sh` falla con cualquier otro uso.
 - Las cadenas del servidor y de la configuración se renderizan como texto. `{@html}` solo se permite para el marcado de tiempo de compilación que figura en `health.sh`.
-- En una ventana remota, una ruta nombra una carpeta en el host. El cliente nunca la resuelve, comprueba su forma, la entrecomilla para el shell del host y solo la abre mediante `pkg/remote`. Los harnesses de IA deben pasar la lista de permitidos del catálogo.
+- En una ventana remota, una ruta nombra una carpeta en el host. El cliente nunca la resuelve, comprueba su forma, la entrecomilla para el shell del host y solo la abre mediante `pkg/remote`. Los harnesses de IA deben pasar la lista de permitidos del catálogo, y el nombre de la variable de una carpeta de harness sale del catálogo de esta compilación, nunca del host.
 - Los resultados se decodifican en sus tipos de Go, los eventos retransmitidos en las formas que emite esta compilación, y todo lo desconocido se descarta. Una ventana remota acepta como máximo 10.000 repositorios y 1.000 cuentas.
 - El texto de error de un servidor se vuelve a limpiar en el cliente, y un código o una pista solo sobreviven cuando parecen un identificador.
 

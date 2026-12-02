@@ -142,12 +142,13 @@ Hago commit de los masters junto con los dos árboles renderizados. El health ch
 
 ## Catálogo de detección de harnesses de IA
 
-GitboxApp detecta los harnesses de IA a partir de una única tabla Markdown, `pkg/harness/tools-directory.md`, incrustada al compilar y analizada por `pkg/harness`. Añado o retiro un harness editando una fila, nunca código Go. Su cabecera explica el formato; el analizador lee cuatro columnas por posición:
+GitboxApp detecta los harnesses de IA a partir de una única tabla Markdown, `pkg/harness/tools-directory.md`, incrustada al compilar y analizada por `pkg/harness`. Añado o retiro un harness editando una fila, nunca código Go. Su cabecera explica el formato; el analizador lee cinco columnas por posición:
 
 - **Tool Name**: la etiqueta del menú y la clave de `global.ai_harnesses`.
 - **Category**: solo se detectan `Agentic CLI`, `AI Harness`, `Headless Harness`, `Agentic IDE` y `Agentic IDE / CLI`. Las filas `Retired CLI` nunca se detectan, y la siguiente sincronización elimina una entrada de configuración con ese nombre.
 - **Executable / CLI Command**: cada nombre de binario simple entre comillas invertidas, primero el principal y luego los alternativos.
 - **Well-known locations**: carpetas de instalación entre comillas invertidas fuera del `PATH` habitual (`~`, `$VAR` y `%VAR%` se expanden), o `_N/A_`.
+- **Config folder variable**: la única variable entre comillas invertidas que el fabricante documenta para la carpeta de configuración del harness, o `_N/A_`. Solo un harness con una puede tener una [carpeta por cuenta](customizing.md#carpetas-de-harness-por-cuenta).
 
 La sonda comprueba las ubicaciones de la fila, los prefijos de Homebrew en macOS, el `PATH` y `~/.local/bin`; [customizing.md](customizing.md#harnesses-de-ia) describe cuándo se ejecuta la detección y cómo se oculta un harness que falta. Un harness recibe un logo mediante `harnessLogo` en `BrandIcon.svelte`. Termino con `go test ./pkg/harness/`.
 

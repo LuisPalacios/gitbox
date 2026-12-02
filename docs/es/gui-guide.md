@@ -176,7 +176,7 @@ El menú ⋯ de la cuenta, en su tarjeta y en su cabecera de **Todos los repos**
 
 ### Editar una cuenta
 
-**Editar cuenta…** cambia la **Clave de cuenta** (letras, números y guiones; un cambio de nombre conserva las carpetas y mueve las credenciales, con **Reintentar** si falla un paso), el proveedor, la URL, el nombre de usuario, el nombre, el correo y la rama predeterminada, y **Fetches a la vez**. **Predeterminado (2)** evita que un servidor lento retrase a los demás; las cuentas de un mismo servidor comparten sus huecos y gana el valor más bajo, con 8 fetches como máximo en total.
+**Editar cuenta…** cambia la **Clave de cuenta** (letras, números y guiones; un cambio de nombre conserva las carpetas y mueve las credenciales, con **Reintentar** si falla un paso), el proveedor, la URL, el nombre de usuario, el nombre, el correo y la rama predeterminada, y **Fetches a la vez**. **Predeterminado (2)** evita que un servidor lento retrase a los demás; las cuentas de un mismo servidor comparten sus huecos y gana el valor más bajo, con 8 fetches como máximo en total. **Carpetas de los harnesses de IA** da a un harness su propia carpeta para esta cuenta ([Personalizar Gitbox](customizing.md#carpetas-de-harness-por-cuenta)); una que falta o no es válida señala la tarjeta de cuenta.
 
 **Cambiar credencial…** verifica y guarda una credencial nueva antes de actualizar los clones y limpiar la anterior. **Eliminar la credencial {type} actual** borra el secreto. Consulta [Credenciales](credentials.md).
 

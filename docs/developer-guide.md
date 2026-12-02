@@ -142,12 +142,13 @@ I commit the masters with both rendered trees. The health check fails when a ren
 
 ## AI harness detection catalog
 
-GitboxApp detects AI harnesses from one Markdown table, `pkg/harness/tools-directory.md`, embedded at build time and parsed by `pkg/harness`. I add or retire a harness by editing a row, never Go code. Its header explains the format; the parser reads four columns by position:
+GitboxApp detects AI harnesses from one Markdown table, `pkg/harness/tools-directory.md`, embedded at build time and parsed by `pkg/harness`. I add or retire a harness by editing a row, never Go code. Its header explains the format; the parser reads five columns by position:
 
 - **Tool Name**: the menu label and the `global.ai_harnesses` key.
 - **Category**: only `Agentic CLI`, `AI Harness`, `Headless Harness`, `Agentic IDE` and `Agentic IDE / CLI` are detected. `Retired CLI` rows are never detected, and the next sync removes a config entry with that name.
 - **Executable / CLI Command**: every backticked bare binary name, primary first, then alternates.
 - **Well-known locations**: backticked install folders off the usual `PATH` (`~`, `$VAR`, `%VAR%` expand), or `_N/A_`.
+- **Config folder variable**: the one backticked variable the vendor documents for the harness's configuration folder, or `_N/A_`. Only a harness with one can get a [per-account folder](customizing.md#per-account-harness-folders).
 
 The probe checks the row's locations, the Homebrew prefixes on macOS, `PATH` and `~/.local/bin`; [customizing.md](customizing.md#ai-harnesses) describes when detection runs and how a missing harness hides. A harness gets a logo through `harnessLogo` in `BrandIcon.svelte`. I finish with `go test ./pkg/harness/`.
 

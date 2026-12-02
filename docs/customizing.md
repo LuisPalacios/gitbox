@@ -122,6 +122,18 @@ On macOS, Terminal and iTerm2 run the harness through AppleScript, so the first 
 
 Gitbox looks for harnesses two seconds after launch, every ten minutes and on focus (at most once a minute). Besides `PATH`, it searches `~/.local/bin`, the Homebrew prefixes on macOS, and per-tool folders such as `%LOCALAPPDATA%\agy\bin` for Antigravity on Windows. Each harness lands in `global.ai_harnesses` with a `name`, a `command` and optional `args`, such as `["--model", "sonnet-4.6"]`. An uninstalled harness disappears from the menu but stays in the config, so reinstalling it brings back its `args`. Gitbox never rewrites entries added by hand.
 
+### Per-account harness folders
+
+Claude Code, Codex, GitHub Copilot CLI and Mistral Vibe keep their login, settings and history in a folder that a variable can move: `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME` and `VIBE_HOME`. To keep one login per account, open **Edit account → AI harness folders** and give a harness an absolute folder, such as `/Users/me/.claude-work`. When that harness opens from the account's clones or folder, Gitbox sets the variable to the folder for that harness. Without a folder the harness starts with the environment unchanged.
+
+The editor refuses a relative path or a file. A folder that does not exist yet is saved and flagged in the editor and on the account card; the harness still gets it, and some harnesses create it while others report it. A value that is not absolute, from a hand edit, blocks that harness until you fix it. On Windows, a Command Prompt shell inside a terminal app such as Windows Terminal refuses a folder with a character special to it, such as `%`, `&`, `(` or `;`, or with doubled spaces; a PowerShell or Git Bash profile carries it. The folders are paths, never secrets, belong to this computer and stay out of fleet recipes. The key is [`harness_profiles`](config-reference.md#account-keys).
+
+## GitHub CLI account
+
+A clone commits and pushes as its account, but the GitHub CLI (`gh`) keeps one active account per host for every folder. After a terminal profile or an AI harness opens on a clone or folder of a GitHub account, Gitbox reads the active account with `gh config get --host <host> user`. When it is another account, the launch still opens, and a warning in the status bar names it. **Details** shows `gh auth switch --hostname <host> --user <username>` with **Copy**, and the warning stays until you dismiss it. Gitbox never runs that command or any `gh auth` command, and never reads or stores a `gh` token. Nothing shows when `gh` is missing, has no login for the host, or already acts as the account in any letter case.
+
+`GH_TOKEN` and `GITHUB_TOKEN` override the active account inside `gh`, and the check does not see them, so with either set its warning may not match what `gh` does.
+
 ## VS Code workspaces and multi-repo containers
 
 A multi-repo container is a clone that holds other clones in its working tree, for example a project whose `.code-workspace` file ties several clones together. Gitbox never creates, edits or deletes `.code-workspace` files.
