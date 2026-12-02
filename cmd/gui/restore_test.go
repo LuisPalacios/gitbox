@@ -23,6 +23,23 @@ func restoreApp(t *testing.T, open *config.OpenSessions) (*App, *recordingSink) 
 	a := newTestApp(withEvents(sink), withCfgPath(path))
 	a.prefs = newFilePrefs(path)
 	a.windowGeom = func() (int, int, int, int, bool) { return 0, 0, 0, 0, false }
+	// Every host's connect ends, then its session, before the test's
+	// folders go: a session still connecting writes its presence there.
+	t.Cleanup(func() {
+		for _, s := range a.sessions().list() {
+			if s.remote == nil {
+				continue
+			}
+			if done := s.remote.attemptDone(); done != nil {
+				select {
+				case <-done:
+				case <-time.After(10 * time.Second):
+					t.Errorf("%s still connecting", s.id)
+				}
+			}
+			_ = a.endSession(s.id)
+		}
+	})
 	return a, sink
 }
 
