@@ -32,15 +32,14 @@
         <rect class="frame" x="0.75" y="0.75" width="14.5" height="10.5" rx="1.5" />
         {#if choice === 'split'}
           <line class="ink" x1="6.5" y1="1" x2="6.5" y2="11" />
-          <line class="ink" x1="2.5" y1="4" x2="5" y2="4" />
-          <line class="ink" x1="2.5" y1="6.5" x2="5" y2="6.5" />
-          <rect class="fill" x="8" y="2.5" width="5.5" height="7" rx="0.6" />
+          <line class="ink soft" x1="2.75" y1="4.5" x2="4.75" y2="4.5" />
+          <rect class="fill" x="8.25" y="3" width="5" height="6" rx="0.6" />
         {:else if choice === 'page'}
-          <rect class="fill" x="2.5" y="2.5" width="11" height="7" rx="0.6" />
+          <rect class="fill" x="3" y="3" width="10" height="6" rx="0.6" />
         {:else}
-          <line class="ink" x1="2.5" y1="3" x2="13.5" y2="3" />
-          <rect class="fill" x="3.5" y="4.5" width="10" height="3.5" rx="0.6" />
-          <line class="ink" x1="2.5" y1="9.5" x2="13.5" y2="9.5" />
+          <line class="ink soft" x1="3" y1="3.5" x2="13" y2="3.5" />
+          <rect class="fill" x="4.5" y="5" width="8.5" height="2.5" rx="0.6" />
+          <line class="ink soft" x1="3" y1="9" x2="13" y2="9" />
         {/if}
       </svg>
     </button>
@@ -56,12 +55,13 @@
     display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 20px; padding: 0;
     border: none; border-radius: 4px; background: transparent; color: var(--text-muted); cursor: pointer;
   }
-  .layout-switch button:hover { color: var(--text-primary); background: var(--bg-hover); }
-  .layout-switch button[aria-checked="true"] { color: var(--text-primary); background: var(--bg-hover); }
+  .layout-switch button:hover { color: var(--text-secondary); background: var(--bg-hover); }
+  .layout-switch button[aria-checked="true"] { color: var(--text-secondary); background: var(--bg-hover); }
   .layout-switch button:focus-visible { outline: 2px solid var(--border-hover); outline-offset: 1px; }
   svg { width: 16px; height: 12px; display: block; }
-  .frame { fill: none; stroke: currentColor; stroke-width: 1.2; }
-  .ink { stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; }
-  .fill { fill: currentColor; opacity: 0.55; }
-  button[aria-checked="true"] .fill { opacity: 0.9; }
+  .frame { fill: none; stroke: currentColor; stroke-width: 1; }
+  .ink { stroke: currentColor; stroke-width: 1; stroke-linecap: round; }
+  .ink.soft { opacity: 0.6; }
+  .fill { fill: currentColor; opacity: 0.3; }
+  button[aria-checked="true"] .fill { opacity: 0.55; }
 </style>
