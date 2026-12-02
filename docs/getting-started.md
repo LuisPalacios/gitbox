@@ -21,7 +21,7 @@ Choose **Guided setup** to connect an account and get a first project, or **Skip
 The second step asks where the projects are stored and who the account belongs to:
 
 1. Pick a tile: **GitHub**, **GitLab**, **Bitbucket**, or the **Forgejo** and **Gitea** tile. For the last one, choose which of the two and type the **Server address**.
-2. Type the username on that service, then the name and **Email**. Gitbox prefills both from the global Git identity when one exists, and shows them as the author of the commits made under this account.
+2. Type the username on that service, then the name and **Email**. For Bitbucket, the field asks for the workspace instead: the `<workspace>` in `bitbucket.org/<workspace>/<repo>`, which can differ from the Bitbucket user name. Gitbox prefills both from the global Git identity when one exists, and shows them as the author of the commits made under this account.
 3. Check the **Account folder name** that Gitbox suggests, such as `github-alexdev`. Choose **Edit folder name** to change it, using letters, numbers and hyphens.
 
 ### Sign in with the browser or a token
@@ -56,7 +56,7 @@ Choose **Add account** under **More** in the sidebar. The form asks for:
 - **Account key**: a short name using letters, numbers and hyphens only, such as `github-alexdev`. It also becomes the account's folder name on disk.
 - **Provider**: GitHub, GitLab, Gitea, Forgejo or Bitbucket.
 - **URL**: the server address, such as `https://github.com`.
-- **Git username**: the login name on the provider, used for Git and API operations.
+- **Git username**: the login name on the provider, used for Git and API operations. For Bitbucket, the field reads **Bitbucket workspace** and takes the workspace whose repositories Gitbox lists.
 - **Git commit author identity**: the **Name** and **Email** used only as the author of commits made under this account, never for authentication.
 - **Credential type**: **GCM**, **SSH** or **Token**.
 

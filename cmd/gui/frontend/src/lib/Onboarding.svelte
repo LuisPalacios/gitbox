@@ -392,8 +392,10 @@
             <input class="ob-input" bind:value={serverURL} placeholder={$t('onboard.serverURL') + ' (https://…)'} />
           </div>
         {/if}
-        <label class="ob-label" for="ob-user">{$t('onboard.username', { provider: providerLabel(provider) })}</label>
-        <input class="ob-input ob-full" id="ob-user" bind:value={username} autocomplete="username" />
+        <!-- A Bitbucket account's user name is the workspace that discovery lists (#533). -->
+        <label class="ob-label" for="ob-user">{$t(provider === 'bitbucket' ? 'onboard.workspace' : 'onboard.username', { provider: providerLabel(provider) })}</label>
+        <input class="ob-input ob-full" id="ob-user" bind:value={username} autocomplete={provider === 'bitbucket' ? 'off' : 'username'} />
+        {#if provider === 'bitbucket'}<p class="ob-hint">{$t('accountForm.workspaceHint')}</p>{/if}
         <div class="ob-pair">
           <div>
             <label class="ob-label" for="ob-name">{$t('onboard.name')}</label>

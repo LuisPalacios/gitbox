@@ -221,6 +221,50 @@ func TestBitbucketListRepos(t *testing.T) {
 	}
 }
 
+// The Bitbucket account's user name is the workspace that discovery lists:
+// ListRepos pages through /2.0/repositories/<workspace>, and a name that is
+// not a workspace is a not-found error (#533).
+func TestBitbucketListReposListsTheWorkspace(t *testing.T) {
+	const page1 = "https://api.bitbucket.org/2.0/repositories/team-space?pagelen=100"
+	const page2 = page1 + "&page=2"
+	var requests []string
+	SetDoerForTest(t, doerFunc(func(req *http.Request) (*http.Response, error) {
+		requests = append(requests, req.URL.String())
+		status, body := http.StatusOK, ""
+		switch req.URL.String() {
+		case page1:
+			body = `{"values":[{"full_name":"team-space/one","description":"First","is_private":true,` +
+				`"links":{"clone":[{"name":"https","href":"https://bitbucket.org/team-space/one.git"},` +
+				`{"name":"ssh","href":"git@bitbucket.org:team-space/one.git"}]}}],"next":"` + page2 + `"}`
+		case page2:
+			body = `{"values":[{"full_name":"team-space/two","parent":{"full_name":"other/two"}}]}`
+		default:
+			status, body = http.StatusNotFound, `{"type":"error","error":{"message":"not found"}}`
+		}
+		return &http.Response{StatusCode: status, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(body))}, nil
+	}))
+	b := &Bitbucket{}
+	repos, err := b.ListRepos(t.Context(), "https://bitbucket.org", "fixture-api-token", "team-space")
+	if err != nil {
+		t.Fatalf("ListRepos = %v", err)
+	}
+	want := []RemoteRepo{
+		{FullName: "team-space/one", Description: "First", Private: true,
+			CloneHTTPS: "https://bitbucket.org/team-space/one.git", CloneSSH: "git@bitbucket.org:team-space/one.git"},
+		{FullName: "team-space/two", Fork: true},
+	}
+	if !slices.Equal(repos, want) {
+		t.Fatalf("ListRepos = %+v, want %+v", repos, want)
+	}
+	if !slices.Equal(requests, []string{page1, page2}) {
+		t.Fatalf("requests = %v, want both pages of the workspace", requests)
+	}
+
+	if _, err := b.ListRepos(t.Context(), "https://bitbucket.org", "fixture-api-token", "login-name"); !IsNotFound(err) {
+		t.Fatalf("ListRepos for a name that is not a workspace = %v, want not found", err)
+	}
+}
+
 // --- Token guide tests ---
 
 func TestTokenSetupGuide(t *testing.T) {

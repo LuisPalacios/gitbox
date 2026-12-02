@@ -139,7 +139,7 @@ Una entrada remota tiene además:
 | --- | --- |
 | `provider` | Obligatoria. `github`, `gitlab`, `gitea`, `forgejo`, `bitbucket` o `generic`. |
 | `url` | Obligatoria. Esquema y host, sin ruta. |
-| `username` | Obligatoria. Usuario en el servidor. |
+| `username` | Obligatoria. Usuario en el servidor. Para Bitbucket, el workspace que lista la búsqueda. |
 | `name`, `email` | Obligatorias. Identidad de Git por defecto de sus clones. |
 | `default_credential_type` | `gcm`, `ssh` o `token`. |
 | `fetch_concurrency` | Fetches simultáneos contra su servidor, de 1 a 8, por defecto 2. Las cuentas de un mismo servidor lo comparten; gana el menor. Como máximo se ejecutan ocho transferencias en total. |

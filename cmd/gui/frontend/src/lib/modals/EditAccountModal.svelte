@@ -27,6 +27,8 @@
   let report: CredentialStepReport | null = null;
   let busy = false;
   let editAcct = { key: '', provider: '', url: '', username: '', name: '', email: '', fetchConcurrency: 0 };
+  // A Bitbucket account's user name is the workspace that discovery lists (#533).
+  $: workspaceField = editAcct.provider === 'bitbucket';
   // The account's harness folders by harness command, edited as text; the
   // host checks each one when it saves.
   let profiles: Record<string, string> = {};
@@ -67,7 +69,7 @@
     if (!newKey) { editAccountError = $t('accountForm.keyRequired'); return; }
     if (!/^[a-zA-Z0-9][a-zA-Z0-9-]*$/.test(newKey)) { editAccountError = $t('accountForm.keyFormat'); return; }
     if (!editAcct.url.trim()) { editAccountError = $t('accountForm.urlRequired'); return; }
-    if (!editAcct.username.trim()) { editAccountError = $t('accountForm.usernameRequired'); return; }
+    if (!editAcct.username.trim()) { editAccountError = $t(workspaceField ? 'accountForm.workspaceRequired' : 'accountForm.usernameRequired'); return; }
     busy = true;
     try {
       const pending = $accounts[editAccountModal]?.credential_transition;
@@ -124,10 +126,10 @@
           <input class="form-input" id="ea-url" bind:value={editAcct.url} />
         </div>
         <div class="form-row">
-          <label class="form-label" for="ea-user">{$t('accountForm.username')}</label>
+          <label class="form-label" for="ea-user">{$t(workspaceField ? 'accountForm.workspace' : 'accountForm.username')}</label>
           <input class="form-input" id="ea-user" bind:value={editAcct.username} />
         </div>
-        <p class="form-hint">{$t('accountForm.usernameHint')}</p>
+        <p class="form-hint">{$t(workspaceField ? 'accountForm.workspaceHint' : 'accountForm.usernameHint')}</p>
         <fieldset class="form-fieldset">
           <legend class="form-fieldset-legend">{$t('accountForm.identity')}</legend>
           <p class="form-fieldset-hint"><Rich key="editAccount.identityHint" /></p>
