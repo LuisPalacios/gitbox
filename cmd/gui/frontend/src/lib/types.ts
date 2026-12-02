@@ -246,6 +246,37 @@ export interface RepoGraph {
   problem?: ErrorInfo;
 }
 
+// The History menu (#549): the node it opened on, and each action's state
+// as GetGraphActions reports it (mirror cmd/gui/graph_actions.go).
+export interface GraphNode { kind: 'commit' | 'local' | 'remote'; name: string; hash: string }
+export interface GraphActionState {
+  id: string;
+  method: string;
+  mutating: boolean;
+  available: boolean;
+  reason?: string;
+  count?: number;
+  worktree?: string;
+  target?: string;
+  creates?: boolean;
+}
+export interface GraphActions { actions: GraphActionState[] | null; error?: string; problem?: ErrorInfo }
+// What SwitchBranch did (mirror cmd/gui/graph_actions.go, SwitchResultDTO).
+export interface SwitchResult {
+  ok: boolean;
+  branch?: string;
+  previous?: string;
+  previousDetached?: boolean;
+  created?: boolean;
+  files: number;
+  blocked?: string;
+  count?: number;
+  worktree?: string;
+  target?: string;
+  error?: string;
+  problem?: ErrorInfo;
+}
+
 // Banner states from the global git config checks (App.svelte).
 export interface GlobalIdentityWarn { hasName: boolean; hasEmail: boolean; name: string; email: string }
 export interface GCMWarn {

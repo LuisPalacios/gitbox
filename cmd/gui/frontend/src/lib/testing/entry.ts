@@ -40,3 +40,6 @@ export { default as DiscoverModal } from '../modals/DiscoverModal.svelte'
 // makes the window's events follow a router that is already past startup.
 export { events } from '../bridge'
 export { createEventRouter } from '../events'
+// The History graph's action registry (#549): a test adds an action to the
+// mounted module graph's registry.
+export { registerGraphAction } from '../graphActions'

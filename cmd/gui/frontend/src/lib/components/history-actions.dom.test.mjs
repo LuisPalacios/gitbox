@@ -1,0 +1,176 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { mount } from '../testing/mount.mjs'
+
+// The History graph's menu (#549): a branch label or a version opens the
+// actions Go lists for it, an unavailable one says why, and a switch shows
+// what it did with the way back.
+
+const hash = (n) => n.toString(16).padStart(7, '0') + 'a'.repeat(33)
+const edge = (lane, extra = {}) => ({ lane, ...extra })
+
+const page = (branch = 'main') => ({
+  branch, upstream: 'origin/main', more: false,
+  rows: [0, 1, 2].map((n) => ({
+    col: 0, in: n === 0 ? null : [edge(0, { main: true })], through: null, out: [edge(0, { main: true })], main: true,
+    hash: hash(n + 1), parents: [hash(n + 2)], subject: `Version ${n}`, author: 'Fixture Person', time: 1700000000 - n * 60,
+    ...(n === 0 ? { head: true, refs: [{ name: branch, current: true }] } : {}),
+    ...(n === 1 ? { refs: [{ name: 'origin/main', remote: true, upstream: true }, { name: 'topic' }] } : {}),
+  })),
+})
+
+const action = (fields = {}) => ({ id: 'switch', method: 'SwitchBranch', mutating: true, available: true, ...fields })
+
+// graph renders the History tab with menus answered by menus(kind, name).
+async function graph(t, menus, more = {}) {
+  const ui = await mount(t)
+  const calls = { menu: [], switch: [], graph: 0 }
+  ui.fakeBridge(ui.window, {
+    GetIdentityProof: async () => ({ settings: [] }),
+    GetRepoGraph: async () => { calls.graph++; return page(calls.switch.at(-1)?.[2] ?? 'main') },
+    GetGraphActions: async (...args) => { calls.menu.push(args); return { actions: menus(args[2], args[3]) } },
+    ...more,
+  })
+  ui.render(ui.RepoDetail, {
+    props: {
+      state: { status: 'clean', path: '/fixture/team/repo', ahead: 0, behind: 0, modified: 0, untracked: 0, branch: 'main' },
+      repoDetail: null, detailLoading: false, actions: {}, issueActions: {}, source: 'account-a', repo: 'team/repo',
+      credentialStatus: undefined, onFixCredential: () => {}, variant: 'page',
+    },
+  })
+  await ui.fireEvent.click(ui.screen.getByRole('button', { name: 'History' }))
+  await ui.waitFor(() => assert.ok(ui.window.document.querySelector('.pill[data-branch="topic"]')))
+  const pill = (name) => ui.window.document.querySelector(`.pill[data-branch="${name}"]`)
+  const menu = (name) => ui.waitFor(() => {
+    const found = ui.screen.getByRole('menu', { name })
+    assert.ok(found.querySelector('[role="menuitem"]'), 'the menu has its entries')
+    return found
+  })
+  return { ...ui, calls, pill, menu }
+}
+
+test('a branch label, a remote label and a version each open their own menu (#549)', async (t) => {
+  const ui = await graph(t, (kind, name) => kind === 'commit'
+    ? [action({ available: false, reason: 'notBranch' })]
+    : kind === 'remote' ? [action({ target: name.replace('origin/', ''), creates: true })] : [action({ target: name })])
+  const { fireEvent, within, window } = ui
+
+  await fireEvent.click(ui.pill('topic'))
+  let menu = await ui.menu('Actions for topic')
+  let item = within(menu).getByRole('menuitem')
+  assert.match(item.textContent, /Switch to this branch\s*switch/)
+  assert.equal(item.getAttribute('aria-disabled'), null)
+  assert.deepEqual(ui.calls.menu.at(-1), ['account-a', 'team/repo', 'local', 'topic', ''])
+
+  // A second label replaces the menu and asks Go about its own node.
+  await fireEvent.contextMenu(ui.pill('origin/main'))
+  menu = await ui.menu('Actions for origin/main')
+  item = within(menu).getByRole('menuitem')
+  assert.match(item.textContent, /switch --track/)
+  assert.match(item.textContent, /Makes a local branch main that follows origin\/main\./)
+  assert.deepEqual(ui.calls.menu.at(-1), ['account-a', 'team/repo', 'remote', 'origin/main', ''])
+  assert.equal(window.document.querySelectorAll('[role="menu"]').length, 1)
+
+  const row = within(ui.screen.getByRole('list', { name: 'Versions of this clone' })).getAllByRole('listitem')[2]
+  await fireEvent.contextMenu(row)
+  menu = await ui.menu('Actions for this version')
+  item = within(menu).getByRole('menuitem')
+  assert.match(item.textContent, /Switch to this version/)
+  assert.match(item.textContent, /Pick a branch label to switch/)
+  assert.equal(item.getAttribute('aria-disabled'), 'true')
+  assert.ok(item.querySelector('svg.lock'))
+  assert.deepEqual(ui.calls.menu.at(-1), ['account-a', 'team/repo', 'commit', '', hash(3)])
+
+  await fireEvent.keyDown(item, { key: 'Escape' })
+  assert.equal(ui.screen.queryByRole('menu'), null)
+})
+
+test('a locked entry says why in one sentence and never runs (#549)', async (t) => {
+  let answer = action({ available: false, reason: 'dirty', count: 3, target: 'topic' })
+  const ui = await graph(t, () => [answer], { SwitchBranch: async () => { throw new Error('a locked entry ran') } })
+  const { fireEvent, within } = ui
+
+  await fireEvent.click(ui.pill('topic'))
+  let item = within(await ui.menu('Actions for topic')).getByRole('menuitem')
+  assert.match(item.textContent, /Save your 3 changes first\./)
+  await fireEvent.click(item)
+  assert.ok(ui.screen.getByRole('menu', { name: 'Actions for topic' }), 'a locked entry keeps the menu open')
+
+  answer = action({ available: false, reason: 'worktree', worktree: '/work/other-folder', target: 'topic' })
+  await fireEvent.keyDown(item, { key: 'Escape' })
+  await fireEvent.click(ui.pill('topic'))
+  item = within(await ui.menu('Actions for topic')).getByRole('menuitem')
+  assert.match(item.textContent, /Another folder of this clone has this branch: \/work\/other-folder\./)
+  assert.equal(item.querySelector('.item-reason').getAttribute('title'), '/work/other-folder')
+
+  // A read-only host lists the switch, locked.
+  answer = action({ available: false, reason: 'readOnly' })
+  await fireEvent.keyDown(item, { key: 'Escape' })
+  await fireEvent.click(ui.pill('topic'))
+  item = within(await ui.menu('Actions for topic')).getByRole('menuitem')
+  assert.match(item.textContent, /This host is read-only: nothing changes here\./)
+  await fireEvent.click(item)
+  assert.equal(ui.calls.switch.length, 0)
+})
+
+test('a test-only action joins the menu without changes to the menu or the graph (#549)', async (t) => {
+  const ui = await graph(t, () => [action({ target: 'topic' }), { id: 'test-only', method: 'GetRepoGraph', mutating: false, available: true }])
+  const ran = []
+  ui.registerGraphAction({
+    id: 'test-only', call: 'getRepoGraph',
+    label: (node) => `Look at ${node.name}`, gitTerm: () => 'log',
+    run: async (ctx) => { ran.push(ctx.node.name); return { toast: { text: 'Looked.' } } },
+  })
+  await ui.fireEvent.click(ui.pill('topic'))
+  const items = ui.within(await ui.menu('Actions for topic')).getAllByRole('menuitem')
+  assert.deepEqual(items.map((item) => item.dataset.action), ['switch', 'test-only'])
+  await ui.fireEvent.click(items[1])
+  await ui.waitFor(() => assert.match(ui.screen.getByRole('status').textContent, /Looked\./))
+  assert.deepEqual(ran, ['topic'])
+})
+
+test('a switch shows the files it changed and goes back from the toast (#549)', async (t) => {
+  let ui
+  const switchBranch = async (...args) => {
+    ui.calls.switch.push(args)
+    return args[2] === 'topic'
+      ? { ok: true, branch: 'topic', previous: 'main', files: 12 }
+      : { ok: true, branch: 'main', previous: 'topic', files: 12 }
+  }
+  ui = await graph(t, (_kind, name) => [action({ target: name })], { SwitchBranch: switchBranch })
+  const { fireEvent, within, screen, waitFor } = ui
+  const before = ui.calls.graph
+
+  await fireEvent.click(ui.pill('topic'))
+  await fireEvent.click(within(await ui.menu('Actions for topic')).getByRole('menuitem'))
+  assert.equal(screen.queryByRole('menu'), null, 'the menu closes at once')
+  const toast = await waitFor(() => {
+    const found = screen.getByRole('status')
+    assert.match(found.textContent, /Switched to topic\. Files changed in the folder: 12\./)
+    return found
+  })
+  assert.deepEqual(ui.calls.switch[0], ['account-a', 'team/repo', 'topic', false])
+  await waitFor(() => assert.ok(ui.calls.graph > before, 'the graph reloads after the switch'))
+
+  await fireEvent.click(within(toast).getByRole('button', { name: 'Go back' }))
+  await waitFor(() => assert.match(screen.getByRole('status').textContent, /Switched to main\./))
+  assert.deepEqual(ui.calls.switch[1], ['account-a', 'team/repo', 'main', false])
+
+  await fireEvent.click(within(screen.getByRole('status')).getByRole('button', { name: 'Dismiss' }))
+  assert.equal(screen.queryByRole('status'), null)
+})
+
+test('a refused switch explains itself in the toast (#549)', async (t) => {
+  const ui = await graph(t, (_kind, name) => [action({ target: name })], {
+    SwitchBranch: async () => ({ ok: false, files: 0, blocked: 'dirty', count: 1 }),
+  })
+  await ui.fireEvent.click(ui.pill('topic'))
+  await ui.fireEvent.click(ui.within(await ui.menu('Actions for topic')).getByRole('menuitem'))
+  const toast = await ui.waitFor(() => {
+    const found = ui.screen.getByRole('status')
+    assert.match(found.textContent, /Save your 1 change first\./)
+    return found
+  })
+  assert.ok(toast.classList.contains('refused'))
+  assert.equal(ui.within(toast).queryByRole('button', { name: 'Go back' }), null)
+})

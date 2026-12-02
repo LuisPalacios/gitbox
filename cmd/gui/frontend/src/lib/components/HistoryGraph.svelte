@@ -1,7 +1,9 @@
 <script lang="ts">
-  // The History tab (#548): the clone's history as a calm vertical graph,
-  // read-only. Go reads and lays out one page at a time (GetRepoGraph); I
-  // draw only the rows in view, so thousands of loaded rows scroll smoothly.
+  // The History tab (#548): the clone's history as a calm vertical graph.
+  // Go reads and lays out one page at a time (GetRepoGraph); I draw only
+  // the rows in view, so thousands of loaded rows scroll smoothly. A branch
+  // pill or a row opens its menu (#549), built from the action registry
+  // (lib/graphActions.ts); an action's outcome shows as a toast here.
   import { onDestroy } from 'svelte';
   import { get } from 'svelte/store';
   import { bridgeFor } from '../bridge';
@@ -16,7 +18,11 @@
   } from '../graph';
   import ErrorExplanation from './ErrorExplanation.svelte';
   import HistoryPanel from './HistoryPanel.svelte';
-  import type { GraphRow, RepoGraph, RepoState } from '../types';
+  import GraphMenu from './GraphMenu.svelte';
+  import { graphActionDef } from '../graphActions';
+  import type { MenuEntry, Outcome, Toast } from '../graphActions';
+  import type { Pill } from '../graph';
+  import type { GraphNode, GraphRow, RepoGraph, RepoState } from '../types';
 
   export let source: string;
   export let repo: string;
@@ -75,6 +81,7 @@
     problem = page.error || page.problem ? errorInfo(page.problem, page.error) : null;
     graph = page;
     rows = problem ? before : [...before, ...pageRows(page)];
+    if (glideFrom && !problem && before.length === 0) startGlide(glideFrom);
   }
 
   // ── Virtual list ──
@@ -83,6 +90,7 @@
   let frame = 0;
   function onScroll(event: Event) {
     const target = event.currentTarget as HTMLElement;
+    if (menu) closeMenu(false);
     if (frame) return;
     frame = requestAnimationFrame(() => { frame = 0; scrollTop = target.scrollTop; viewHeight = target.clientHeight; });
   }
@@ -117,6 +125,114 @@
   }
 
   function x(lane: number): number { return lane * lw + lw / 2; }
+
+  // ── The node menu (#549) ──
+  type MenuAt = { node: GraphNode; title: string; x: number; y: number; anchor: HTMLElement | null };
+  let menu: MenuAt | null = null;
+
+  function openMenu(event: MouseEvent | KeyboardEvent, node: GraphNode, title: string) {
+    event.preventDefault();
+    event.stopPropagation();
+    const anchor = event.currentTarget as HTMLElement | null;
+    const pointer = 'clientX' in event && (event.clientX || event.clientY);
+    const box = anchor?.getBoundingClientRect();
+    menu = {
+      node, title, anchor,
+      x: pointer ? (event as MouseEvent).clientX : box?.left ?? 0,
+      y: pointer ? (event as MouseEvent).clientY : (box?.bottom ?? 0) + 4,
+    };
+  }
+  function closeMenu(refocus = true) {
+    const anchor = menu?.anchor;
+    menu = null;
+    if (refocus && anchor?.isConnected) anchor.focus();
+  }
+  function pillNode(pill: Pill): GraphNode {
+    return { kind: pill.remote ? 'remote' : 'local', name: pill.name, hash: '' };
+  }
+  function onPillKey(event: KeyboardEvent, pill: Pill) {
+    if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) openMenu(event, pillNode(pill), $t('history.menuFor', { name: pill.name }));
+  }
+  function onRowMenu(event: MouseEvent, row: GraphRow) {
+    if (row.unsaved || !row.hash) return;
+    openMenu(event, { kind: 'commit', name: '', hash: row.hash }, $t('history.menuCommit'));
+  }
+
+  // ── Running an action and its toast ──
+  type Shown = Toast & { id: number; refused?: boolean };
+  let toast: Shown | null = null;
+  let actionProblem: ErrorInfo | null = null;
+  let running = false;
+  let toastTimer: ReturnType<typeof setTimeout> | undefined;
+  let toastId = 0;
+  const TOAST_MS = 8000;
+  onDestroy(() => clearTimeout(toastTimer));
+
+  function showToast(next: Toast, refused = false, stay = false) {
+    clearTimeout(toastTimer);
+    const id = ++toastId;
+    toast = { ...next, id, refused };
+    if (!stay) toastTimer = setTimeout(() => { if (toast?.id === id) toast = null; }, TOAST_MS);
+  }
+  function dismissToast() {
+    clearTimeout(toastTimer);
+    toast = null;
+  }
+
+  function runEntry(entry: MenuEntry, node: GraphNode) {
+    const def = graphActionDef(entry.id);
+    closeMenu();
+    if (def) void perform(() => def.run({ bridge: own, source, repo, node, state: entry.state, t: get(t) }));
+  }
+
+  async function perform(action: () => Promise<Outcome>) {
+    if (running) return;
+    const from = headPlace();
+    running = true;
+    actionProblem = null;
+    showToast({ text: get(t)('history.working') }, false, true);
+    let outcome: Outcome;
+    try {
+      outcome = await action();
+    } catch (e) {
+      outcome = { failure: { problem: caughtIssue(e), error: e instanceof Error ? e.message : String(e) } };
+    }
+    running = false;
+    if (outcome.failure) {
+      dismissToast();
+      actionProblem = errorInfo(outcome.failure.problem, outcome.failure.error);
+    } else if (outcome.refused) {
+      showToast({ text: outcome.refused }, true);
+    } else if (outcome.toast) {
+      glideFrom = from;
+      showToast(outcome.toast);
+      void reload(signature);
+    } else {
+      dismissToast();
+    }
+  }
+
+  // ── "You are here" moves to its new row (360 ms; a fade with reduced
+  // motion) ──
+  type Place = { index: number; col: number };
+  let glideFrom: Place | null = null;
+  let glide: { id: number; from: Place; to: Place } | null = null;
+  let glideTimer: ReturnType<typeof setTimeout> | undefined;
+  onDestroy(() => clearTimeout(glideTimer));
+
+  function headPlace(): Place | null {
+    const index = rows.findIndex((r) => r.head);
+    return index < 0 ? null : { index, col: rows[index].col };
+  }
+  function startGlide(from: Place) {
+    glideFrom = null;
+    const to = headPlace();
+    if (!to || (to.index === from.index && to.col === from.col)) return;
+    const id = (glide?.id ?? 0) + 1;
+    glide = { id, from, to };
+    clearTimeout(glideTimer);
+    glideTimer = setTimeout(() => { if (glide?.id === id) glide = null; }, 600);
+  }
 </script>
 
 <div class="history" class:page={variant === 'page'}>
@@ -131,6 +247,9 @@
     {#if problem}
       <ErrorExplanation info={problem} {accountKey} {actions} />
     {/if}
+    {#if actionProblem}
+      <ErrorExplanation info={actionProblem} {accountKey} {actions} />
+    {/if}
     {#if loading && rows.length === 0}
       <p class="history-note">{$t('history.loading')}</p>
     {:else if !problem && rows.length === 0}
@@ -143,8 +262,9 @@
           {#each shown as row, i (row.hash || 'unsaved')}
             {@const index = start + i}
             {@const labels = pills(row.refs)}
+            <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
             <div class="graph-row" role="listitem" class:head={row.head} class:unsaved={row.unsaved} class:incoming={row.incoming}
-              style="top: {index * ROW_HEIGHT}px">
+              style="top: {index * ROW_HEIGHT}px" on:contextmenu={(e) => onRowMenu(e, row)}>
               <svg class="gutter" width={gutter} height={ROW_HEIGHT} viewBox="0 0 {gutter} {ROW_HEIGHT}" aria-hidden="true">
                 {#each rowPaths(row, lw, ROW_HEIGHT) as p}
                   <path d={p.d} class="lane" class:main={p.main} class:dashed={p.dashed} />
@@ -173,13 +293,17 @@
                       <span class="here" style="color: {accent}; border-color: {accent}">{$t('history.youAreHere')}{#if $gitTerms}<span class="git-term inline" translate="no">{GIT_TERMS.head}</span>{/if}</span>
                     {/if}
                     {#each labels as pill (pill.name)}
-                      <span class="pill" class:remote={pill.remote} class:current={pill.current} translate="no"
-                        title={pill.cloud ? $t('history.cloudTip', { name: graph?.upstream ?? pill.name }) : pill.remote ? $t('history.remoteTip') : $t('history.branchTip')}>
+                      <button type="button" class="pill" class:remote={pill.remote} class:current={pill.current} translate="no"
+                        aria-haspopup="menu" data-branch={pill.name}
+                        title={pill.cloud ? $t('history.cloudTip', { name: graph?.upstream ?? pill.name }) : pill.remote ? $t('history.remoteTip') : $t('history.branchTip')}
+                        on:click={(e) => openMenu(e, pillNode(pill), $t('history.menuFor', { name: pill.name }))}
+                        on:contextmenu={(e) => openMenu(e, pillNode(pill), $t('history.menuFor', { name: pill.name }))}
+                        on:keydown={(e) => onPillKey(e, pill)}>
                         {#if pill.cloud}
                           <svg class="cloud" viewBox="0 0 16 11" aria-hidden="true"><path d="M4.5 10h7.3a3.2 3.2 0 0 0 .4-6.4A4.3 4.3 0 0 0 4 4.4 2.8 2.8 0 0 0 4.5 10z" /></svg>
                         {/if}
                         {pill.name}
-                      </span>
+                      </button>
                     {/each}
                     <span class="subject" translate="no">{row.subject}</span>
                   {/if}
@@ -198,6 +322,12 @@
               </div>
             </div>
           {/each}
+          {#if glide}
+            {#key glide.id}
+              <span class="glide" aria-hidden="true"
+                style="left: {x(glide.to.col) - 9}px; top: {glide.to.index * ROW_HEIGHT + ROW_HEIGHT / 2 - 9}px; --dx: {x(glide.from.col) - x(glide.to.col)}px; --dy: {(glide.from.index - glide.to.index) * ROW_HEIGHT}px; background: {accent}"></span>
+            {/key}
+          {/if}
           {#if graph?.more || graph?.capped}
             <div class="graph-foot" style="top: {rows.length * ROW_HEIGHT}px">
               {#if graph?.more}
@@ -212,15 +342,39 @@
         </div>
       </div>
     {/if}
+    {#if toast}
+      <div class="action-toast" class:refused={toast.refused} role="status" aria-live="polite">
+        {#if toast.refused}
+          <svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+        {/if}
+        <span class="toast-text">{toast.text}</span>
+        {#if toast.undo && toast.undoLabel && !running}
+          {@const undo = toast.undo}
+          <button type="button" class="toast-undo" on:click={() => perform(undo)}>{toast.undoLabel}</button>
+        {/if}
+        {#if !running}
+          <button type="button" class="toast-close" aria-label={$t('history.dismiss')} on:click={dismissToast}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        {/if}
+      </div>
+    {/if}
   </div>
 </div>
+{#if menu}
+  <!-- Each node gets its own menu, which asks Go about that node. -->
+  {#key menu}
+    <GraphMenu bridge={own} {source} {repo} node={menu.node} title={menu.title} x={menu.x} y={menu.y}
+      on:close={() => closeMenu()} on:choose={(e) => menu && runEntry(e.detail.entry, menu.node)} />
+  {/key}
+{/if}
 
 <style>
   /* The next step sits in one line above the graph, so the graph keeps the
      tab's whole width. */
   .history { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .history-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
-  .history-main { min-width: 0; }
+  .history-main { position: relative; min-width: 0; }
   .terms { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
   .history-note { margin: 8px 0; font-size: 12px; color: var(--text-muted); }
 
@@ -265,6 +419,40 @@
     background: var(--bg-hover); color: var(--text-secondary); border: 1px solid transparent;
   }
   .pill.current { color: var(--text-primary); font-weight: 600; }
+  button.pill { font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; cursor: pointer; }
+  button.pill:hover, button.pill:focus-visible { border-color: var(--border-hover); color: var(--text-primary); outline: none; }
+
+  .glide {
+    position: absolute; width: 18px; height: 18px; border-radius: 50%; opacity: 0; pointer-events: none;
+    animation: glide 360ms cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  @keyframes glide {
+    from { transform: translate(var(--dx), var(--dy)); opacity: 0.35; }
+    to { transform: translate(0, 0); opacity: 0; }
+  }
+  @keyframes glide-fade { from { opacity: 0.3; } to { opacity: 0; } }
+
+  .action-toast {
+    position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 5;
+    display: flex; align-items: center; gap: 10px; max-width: min(560px, calc(100% - 24px));
+    padding: 8px 10px 8px 14px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--bg-card); color: var(--text-primary); font-size: 13px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.08);
+    animation: toast-in 200ms ease-out;
+  }
+  @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  @keyframes toast-fade { from { opacity: 0; } to { opacity: 1; } }
+  .action-toast.refused { color: var(--text-secondary); }
+  .toast-text { min-width: 0; overflow-wrap: anywhere; }
+  .lock { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .toast-undo {
+    flex: none; font: inherit; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 10px;
+    border: 1px solid var(--border); background: transparent; color: var(--text-primary); cursor: pointer;
+  }
+  .toast-undo:hover { border-color: var(--border-hover); }
+  .toast-close { flex: none; display: inline-flex; padding: 3px; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); cursor: pointer; }
+  .toast-close svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .toast-close:hover { color: var(--text-primary); background: var(--bg-hover); }
   .pill.remote { background: transparent; border-color: var(--border); color: var(--text-muted); }
   .cloud { width: 13px; height: 9px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; }
   .here {
@@ -280,4 +468,10 @@
   }
   .older:hover:not(:disabled) { color: var(--text-primary); border-color: var(--border-hover); }
   .older:disabled { cursor: default; opacity: 0.7; }
+  /* After the rules they override: reduced motion turns each move into a
+     short fade. */
+  @media (prefers-reduced-motion: reduce) {
+    .glide { animation: glide-fade 120ms ease; }
+    .action-toast { animation: toast-fade 120ms ease; }
+  }
 </style>
