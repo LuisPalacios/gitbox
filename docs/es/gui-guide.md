@@ -167,6 +167,14 @@ Una fila clonada tiene tres botones de lanzamiento: el primer harness de IA, el 
 
 **Limpiar ramas** muestra una vista previa de las ramas obsoletas como **Upstream eliminado**, **Fusionadas** y **Squashed**, y borra solo las fusionadas, después de comprobar de nuevo cada punta. Las ramas que están en uso en otro worktree, en un rebase o un bisect, o que son la predeterminada, se quedan. Revisa los demás grupos con **Abrir en una terminal**.
 
+### Worktrees enlazados
+
+En **Todos los repos** y en la vista de una cuenta, cada worktree enlazado de un clon aparece en su propia fila debajo del clon, ordenado por nombre de carpeta. La fila muestra el nombre y la ruta de la carpeta, la rama o **HEAD desacoplado**, una etiqueta **bloqueado** cuando `git worktree lock` lo protege, y **cambios locales** con los recuentos de modificados, sin seguimiento y en conflicto, o **sin cambios locales**. **cambios sin comprobar** significa que Gitbox se quedó sin tiempo al leerlo; la próxima comprobación lo completa.
+
+La fila tiene los tres botones de lanzamiento del clon y un menú ⋯ con **Mostrar en Finder** (o en el Explorador, o en el gestor de archivos) y **Abrir con**. Abren la carpeta del worktree, como la cuenta del clon, con el mismo aviso de la CLI de GitHub que el clon. Un worktree cuya carpeta ya no existe muestra **falta la carpeta** y solo su ruta; Git guarda su registro hasta que se poda en un terminal. Por encima de 32 worktrees, una línea indica **y N worktrees enlazados más**.
+
+Gitbox solo enumera los worktrees: crearlos, quitarlos y podarlos sigue siendo cosa de Git. Una carpeta de worktree encontrada bajo una raíz de clonado nunca se une a una cuenta como clon.
+
 ## Acciones de la cuenta
 
 El menú ⋯ de la cuenta, en su tarjeta y en su cabecera de **Todos los repos**, actúa sobre la carpeta de la cuenta: **Ir a la cuenta**, **Mostrar en Finder** (o en el Explorador, o en el gestor de archivos), **Abrir con**, **Buscar proyectos**, **Crear repo**, **Editar cuenta…**, **Cambiar credencial…** y **Eliminar cuenta**. La carpeta existe en cuanto hay un clon dentro.

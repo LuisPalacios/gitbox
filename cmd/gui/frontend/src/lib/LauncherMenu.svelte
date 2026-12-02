@@ -36,7 +36,9 @@
   export let revealLabel: string = '';
   $: revealText = revealLabel || $t('launcher.revealDefault');
 
-  export let onOpenBrowser: () => void;
+  // onOpenBrowser is absent on a linked worktree's menu (#521), which has
+  // no provider page of its own; the item then does not show.
+  export let onOpenBrowser: (() => void) | null = null;
   export let onOpenFolder: (() => void) | null;
   export let onOpenApp: (command: string) => void;
   // onOpenProfile is the v2.1 launch handler — receives the Profile id and
@@ -148,10 +150,12 @@
 </script>
 
 <div class="action-dropdown launcher-menu" role="menu" bind:this={rootEl}>
-  <div class="lm-sec">{$t('menu.open')}</div>
-  <button class="action-item" role="menuitem" on:click|stopPropagation={onOpenBrowser} title={browserLabel}>
-    <span class="lm-icon">&#8599;</span> {browserLabel}
-  </button>
+  {#if onOpenBrowser || onOpenFolder}<div class="lm-sec">{$t('menu.open')}</div>{/if}
+  {#if onOpenBrowser}
+    <button class="action-item" role="menuitem" on:click|stopPropagation={onOpenBrowser} title={browserLabel}>
+      <span class="lm-icon">&#8599;</span> {browserLabel}
+    </button>
+  {/if}
   {#if onOpenFolder}
     <button use:remoteOff={unavailableOff($remoteHost)} class="action-item" role="menuitem" on:click|stopPropagation={onOpenFolder} title={revealText}>
       <span class="lm-icon">&#9636;</span> {revealText}

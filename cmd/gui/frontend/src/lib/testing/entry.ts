@@ -12,6 +12,8 @@ export { default as RemoteHostsPage } from '../components/RemoteHostsPage.svelte
 export { default as PreferencesPage } from '../components/prefs/PreferencesPage.svelte'
 export { default as RemoteConnected } from '../components/RemoteConnected.svelte'
 export { default as OrphansModal } from '../modals/OrphansModal.svelte'
+// The repo tree with linked worktrees (#521).
+export { default as RepoTree } from '../components/RepoTree.svelte'
 // The window's own stores: the default session's bundle, which the shared
 // stores follow while it is active (#381).
 import { defaultBundle } from '../session/active'
@@ -31,7 +33,7 @@ export { defaultBundle } from '../session/active'
 // The clone details panel and its Git configuration tab (#476).
 export { default as RepoDetail } from '../components/RepoDetail.svelte'
 export { blockedActionHint, ro, remoteOff } from '../ro'
-// The first-project step of onboarding and Find projects (#532).
+// The first-project step of onboarding and Find projects (#532, #521).
 export { default as FirstProject } from '../FirstProject.svelte'
 export { default as DiscoverModal } from '../modals/DiscoverModal.svelte'
 // A component rendered alone has no session to release its events: a test

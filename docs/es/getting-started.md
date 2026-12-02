@@ -88,9 +88,10 @@ El tipo se puede cambiar más adelante; Gitbox verifica la nueva credencial y ac
 
 Selecciona la cuenta en la barra lateral y elige **Buscar** en su tarjeta, o **Buscar proyectos** en el menú ⋯ de la cuenta. Gitbox pide al proveedor todos los repositorios que la cuenta puede ver y los enumera de la A a la Z:
 
-- Los distintivos de propietario, uno por usuario u organización con su recuento, muestran u ocultan los repositorios de ese propietario. Su casilla los selecciona todos.
+- Los distintivos de propietario, uno por usuario u organización con su recuento, muestran u ocultan los repositorios de ese propietario. Su casilla selecciona todos los repositorios mostrados de ese propietario.
 - **Filtrar proyectos...** acota la lista a medida que se escribe.
-- **Seleccionar todo** selecciona todos los repositorios visibles y respeta el filtro.
+- **Ocultar forks** y **Ocultar archivados**, visibles cuando la lista contiene alguno, sacan esos repositorios de la lista. Ambos empiezan desactivados cada vez que se abre el diálogo y nunca se guardan. Activar uno también quita de la selección los repositorios que oculta.
+- **Seleccionar todo** selecciona todos los repositorios mostrados y respeta el filtro y ambos interruptores.
 - Los repositorios que ya están en la configuración muestran **añadido** y no se pueden volver a seleccionar. Los repositorios archivados y los forks llevan una etiqueta.
 
 Elige **Añadir y Pull**. Gitbox guarda la selección y clona cada repositorio en la raíz de clones de la cuenta. Con dos o más raíces de clones, primero pregunta adónde van: elige una y elige **Clonar aquí**. Buscar proyectos solo añade repositorios; nunca quita ninguno.

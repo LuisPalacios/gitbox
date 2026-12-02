@@ -123,7 +123,7 @@ export function sessionStatus(s: SessionStatus, t: Translate, a: SessionActions)
     });
   }
   if (s.gitignore) {
-    const { fileExists, blockPresent, blockUpToDate, hasDuplicates, duplicates, path } = s.gitignore;
+    const { fileExists, blockPresent, blockUpToDate, hasDuplicates, duplicates = [], path } = s.gitignore;
     const key = !fileExists ? 'banner.gitignoreMissing' : !blockPresent ? 'banner.gitignoreNoBlock' : !blockUpToDate ? 'banner.gitignoreOutdated'
       : hasDuplicates ? duplicates.length === 1 ? 'banner.gitignoreDuplicatesOne' : 'banner.gitignoreDuplicates' : 'banner.excludesUnset';
     const list = duplicates.slice(0, 5).join(', ') + (duplicates.length > 5 ? ', …' : '');

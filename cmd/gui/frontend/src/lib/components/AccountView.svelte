@@ -46,6 +46,6 @@
     {toggleAccountMenu} {closeAccountMenu} {askDeleteAccount} {openEditAccount} {openCredChange} {openDiscover} {openCreateRepo} {fixCredential}
     {pullable} {pullBusy} {pullAccount} />
   <div class="rows">
-    <RepoTree {rows} {rowProps} {parentLabels} fadeHealthy={needYou > 0} />
+    <RepoTree {rows} {rowProps} {parentLabels} fadeHealthy={needYou > 0} showWorktrees />
   </div>
 </section>

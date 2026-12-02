@@ -78,7 +78,7 @@
         {/if}
       </div>
       {#if !sourceCollapsed}
-      <RepoTree rows={treeRows[sourceKey] || []} groupSource={sourceKey} {rowProps} fadeHealthy={anyNeedsMe} />
+      <RepoTree rows={treeRows[sourceKey] || []} groupSource={sourceKey} {rowProps} fadeHealthy={anyNeedsMe} showWorktrees />
       {/if}
     </div>
     {/if}

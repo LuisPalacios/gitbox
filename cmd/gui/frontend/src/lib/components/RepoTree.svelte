@@ -9,7 +9,10 @@
   import ErrorExplanation from './ErrorExplanation.svelte';
   import { repoIssue } from '../explain';
   import PlaceholderRow from './PlaceholderRow.svelte';
+  import WorktreeRow from './WorktreeRow.svelte';
+  import { worktreeRows } from '../repo-tree';
   import type { RepoRow as TreeRow } from '../repo-tree';
+  import { t } from '../i18n';
 
   export let rows: TreeRow[];
   // The source whose group holds these rows: a row from another source (a
@@ -22,6 +25,9 @@
   export let showIssues = false;
   // Parent label per row key, for rows shown away from their container.
   export let parentLabels: Record<string, string> = {};
+  // Show each clone's linked worktrees under it (#521): All repos and the
+  // account view do, Needs attention does not.
+  export let showWorktrees = false;
 
   $: ({ expandedRepo, repoDetail, detailLoading, findWorkspaceFolder, repoActions, credentialStatuses, fixProofCredential, ...shared } = rowProps);
 </script>
@@ -47,9 +53,21 @@
   {:else if showIssues && issue}
     <div class="row-explanation"><ErrorExplanation info={issue} {accountKey} path={state.path || ''} actions={repoActions(rowSourceKey, repoName, state, false, accountStatus)} /></div>
   {/if}
+  {#if showWorktrees && state.worktrees?.length}
+    {#each worktreeRows(state.worktrees) as wt (wt.worktree.path)}
+      <WorktreeRow row={wt} depth={depth + 1} accountKey={accountKey || rowSourceKey} menuKey={`${repoKey}@worktree:${wt.worktree.path}`}
+        deleteMode={shared.deleteMode} revealLabel={shared.revealLabel} configEditors={shared.configEditors} configProfiles={shared.configProfiles}
+        configAIHarnesses={shared.configAIHarnesses} actionMenuRepo={shared.actionMenuRepo} toggleActionMenu={shared.toggleActionMenu}
+        closeActionMenu={shared.closeActionMenu} />
+    {/each}
+    {#if (state.worktreesOmitted ?? 0) > 0}
+      <div class="worktrees-more" style="--depth: {depth + 1}">{$t('worktree.more', { n: state.worktreesOmitted ?? 0 })}</div>
+    {/if}
+  {/if}
   {/if}
 {/each}
 
 <style>
   .row-explanation { padding: 0 10px 8px 30px; }
+  .worktrees-more { padding: 2px 6px 4px calc(30px + var(--depth) * 16px); font-size: 11px; color: var(--text-muted); }
 </style>

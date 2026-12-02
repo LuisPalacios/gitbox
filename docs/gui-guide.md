@@ -167,6 +167,14 @@ A cloned row has three launch buttons: the first AI harness, the first editor an
 
 **Sweep branches** previews stale branches as **Upstream gone**, **Merged** and **Squashed**, and deletes only merged ones, after checking each tip again. Branches checked out in another worktree, in a rebase or bisect, or set as the default stay. Review the other groups with **Open in a terminal**.
 
+### Linked worktrees
+
+In **All repos** and an account's view, each linked worktree of a clone shows on its own row below the clone, sorted by folder name. The row shows the folder name and path, the branch or **detached HEAD**, a **locked** tag when `git worktree lock` protects it, and **local changes** with the modified, untracked and conflicted counts, or **no local changes**. **changes not checked** means Gitbox ran out of time reading it; the next check fills it in.
+
+The row has the clone's three launch buttons and a ⋯ menu with **Reveal in Finder** (or Explorer, or files) and **Open with**. They open the worktree's folder, as the clone's account, with the same GitHub CLI warning as the clone. A worktree whose folder is gone reads **folder missing** and shows only its path; Git keeps its record until it is pruned in a terminal. Past 32 worktrees, a line reads **and N more linked worktrees**.
+
+Gitbox only lists worktrees: creating, removing and pruning them stays in Git. A worktree folder found under a clone root never joins an account as a clone.
+
 ## Account actions
 
 The account's ⋯ menu, on its card and its **All repos** header, works on the account folder: **Navigate to account**, **Reveal in Finder** (or Explorer, or files), **Open with**, **Find projects**, **Create repo**, **Edit account…**, **Change credential…** and **Delete account**. The folder exists once a clone is in it.

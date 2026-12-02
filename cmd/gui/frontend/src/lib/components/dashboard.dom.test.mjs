@@ -614,3 +614,21 @@ test('the account view and the account settings flag a missing or invalid harnes
   assert.ok(window.document.querySelector('[data-profile-issue="claude"]').textContent.includes('not an absolute folder'))
   await finish()
 })
+
+test('an out-of-date global gitignore block warns at startup when Go omits the duplicates (#521)', async t => {
+  // Go drops an empty duplicates list from the JSON; the footer must still
+  // build its messages instead of failing on the missing field.
+  const outdated = {
+    path: '/fixture/.gitignore_global', defaultPath: '/fixture/.gitignore_global', excludesfile: '/fixture/.gitignore_global',
+    excludesfileSet: true, fileExists: true, blockPresent: true, blockUpToDate: false, hasDuplicates: false, needsAction: true,
+  }
+  const { hydrate, screen, waitFor, finish, fireEvent } = await dashboard(t, {}, { responses: {
+    GetCheckGlobalGitignore: async () => true, CheckGlobalGitignore: async () => outdated,
+  } })
+  await hydrate()
+  await waitFor(() => assert.ok(screen.getByText('Global gitignore needs review')))
+  assert.ok(screen.getByRole('button', { name: 'Install' }))
+  await fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+  assert.ok(screen.getByText(/has an out-of-date recommended block/))
+  await finish()
+})

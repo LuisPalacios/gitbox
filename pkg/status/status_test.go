@@ -1,6 +1,7 @@
 package status
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -8,6 +9,7 @@ import (
 	"reflect"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
@@ -482,4 +484,88 @@ func TestClassify_StatusPriority(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A clone with linked worktrees reports each one's folder, branch and local
+// changes; a worktree whose folder is gone is missing, and no git runs for
+// it (#521).
+func TestCheckReportsLinkedWorktrees(t *testing.T) {
+	clone, _ := initTestRepo(t)
+	base := filepath.Dir(clone)
+	clean := filepath.Join(base, "wt-clean")
+	dirty := filepath.Join(base, "wt-dirty")
+	gone := filepath.Join(base, "wt-gone")
+	runGit(t, clone, "worktree", "add", "-q", "-b", "clean", clean)
+	runGit(t, clone, "worktree", "add", "-q", "--detach", dirty)
+	runGit(t, clone, "worktree", "add", "-q", "-b", "gone", gone)
+	writeFile(t, filepath.Join(dirty, "README.md"), "changed\n")
+	writeFile(t, filepath.Join(dirty, "new.txt"), "new\n")
+	if err := os.RemoveAll(gone); err != nil {
+		t.Fatal(err)
+	}
+	recorder := &dirRecorder{inner: git.Default}
+	git.SetRunnerForTest(t, recorder)
+
+	rs := CheckContext(t.Context(), clone)
+	if rs.State != Clean || len(rs.Worktrees) != 3 || rs.WorktreesOmitted != 0 {
+		t.Fatalf("state %v, worktrees %+v", rs.State, rs.Worktrees)
+	}
+	byName := map[string]WorktreeStatus{}
+	for _, w := range rs.Worktrees {
+		byName[filepath.Base(w.Path)] = w
+	}
+	if w := byName["wt-clean"]; w.Branch != "clean" || w.Detached || w.Missing || !w.ChangesKnown || w.Modified+w.Untracked != 0 {
+		t.Errorf("clean worktree = %+v", w)
+	}
+	if w := byName["wt-dirty"]; !w.Detached || w.Branch != "" || !w.ChangesKnown || w.Modified != 1 || w.Untracked != 1 {
+		t.Errorf("dirty worktree = %+v", w)
+	}
+	if w := byName["wt-gone"]; !w.Missing || w.ChangesKnown || w.Branch != "gone" {
+		t.Errorf("gone worktree = %+v", w)
+	}
+	ranInDirty := false
+	for _, dir := range recorder.dirs() {
+		if filepath.Base(dir) == "wt-gone" {
+			t.Errorf("git ran in the missing worktree %s", dir)
+		}
+		ranInDirty = ranInDirty || filepath.Base(dir) == "wt-dirty"
+	}
+	if !ranInDirty {
+		t.Error("positive control: git never ran in the present worktree")
+	}
+	// The worktree itself, checked as a clone, lists none of its own.
+	if ws := CheckContext(t.Context(), clean).Worktrees; ws != nil {
+		t.Errorf("a linked worktree reported worktrees %+v", ws)
+	}
+}
+
+func TestCheckCapsLinkedWorktrees(t *testing.T) {
+	clone, _ := initTestRepo(t)
+	for i := range MaxWorktrees + 2 {
+		runGit(t, clone, "worktree", "add", "-q", "--detach", filepath.Join(filepath.Dir(clone), fmt.Sprintf("wt-%02d", i)))
+	}
+	rs := CheckContext(t.Context(), clone)
+	if len(rs.Worktrees) != MaxWorktrees || rs.WorktreesOmitted != 2 {
+		t.Errorf("%d worktrees, %d omitted; want %d and 2", len(rs.Worktrees), rs.WorktreesOmitted, MaxWorktrees)
+	}
+}
+
+// dirRecorder records the folder of every git command.
+type dirRecorder struct {
+	inner git.Runner
+	mu    sync.Mutex
+	seen  []string
+}
+
+func (d *dirRecorder) Run(ctx context.Context, req git.Request) (git.Result, error) {
+	d.mu.Lock()
+	d.seen = append(d.seen, req.Dir)
+	d.mu.Unlock()
+	return d.inner.Run(ctx, req)
+}
+
+func (d *dirRecorder) dirs() []string {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return append([]string(nil), d.seen...)
 }
