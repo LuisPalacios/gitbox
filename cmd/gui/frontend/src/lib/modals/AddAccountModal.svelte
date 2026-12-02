@@ -35,6 +35,8 @@
   let addAccountError = '';
   let addAccountStep: 'form' | 'credential' = 'form';
   let addAcct = { key: '', provider: 'github', url: 'https://github.com', username: '', name: '', email: '', defaultBranch: 'main', credentialType: 'gcm' };
+  // A Bitbucket account's user name is the workspace that discovery lists (#533).
+  $: workspaceField = addAcct.provider === 'bitbucket';
 
   // A URL the form started with (an unmatched clone's server, #351)
   // survives picking a self-hosted provider, which has no URL of its own.
@@ -73,7 +75,7 @@
     if (!addAcct.key.trim()) { addAccountError = $t('accountForm.keyRequired'); return; }
     if (!addAcct.provider) { addAccountError = $t('accountForm.providerRequired'); return; }
     if (!addAcct.url.trim()) { addAccountError = $t('accountForm.urlRequired'); return; }
-    if (!addAcct.username.trim()) { addAccountError = $t('accountForm.usernameRequired'); return; }
+    if (!addAcct.username.trim()) { addAccountError = $t(workspaceField ? 'accountForm.workspaceRequired' : 'accountForm.usernameRequired'); return; }
     try {
       await bridge.addAccount(addAcct);
       await reloadFromDisk();
@@ -128,10 +130,10 @@
             <input class="form-input" id="aa-url" bind:value={addAcct.url} placeholder="https://github.com" translate="no" />
           </div>
           <div class="form-row">
-            <label class="form-label" for="aa-user">{$t('accountForm.username')}</label>
-            <input class="form-input" id="aa-user" bind:value={addAcct.username} placeholder="MyUser" translate="no" />
+            <label class="form-label" for="aa-user">{$t(workspaceField ? 'accountForm.workspace' : 'accountForm.username')}</label>
+            <input class="form-input" id="aa-user" bind:value={addAcct.username} placeholder={workspaceField ? 'my-workspace' : 'MyUser'} translate="no" />
           </div>
-          <p class="form-hint">{$t('accountForm.usernameHint')}</p>
+          <p class="form-hint">{$t(workspaceField ? 'accountForm.workspaceHint' : 'accountForm.usernameHint')}</p>
           <fieldset class="form-fieldset">
             <legend class="form-fieldset-legend">{$t('accountForm.identity')}</legend>
             <p class="form-fieldset-hint">{$t('accountForm.identityHint')}</p>

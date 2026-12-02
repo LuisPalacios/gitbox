@@ -21,7 +21,7 @@ Elige **Configuración guiada** para conectar una cuenta y obtener un primer pro
 El segundo paso pregunta dónde están guardados los proyectos y a quién pertenece la cuenta:
 
 1. Elige un recuadro: **GitHub**, **GitLab**, **Bitbucket**, o el recuadro de **Forgejo** y **Gitea**. En este último, elige cuál de los dos y escribe la **Dirección del servidor**.
-2. Escribe el usuario en ese servicio y después el nombre y el **Email**. Gitbox rellena los dos a partir de la identidad global de Git cuando existe, y los muestra como autor de los commits hechos con esta cuenta.
+2. Escribe el usuario en ese servicio y después el nombre y el **Email**. Para Bitbucket, el campo pide en su lugar el workspace: el `<workspace>` de `bitbucket.org/<workspace>/<repo>`, que puede no coincidir con el usuario de Bitbucket. Gitbox rellena los dos a partir de la identidad global de Git cuando existe, y los muestra como autor de los commits hechos con esta cuenta.
 3. Revisa el **Nombre de la carpeta de la cuenta** que propone Gitbox, como `github-alexdev`. Elige **Editar nombre de carpeta** para cambiarlo, con letras, números y guiones.
 
 ### Iniciar sesión con el navegador o con un token
@@ -56,7 +56,7 @@ Elige **Añadir cuenta** en **Más**, en la barra lateral. El formulario pide:
 - **Clave de cuenta**: un nombre corto con solo letras, números y guiones, como `github-alexdev`. También se convierte en el nombre de la carpeta de la cuenta en disco.
 - **Proveedor**: GitHub, GitLab, Gitea, Forgejo o Bitbucket.
 - **URL**: la dirección del servidor, como `https://github.com`.
-- **Usuario de Git**: el nombre de inicio de sesión en el proveedor, que se usa para las operaciones de Git y de la API.
+- **Usuario de Git**: el nombre de inicio de sesión en el proveedor, que se usa para las operaciones de Git y de la API. Para Bitbucket, el campo se llama **Workspace de Bitbucket** y recibe el workspace cuyos repositorios lista Gitbox.
 - **Identidad de autor de los commits de Git**: el **Nombre** y el **Email** que se usan solo como autor de los commits hechos con esta cuenta, nunca para autenticarse.
 - **Tipo de credencial**: **GCM**, **SSH** o **Token**.
 

@@ -80,6 +80,19 @@ test('step 1 offers the guided setup, says what it covers, and goes on to connec
   assert.deepEqual(native.unexpected, [])
 })
 
+test('Bitbucket asks for the workspace that discovery lists, not the user name (#533)', async (t) => {
+  const { screen, fireEvent, waitFor, native } = await firstRun(t)
+  await waitFor(() => assert.equal(guided(screen).disabled, false))
+  await fireEvent.click(guided(screen))
+  await waitFor(() => assert.ok(screen.getByLabelText('Your GitHub username')))
+  assert.equal(screen.queryByText(/bitbucket\.org\/<workspace>/), null)
+  await fireEvent.click(screen.getByRole('button', { name: 'Bitbucket' }))
+  await waitFor(() => assert.ok(screen.getByLabelText('Your Bitbucket workspace')))
+  assert.equal(screen.getByLabelText('Your Bitbucket workspace').getAttribute('autocomplete'), 'off')
+  assert.ok(screen.getByText(/bitbucket\.org\/<workspace>\/<repo>, which can differ from your user name/))
+  assert.deepEqual(native.unexpected, [])
+})
+
 test('managing remote hosts during local setup keeps the folder being edited', async (t) => {
   const { screen, fireEvent, waitFor, within, native, calls } = await firstRun(t, { withTabs: true })
   const folder = screen.getByRole('textbox')

@@ -139,7 +139,7 @@ A remote entry also has:
 | --- | --- |
 | `provider` | Required. `github`, `gitlab`, `gitea`, `forgejo`, `bitbucket` or `generic`. |
 | `url` | Required. Scheme and host, no path. |
-| `username` | Required. Username on the server. |
+| `username` | Required. Username on the server. For Bitbucket, the workspace that discovery lists. |
 | `name`, `email` | Required. Default Git identity of its clones. |
 | `default_credential_type` | `gcm`, `ssh` or `token`. |
 | `fetch_concurrency` | Fetches at once against its server, 1 to 8, default 2. Accounts on one server share it; the smallest wins. Eight transfers run at most overall. |
