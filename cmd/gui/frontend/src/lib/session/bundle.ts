@@ -71,6 +71,8 @@ export function createStoreBundle(id = '') {
             isDefault: r.isDefault,
             checkedAt: r.checkedAt,
             repairWarnings: status !== 'not cloned' && (!existing?.path || existing.path === r.path) ? existing?.repairWarnings : undefined,
+            worktrees: r.worktrees,
+            worktreesOmitted: r.worktreesOmitted,
           };
         }
       }

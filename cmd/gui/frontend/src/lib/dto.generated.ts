@@ -314,6 +314,18 @@ export interface SessionDTO {
   active?: boolean;
 }
 
+export interface WorktreeDTO {
+  path: string;
+  branch?: string;
+  detached?: boolean;
+  missing?: boolean;
+  locked?: boolean;
+  changesKnown?: boolean;
+  modified?: number;
+  untracked?: number;
+  conflicts?: number;
+}
+
 export interface StatusResult {
   source: string;
   repo: string;
@@ -330,6 +342,8 @@ export interface StatusResult {
   branch?: string;
   isDefault?: boolean;
   checkedAt?: string;
+  worktrees?: WorktreeDTO[];
+  worktreesOmitted?: number;
 }
 
 export interface StatusBatch {

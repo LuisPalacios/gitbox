@@ -15,6 +15,7 @@ import (
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
 	"github.com/LuisPalacios/gitbox/pkg/rpc"
+	"github.com/LuisPalacios/gitbox/pkg/status"
 	"github.com/LuisPalacios/gitbox/pkg/usererr"
 )
 
@@ -641,20 +642,20 @@ type payloadDecoder func(r *RemoteBackend, raw json.RawMessage) (any, error)
 // relayedEvents are the events a remote window takes from its server: the
 // P4 and P6 events of eventClass. TestRelayedEventsAreRemote keeps the two in step.
 var relayedEvents = map[string]payloadDecoder{
-	"status:one": func(_ *RemoteBackend, raw json.RawMessage) (any, error) {
+	"status:one": func(r *RemoteBackend, raw json.RawMessage) (any, error) {
 		var row StatusResult
 		if err := json.Unmarshal(raw, &row); err != nil {
 			return nil, err
 		}
 		row.Error = userText(row.Error)
-		return row, nil
+		return capWorktrees(r, []StatusResult{row})[0], nil
 	},
 	"status:batch": func(r *RemoteBackend, raw json.RawMessage) (any, error) {
 		var batch StatusBatch
 		if err := json.Unmarshal(raw, &batch); err != nil {
 			return nil, err
 		}
-		batch.Items = capList(r, "status:batch", batch.Items, 8)
+		batch.Items = capWorktrees(r, capList(r, "status:batch", batch.Items, 8))
 		return batch, nil
 	},
 	"status:updated": func(r *RemoteBackend, raw json.RawMessage) (any, error) {
@@ -662,7 +663,7 @@ var relayedEvents = map[string]payloadDecoder{
 		if err := json.Unmarshal(raw, &list); err != nil {
 			return nil, err
 		}
-		return capList(r, "status:updated", list, maxRemoteRepos), nil
+		return capWorktrees(r, capList(r, "status:updated", list, maxRemoteRepos)), nil
 	},
 	"fetch:start": typedPayload[fetchEventDTO],
 	"fetch:done": func(r *RemoteBackend, raw json.RawMessage) (any, error) {
@@ -822,6 +823,23 @@ func capList[T any](r *RemoteBackend, what string, list []T, limit int) []T {
 	}
 	r.truncated(what, len(list), limit)
 	return list[:limit]
+}
+
+// capWorktrees cuts each row's linked worktrees to status.MaxWorktrees,
+// adding the cut ones to its omitted count, which is never negative
+// (#521). Paths and branch names stay as the host sent them: they are
+// text for the row, and a launch checks a path before it runs.
+func capWorktrees(r *RemoteBackend, rows []StatusResult) []StatusResult {
+	for i := range rows {
+		row := &rows[i]
+		row.WorktreesOmitted = max(row.WorktreesOmitted, 0)
+		if n := len(row.Worktrees); n > status.MaxWorktrees {
+			row.Worktrees = capList(r, "worktrees", row.Worktrees, status.MaxWorktrees)
+			row.WorktreesOmitted += n - status.MaxWorktrees
+		}
+		row.WorktreesOmitted = min(row.WorktreesOmitted, maxRemoteRepos)
+	}
+	return rows
 }
 
 // capConfig keeps the first maxRemoteAccounts accounts, by key, and the

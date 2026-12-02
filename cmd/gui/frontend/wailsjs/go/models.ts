@@ -2154,6 +2154,34 @@ export namespace main {
 	}
 	
 	
+	export class WorktreeDTO {
+	    path: string;
+	    branch?: string;
+	    detached?: boolean;
+	    missing?: boolean;
+	    locked?: boolean;
+	    changesKnown?: boolean;
+	    modified?: number;
+	    untracked?: number;
+	    conflicts?: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new WorktreeDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.path = source["path"];
+	        this.branch = source["branch"];
+	        this.detached = source["detached"];
+	        this.missing = source["missing"];
+	        this.locked = source["locked"];
+	        this.changesKnown = source["changesKnown"];
+	        this.modified = source["modified"];
+	        this.untracked = source["untracked"];
+	        this.conflicts = source["conflicts"];
+	    }
+	}
 	export class StatusResult {
 	    source: string;
 	    repo: string;
@@ -2170,6 +2198,8 @@ export namespace main {
 	    branch?: string;
 	    isDefault?: boolean;
 	    checkedAt?: string;
+	    worktrees?: WorktreeDTO[];
+	    worktreesOmitted?: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new StatusResult(source);
@@ -2192,6 +2222,8 @@ export namespace main {
 	        this.branch = source["branch"];
 	        this.isDefault = source["isDefault"];
 	        this.checkedAt = source["checkedAt"];
+	        this.worktrees = this.convertValues(source["worktrees"], WorktreeDTO);
+	        this.worktreesOmitted = source["worktreesOmitted"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -2432,6 +2464,7 @@ export namespace main {
 	        this.saved = source["saved"];
 	    }
 	}
+	
 	
 	
 	

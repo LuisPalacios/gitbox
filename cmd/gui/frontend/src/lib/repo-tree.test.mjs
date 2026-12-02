@@ -5,7 +5,7 @@ import ts from 'typescript';
 
 const sourceCode = await readFile(new URL('./repo-tree.ts', import.meta.url), 'utf8');
 const { outputText } = ts.transpileModule(sourceCode, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
-const { repoTreeRows, compareRepoKeys, groupTreeRows } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+const { repoTreeRows, compareRepoKeys, groupTreeRows, worktreeRows, folderName } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 const source = (names, account = 'account-A') => ({ account, repos: Object.fromEntries(names.map(name => [name, {}])), repoOrder: names });
 test('I group cross-source children with retained action ownership and no duplicate rows', () => {
   const tree = repoTreeRows({ a: source(['parent', 'other']), b: source(['child'], 'account-B') }, { 'b/child': 'a/parent' }, new Set());
@@ -60,4 +60,16 @@ test('I list a container\'s placeholders after its clones and count them as chil
   assert.equal(tree.a[0].placeholders, 1);
   assert.deepEqual(tree.a[0].descendants, ['a/child']);
   assert.deepEqual(repoTreeRows({ a: source(['parent']) }, {}, new Set(['a/parent']), placeholders).a.map(row => row.key), ['a/parent']);
+});
+test('worktree rows sort by folder name and say what each one holds (#521)', () => {
+  const rows = worktreeRows([
+    { path: '/w/zeta', branch: 'z', changesKnown: true },
+    { path: 'C:\\w\\Alpha', detached: true, changesKnown: true, modified: 2 },
+    { path: '/w/gone', branch: 'g', missing: true, changesKnown: true },
+    { path: '/w/beta', branch: 'b' },
+  ]);
+  assert.deepEqual(rows.map(r => [r.name, r.state]), [['Alpha', 'changes'], ['beta', 'unknown'], ['gone', 'missing'], ['zeta', 'clean']]);
+  assert.deepEqual(worktreeRows(undefined), []);
+  assert.equal(folderName('/a/b/'), 'b');
+  assert.equal(folderName('D:\\x\\y'), 'y');
 });

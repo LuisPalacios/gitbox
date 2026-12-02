@@ -24,6 +24,10 @@
   let discoverSelected: Record<string, boolean> = {};
   let discoverFilter = '';
   let orgVisible: Record<string, boolean> = {};
+  // Hide forks and archived repositories (#521). Both start off on every
+  // open and are never saved.
+  let hideForks = false;
+  let hideArchived = false;
 
   export function open(accountKey: string) {
     discoverModal = accountKey;
@@ -34,6 +38,8 @@
     discoverSelected = {};
     discoverFilter = '';
     orgVisible = {};
+    hideForks = false;
+    hideArchived = false;
     bridge.discover(accountKey);
   }
 
@@ -67,16 +73,20 @@
   function ownerOf(fullName: string): string { return fullName.split('/', 2)[0]; }
 
   $: owners = [...new Set(discoverRepos.map((r) => ownerOf(r.fullName)))].sort();
-  $: ownerCounts = discoverRepos.reduce<Record<string, number>>((acc, r) => {
+  $: forkCount = discoverRepos.filter((r) => r.fork).length;
+  $: archivedCount = discoverRepos.filter((r) => r.archived).length;
+  // The repositories the kind toggles leave shown.
+  $: shownByKind = discoverRepos.filter((r) => !(hideForks && r.fork) && !(hideArchived && r.archived));
+  $: ownerCounts = shownByKind.reduce<Record<string, number>>((acc, r) => {
     const o = ownerOf(r.fullName);
     acc[o] = (acc[o] || 0) + 1;
     return acc;
   }, {});
   $: showOwnerSection = owners.length > 1;
-  $: filteredByOwner = discoverRepos.filter((r) => orgVisible[ownerOf(r.fullName)] !== false);
-  $: filteredDiscoverRepos = discoverFilter.trim()
-    ? filteredByOwner.filter((r) => r.fullName.toLowerCase().includes(discoverFilter.trim().toLowerCase()))
-    : filteredByOwner;
+  $: needle = discoverFilter.trim().toLowerCase();
+  // Shown by the kind toggles and the text filter, whatever the owner.
+  $: shownByKindAndText = needle ? shownByKind.filter((r) => r.fullName.toLowerCase().includes(needle)) : shownByKind;
+  $: filteredDiscoverRepos = shownByKindAndText.filter((r) => orgVisible[ownerOf(r.fullName)] !== false);
   $: existingRepos = discoverModal ? ($sources[discoverModal]?.repos || {}) : {};
   $: selectableRepos = filteredDiscoverRepos.filter((r) => !existingRepos[r.fullName]);
   $: selectedCount = Object.values(discoverSelected).filter(Boolean).length;
@@ -90,6 +100,25 @@
       for (const r of selectableRepos) discoverSelected[r.fullName] = true;
       discoverSelected = discoverSelected;
     }
+  }
+
+  // Turning a kind toggle on drops the selections it hides, as hiding an
+  // owner does, so Add & Pull never adds a repository that is not shown.
+  function toggleKind(kind: 'fork' | 'archived') {
+    if (kind === 'fork') hideForks = !hideForks; else hideArchived = !hideArchived;
+    const hiding = kind === 'fork' ? hideForks : hideArchived;
+    if (!hiding) return;
+    const next = { ...discoverSelected };
+    for (const r of discoverRepos) {
+      if ((kind === 'fork' ? r.fork : r.archived)) delete next[r.fullName];
+    }
+    discoverSelected = next;
+  }
+
+  // The repositories of one owner that selecting the owner picks: the ones
+  // shown by the kind toggles and the text filter, not yet added.
+  function ownerEligible(owner: string, shown: DiscoverResult[], existing: Record<string, unknown>): DiscoverResult[] {
+    return shown.filter((r) => ownerOf(r.fullName) === owner && !existing[r.fullName]);
   }
 
   function toggleOwnerVisibility(owner: string) {
@@ -108,8 +137,7 @@
     if (orgVisible[owner] === false) {
       orgVisible = { ...orgVisible, [owner]: true };
     }
-    const existing = discoverModal ? ($sources[discoverModal]?.repos || {}) : {};
-    const eligible = discoverRepos.filter((r) => ownerOf(r.fullName) === owner && !existing[r.fullName]);
+    const eligible = ownerEligible(owner, shownByKindAndText, existingRepos);
     const allOn = eligible.length > 0 && eligible.every((r) => discoverSelected[r.fullName]);
     const next = { ...discoverSelected };
     for (const r of eligible) next[r.fullName] = !allOn;
@@ -223,11 +251,27 @@
               </button>
             {/if}
           </div>
+          {#if forkCount > 0 || archivedCount > 0}
+            <div class="discover-kinds">
+              {#if forkCount > 0}
+                <label class="kind-toggle" title={$t('discover.hideForksTip')}>
+                  <input type="checkbox" checked={hideForks} on:change={() => toggleKind('fork')} />
+                  {$t('discover.hideForks', { count: forkCount })}
+                </label>
+              {/if}
+              {#if archivedCount > 0}
+                <label class="kind-toggle" title={$t('discover.hideArchivedTip')}>
+                  <input type="checkbox" checked={hideArchived} on:change={() => toggleKind('archived')} />
+                  {$t('discover.hideArchived', { count: archivedCount })}
+                </label>
+              {/if}
+            </div>
+          {/if}
           {#if showOwnerSection}
             <div class="discover-orgs">
               {#each owners as owner}
                 {@const on = orgVisible[owner] !== false}
-                {@const eligible = discoverRepos.filter((r) => ownerOf(r.fullName) === owner && !(discoverModal && $sources[discoverModal]?.repos?.[r.fullName]))}
+                {@const eligible = ownerEligible(owner, shownByKindAndText, existingRepos)}
                 {@const allSel = eligible.length > 0 && eligible.every((r) => discoverSelected[r.fullName])}
                 {@const someSel = eligible.some((r) => discoverSelected[r.fullName])}
                 <span class="org-badge" class:is-on={on}>
@@ -247,7 +291,7 @@
           <input class="form-input discover-filter" type="text" placeholder={$t('discover.filter')} bind:value={discoverFilter} />
           <label class="dr dr-all">
             <input type="checkbox" checked={allSelected} on:change={toggleAll} />
-            <span class="dr-name">{$t('discover.selectAll')}{discoverFilter ? ` (${$t('discover.filtered')})` : ''}</span>
+            <span class="dr-name">{$t('discover.selectAll')}{discoverFilter || hideForks || hideArchived ? ` (${$t('discover.filtered')})` : ''}</span>
           </label>
           {#each filteredDiscoverRepos as repo}
             {@const alreadyAdded = !!($sources[discoverModal]?.repos?.[repo.fullName])}
@@ -283,6 +327,9 @@
   .dr-tag { font-size: 9px; padding: 1px 5px; background: var(--bg-hover); color: var(--text-dim); border-radius: 3px; }
   .dr-disabled { opacity: 0.4; cursor: default; }
   .dr-disabled:hover { background: transparent; }
+  .discover-kinds { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin: 0 0 10px; }
+  .kind-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer; user-select: none; }
+  .kind-toggle input { margin: 0; accent-color: #4B95E9; }
   .discover-orgs { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
   .org-badge {
     display: inline-flex; align-items: center; gap: 6px;

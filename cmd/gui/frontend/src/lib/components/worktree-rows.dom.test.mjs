@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { mount } from '../testing/mount.mjs'
+
+// Linked worktrees under their clone (#521): each shows its folder, branch
+// and local changes; its launchers open in the worktree folder as the
+// clone's account, with the GitHub CLI check; a missing one shows its path
+// and nothing to click.
+const repoKey = 'src/me/app'
+const harnesses = [{ name: 'Claude Code', command: 'claude', args: [] }, { name: 'Codex', command: 'codex', args: ['--full-auto'] }]
+const editors = [{ name: 'VS Code', command: 'code' }]
+const profiles = [{ id: 'wez', name: 'WezTerm', terminal: 'WezTerm', shell: 'zsh', default: true }]
+const worktrees = [
+  { path: '/clones/app-feature', branch: 'feature/login', changesKnown: true, modified: 2, untracked: 1 },
+  { path: '/clones/app-review', detached: true, changesKnown: true, locked: true },
+  { path: '/clones/app-gone', branch: 'old', missing: true },
+  { path: '/clones/app-slow', branch: 'slow\u001b[31m\r\nbranch' },
+]
+
+const called = (native, name) => native.calls.filter((c) => c.name === name).map((c) => c.args)
+
+async function show(t, { actionMenuRepo = null, showWorktrees = true, omitted = 0 } = {}) {
+  const ui = await mount(t)
+  const native = ui.fakeBridge(ui.window, {
+    OpenInAIHarness: async () => {}, OpenInApp: async () => {}, OpenProfile: async () => {}, OpenInExplorer: async () => {},
+    CheckGitHubCLIAccount: async () => ({ mismatch: false }),
+  })
+  ui.defaultBundle.configStore.set({ accounts: { 'github-me': { provider: 'github' } }, sources: { src: { account: 'github-me', repos: { 'me/app': {} } } } })
+  ui.repoStates.set({ [repoKey]: { status: 'clean', path: '/clones/app', progress: 0, behind: 0, ahead: 0, modified: 0, untracked: 0, worktrees, worktreesOmitted: omitted } })
+  const toggled = []
+  const rowProps = {
+    deleteMode: false, folderDeleteFailures: {}, fetchingRepos: {}, collapsedRepos: new Set(), workspaceChoices: new Set(),
+    revealLabel: 'Reveal in Finder', configEditors: editors, configProfiles: profiles, configAIHarnesses: harnesses,
+    actionMenuRepo, openPRPopover: null, expandedRepo: null, repoDetail: null, detailLoading: false,
+    repoActions: () => ({}), credentialStatuses: {}, fixProofCredential: () => {}, activateRepoRow: () => {}, askDelete: () => {},
+    syncRepo: () => {}, cloneRepo: () => {}, fetchRepo: () => {}, toggleActionMenu: (key) => toggled.push(key), closeActionMenu: () => {},
+    togglePRPopover: () => {}, sweepBranches: () => {}, toggleContainer: async () => {}, rescanContainer: async () => {},
+    chooseWorkspace: async () => {}, findWorkspaceFolder: async () => {}, toggleRepoCollapsed: () => {}, isContainerRepo: () => false,
+    showAccountView: () => {},
+  }
+  ui.render(ui.RepoTree, {
+    props: { rows: [{ key: repoKey, sourceKey: 'src', repoName: 'me/app', depth: 0, childCount: 0, descendants: [], placeholders: 0 }], groupSource: 'src', rowProps, showWorktrees },
+  })
+  return { ui, native, toggled }
+}
+
+const rowOf = (ui, name) => {
+  const el = ui.screen.getByText(name, { selector: '.worktree-row .name' }).closest('.worktree-row')
+  return { el, q: ui.within(el) }
+}
+
+test('each linked worktree shows its folder, branch and local changes under its clone', async (t) => {
+  const { ui } = await show(t)
+  const names = [...ui.window.document.querySelectorAll('.worktree-row .name')].map((el) => el.textContent)
+  assert.deepEqual(names, ['app-feature', 'app-gone', 'app-review', 'app-slow'])
+  const feature = rowOf(ui, 'app-feature')
+  assert.ok(feature.q.getByText('/clones/app-feature'))
+  assert.ok(feature.q.getByText('feature/login'))
+  assert.ok(feature.q.getByText('local changes'))
+  assert.ok(feature.q.getByText('✎2'))
+  const review = rowOf(ui, 'app-review')
+  assert.ok(review.q.getByText('detached HEAD'))
+  assert.ok(review.q.getByText('locked'))
+  assert.ok(review.q.getByText('no local changes'))
+  assert.ok(rowOf(ui, 'app-slow').q.getByText('changes not checked'))
+  // A branch name with control characters is text, not markup.
+  const badge = rowOf(ui, 'app-slow').el.querySelector('.branch-badge')
+  assert.equal(badge.textContent, 'slow\u001b[31m\r\nbranch')
+  assert.equal(badge.children.length, 0)
+})
+
+test('a missing worktree shows its path and offers nothing to click', async (t) => {
+  const { ui } = await show(t)
+  const gone = rowOf(ui, 'app-gone')
+  assert.ok(gone.q.getByText('folder missing'))
+  assert.ok(gone.q.getByText('/clones/app-gone'))
+  assert.equal(gone.el.querySelectorAll('button').length, 0)
+  // Positive control: a present worktree has its four buttons.
+  assert.equal(rowOf(ui, 'app-feature').el.querySelectorAll('button').length, 4)
+})
+
+test('the launchers open in the worktree folder as the clone account, with the gh check', async (t) => {
+  const { ui, native } = await show(t)
+  const feature = rowOf(ui, 'app-feature')
+  await ui.fireEvent.click(feature.q.getByRole('button', { name: 'Open with Claude Code' }))
+  await ui.fireEvent.click(feature.q.getByRole('button', { name: 'Open with VS Code' }))
+  await ui.fireEvent.click(feature.q.getByRole('button', { name: 'Open with WezTerm' }))
+  await ui.waitFor(() => assert.equal(called(native, 'CheckGitHubCLIAccount').length, 2))
+  assert.deepEqual(called(native, 'OpenInAIHarness'), [['github-me', '/clones/app-feature', 'claude', []]])
+  assert.deepEqual(called(native, 'OpenInApp'), [['/clones/app-feature', 'code']])
+  assert.deepEqual(called(native, 'OpenProfile'), [['/clones/app-feature', 'wez']])
+  assert.deepEqual(called(native, 'CheckGitHubCLIAccount'), [['github-me'], ['github-me']])
+})
+
+test("a worktree's menu reveals its folder and opens it with every launcher, without the provider page", async (t) => {
+  const { ui, native, toggled } = await show(t, { actionMenuRepo: `${repoKey}@worktree:/clones/app-review` })
+  const review = rowOf(ui, 'app-review')
+  await ui.fireEvent.click(review.q.getByRole('button', { name: 'Worktree actions' }))
+  assert.deepEqual(toggled, [`${repoKey}@worktree:/clones/app-review`])
+  const menu = ui.within(review.el.querySelector('.launcher-menu'))
+  assert.equal(menu.queryByRole('menuitem', { name: /Navigate to repo/ }), null)
+  await ui.fireEvent.click(menu.getByRole('menuitem', { name: /Codex/ }))
+  await ui.fireEvent.click(menu.getByRole('menuitem', { name: /Reveal in Finder/ }))
+  await ui.waitFor(() => assert.equal(called(native, 'CheckGitHubCLIAccount').length, 1))
+  assert.deepEqual(called(native, 'OpenInAIHarness'), [['github-me', '/clones/app-review', 'codex', ['--full-auto']]])
+  assert.deepEqual(called(native, 'OpenInExplorer'), [['/clones/app-review']])
+})
+
+test("the clone row's own menu still opens the provider page", async (t) => {
+  const { ui } = await show(t, { actionMenuRepo: repoKey })
+  const menu = ui.within(ui.window.document.querySelector('.repo-row .launcher-menu'))
+  assert.ok(menu.getByRole('menuitem', { name: /Navigate to repo/ }))
+  assert.ok(menu.getByRole('menuitem', { name: /Reveal in Finder/ }))
+})
+
+test('a view without worktrees shows none', async (t) => {
+  const { ui } = await show(t, { showWorktrees: false })
+  assert.ok(ui.window.document.querySelector('.repo-row'))
+  assert.equal(ui.window.document.querySelectorAll('.worktree-row').length, 0)
+})
+
+test('worktrees past the cap show as one line', async (t) => {
+  const { ui } = await show(t, { omitted: 5 })
+  assert.ok(ui.screen.getByText('and 5 more linked worktrees'))
+})

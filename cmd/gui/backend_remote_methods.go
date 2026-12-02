@@ -117,7 +117,7 @@ func (r *RemoteBackend) FixGlobalGCMConfig() error       { return r.callErr("Fix
 func (r *RemoteBackend) BeginStatus(passID uint64) error { return r.invoke("BeginStatus", nil, passID) }
 
 func (r *RemoteBackend) GetAllStatus() []StatusResult {
-	return capList(r, "statuses", remoteValue[[]StatusResult](r, "GetAllStatus"), maxRemoteRepos)
+	return capWorktrees(r, capList(r, "statuses", remoteValue[[]StatusResult](r, "GetAllStatus"), maxRemoteRepos))
 }
 func (r *RemoteBackend) GetCheckGlobalGitignore() bool {
 	return remoteValue[bool](r, "GetCheckGlobalGitignore")

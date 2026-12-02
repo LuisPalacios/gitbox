@@ -1658,6 +1658,37 @@ type StatusResult struct {
 	CheckedAt    string      `json:"checkedAt,omitempty"`
 	sweepStarted time.Time
 	pullEvidence status.PullEvidence
+
+	// Worktrees are the clone's linked worktrees (#521); WorktreesOmitted
+	// counts the ones past status.MaxWorktrees.
+	Worktrees        []WorktreeDTO `json:"worktrees,omitempty"`
+	WorktreesOmitted int           `json:"worktreesOmitted,omitempty"`
+}
+
+// WorktreeDTO is one linked worktree of a clone. Its path and branch are
+// data for the row and its launchers, and never part of an error text.
+type WorktreeDTO struct {
+	Path         string `json:"path"`
+	Branch       string `json:"branch,omitempty"`
+	Detached     bool   `json:"detached,omitempty"`
+	Missing      bool   `json:"missing,omitempty"`
+	Locked       bool   `json:"locked,omitempty"`
+	ChangesKnown bool   `json:"changesKnown,omitempty"`
+	Modified     int    `json:"modified,omitempty"`
+	Untracked    int    `json:"untracked,omitempty"`
+	Conflicts    int    `json:"conflicts,omitempty"`
+}
+
+func toWorktreeDTOs(list []status.WorktreeStatus) []WorktreeDTO {
+	if len(list) == 0 {
+		return nil
+	}
+	out := make([]WorktreeDTO, len(list))
+	for i, w := range list {
+		out[i] = WorktreeDTO{Path: w.Path, Branch: w.Branch, Detached: w.Detached, Missing: w.Missing, Locked: w.Locked,
+			ChangesKnown: w.ChangesKnown, Modified: w.Modified, Untracked: w.Untracked, Conflicts: w.Conflicts}
+	}
+	return out
 }
 
 func toStatusResult(rs status.RepoStatus) StatusResult {
@@ -1681,6 +1712,9 @@ func toStatusResult(rs status.RepoStatus) StatusResult {
 		Branch:       rs.Branch,
 		IsDefault:    isDefault,
 		pullEvidence: rs.Pull,
+
+		Worktrees:        toWorktreeDTOs(rs.Worktrees),
+		WorktreesOmitted: rs.WorktreesOmitted,
 	}
 }
 

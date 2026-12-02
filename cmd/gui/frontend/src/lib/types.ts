@@ -151,6 +151,22 @@ export interface StatusResult {
   branch?: string;
   isDefault?: boolean;
   checkedAt?: string;
+  worktrees?: WorktreeInfo[];
+  worktreesOmitted?: number;
+}
+
+// One linked worktree of a clone (#521). A missing one's folder is gone;
+// changesKnown is false when its local changes were not read.
+export interface WorktreeInfo {
+  path: string;
+  branch?: string;
+  detached?: boolean;
+  missing?: boolean;
+  locked?: boolean;
+  changesKnown?: boolean;
+  modified?: number;
+  untracked?: number;
+  conflicts?: number;
 }
 
 export interface DiscoverResult {
@@ -192,6 +208,8 @@ export interface RepoState {
   problem?: ErrorInfo;
   failedOperation?: "clone" | "pull" | "fetch";
   repairWarnings?: string[];
+  worktrees?: WorktreeInfo[];
+  worktreesOmitted?: number;
 }
 
 // Banner states from the global git config checks (App.svelte).

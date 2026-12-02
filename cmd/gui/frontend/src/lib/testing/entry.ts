@@ -12,6 +12,9 @@ export { default as RemoteHostsPage } from '../components/RemoteHostsPage.svelte
 export { default as PreferencesPage } from '../components/prefs/PreferencesPage.svelte'
 export { default as RemoteConnected } from '../components/RemoteConnected.svelte'
 export { default as OrphansModal } from '../modals/OrphansModal.svelte'
+// Find projects and the repo tree with linked worktrees (#521).
+export { default as DiscoverModal } from '../modals/DiscoverModal.svelte'
+export { default as RepoTree } from '../components/RepoTree.svelte'
 // The window's own stores: the default session's bundle, which the shared
 // stores follow while it is active (#381).
 import { defaultBundle } from '../session/active'

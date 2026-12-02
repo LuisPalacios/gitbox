@@ -1,4 +1,4 @@
-import type { SourceDTO } from './types';
+import type { SourceDTO, WorktreeInfo } from './types';
 
 export interface RepoRow {
   key: string;
@@ -94,4 +94,31 @@ export function groupTreeRows(keys: string[], sources: Record<string, SourceDTO>
   const tree = repoTreeRows(picked, nesting, collapsed);
   return Object.keys(tree).filter(sourceKey => tree[sourceKey].length > 0).sort(collator.compare)
     .map(sourceKey => ({ sourceKey, rows: tree[sourceKey], count: new Set(tree[sourceKey].flatMap(row => [row.key, ...row.descendants])).size }));
+}
+
+// One linked worktree under its clone (#521): the folder's last segment as
+// its name, and what the row says about it.
+export interface WorktreeRow {
+  name: string;
+  worktree: WorktreeInfo;
+  // 'missing': its folder is gone; 'changes': local changes; 'clean': none;
+  // 'unknown': its changes were not read.
+  state: 'missing' | 'changes' | 'clean' | 'unknown';
+}
+
+// The folder name at the end of a path, for either separator.
+export function folderName(path: string): string {
+  const parts = path.split(/[\\/]/).filter(Boolean);
+  return parts[parts.length - 1] || path;
+}
+
+// A clone's worktree rows, alphabetically by folder name, then by path.
+export function worktreeRows(worktrees: WorktreeInfo[] | undefined): WorktreeRow[] {
+  return (worktrees || [])
+    .map((worktree) => {
+      const changes = (worktree.modified || 0) + (worktree.untracked || 0) + (worktree.conflicts || 0);
+      const state: WorktreeRow['state'] = worktree.missing ? 'missing' : !worktree.changesKnown ? 'unknown' : changes > 0 ? 'changes' : 'clean';
+      return { name: folderName(worktree.path), worktree, state };
+    })
+    .sort((a, b) => collator.compare(a.name, b.name) || collator.compare(a.worktree.path, b.worktree.path));
 }
