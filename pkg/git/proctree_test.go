@@ -18,6 +18,9 @@ import (
 const procTreeEnv = "GITBOX_TEST_PROCTREE"
 
 func TestMain(m *testing.M) {
+	if mode := os.Getenv(fakeSignerEnv); mode != "" {
+		os.Exit(runFakeSigner(mode, os.Args[1:]))
+	}
 	if url := os.Getenv(credentialScheduleEnv); url != "" {
 		os.Exit(runCredentialScheduleHelper(url))
 	}

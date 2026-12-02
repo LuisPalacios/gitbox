@@ -25,6 +25,14 @@ func (procTree) prepare(cmd *exec.Cmd) {
 	cmd.SysProcAttr.Setpgid = true
 }
 
+// detachTerminal starts cmd in a session of its own, without a controlling
+// terminal. A new session is also a new process group led by cmd, so the
+// tree is stopped the same way. Call it after prepare and before Start.
+func detachTerminal(cmd *exec.Cmd) {
+	cmd.SysProcAttr.Setpgid = false
+	cmd.SysProcAttr.Setsid = true
+}
+
 // attach has nothing to do on Unix: the group exists from the start.
 func (procTree) attach(*exec.Cmd) {}
 
