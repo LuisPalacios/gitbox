@@ -31,8 +31,11 @@
   export let actionMenuRepo: string | null;
   export let toggleActionMenu: (key: string) => void;
   export let closeActionMenu: () => void;
+  // Fade a clean worktree as RepoRow fades a calm clone (#544).
+  export let fadeHealthy = false;
 
   $: w = row.worktree;
+  $: calm = fadeHealthy && row.state === 'clean';
   $: sc = (s: string) => statusColor(s, $themeStore);
   $: quickHarness = configAIHarnesses[0] || null;
   $: quickEditor = configEditors[0] || null;
@@ -68,7 +71,7 @@
   }
 </script>
 
-<div class="worktree-row" class:missing={row.state === 'missing'} style="--depth: {depth}"
+<div class="worktree-row" class:missing={row.state === 'missing'} class:calm style="--depth: {depth}"
   title={row.state === 'missing' ? $t('worktree.missingTip') : $t('worktree.tip', { path: w.path })}>
   <span class="glyph" aria-hidden="true">⎇</span>
   <span class="name">{row.name}</span>
@@ -109,6 +112,8 @@
           on:click|stopPropagation={() => openProfile(pr.id)}><BrandIcon name={terminalLogo(pr.terminal, pr.shell)} /></button>
       {/if}
     </span>
+    <!-- The clone row's refresh column, kept empty so the launchers line up (#544). -->
+    <span class="fetch-slot" aria-hidden="true"></span>
     <div class="action-menu-container">
       <button class="icon-btn btn-kebab" on:click|stopPropagation={() => toggleActionMenu(menuKey)} title={$t('worktree.actions')} aria-label={$t('worktree.actions')} aria-haspopup="menu"><UIIcon name="dots" /></button>
       {#if actionMenuRepo === menuKey}
@@ -154,7 +159,11 @@
   .sbadge { font-size: 11px; font-weight: 600; white-space: nowrap; flex: none; }
   .launch-group { display: inline-flex; align-items: center; gap: 1px; flex-shrink: 0; }
   .btn-launch { color: var(--text-secondary); }
+  .fetch-slot { flex: none; width: var(--icon-btn); }
   .action-menu-container { position: relative; }
+  /* Same fade as a calm clone row, so the launchers look alike. */
+  .worktree-row.calm { opacity: 0.75; }
+  .worktree-row.calm:hover, .worktree-row.calm:focus-within { opacity: 1; }
   @container content (max-width: 620px) {
     .worktree-row { gap: 4px; --indent: 12px; }
     .path { display: none; }

@@ -58,7 +58,7 @@
       <WorktreeRow row={wt} depth={depth + 1} accountKey={accountKey || rowSourceKey} menuKey={`${repoKey}@worktree:${wt.worktree.path}`}
         deleteMode={shared.deleteMode} revealLabel={shared.revealLabel} configEditors={shared.configEditors} configProfiles={shared.configProfiles}
         configAIHarnesses={shared.configAIHarnesses} actionMenuRepo={shared.actionMenuRepo} toggleActionMenu={shared.toggleActionMenu}
-        closeActionMenu={shared.closeActionMenu} />
+        closeActionMenu={shared.closeActionMenu} {fadeHealthy} />
     {/each}
     {#if (state.worktreesOmitted ?? 0) > 0}
       <div class="worktrees-more" style="--depth: {depth + 1}">{$t('worktree.more', { n: state.worktreesOmitted ?? 0 })}</div>
