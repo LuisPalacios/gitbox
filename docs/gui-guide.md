@@ -121,7 +121,7 @@ The opened clone has three tabs: **Changes**, **History** and **Git configuratio
 - A hollow blue ring marks a version that is **Not published** yet, and a dashed node marks an **Incoming** version the server has and the clone lacks.
 - Branch names are pills; the cloud marks how far the current branch's copy on the server reaches.
 - **Load older history** reads the next 200 versions, up to the latest 10,000. Only the rows in view are drawn, so long histories scroll smoothly.
-- The panel at the right names the one next step for the clone's state, such as **All up to date**, **Unsaved changes** or **Incoming**, and says where it happens.
+- The line above the graph names the one next step for the clone's state, such as **All up to date**, **Unsaved changes** or **Incoming**, and says where it happens.
 - **Git terms**, on by default, shows the Git word beside each plain label (`HEAD`, `working tree`, `ahead`, `behind`) and each version's short hash. Turning it off hides them on every clone page.
 - With reduced motion turned on in the system, every transition becomes a short fade.
 

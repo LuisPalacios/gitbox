@@ -120,13 +120,14 @@
 </script>
 
 <div class="history" class:page={variant === 'page'}>
+  <div class="history-head">
+    <HistoryPanel {step} />
+    <label class="terms" title={$t('history.gitTermsTip')}>
+      <input type="checkbox" role="switch" bind:checked={$gitTerms} />
+      <span>{$t('history.gitTerms')}</span>
+    </label>
+  </div>
   <div class="history-main">
-    <div class="history-toolbar">
-      <label class="terms" title={$t('history.gitTermsTip')}>
-        <input type="checkbox" role="switch" bind:checked={$gitTerms} />
-        <span>{$t('history.gitTerms')}</span>
-      </label>
-    </div>
     {#if problem}
       <ErrorExplanation info={problem} {accountKey} {actions} />
     {/if}
@@ -212,25 +213,19 @@
       </div>
     {/if}
   </div>
-  <HistoryPanel {step} />
 </div>
 
 <style>
-  .history {
-    container: history / inline-size;
-    display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; align-items: start; min-width: 0;
-  }
-  @container history (max-width: 640px) {
-    .history { grid-template-columns: minmax(0, 1fr); }
-    .history > :global(.history-panel) { order: -1; }
-  }
+  /* The next step sits in one line above the graph, so the graph keeps the
+     tab's whole width. */
+  .history { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .history-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
   .history-main { min-width: 0; }
-  .history-toolbar { display: flex; justify-content: flex-end; margin-bottom: 4px; }
-  .terms { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer; }
+  .terms { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
   .history-note { margin: 8px 0; font-size: 12px; color: var(--text-muted); }
 
   .graph-scroll { position: relative; overflow-y: auto; height: 320px; border-radius: 8px; }
-  .page .graph-scroll { height: max(320px, calc(100vh - 260px)); }
+  .page .graph-scroll { height: max(320px, calc(100vh - 250px)); }
   .graph-space { position: relative; }
   .graph-row {
     position: absolute; left: 0; right: 0; height: 44px; display: flex; align-items: stretch; gap: 8px;

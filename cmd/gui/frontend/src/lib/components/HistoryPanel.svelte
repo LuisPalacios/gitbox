@@ -1,7 +1,7 @@
 <script lang="ts">
-  // The History tab's side panel (#548): the one next step that fits the
-  // clone's state. The save and publish panels fill it in later work; for
-  // now it explains each state and where the step happens.
+  // The History tab's next step (#548): one line above the graph that names
+  // the step that fits the clone's state and where it happens, so the graph
+  // keeps the whole width. The save and publish panels grow from it later.
   import { fade, fly } from 'svelte/transition';
   import { t } from '../i18n';
   import { gitTerms } from '../gitterms';
@@ -15,25 +15,26 @@
 </script>
 
 <aside class="history-panel" aria-live="polite">
-  <div class="panel-label">{$t('history.next')}</div>
+  <span class="panel-label">{$t('history.next')}</span>
   {#key step.key}
-    <div class="panel-step" class:calm={step.key === 'upToDate'} in:enter>
+    <span class="panel-step" in:enter>
       <h3 class="panel-title">
         {$t(`history.step.${step.key}.title`)}
         {#if $gitTerms}<span class="git-term" translate="no">{GIT_TERMS[step.key]}</span>{/if}
       </h3>
-      <p class="panel-body">{$t(`history.step.${step.key}.body`, { n: step.count })}</p>
-    </div>
+      <span class="panel-body">{$t(`history.step.${step.key}.body`, { n: step.count })}</span>
+    </span>
   {/key}
 </aside>
 
 <style>
   .history-panel {
-    align-self: start; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px;
-    background: var(--bg-card); min-width: 0;
+    flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px;
+    padding: 7px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card);
   }
-  .panel-label { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
-  .panel-title { margin: 0 0 6px; font-size: 15px; font-weight: 650; color: var(--text-primary); display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
-  .panel-body { margin: 0; font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
+  .panel-label { flex: none; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+  .panel-step { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 2px; }
+  .panel-title { margin: 0; font-size: 14px; font-weight: 650; color: var(--text-primary); display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+  .panel-body { font-size: 13px; line-height: 1.4; color: var(--text-secondary); }
   .git-term { font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 11px; font-weight: 500; color: var(--text-muted); }
 </style>

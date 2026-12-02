@@ -121,7 +121,7 @@ El clon abierto tiene tres pestañas: **Cambios**, **Historial** y **Configuraci
 - Un anillo azul hueco marca una versión **Sin publicar** todavía, y un nodo discontinuo marca una versión **Entrante** que tiene el servidor y le falta al clon.
 - Los nombres de rama son píldoras; la nube marca hasta dónde llega la copia en el servidor de la rama actual.
 - **Cargar historial anterior** lee las 200 versiones siguientes, hasta las últimas 10.000. Solo se dibujan las filas visibles, así que los historiales largos se desplazan con fluidez.
-- El panel de la derecha nombra el único siguiente paso para el estado del clon, como **Todo al día**, **Cambios sin guardar** o **Entrante**, y dice dónde se hace.
+- La línea encima del grafo nombra el único siguiente paso para el estado del clon, como **Todo al día**, **Cambios sin guardar** o **Entrante**, y dice dónde se hace.
 - **Términos git**, activado por defecto, muestra la palabra de Git junto a cada etiqueta sencilla (`HEAD`, `working tree`, `ahead`, `behind`) y el hash corto de cada versión. Al desactivarlo se ocultan en todas las páginas de clon.
 - Con el movimiento reducido activado en el sistema, cada transición se convierte en un fundido breve.
 
