@@ -62,7 +62,7 @@ func TestMacHarnessShellLine(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := MacHarnessShellLine(tc.path, tc.argv); got != tc.want {
+			if got := macHarnessShellLine(tc.path, tc.argv); got != tc.want {
 				t.Errorf("MacHarnessShellLine:\n got  %q\n want %q", got, tc.want)
 			}
 		})
@@ -71,7 +71,7 @@ func TestMacHarnessShellLine(t *testing.T) {
 
 func TestMacAppleScript(t *testing.T) {
 	t.Run("Terminal uses do script", func(t *testing.T) {
-		got := MacAppleScript("Terminal", "/a", []string{"claude"})
+		got := macAppleScript("Terminal", "/a", []string{"claude"})
 		if !strings.Contains(got, `tell application "Terminal"`) {
 			t.Errorf("missing Terminal tell block: %q", got)
 		}
@@ -80,7 +80,7 @@ func TestMacAppleScript(t *testing.T) {
 		}
 	})
 	t.Run("iTerm creates a new window and writes text", func(t *testing.T) {
-		got := MacAppleScript("iTerm", "/a", []string{"claude"})
+		got := macAppleScript("iTerm", "/a", []string{"claude"})
 		for _, want := range []string{
 			`tell application "iTerm"`,
 			"create window with default profile",
@@ -94,12 +94,12 @@ func TestMacAppleScript(t *testing.T) {
 		}
 	})
 	t.Run("unsupported app returns empty", func(t *testing.T) {
-		if got := MacAppleScript("Warp", "/a", []string{"claude"}); got != "" {
+		if got := macAppleScript("Warp", "/a", []string{"claude"}); got != "" {
 			t.Errorf("expected empty for unsupported app, got %q", got)
 		}
 	})
 	t.Run("escape round-trip for quotes and backslashes", func(t *testing.T) {
-		got := MacAppleScript("Terminal", `/a"b\c`, []string{"x"})
+		got := macAppleScript("Terminal", `/a"b\c`, []string{"x"})
 		if !strings.Contains(got, `cd '/a\"b\\c' && 'x'`) {
 			t.Errorf("escape chain produced unexpected output: %q", got)
 		}

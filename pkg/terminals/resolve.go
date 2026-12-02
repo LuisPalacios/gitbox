@@ -2,6 +2,7 @@ package terminals
 
 import (
 	"fmt"
+	"os"
 	"runtime"
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
@@ -40,6 +41,10 @@ type LaunchRequest struct {
 	// HarnessArgv, when non-empty, runs the AI harness inside the profile's
 	// shell. nil means a plain terminal launch.
 	HarnessArgv []string
+	// HarnessEnv are variables set for the harness inside its shell: the
+	// account's harness config folder (#520). Ignored without HarnessArgv;
+	// nil keeps the environment unchanged.
+	HarnessEnv []launch.EnvVar
 	// GOOS overrides runtime.GOOS (tests). Empty means the current host.
 	GOOS string
 	// DefaultShell is used for harness launches when the profile has no
@@ -121,7 +126,8 @@ func LookupProfile(g config.GlobalConfig, profileID string) (config.TerminalProf
 // Harness launches add, in order:
 //
 //  1. DIRECT bare-shell profile → the shell itself hosts the harness
-//     (launch.HarnessInShell), IsConsole = true.
+//     (launch.HarnessInShell), IsConsole = true. HarnessEnv goes into the
+//     shell's process environment (launch.ProcessEnv), never its argv.
 //  2. macOS Terminal.app / iTerm (`open -a <App>`) → AppleScript.
 //  3. Template without a shell or {command} slot → error naming the profile.
 //  4. Otherwise the wrapped shell (override shell, else profile shell, else
@@ -148,8 +154,18 @@ func ResolveLaunch(req LaunchRequest) (Launch, error) {
 			args := launch.ResolveArgs(launch.ProfileArgs{Template: profile.Args, Path: req.Path, ShellCommand: shell.Command, ShellArgs: shell.Args})
 			return Launch{Command: app.Command, Args: args, IsConsole: true}, nil
 		}
-		cmd, args := launch.HarnessInShell(shell.Command, shell.Args, req.HarnessArgv, goos)
-		return Launch{Command: cmd, Args: args, IsConsole: true}, nil
+		// gitbox starts this shell itself (through `cmd /C start` on
+		// Windows), so it inherits the variables as process environment
+		// and no value crosses the outer command line (#520).
+		env, err := launch.ProcessEnv(shell.Command, req.HarnessEnv, os.Getenv("WSLENV"))
+		if err != nil {
+			return Launch{}, err
+		}
+		cmd, args, err := launch.HarnessInShell(shell.Command, shell.Args, nil, req.HarnessArgv, goos)
+		if err != nil {
+			return Launch{}, err
+		}
+		return Launch{Command: cmd, Args: args, Env: env, IsConsole: true}, nil
 	}
 
 	template := profile.Args
@@ -176,7 +192,11 @@ func ResolveLaunch(req LaunchRequest) (Launch, error) {
 	// 2. macOS AppleScript terminals.
 	if goos == "darwin" && app.Command == "open" {
 		if name, ok := macAppleScriptApp(app.ArgsTemplate); ok {
-			return Launch{AppleScript: launch.MacAppleScript(name, req.Path, req.HarnessArgv)}, nil
+			script, err := launch.MacAppleScript(name, req.Path, req.HarnessEnv, req.HarnessArgv)
+			if err != nil {
+				return Launch{}, err
+			}
+			return Launch{AppleScript: script}, nil
 		}
 	}
 
@@ -193,7 +213,10 @@ func ResolveLaunch(req LaunchRequest) (Launch, error) {
 		}
 		shellArgs = []string{"-l"}
 	}
-	cmd, args := launch.HarnessInShell(shellCmd, shellArgs, req.HarnessArgv, goos)
+	cmd, args, err := launch.HarnessInShell(shellCmd, shellArgs, req.HarnessEnv, req.HarnessArgv, goos)
+	if err != nil {
+		return Launch{}, err
+	}
 	if launch.TemplateHasToken(template, launch.TokenShellCommand) && !launch.TemplateHasToken(template, launch.TokenShellArgs) {
 		cmd = launch.JoinPOSIX(append([]string{cmd}, args...))
 		args = nil

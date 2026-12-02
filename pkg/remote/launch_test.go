@@ -142,7 +142,7 @@ func TestClientLaunchLayers(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "argv")
 	ssh := stubSSH(t, out)
 	for _, dir := range dirs {
-		remoteCmd, err := RemoteCommand(FamilyPOSIX, dir, nil)
+		remoteCmd, err := RemoteCommand(FamilyPOSIX, dir, nil, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

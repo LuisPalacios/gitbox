@@ -192,6 +192,10 @@ func (r *RemoteBackend) ListRoots() []RootDTO {
 func (r *RemoteBackend) AccountFolder(accountKey string) (string, error) {
 	return remoteCall[string](r, "AccountFolder", accountKey)
 }
+func (r *RemoteBackend) CheckGitHubCLIAccount(accountKey string) (GitHubCLICheck, error) {
+	c, err := remoteCall[GitHubCLICheck](r, "CheckGitHubCLIAccount", accountKey)
+	return sanitizeGitHubCLICheck(c), err
+}
 func (r *RemoteBackend) OpenAccountFolder(accountKey string) error {
 	return r.callErr("OpenAccountFolder", accountKey)
 }

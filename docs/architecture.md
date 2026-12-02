@@ -66,7 +66,8 @@ Reconcile is the counterpart on disk. `pkg/reconcile` reads back which clones ex
 | `pkg/update` | Release check, signature and checksum verification, install, rollback and relaunch. |
 | `pkg/terminals` | Per-OS terminal and shell catalog, detection, profiles, Windows Terminal and WezTerm profile matching. |
 | `pkg/launch` | Argument templates for launching a profile, and wrapping an AI harness in a shell. |
-| `pkg/harness` | The embedded AI harness catalog that drives detection. |
+| `pkg/harness` | The embedded AI harness catalog that drives detection, and the per-account harness folders. |
+| `pkg/ghcli` | The GitHub CLI's active account for a host, read only with `gh config get --host <host> user`. |
 | `pkg/i18n` | Normalizes language codes to `en` or `es`. |
 | `pkg/pathkey` | Path comparison under each filesystem's case rules, keeping the stored spelling. |
 | `pkg/usererr` | `UserError`, the one error shape allowed to leave the process. |
@@ -237,7 +238,7 @@ A link or path can come from a host's server, a provider API or the config, so t
 
 - `OpenExternal` is the only code that opens a link. It accepts `https`, or `http` after the user confirms the full address, with a host, no user information, no control characters and at most 2,048 bytes. The frontend reaches the browser only through `lib/external.ts`, and the `funnel` check in `scripts/health.sh` fails on any other use.
 - Server and config strings render as text. `{@html}` is allowed only for compile-time markup listed in `health.sh`.
-- In a remote window a path names a folder on the host. The client never resolves it, checks its shape, quotes it for the host's shell and opens it only through `pkg/remote`. AI harnesses must pass the catalog allowlist.
+- In a remote window a path names a folder on the host. The client never resolves it, checks its shape, quotes it for the host's shell and opens it only through `pkg/remote`. AI harnesses must pass the catalog allowlist, and a harness folder's variable name comes from this build's catalog, never from the host.
 - Results decode into their Go types, relayed events into the shapes this build emits, and anything unknown is dropped. A remote window takes at most 10,000 repositories and 1,000 accounts.
 - A server's error text is scrubbed again on the client, and a code or hint survives only when it looks like an identifier.
 

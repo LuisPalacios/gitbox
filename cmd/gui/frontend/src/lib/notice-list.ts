@@ -1,12 +1,14 @@
 // Session status notices: what a finished operation did or why an action
 // failed. Info and success notices dismiss themselves after a few seconds;
-// errors stay until I dismiss them.
+// warnings and errors stay until I dismiss them. A warning is for something
+// that worked but needs my attention, such as a launch whose GitHub CLI
+// acts as another account (#520).
 //
 // Each session keeps its own list (#381): createNotices makes one. Kept
 // free of runtime imports so lib/notices.test.mjs can load it on its own:
 // a list implements the Svelte store contract (subscribe) itself.
 
-export type NoticeKind = 'info' | 'success' | 'error';
+export type NoticeKind = 'info' | 'success' | 'warning' | 'error';
 
 export interface Notice {
   id: number;
@@ -61,7 +63,7 @@ export function createNotices(): NoticeList {
     const kept = [...list, notice];
     while (kept.length > MAX_NOTICES) dismissTimer(kept.shift()!.id);
     publish(kept);
-    if (kind !== 'error') timers.set(id, setTimeout(() => dismissNotice(id), AUTO_DISMISS_MS));
+    if (kind === 'info' || kind === 'success') timers.set(id, setTimeout(() => dismissNotice(id), AUTO_DISMISS_MS));
     return id;
   }
 

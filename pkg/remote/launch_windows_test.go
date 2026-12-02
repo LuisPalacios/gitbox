@@ -65,7 +65,7 @@ func TestRemoteTerminalArgvWindows(t *testing.T) {
 		ran++
 		base, dirs := hostileDirs(t)
 		for _, dir := range dirs {
-			cmdline, err := RemoteCommand(sh.family, dir, program)
+			cmdline, err := RemoteCommand(sh.family, dir, nil, program)
 			if sh.family == FamilyCmd && strings.ContainsAny(filepath.Base(dir), cmdUnsafe) {
 				if codeOfErr(err) != CodeNotAvailablePath {
 					t.Errorf("cmd accepted %q: %v", filepath.Base(dir), err)
@@ -159,7 +159,7 @@ func TestClientLaunchLayersWindows(t *testing.T) {
 	}
 
 	for i, dir := range hostile {
-		remoteCmd, err := RemoteCommand(FamilyPOSIX, dir, nil)
+		remoteCmd, err := RemoteCommand(FamilyPOSIX, dir, nil, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

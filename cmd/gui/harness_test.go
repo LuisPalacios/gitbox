@@ -421,14 +421,14 @@ func TestOpenInAIHarness_ErrorPaths(t *testing.T) {
 
 	t.Run("empty command errors", func(t *testing.T) {
 		a := appWithProfilesAndHarnesses(t, apps, shells, profiles, []config.AIHarnessEntry{harness})
-		err := a.OpenInAIHarness("/any", "", nil)
+		err := a.OpenInAIHarness("", "/any", "", nil)
 		if err == nil || !strings.Contains(err.Error(), "command is required") {
 			t.Errorf("expected 'command is required' error, got %v", err)
 		}
 	})
 	t.Run("no profile configured errors before exec", func(t *testing.T) {
 		a := appWithProfilesAndHarnesses(t, nil, nil, nil, []config.AIHarnessEntry{harness})
-		err := a.OpenInAIHarness("/any", "claude", nil)
+		err := a.OpenInAIHarness("", "/any", "claude", nil)
 		if err == nil || !strings.Contains(err.Error(), "configure a terminal profile") {
 			t.Errorf("expected profile-missing error, got %v", err)
 		}
@@ -438,7 +438,7 @@ func TestOpenInAIHarness_ErrorPaths(t *testing.T) {
 			t.Skip("open -a is the macOS launcher shape; the resolver only routes it on darwin")
 		}
 		a := appWithProfilesAndHarnesses(t, apps, shells, profiles, []config.AIHarnessEntry{harness})
-		err := a.OpenInAIHarness("/any", "claude", nil)
+		err := a.OpenInAIHarness("", "/any", "claude", nil)
 		if err == nil || !strings.Contains(err.Error(), "cannot run a command") {
 			t.Errorf("expected 'cannot run a command' error, got %v", err)
 		}

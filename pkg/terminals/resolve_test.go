@@ -386,3 +386,156 @@ func TestResolveProgramLaunch(t *testing.T) {
 		t.Error("an empty argv was accepted")
 	}
 }
+
+// A harness launch with a profile carries the variable inside the shell
+// command of every branch: wrapped shell, AppleScript and bare shell (#520).
+func TestResolveLaunch_HarnessEnv(t *testing.T) {
+	isolateUserTerminalConfig(t)
+	env := []launch.EnvVar{{Name: "CLAUDE_CONFIG_DIR", Value: "/Users/me/.claude-work"}}
+	g := config.GlobalConfig{
+		TerminalApps: []config.TerminalApp{
+			{ID: "gnome-terminal", Name: "GNOME Terminal", Command: "/usr/bin/gnome-terminal",
+				ArgsTemplate: []string{"--working-directory=" + launch.TokenPath, "--", launch.TokenShellCommand, launch.TokenShellArgs}},
+			{ID: "terminal", Name: "Terminal", Command: "open", ArgsTemplate: []string{"-a", "Terminal"}},
+		},
+		Shells: []config.ShellEntry{pwshShell()},
+		TerminalProfiles: []config.TerminalProfile{
+			{ID: "gnome-terminal", TerminalID: "gnome-terminal"}, {ID: "terminal", TerminalID: "terminal"},
+			{ID: "bare-pwsh", ShellID: "pwsh"},
+		},
+	}
+	h, err := ResolveLaunch(LaunchRequest{Global: g, ProfileID: "gnome-terminal", Path: "/r", GOOS: "linux", DefaultShell: "/bin/zsh", HarnessArgv: []string{"claude"}, HarnessEnv: env})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := h.Args[len(h.Args)-1]; got != `export CLAUDE_CONFIG_DIR='/Users/me/.claude-work'; 'claude'; exec '/bin/zsh' '-l'` {
+		t.Errorf("wrapped shell script = %q", got)
+	}
+	if h.Env != nil {
+		t.Errorf("the variable must travel in the shell command, not only the terminal env: %v", h.Env)
+	}
+	mac, err := ResolveLaunch(LaunchRequest{Global: g, ProfileID: "terminal", Path: "/r", GOOS: "darwin", HarnessArgv: []string{"claude"}, HarnessEnv: env})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(mac.AppleScript, `cd '/r' && env CLAUDE_CONFIG_DIR='/Users/me/.claude-work' 'claude'`) {
+		t.Errorf("AppleScript = %q", mac.AppleScript)
+	}
+	// A bare shell gitbox starts itself inherits the variable as process
+	// environment: its argv is the env-less one.
+	bare, err := ResolveLaunch(LaunchRequest{Global: g, ProfileID: "bare-pwsh", Path: `C:\r`, GOOS: "windows", HarnessArgv: []string{claudeCmd}, HarnessEnv: env})
+	if err != nil {
+		t.Fatal(err)
+	}
+	plainBare, _ := ResolveLaunch(LaunchRequest{Global: g, ProfileID: "bare-pwsh", Path: `C:\r`, GOOS: "windows", HarnessArgv: []string{claudeCmd}})
+	if !reflect.DeepEqual(bare.Args, plainBare.Args) || bare.Env["CLAUDE_CONFIG_DIR"] != "/Users/me/.claude-work" {
+		t.Errorf("bare pwsh = %+v, want the env-less args and the variable in Env", bare)
+	}
+	// A plain terminal ignores HarnessEnv.
+	plain, err := ResolveLaunch(LaunchRequest{Global: g, ProfileID: "gnome-terminal", Path: "/r", GOOS: "linux", HarnessEnv: env})
+	if err != nil || strings.Contains(strings.Join(plain.Args, " "), "CLAUDE_CONFIG_DIR") {
+		t.Errorf("plain launch carried the variable: %q %v", plain.Args, err)
+	}
+	if _, err := ResolveLaunch(LaunchRequest{Global: g, ProfileID: "gnome-terminal", Path: "/r", GOOS: "linux", HarnessArgv: []string{"claude"}, HarnessEnv: []launch.EnvVar{{Name: "X", Value: "a\nb"}}}); err == nil {
+		t.Error("a variable with a newline was accepted")
+	}
+}
+
+// escapeArg is syscall.EscapeArg (Windows), so the command lines below are
+// the ones Go builds on Windows; env_windows_test.go in pkg/launch checks
+// the real one.
+func escapeArg(s string) string {
+	if s == "" {
+		return `""`
+	}
+	hasSpace := strings.ContainsAny(s, " \t")
+	needsBackslash := strings.ContainsAny(s, `"\`)
+	if !hasSpace && !needsBackslash {
+		return s
+	}
+	if !needsBackslash {
+		return `"` + s + `"`
+	}
+	// Only a quote needs backslashes, plus the backslashes right before it
+	// (or before the closing quote); outer quotes only around a space.
+	var b strings.Builder
+	if hasSpace {
+		b.WriteByte('"')
+	}
+	slashes := 0
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		switch c {
+		case '\\':
+			slashes++
+		case '"':
+			b.WriteString(strings.Repeat(`\`, slashes+1))
+			slashes = 0
+		default:
+			slashes = 0
+		}
+		b.WriteByte(c)
+	}
+	if hasSpace {
+		b.WriteString(strings.Repeat(`\`, slashes))
+		b.WriteByte('"')
+	}
+	return b.String()
+}
+
+func cmdLine(argv ...string) string {
+	out := make([]string, len(argv))
+	for i, a := range argv {
+		out[i] = escapeArg(a)
+	}
+	return strings.Join(out, " ")
+}
+
+// The two ways a cmd.exe harness reaches cmd.exe on Windows (#520), with
+// the exact command lines Go builds:
+//
+//   - Windows Terminal runs `cmd.exe /K set N=v&& <harness>`: no word Go
+//     would quote, no ; for wt to split at, and no space before the &&.
+//   - A bare cmd.exe profile goes through gitbox's `cmd /C start "" /D
+//     <path> …` (openTerminalRawAt): its line carries no value and no &&,
+//     because the variable travels as process environment.
+func TestResolveLaunch_CmdHarnessEnvCommandLines(t *testing.T) {
+	isolateUserTerminalConfig(t)
+	cmdShell := config.ShellEntry{ID: "cmd", Name: "Command Prompt", Command: `C:\Windows\System32\cmd.exe`}
+	g := config.GlobalConfig{
+		TerminalApps: []config.TerminalApp{wtApp()},
+		Shells:       []config.ShellEntry{cmdShell, pwshShell(), gitBashShell(), {ID: "wsl", Name: "WSL", Command: `C:\Windows\System32\wsl.exe`}},
+		TerminalProfiles: []config.TerminalProfile{
+			{ID: "wt-cmd", TerminalID: "wt", ShellID: "cmd"},
+			{ID: "bare-cmd", ShellID: "cmd"}, {ID: "bare-pwsh", ShellID: "pwsh"}, {ID: "bare-bash", ShellID: "git-bash"}, {ID: "bare-wsl", ShellID: "wsl"},
+		},
+	}
+	env := []launch.EnvVar{{Name: "CODEX_HOME", Value: `C:\Users\me\codex work`}}
+	wt, err := ResolveLaunch(LaunchRequest{Global: g, ProfileID: "wt-cmd", Path: `C:\r`, GOOS: "windows", HarnessArgv: []string{`C:\npm\codex.cmd`}, HarnessEnv: env})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := cmdLine(append([]string{wt.Command}, wt.Args...)...), `C:\wt\wt.exe -d C:\r C:\Windows\System32\cmd.exe /K set CODEX_HOME=C:\Users\me\codex work&& C:\npm\codex.cmd`; got != want {
+		t.Errorf("wt line =\n  %s\nwant\n  %s", got, want)
+	}
+
+	t.Setenv("WSLENV", "WT_SESSION")
+	hostile := []launch.EnvVar{{Name: "CODEX_HOME", Value: `C:\a&b ^c %PATH% (x86)`}}
+	for _, id := range []string{"bare-cmd", "bare-pwsh", "bare-bash", "bare-wsl"} {
+		l, err := ResolveLaunch(LaunchRequest{Global: g, ProfileID: id, Path: `C:\r`, GOOS: "windows", HarnessArgv: []string{`C:\npm\codex.cmd`}, HarnessEnv: hostile})
+		if err != nil {
+			t.Fatalf("%s: %v", id, err)
+		}
+		plain, _ := ResolveLaunch(LaunchRequest{Global: g, ProfileID: id, Path: `C:\r`, GOOS: "windows", HarnessArgv: []string{`C:\npm\codex.cmd`}})
+		wrapper := cmdLine(append([]string{"cmd.exe", "/C", "start", "", "/D", `C:\r`, l.Command}, l.Args...)...)
+		if strings.Contains(wrapper, "CODEX_HOME") || strings.Contains(wrapper, "%PATH%") || strings.Contains(wrapper, "&&") {
+			t.Errorf("%s: the outer cmd line carries the variable: %s", id, wrapper)
+		}
+		if !reflect.DeepEqual(l.Args, plain.Args) || l.Env["CODEX_HOME"] != hostile[0].Value {
+			t.Errorf("%s: launch %+v, want the env-less args and the value in Env", id, l)
+		}
+		if wantWSL := id == "bare-wsl"; (l.Env["WSLENV"] == "WT_SESSION:CODEX_HOME/p") != wantWSL {
+			t.Errorf("%s: WSLENV = %q", id, l.Env["WSLENV"])
+		}
+	}
+}

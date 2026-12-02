@@ -143,6 +143,7 @@ Una entrada remota tiene además:
 | `name`, `email` | Obligatorias. Identidad de Git por defecto de sus clones. |
 | `default_credential_type` | `gcm`, `ssh` o `token`. |
 | `fetch_concurrency` | Fetches simultáneos contra su servidor, de 1 a 8, por defecto 2. Las cuentas de un mismo servidor lo comparten; gana el menor. Como máximo se ejecutan ocho transferencias en total. |
+| `harness_profiles` | Comando de un harness a una carpeta absoluta para su variable de carpeta de configuración, como `"claude": "/Users/me/.claude-work"`. Nunca va en las recetas. Consulta [Personalizar](customizing.md#carpetas-de-harness-por-cuenta). |
 | `ssh.host` | Alias `Host` de SSH que se usa en las URLs de clonado. |
 | `ssh.hostname` | Servidor SSH real. Se deriva de `url` cuando falta. |
 | `ssh.key_type` | `ed25519` (recomendado) o `rsa`. |

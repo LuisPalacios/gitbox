@@ -160,6 +160,10 @@ func (a *App) InstallGlobalGitignore() (gitignore.InstallResult, error) {
 	return a.defaultAPI().InstallGlobalGitignore()
 }
 
+func (a *App) CheckGitHubCLIAccount(accountKey string) (GitHubCLICheck, error) {
+	return a.defaultAPI().CheckGitHubCLIAccount(accountKey)
+}
+
 func (a *App) IsFirstRun() bool { return a.defaultAPI().IsFirstRun() }
 
 func (a *App) IsGlobalGCMConfigNeeded() bool { return a.defaultAPI().IsGlobalGCMConfigNeeded() }

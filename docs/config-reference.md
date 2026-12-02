@@ -143,6 +143,7 @@ A remote entry also has:
 | `name`, `email` | Required. Default Git identity of its clones. |
 | `default_credential_type` | `gcm`, `ssh` or `token`. |
 | `fetch_concurrency` | Fetches at once against its server, 1 to 8, default 2. Accounts on one server share it; the smallest wins. Eight transfers run at most overall. |
+| `harness_profiles` | Harness command to an absolute folder for its config folder variable, such as `"claude": "/Users/me/.claude-work"`. Never in recipes. See [Customizing](customizing.md#per-account-harness-folders). |
 | `ssh.host` | SSH `Host` alias used in clone URLs. |
 | `ssh.hostname` | Real SSH server. Derived from `url` when absent. |
 | `ssh.key_type` | `ed25519` (recommended) or `rsa`. |

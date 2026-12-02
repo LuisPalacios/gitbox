@@ -1,13 +1,14 @@
 <script lang="ts">
   // Edit an account's key, provider, URL, username and commit identity,
-  // and how many fetches may run at once on its server.
+  // how many fetches may run at once on its server, and its AI harness
+  // folders (#520).
   import { fade, slide } from 'svelte/transition';
-  import { bridgeFor } from '../bridge';
+  import { bridge, bridgeFor } from '../bridge';
   import { get } from 'svelte/store';
-  import { accounts, activeSession } from '../stores';
+  import { accounts, activeSession, configStore } from '../stores';
   import { dismiss } from '../dismiss';
   import CredentialSteps from '../CredentialSteps.svelte';
-  import type { CredentialStepReport } from '../types';
+  import type { CredentialStepReport, HarnessProfileTarget } from '../types';
   import { ro } from '../ro';
   import Rich from '../Rich.svelte';
   import { t } from '../i18n';
@@ -26,6 +27,17 @@
   let report: CredentialStepReport | null = null;
   let busy = false;
   let editAcct = { key: '', provider: '', url: '', username: '', name: '', email: '', fetchConcurrency: 0 };
+  // The account's harness folders by harness command, edited as text; the
+  // host checks each one when it saves.
+  let profiles: Record<string, string> = {};
+  let profileTargets: HarnessProfileTarget[] = [];
+  $: profileIssues = (editAccountModal && $configStore?.harnessProfileIssues?.[editAccountModal]) || {};
+  // A configured folder whose harness this build does not list stays
+  // editable, so it can be cleared.
+  $: profileRows = [
+    ...profileTargets,
+    ...Object.keys(profiles).filter((command) => !profileTargets.some((p) => p.command === command)).map((command) => ({ command, name: command, variable: '' })),
+  ];
 
   export function openEditAccount(key: string) {
     const acct = $accounts[key];
@@ -39,6 +51,8 @@
       email: acct.email || '',
       fetchConcurrency: acct.fetch_concurrency || 0,
     };
+    profiles = { ...(acct.harness_profiles ?? {}) };
+    if (!profileTargets.length) bridge.harnessProfileTargets().then((list) => { profileTargets = list ?? []; }).catch(() => { profileTargets = []; });
     editAccountError = '';
     report = null;
     editAccountModal = key;
@@ -65,7 +79,8 @@
         if (!report.ok) return;
         editAccountModal = newKey;
       }
-      await api.updateAccount({ ...editAcct, key: newKey });
+      const harnessProfiles = Object.fromEntries(Object.entries(profiles).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v));
+      await api.updateAccount({ ...editAcct, key: newKey, harnessProfiles });
       await reloadFromDisk();
       editAccountModal = null;
     } catch (e: any) {
@@ -135,6 +150,24 @@
           </select>
         </div>
         <p class="form-hint">{$t('editAccount.fetchConcurrencyHint', { n: defaultFetchConcurrency })}</p>
+        {#if profileRows.length}
+          <fieldset class="form-fieldset" data-harness-profiles>
+            <legend class="form-fieldset-legend">{$t('editAccount.harnessProfiles')}</legend>
+            <p class="form-fieldset-hint">{$t('editAccount.harnessProfilesHint')}</p>
+            {#each profileRows as target (target.command)}
+              <div class="form-row">
+                <label class="form-label" for="ea-profile-{target.command}" translate="no">{target.name}</label>
+                <input class="form-input" id="ea-profile-{target.command}" bind:value={profiles[target.command]}
+                  placeholder={target.variable} spellcheck="false" autocomplete="off" />
+              </div>
+              {#if profileIssues[target.command] === 'missing'}
+                <p class="form-hint profile-issue" data-profile-issue={target.command}>{$t('editAccount.harnessProfileMissing')}</p>
+              {:else if profileIssues[target.command] === 'invalid'}
+                <p class="form-hint profile-issue" data-profile-issue={target.command}>{$t('editAccount.harnessProfileInvalid')}</p>
+              {/if}
+            {/each}
+          </fieldset>
+        {/if}
       </div>
       <div class="modal-foot">
         <button class="btn-cancel" on:click={() => { if (!busy) editAccountModal = null; }}>{$t('common.cancel')}</button>
@@ -145,5 +178,5 @@
 {/if}
 
 <style>
-
+  .profile-issue { background: var(--acct-warn-bg); padding: 2px 6px; border-radius: 4px; }
 </style>

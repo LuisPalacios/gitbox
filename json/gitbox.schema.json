@@ -523,6 +523,14 @@
                         "maximum": 8,
                         "description": "How many fetches may run at once against this account's server. Absent keeps the default of 2. Accounts on the same server share its slots and the smallest setting wins; the global limit of 8 fetches still applies."
                     },
+                    "harness_profiles": {
+                        "type": "object",
+                        "description": "Per-account AI harness configuration folders. Each key is the command of a catalog harness that reads a config folder variable (claude, codex, copilot, vibe); each value is an absolute folder on this machine. Launching that harness from this account's clones sets its variable (CLAUDE_CONFIG_DIR, CODEX_HOME, COPILOT_HOME, VIBE_HOME) to the folder. Folder paths only, never a secret. Fleet recipes never carry it.",
+                        "additionalProperties": {
+                            "type": "string",
+                            "minLength": 1
+                        }
+                    },
                     "credential_transition": {
                         "type": "object",
                         "description": "Pending credential repair and retirement. Contains artifact identifiers only.",

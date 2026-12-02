@@ -156,11 +156,13 @@ export function sessionStatus(s: SessionStatus, t: Translate, a: SessionActions)
   }
   for (const notice of s.notices) {
     const error = notice.kind === 'error';
+    const warning = notice.kind === 'warning';
     const [first, ...rest] = notice.lines;
-    messages.push({ id: `notice-${notice.id}`, className: error ? 'notice notice-error' : 'notice', priority: error ? 'error' : 'info',
-      tone: error ? 'error' : notice.kind === 'success' ? 'success' : undefined, secondary: error,
+    messages.push({ id: `notice-${notice.id}`, className: error ? 'notice notice-error' : warning ? 'notice notice-warning' : 'notice',
+      priority: error ? 'error' : warning ? 'warning' : 'info',
+      tone: error ? 'error' : warning ? 'warning' : notice.kind === 'success' ? 'success' : undefined, secondary: error || warning,
       text: first ? `${notice.title} · ${first}` : notice.title,
-      details: first && (error || rest.length) ? notice.lines : undefined,
+      details: first && (error || warning || rest.length) ? notice.lines : undefined,
       actions: [...(notice.retry ? [{ label: t('notice.retry'), run: () => { a.dismissNotice(notice.id); notice.retry?.(); }, disabled: s.remoteOffline }] : []), dismiss(() => a.dismissNotice(notice.id))],
     });
   }

@@ -3,9 +3,11 @@ package remote
 import (
 	"os/exec"
 	"path"
+	"regexp"
 	"strings"
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
+	"github.com/LuisPalacios/gitbox/pkg/launch"
 )
 
 // The local launches of a remote window (#243): an editor that opens a
@@ -67,6 +69,9 @@ func isAbsFor(hostOS, p string) bool {
 
 func isLetter(c byte) bool { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') }
 
+// envName is a portable environment variable name.
+var envName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
 // RemoteCommand returns the one string ssh hands to the remote login shell:
 // change into dir, then run program, or the login shell when program is
 // empty. Every word is quoted for family. The caller has checked dir with
@@ -82,9 +87,35 @@ func isLetter(c byte) bool { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 
 // With a program, the POSIX and fish forms end in exec '<cmd>' '<arg>'…,
 // the other form in exec "$@", cmd runs "<cmd>" "<arg>"… and PowerShell
 // & '<cmd>' '<arg>'….
-func RemoteCommand(family Family, dir string, program []string) (string, error) {
+//
+// env are variables for program alone: the account's AI harness config
+// folder on the host (#520). Every value is quoted for family like any
+// other word, and env needs a program.
+//
+//   - POSIX, fish and other: exec env 'N=v' '<cmd>' …
+//   - cmd: set "N=v" && "<cmd>" …
+//   - PowerShell: $env:N = 'v'; & '<cmd>' …
+func RemoteCommand(family Family, dir string, env []launch.EnvVar, program []string) (string, error) {
 	if hasControl(dir) {
 		return "", newError(CodeNotAvailablePath, "the folder holds a control character")
+	}
+	if len(env) > 0 && len(program) == 0 {
+		return "", newError(CodeHarnessNotAllowed, "variables need a program to run")
+	}
+	for _, e := range env {
+		if !envName.MatchString(e.Name) || e.Value == "" || hasControl(e.Value) {
+			return "", newError(CodeHarnessNotAllowed, "the harness folder is empty or holds a control character")
+		}
+	}
+	// POSIX, fish and other run the program through env(1), so the
+	// variables reach it alone and are quoted like any other word.
+	if len(env) > 0 && family != FamilyCmd && family != FamilyPowerShell {
+		words := make([]string, 0, 1+len(env)+len(program))
+		words = append(words, "env")
+		for _, e := range env {
+			words = append(words, e.Name+"="+e.Value)
+		}
+		program = append(words, program...)
 	}
 	for _, w := range program {
 		if w == "" || hasControl(w) {
@@ -118,19 +149,32 @@ func RemoteCommand(family Family, dir string, program []string) (string, error) 
 		}
 		then := "cmd.exe /k"
 		if len(program) > 0 {
-			quoted := make([]string, len(program))
-			for i, w := range program {
-				if quoted[i], ok = QuoteCmd(w); !ok {
+			parts := make([]string, 0, len(env)+len(program))
+			for _, e := range env {
+				q, ok := QuoteCmd(e.Name + "=" + e.Value)
+				if !ok {
+					return "", newError(CodeNotAvailablePath, "cmd.exe cannot carry this harness folder safely")
+				}
+				parts = append(parts, "set "+q+" &&")
+			}
+			for _, w := range program {
+				q, ok := QuoteCmd(w)
+				if !ok {
 					return "", newError(CodeHarnessNotAllowed, "cmd.exe cannot carry this command safely")
 				}
+				parts = append(parts, q)
 			}
-			then = strings.Join(quoted, " ")
+			then = strings.Join(parts, " ")
 		}
 		return "cd /d " + qdir + " && " + then, nil
 	case FamilyPowerShell:
 		then := "& (Get-Process -Id $PID).Path -NoLogo"
 		if len(program) > 0 {
-			then = "& " + words(QuotePowerShell)
+			var pre strings.Builder
+			for _, e := range env {
+				pre.WriteString("$env:" + e.Name + " = " + QuotePowerShell(e.Value) + "; ")
+			}
+			then = pre.String() + "& " + words(QuotePowerShell)
 		}
 		return "Set-Location -LiteralPath " + QuotePowerShell(dir) + "; if ($?) { " + then + " }", nil
 	}

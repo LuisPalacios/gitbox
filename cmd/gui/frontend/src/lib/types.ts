@@ -44,6 +44,9 @@ export interface Account {
   // fetch_concurrency is how many fetches may run at once on the account's
   // server; absent keeps the default.
   fetch_concurrency?: number;
+  // harness_profiles maps a catalog harness command (claude, codex, …) to
+  // the account's absolute config folder for it (#520).
+  harness_profiles?: Record<string, string>;
   ssh?: SSHConfig;
   gcm?: GCMConfig;
 }
@@ -94,6 +97,23 @@ export interface ConfigDTO {
   pathConflicts?: { first: string; second: string }[];
   /** The session's freshness, resolved by Go (mirror cmd/gui FreshnessDTO, #436). */
   freshness?: FreshnessDTO;
+  /** Per account and harness, a profile folder that is missing or invalid on the host (#520). */
+  harnessProfileIssues?: Record<string, Record<string, 'missing' | 'invalid'>>;
+}
+
+/** The GitHub CLI check of a launch (mirror cmd/gui GitHubCLICheck, #520): names only. */
+export interface GitHubCLICheck {
+  host?: string;
+  active?: string;
+  username?: string;
+  mismatch: boolean;
+}
+
+/** A catalog harness that takes a per-account config folder (mirror cmd/gui HarnessProfileTarget). */
+export interface HarnessProfileTarget {
+  command: string;
+  name: string;
+  variable: string;
 }
 
 /** A session's freshness choices, whether its quick check is off, and the choices Settings offers. Go owns every value. */

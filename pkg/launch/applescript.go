@@ -37,22 +37,44 @@ func AppleScriptEscape(s string) string {
 // `do script` (Terminal.app) or `write text` (iTerm). It cd's into the
 // target path and then execs the harness argv — everything POSIX-quoted so
 // paths with spaces and unicode round-trip safely.
-func MacHarnessShellLine(path string, harnessArgv []string) string {
+//
+// env are variables for the harness alone (#520): `cd '<path>' && env
+// N='v' '<cmd>' …`. The login shell of Terminal.app or iTerm is the user's,
+// so the variables go through env(1), which every shell runs the same way,
+// instead of shell syntax.
+func MacHarnessShellLine(path string, env []EnvVar, harnessArgv []string) (string, error) {
+	env, err := sortedEnv(env)
+	if err != nil {
+		return "", err
+	}
 	parts := make([]string, 0, 1+len(harnessArgv))
 	parts = append(parts, "cd "+ShellQuotePOSIX(path))
 	if len(harnessArgv) > 0 {
-		parts = append(parts, JoinPOSIX(harnessArgv))
+		run := JoinPOSIX(harnessArgv)
+		if len(env) > 0 {
+			words := make([]string, 0, 1+len(env))
+			words = append(words, "env")
+			for _, e := range env {
+				words = append(words, e.Name+"="+ShellQuotePOSIX(e.Value))
+			}
+			run = strings.Join(words, " ") + " " + run
+		}
+		parts = append(parts, run)
 	}
-	return strings.Join(parts, " && ")
+	return strings.Join(parts, " && "), nil
 }
 
-// MacAppleScript returns the AppleScript source that launches the harness
-// inside the named Terminal-family app. For Terminal.app a plain `do script`
-// (which opens a new window with the command running); for iTerm, create a
-// fresh window with the default profile and write the command to its
-// current session. Returns "" for any other app name.
-func MacAppleScript(appName, path string, harnessArgv []string) string {
-	return MacAppleScriptLine(appName, MacHarnessShellLine(path, harnessArgv))
+// MacAppleScript returns the AppleScript source that launches the harness,
+// with env, inside the named Terminal-family app. For Terminal.app a plain
+// `do script` (which opens a new window with the command running); for
+// iTerm, create a fresh window with the default profile and write the
+// command to its current session. Returns "" for any other app name.
+func MacAppleScript(appName, path string, env []EnvVar, harnessArgv []string) (string, error) {
+	line, err := MacHarnessShellLine(path, env, harnessArgv)
+	if err != nil {
+		return "", err
+	}
+	return MacAppleScriptLine(appName, line), nil
 }
 
 // MacAppleScriptLine returns the AppleScript source that runs one shell

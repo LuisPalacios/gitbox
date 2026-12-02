@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | [Primeros pasos](getting-started.md) | ¿Cómo paso del primer arranque al primer clon? | 8 min |
 | [Usar Gitbox](gui-guide.md) | ¿Qué hace cada parte de la ventana y cómo mantengo los clones sincronizados? | 14 min |
-| [Personalizar](customizing.md) | ¿Dónde están las preferencias, los editores, las terminales, los harnesses de IA, los workspaces y las actualizaciones? | 14 min |
+| [Personalizar](customizing.md) | ¿Dónde están las preferencias, los editores, las terminales, los harnesses de IA, los workspaces y las actualizaciones? | 15 min |
 | [Credenciales](credentials.md) | ¿Qué tipo de credencial encaja con una cuenta y cómo arreglo una que falla? | 13 min |
 | [Modo remoto](remote-mode.md) | ¿Cómo gestiono los clones de otro ordenador por SSH? | 14 min |
 | [Referencia de configuración](config-reference.md) | ¿Qué significa cada clave de `gitbox.json` y cómo se gestionan las versiones y las copias de seguridad? | 8 min |

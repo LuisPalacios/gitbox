@@ -17,6 +17,7 @@ import type { StoreBundle } from './session/bundle';
 import { SESSION_METHODS, SESSION_WINDOW_METHODS } from './session/methods';
 import type { SessionMethod, SessionWindowMethod } from './session/methods';
 
+import type { GitHubCLICheck, HarnessProfileTarget } from './types';
 import type { CredentialFinding, StartupSnapshot, ConfigDTO, CollapsedState, StatusResult, CredentialStatus, OrphanRepoDTO, ReconcileDTO, AccountDeletionImpactDTO, ConfigRepairResult, ConfigBackupInfo, PRSettingsDTO, RootDTO, RemoveRootDTO, TerminalAppInfo, ShellInfo, TerminalProfileInfo } from './types';
 
 import type { AgentReport } from './sshAgent';
@@ -95,7 +96,13 @@ const callsOf = (app: Bindings) => ({
   openFileInEditor: (path: string): Promise<void> => app.OpenFileInEditor(path),
   openInExplorer: (path: string): Promise<void> => app.OpenInExplorer(path),
   openInApp: (path: string, command: string): Promise<void> => app.OpenInApp(path, command),
-  openInAIHarness: (path: string, command: string, args: string[]): Promise<void> => app.OpenInAIHarness(path, command, args),
+  // accountKey is the folder's account: its harness profile sets the
+  // harness's config folder variable (#520). '' launches without one.
+  openInAIHarness: (accountKey: string, path: string, command: string, args: string[]): Promise<void> => app.OpenInAIHarness(accountKey, path, command, args),
+  // The GitHub CLI check of #520, on the host that holds the clones.
+  checkGitHubCLIAccount: (accountKey: string): Promise<GitHubCLICheck> => app.CheckGitHubCLIAccount(accountKey) as Promise<GitHubCLICheck>,
+  // The catalog harnesses that take a per-account config folder (#520).
+  harnessProfileTargets: (): Promise<HarnessProfileTarget[]> => app.HarnessProfileTargets() as Promise<HarnessProfileTarget[]>,
   openAccountFolder: (accountKey: string): Promise<void> => app.OpenAccountFolder(accountKey),
   openAccountInApp: (accountKey: string, command: string): Promise<void> => app.OpenAccountInApp(accountKey, command),
   openAccountInAIHarness: (accountKey: string, command: string, args: string[]): Promise<void> => app.OpenAccountInAIHarness(accountKey, command, args),

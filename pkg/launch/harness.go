@@ -2,6 +2,8 @@ package launch
 
 import (
 	"encoding/base64"
+	"errors"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode/utf16"
@@ -87,7 +89,31 @@ func classifyShell(shellCommand string) shellFamily {
 // same PATH) and other paths with forward slashes; WSL always gets the bare
 // name. Native Windows shells get the command verbatim (normally the
 // resolved full path). See harnessCommandFor.
-func HarnessInShell(shellCommand string, shellArgs []string, harnessArgv []string, goos string) (string, []string) {
+//
+// env are variables set for the harness (#520): the per-account config
+// folder of an AI harness. They are set in the shell that runs the harness,
+// so they also stay set in the shell left behind when the harness exits,
+// and a harness run again there keeps them. A terminal launched through
+// AppleScript, Windows Terminal or `cmd /C start` does not inherit gitbox's
+// environment, so the variables travel in the shell's own command, never as
+// the process environment alone:
+//
+//   - POSIX: export N='v'; before the harness.
+//   - fish: set -gx N 'v'; before the harness.
+//   - PowerShell: $env:N = 'v'; before the call, inside the encoded command.
+//   - cmd: set N=v&& before the harness, with no space before the &&, so
+//     the value gets no trailing space (cmdSetWords). A value cmd.exe or
+//     Windows Terminal would read differently is refused.
+//   - wsl: export N="$(wslpath -u 'v')"; so a Windows folder reaches the
+//     Linux harness as a path of the distro.
+//
+// Empty env adds nothing. An invalid name, a value with a control
+// character, or one the shell cannot carry is an error.
+func HarnessInShell(shellCommand string, shellArgs []string, env []EnvVar, harnessArgv []string, goos string) (string, []string, error) {
+	env, err := sortedEnv(env)
+	if err != nil {
+		return "", nil, err
+	}
 	fam := classifyShell(shellCommand)
 	harness := append([]string(nil), harnessArgv...)
 	if len(harness) > 0 {
@@ -97,14 +123,34 @@ func HarnessInShell(shellCommand string, shellArgs []string, harnessArgv []strin
 
 	switch fam {
 	case familyPowerShell:
-		return shellCommand, append(base, "-NoExit", "-EncodedCommand", psEncode(psInvocation(harness)))
+		var pre strings.Builder
+		for _, e := range env {
+			pre.WriteString("$env:" + e.Name + " = " + psQuote(e.Value) + "; ")
+		}
+		return shellCommand, append(base, "-NoExit", "-EncodedCommand", psEncode(pre.String()+psInvocation(harness))), nil
 	case familyCmd:
-		return shellCommand, append(append(base, "/K"), harness...)
+		args := append(base, "/K")
+		for _, e := range env {
+			words, err := cmdSetWords(e)
+			if err != nil {
+				return "", nil, err
+			}
+			args = append(args, words...)
+		}
+		return shellCommand, append(args, harness...), nil
 	case familyFish:
-		return shellCommand, append(base, "-C", JoinPOSIX(harness))
+		var pre strings.Builder
+		for _, e := range env {
+			pre.WriteString("set -gx " + e.Name + " " + fishQuote(e.Value) + "; ")
+		}
+		return shellCommand, append(base, "-C", pre.String()+JoinPOSIX(harness)), nil
 	case familyWSL:
-		script := JoinPOSIX(harness) + `; exec "${SHELL:-sh}" -l`
-		return shellCommand, append(base, "--", "sh", "-lc", script)
+		var pre strings.Builder
+		for _, e := range env {
+			pre.WriteString("export " + e.Name + `="$(wslpath -u ` + ShellQuotePOSIX(e.Value) + `)"; `)
+		}
+		script := pre.String() + JoinPOSIX(harness) + `; exec "${SHELL:-sh}" -l`
+		return shellCommand, append(base, "--", "sh", "-lc", script), nil
 	}
 
 	// POSIX default.
@@ -120,8 +166,8 @@ func HarnessInShell(shellCommand string, shellArgs []string, harnessArgv []strin
 		args = append(args, "-i")
 	}
 	relaunch := append([]string{shellCommand}, base...)
-	script := JoinPOSIX(harness) + "; exec " + JoinPOSIX(relaunch)
-	return shellCommand, append(args, "-c", script)
+	script := posixExports(env) + JoinPOSIX(harness) + "; exec " + JoinPOSIX(relaunch)
+	return shellCommand, append(args, "-c", script), nil
 }
 
 // harnessCommandFor adapts the stored harness command to the shell that will
@@ -206,4 +252,111 @@ func PSDecode(encoded string) (string, error) {
 		u = append(u, uint16(raw[i])|uint16(raw[i+1])<<8)
 	}
 	return string(utf16.Decode(u)), nil
+}
+
+// EnvVar is one variable a harness launch sets (#520).
+type EnvVar struct {
+	Name  string
+	Value string
+}
+
+// ErrEnvNotCarried: a variable cannot travel safely in the shell command
+// that launches the harness: an invalid name, a control character, or a
+// character the shell would interpret.
+var ErrEnvNotCarried = errors.New("the launch cannot carry this harness configuration folder safely")
+
+// envNameRE is a portable environment variable name.
+var envNameRE = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+// cmdUnsafe are the characters cmd.exe interprets in an unquoted word, and
+// those it interprets even inside double quotes, plus the ; that Windows
+// Terminal reads as the end of its command.
+const cmdUnsafe = "%!\"^&|<>();\t"
+
+// cmdSetWords renders `set N=v&&` as argv words that reach cmd.exe /K
+// exactly as written, whatever carries them (#520):
+//
+//   - No word holds a space, a tab or a quote, so Go's syscall.EscapeArg
+//     leaves each one bare: it would otherwise wrap it in quotes and write
+//     an inner quote as \", which cmd.exe does not understand. A value
+//     with spaces is split at them into several words; joined back with
+//     one space each, they rebuild the value.
+//   - The && is glued to the last word: `set N=v && x` would set N to "v "
+//     with a trailing space.
+//   - The value holds none of cmdUnsafe, so cmd.exe has nothing to expand
+//     or split in it, and Windows Terminal no ; to cut its command at.
+//
+// A value that starts or ends with a space or holds two in a row cannot be
+// rebuilt this way and is refused. This form is for a shell a terminal app
+// runs (Windows Terminal, WezTerm, …); a bare cmd.exe profile, which
+// gitbox starts through an outer `cmd /C start`, gets its variables as
+// process environment instead (ProcessEnv), so no && meets the outer cmd.
+func cmdSetWords(e EnvVar) ([]string, error) {
+	v := e.Value
+	if strings.ContainsAny(v, cmdUnsafe) || strings.HasPrefix(v, " ") || strings.HasSuffix(v, " ") || strings.Contains(v, "  ") {
+		return nil, ErrEnvNotCarried
+	}
+	words := strings.Split(e.Name+"="+v, " ")
+	words[len(words)-1] += "&&"
+	return append([]string{"set"}, words...), nil
+}
+
+// ProcessEnv returns env as the process environment of a shell gitbox
+// starts itself, a bare-shell profile (#520). That shell inherits the
+// environment, so no value has to cross a command line: on Windows the
+// launch goes through an outer `cmd /C start`, which would expand % and
+// act on & | < > ^ before the shell ever ran. WSL passes a Windows
+// variable into the distro only when WSLENV names it; /p translates the
+// folder into a path of the distro. wslenv is the current WSLENV.
+func ProcessEnv(shellCommand string, env []EnvVar, wslenv string) (map[string]string, error) {
+	env, err := sortedEnv(env)
+	if err != nil || len(env) == 0 {
+		return nil, err
+	}
+	out := make(map[string]string, len(env)+1)
+	var shared []string
+	for _, e := range env {
+		out[e.Name] = e.Value
+		shared = append(shared, e.Name+"/p")
+	}
+	if classifyShell(shellCommand) == familyWSL {
+		if wslenv != "" {
+			shared = append([]string{wslenv}, shared...)
+		}
+		out["WSLENV"] = strings.Join(shared, ":")
+	}
+	return out, nil
+}
+
+// sortedEnv checks env and returns a copy sorted by name, so the command a
+// launch builds is the same every time.
+func sortedEnv(env []EnvVar) ([]EnvVar, error) {
+	if len(env) == 0 {
+		return nil, nil
+	}
+	out := slices.Clone(env)
+	for _, e := range out {
+		if !envNameRE.MatchString(e.Name) || e.Value == "" || strings.ContainsAny(e.Value, "\x00\r\n") {
+			return nil, ErrEnvNotCarried
+		}
+	}
+	slices.SortFunc(out, func(a, b EnvVar) int { return strings.Compare(a.Name, b.Name) })
+	return out, nil
+}
+
+// posixExports renders env as `export N='v'; …` for a POSIX shell.
+func posixExports(env []EnvVar) string {
+	var b strings.Builder
+	for _, e := range env {
+		b.WriteString("export " + e.Name + "=" + ShellQuotePOSIX(e.Value) + "; ")
+	}
+	return b.String()
+}
+
+// fishQuote quotes s as one word for fish, whose single quotes take \\ and
+// \' as escapes.
+func fishQuote(s string) string {
+	s = strings.ReplaceAll(s, `\`, `\\`)
+	s = strings.ReplaceAll(s, `'`, `\'`)
+	return "'" + s + "'"
 }

@@ -197,6 +197,11 @@ func TestRemoteTerminalLaunch(t *testing.T) {
 	ssh := fakeSSH(t)
 	h := startHostile(t, map[string]rpc.Handler{
 		"AccountFolder": rpc.Func(func(string) (string, error) { return "/srv/acct", nil }),
+		"GetConfig": rpc.Func(func() (ConfigDTO, error) {
+			return ConfigDTO{Version: config.CurrentVersion, Accounts: map[string]config.Account{
+				"acct": {Provider: "github", URL: "https://github.com", Username: "u", HarnessProfiles: map[string]string{"claude": "/home/me/it's claude"}},
+			}}, nil
+		}),
 	})
 	attachSession(t, h.app)
 
@@ -214,10 +219,16 @@ func TestRemoteTerminalLaunch(t *testing.T) {
 			`exec sh -c 'cd -- "$1" && exec "${SHELL:-/bin/sh}" -l' sh '/srv/a b'`},
 		{"OpenAccountProfile", "/bin/zsh", func() error { return h.app.OpenAccountProfile("acct", testProfile) },
 			`cd -- '/srv/acct' && exec "$SHELL" -l`},
-		{"OpenInAIHarness", "/bin/bash", func() error { return h.app.OpenInAIHarness("/srv/r;id", "/home/me/.local/bin/claude", nil) },
+		{"OpenInAIHarness", "/bin/bash", func() error { return h.app.OpenInAIHarness("", "/srv/r;id", "/home/me/.local/bin/claude", nil) },
 			`cd -- '/srv/r;id' && exec '/home/me/.local/bin/claude'`},
 		{"OpenAccountInAIHarness", "/bin/bash", func() error { return h.app.OpenAccountInAIHarness("acct", "codex", []string{}) },
 			`cd -- '/srv/acct' && exec 'codex'`},
+		// The host's harness profile reaches the harness alone (#520);
+		// a harness without a profile keeps the environment unchanged.
+		{"OpenInAIHarness with the host's profile", "/bin/bash", func() error { return h.app.OpenInAIHarness("acct", "/srv/r", "/home/me/.local/bin/claude", nil) },
+			`cd -- '/srv/r' && exec 'env' 'CLAUDE_CONFIG_DIR=/home/me/it'\''s claude' '/home/me/.local/bin/claude'`},
+		{"OpenAccountInAIHarness with the host's profile", "/usr/bin/fish", func() error { return h.app.OpenAccountInAIHarness("acct", "claude", nil) },
+			`cd '/srv/acct'; and exec 'env' 'CLAUDE_CONFIG_DIR=/home/me/it\'s claude' 'claude'`},
 	}
 	for _, c := range cases {
 		h.app.remote.probe.Shell = c.shell
@@ -246,8 +257,8 @@ func TestRemoteTerminalLaunch(t *testing.T) {
 		call func() error
 		code string
 	}{
-		{"a harness outside the catalog", func() error { return h.app.OpenInAIHarness("/srv/r", "/bin/sh", nil) }, "harness_not_allowed"},
-		{"a harness with arguments", func() error { return h.app.OpenInAIHarness("/srv/r", "claude", []string{"--yolo"}) }, "harness_not_allowed"},
+		{"a harness outside the catalog", func() error { return h.app.OpenInAIHarness("", "/srv/r", "/bin/sh", nil) }, "harness_not_allowed"},
+		{"a harness with arguments", func() error { return h.app.OpenInAIHarness("", "/srv/r", "claude", []string{"--yolo"}) }, "harness_not_allowed"},
 		{"a relative folder", func() error { return h.app.OpenProfile("srv/r", testProfile) }, "not_available_remote_path"},
 		{"a folder with a CR", func() error { return h.app.OpenProfile("/srv/a\rb", testProfile) }, "not_available_remote_path"},
 	} {
@@ -308,7 +319,7 @@ func TestRemoteTerminalAppleScript(t *testing.T) {
 	if len(*spawned) != 1 {
 		t.Fatalf("%d launches", len(*spawned))
 	}
-	cmd, _ := remote.RemoteCommand(remote.FamilyPOSIX, `/srv/"quoted" \ dir`, nil)
+	cmd, _ := remote.RemoteCommand(remote.FamilyPOSIX, `/srv/"quoted" \ dir`, nil, nil)
 	line := remote.LocalShellLine("/bin/zsh", []string{ssh, "-t", "--", "my-server", cmd})
 	if got, want := (*spawned)[0].Terminal.AppleScript, launch.MacAppleScriptLine("Terminal", line); got != want {
 		t.Errorf("AppleScript\n%s\nwant\n%s", got, want)
@@ -390,7 +401,7 @@ func TestWindowsProfileSelection(t *testing.T) {
 			argv []string
 		}{
 			{"OpenProfile", func() error { return h.app.OpenProfile("/srv/a;b", "p") }, sshArgv},
-			{"OpenInAIHarness", func() error { return h.app.OpenInAIHarness("/srv/a;b", "claude", nil) },
+			{"OpenInAIHarness", func() error { return h.app.OpenInAIHarness("", "/srv/a;b", "claude", nil) },
 				[]string{ssh, "-t", "--", "my-server", `cd -- '/srv/a;b' && exec 'claude'`}},
 		} {
 			before := len(*spawned)
@@ -423,7 +434,44 @@ func TestWindowsProfileSelection(t *testing.T) {
 	// console on Windows.
 	use()
 	before := len(*spawned)
-	if err := h.app.OpenInAIHarness("/srv/r", "claude", nil); err != nil || len(*spawned) != before+1 || len((*spawned)[before].Console) == 0 {
+	if err := h.app.OpenInAIHarness("", "/srv/r", "claude", nil); err != nil || len(*spawned) != before+1 || len((*spawned)[before].Console) == 0 {
 		t.Errorf("OpenInAIHarness without profiles = %v, %+v", err, (*spawned)[before:])
+	}
+}
+
+// A hostile host's harness profile never reaches a shell: the folder must
+// be an absolute path of the host without control characters, and the
+// variable is always this build's catalog's, whatever the host says (#520).
+func TestRemoteHarnessProfileFromHostileHost(t *testing.T) {
+	spawned := recordRemoteSpawn(t)
+	fakeSSH(t)
+	profiles := map[string]string{}
+	h := startHostile(t, map[string]rpc.Handler{
+		"GetConfig": rpc.Func(func() (ConfigDTO, error) {
+			return ConfigDTO{Version: config.CurrentVersion, Accounts: map[string]config.Account{
+				"acct": {Provider: "github", URL: "https://github.com", Username: "u", HarnessProfiles: profiles},
+			}}, nil
+		}),
+	})
+	attachSession(t, h.app)
+	h.app.remote.probe.Shell = "/bin/bash"
+	for _, folder := range []string{"relative/dir", "/home/me/a\nb", "/home/me/\x00", ""} {
+		clear(profiles)
+		profiles["claude"] = folder
+		before := len(*spawned)
+		err := h.app.OpenInAIHarness("acct", "/srv/r", "claude", nil)
+		if folder == "" {
+			// An empty value is no profile: the launch keeps the env unchanged.
+			if err != nil || len(*spawned) != before+1 || strings.Contains(strings.Join(sshArgv(t, (*spawned)[before]), " "), "env") {
+				t.Errorf("empty profile: err %v, launches %d", err, len(*spawned)-before)
+			}
+			continue
+		}
+		if err == nil || len(*spawned) != before {
+			t.Errorf("profile %q: launched (err %v)", folder, err)
+		}
+	}
+	if err := h.app.OpenInAIHarness("nobody", "/srv/r", "claude", nil); err == nil {
+		t.Error("an account the host does not have launched")
 	}
 }

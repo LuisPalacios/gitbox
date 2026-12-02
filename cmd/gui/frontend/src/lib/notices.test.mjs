@@ -29,17 +29,20 @@ test('I show notices, drop empty lines and dismiss them', async () => {
   assert.deepEqual(current(n), []);
 });
 
-test('I let info and success notices go on their own, and keep errors', async () => {
+test('I let info and success notices go on their own, and keep warnings and errors', async () => {
   mock.timers.enable({ apis: ['setTimeout'] });
   try {
     const n = await load();
     n.pushNotice('success', 'Fetch finished');
     n.pushNotice('info', 'Nothing new');
     const err = n.pushNotice('error', 'Pull failed');
+    const warn = n.pushNotice('warning', 'GitHub CLI acts as another account', ['gh auth switch --hostname github.com --user alice']);
     mock.timers.tick(n.AUTO_DISMISS_MS - 1);
-    assert.equal(current(n).length, 3);
+    assert.equal(current(n).length, 4);
     mock.timers.tick(1);
-    assert.deepEqual(current(n).map((x) => x.id), [err]);
+    assert.deepEqual(current(n).map((x) => x.id), [err, warn]);
+    mock.timers.tick(n.AUTO_DISMISS_MS * 10);
+    assert.deepEqual(current(n).map((x) => x.id), [err, warn]);
   } finally {
     mock.timers.reset();
   }
