@@ -942,8 +942,11 @@ func TestMutationsOverSSH(t *testing.T) {
 		if call.method == "RestoreFromBackup" {
 			// Backups may share a modification time in the container. Use
 			// the exact state before this step, without the accounts added
-			// and deleted later in the sequence.
-			backup := cfgDir + "/gitbox-20000101-000000.json"
+			// and deleted later in the sequence. Its stamp sorts newest: a
+			// save may land between the copy and the restore (the harness
+			// watcher's first pass, #294), and each save prunes all but the
+			// newest backups, so an old stamp would be removed first.
+			backup := cfgDir + "/gitbox-99991231-235959.json"
 			c.sh("cp " + cfgPath + " " + backup)
 			params = []any{backup}
 		}
