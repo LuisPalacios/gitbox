@@ -1010,6 +1010,35 @@ test('a clone page in a host\'s tab shows the host\'s data and keeps a slow read
   // Back on the host's tab, its page shows what the host answered.
   await fireEvent.click(tab(remoteID))
   const back = await waitFor(() => doc.querySelector('.clone-page'))
+  await fireEvent.click(within(back).getByRole('button', { name: 'Changes' }))
   await waitFor(() => assert.match(within(back).getByText(/Branch:/).textContent, /work-branch/))
   assert.equal(native.calls.filter((c) => c.name === 'GetRepoDetail').length, 1)
+})
+
+test("a host's History tab reads the host's graph and keeps a slow read in that tab (#548)", async (t) => {
+  const graph = Promise.withResolvers()
+  const ui = await tabbedWindow(t, { remoteExtra: { GetRepoGraph: () => graph.promise } })
+  const { native, tab, fireEvent, waitFor, within, window } = ui
+  const doc = window.document
+  const row = await waitFor(() => doc.querySelector('.repo-row[data-repo-key="worksrc/example/work-behind"]'))
+  await fireEvent.click(row)
+  const page = await waitFor(() => doc.querySelector('.clone-page'))
+  await fireEvent.click(within(page).getByRole('button', { name: 'History' }))
+  await waitFor(() => assert.ok(native.calls.some((c) => c.name === 'GetRepoGraph')))
+  const call = native.calls.find((c) => c.name === 'GetRepoGraph')
+  assert.deepEqual([call.session, ...call.args.slice(0, 3)], [remoteID, 'worksrc', 'example/work-behind', 0])
+
+  // The answer arrives while this computer's tab shows: it stays out of it.
+  await fireEvent.click(tab('local'))
+  await waitFor(() => assert.equal(tab('local').getAttribute('aria-selected'), 'true'))
+  graph.resolve({ branch: 'work-branch', more: false, rows: [{ col: 0, in: null, through: null, out: null, hash: 'f'.repeat(40), parents: null, subject: 'Host version', author: 'Host Person', time: 1700000000, head: true }] })
+  await ui.tick()
+  assert.doesNotMatch(doc.querySelector('main').textContent, /Host version/)
+
+  // Back on the host's tab, its History shows the host's graph.
+  await fireEvent.click(tab(remoteID))
+  const back = await waitFor(() => doc.querySelector('.clone-page'))
+  await fireEvent.click(within(back).getByRole('button', { name: 'History' }))
+  await waitFor(() => assert.match(within(back).getByRole('list', { name: 'Versions of this clone' }).textContent, /Host version/))
+  assert.ok(native.calls.filter((c) => c.name === 'GetRepoGraph').every((c) => c.session === remoteID))
 })

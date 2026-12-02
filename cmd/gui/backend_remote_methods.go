@@ -151,6 +151,9 @@ func (r *RemoteBackend) GetPRsForRepo(sourceKey, repoKey string) PRSummaryDTO {
 func (r *RemoteBackend) GetRepoDetail(sourceKey, repoKey string) RepoDetail {
 	return remoteValue[RepoDetail](r, "GetRepoDetail", sourceKey, repoKey)
 }
+func (r *RemoteBackend) GetRepoGraph(sourceKey, repoKey string, skip int, unsaved bool) RepoGraphDTO {
+	return remoteValue[RepoGraphDTO](r, "GetRepoGraph", sourceKey, repoKey, skip, unsaved)
+}
 func (r *RemoteBackend) GetStartupSnapshot() (StartupSnapshot, error) {
 	snap, err := remoteCall[StartupSnapshot](r, "GetStartupSnapshot")
 	capConfig(r, &snap.Config)

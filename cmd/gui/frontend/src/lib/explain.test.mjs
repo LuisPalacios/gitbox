@@ -80,9 +80,9 @@ test('I render offline, revoked-token and dirty-skip actions in English and Span
     const { languageStore } = await server.ssrLoadModule('/src/lib/i18n.ts');
     const actions = { retry() {}, credential() {}, editor() {} };
 
-    for (const [lang, offline, retry, auth, fix, dirty, editor] of [
-      ['en', 'Can’t reach the server', 'Retry', 'Sign-in needed', 'Fix credential', 'Changes in the clone', 'Open in editor'],
-      ['es', 'No se puede conectar con el servidor', 'Reintentar', 'Debes iniciar sesión', 'Arreglar credencial', 'Cambios en el clon', 'Abrir en el editor'],
+    for (const [lang, offline, retry, auth, fix, history] of [
+      ['en', 'Can’t reach the server', 'Retry', 'Sign-in needed', 'Fix credential', 'History'],
+      ['es', 'No se puede conectar con el servidor', 'Reintentar', 'Debes iniciar sesión', 'Arreglar credencial', 'Historial'],
     ]) {
       languageStore.set(lang);
       for (const [code, title, action] of [['git.offline', offline, retry], ['provider.unauthorized', auth, fix]]) {
@@ -93,12 +93,13 @@ test('I render offline, revoked-token and dirty-skip actions in English and Span
         assert.ok(body.includes(`>${action}</button>`));
         assert.doesNotMatch(body, /diagnostic fixture/);
       }
+      // A clone opens on its History (#548); the dirty-skip explanation
+      // lives on the Changes tab, which components/history.dom.test.mjs opens.
       const { body } = render(RepoDetail, { props: {
         state: { status: 'dirty', behind: 1 }, repoDetail: null,
         detailLoading: false, actions, issueActions: actions,
       } });
-      assert.ok(body.includes(dirty));
-      assert.ok(body.includes(`>${editor}</button>`));
+      assert.ok(body.includes(`>${history}</button>`));
     }
 
     const details = render(ErrorExplanation, { props: {

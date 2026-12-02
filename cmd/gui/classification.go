@@ -96,6 +96,7 @@ var methodClass = map[string]methodInfo{
 	"GetPeriodicSync":            {classLocal, "P1b", false},
 	"GetFreshness":               {classLocal, "freshness", false},
 	"GetRepoDetail":              {classRemote, "P4", false},
+	"GetRepoGraph":               {classRemote, "#548", false},
 	"GetScheduledTasks":          {classLocal, "scheduler", false},
 	"GetStartupSnapshot":         {classMixed, "P1b", false},
 	"GetStartupTiming":           {classLocal, "startup", false},

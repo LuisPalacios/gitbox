@@ -701,6 +701,7 @@ var readOnlyCalls = []struct {
 	{"GetPRSettings", []any{}},
 	{"GetPRsForRepo", []any{"acct", "org/repo"}},
 	{"GetRepoDetail", []any{"acct", "org/repo"}},
+	{"GetRepoGraph", []any{"acct", "org/repo", 0, true}},
 	{"GetStartupSnapshot", []any{}},
 	{"GetTokenGuide", []any{"acct"}},
 	{"IsFirstRun", []any{}},

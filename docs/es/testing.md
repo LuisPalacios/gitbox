@@ -115,7 +115,7 @@ Un `go test` normal ejecuta los corpus de semillas:
 go test ./pkg/config/ ./pkg/workspace/ ./pkg/status/ ./pkg/rpc/ ./pkg/git/ ./pkg/provider/
 ```
 
-`HEALTH_FUZZ=1 ./scripts/health.sh fuzz` añade pasadas de mutación para ocho objetivos a la vez, cada uno con un número fijo de ejecuciones (unos 10 segundos); el carril de mac y el job de PR de Linux activan la variable. Cubren los viajes de ida y vuelta de la configuración, la eliminación de comentarios JSONC, la contención de las rutas de los clones, el lector de tramas del servidor, `packed-refs`, las cabezas de rama de GraphQL, `ls-remote --symref` y `for-each-ref`. `FuzzStatusRecords` solo ejecuta sus semillas. Para una ejecución más larga elijo un objetivo:
+`HEALTH_FUZZ=1 ./scripts/health.sh fuzz` añade pasadas de mutación para diez objetivos a la vez, cada uno con un número fijo de ejecuciones (unos 10 segundos); el carril de mac y el job de PR de Linux activan la variable. Cubren los viajes de ida y vuelta de la configuración, la eliminación de comentarios JSONC, la contención de las rutas de los clones, el lector de tramas del servidor, `packed-refs`, las cabezas de rama de GraphQL, `ls-remote --symref`, `for-each-ref`, los registros de `git status` y la disposición de carriles del grafo de Historial. Para una ejecución más larga elijo un objetivo:
 
 ```bash
 go test ./pkg/config/ -run='^$' -fuzz='^FuzzDecodeRoundTrip$' -fuzztime=1m -parallel=2

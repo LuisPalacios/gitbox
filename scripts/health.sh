@@ -330,7 +330,7 @@ run_fuzz() {
     for spec in config:FuzzDecodeRoundTrip:600000 workspace:FuzzStripJSONC:1000000 \
         status:FuzzRepoPath:1000000 rpc:FuzzDecodeFrame:1000000 git:FuzzPackedRefLookup:600000 \
         provider:FuzzBranchHeadsResponse:400000 git:FuzzParseOriginHeads:450000 \
-        git:FuzzParseTracking:550000 git:FuzzStatusRecords:450000; do
+        git:FuzzParseTracking:550000 git:FuzzStatusRecords:450000 git:FuzzGraphLayout:350000; do
         IFS=: read -r package target execs <<<"$spec"
         go test "./pkg/$package/" -run='^$' -fuzz="^$target$" -fuzztime="${execs}x" -parallel=2 \
             >"$tmp/fuzz-$target.full" 2>&1 &

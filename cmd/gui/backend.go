@@ -73,6 +73,7 @@ type Backend interface {
 	GetPRSettings() PRSettingsDTO
 	GetPRsForRepo(sourceKey, repoKey string) PRSummaryDTO
 	GetRepoDetail(sourceKey, repoKey string) RepoDetail
+	GetRepoGraph(sourceKey, repoKey string, skip int, unsaved bool) RepoGraphDTO
 	GetIdentityProof(source, repo string) (IdentityProofDTO, error)
 	RepairRepoIdentity(source, repo string) error
 	GetStartupSnapshot() (StartupSnapshot, error)
@@ -245,6 +246,9 @@ func (b localBackend) GetPRsForRepo(sourceKey, repoKey string) PRSummaryDTO {
 }
 func (b localBackend) GetRepoDetail(sourceKey, repoKey string) RepoDetail {
 	return b.s.getRepoDetailLocal(sourceKey, repoKey)
+}
+func (b localBackend) GetRepoGraph(sourceKey, repoKey string, skip int, unsaved bool) RepoGraphDTO {
+	return b.s.getRepoGraphLocal(sourceKey, repoKey, skip, unsaved)
 }
 func (b localBackend) GetStartupSnapshot() (StartupSnapshot, error) {
 	return b.s.getStartupSnapshotLocal()
