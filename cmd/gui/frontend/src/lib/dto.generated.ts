@@ -311,6 +311,7 @@ export interface SessionDTO {
   state: string;
   capabilities: SessionCapabilities;
   closed?: boolean;
+  active?: boolean;
 }
 
 export interface StatusResult {
@@ -376,6 +377,7 @@ export interface EventPayloads {
   "remote:tint": string;
   "remote:waiting": RemoteWaitingDTO;
   "session:focus": SessionDTO;
+  "session:held": null;
   "session:view": string;
   "status:batch": StatusBatch;
   "status:one": StatusResult;

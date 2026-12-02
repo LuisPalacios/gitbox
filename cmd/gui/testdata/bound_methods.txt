@@ -163,6 +163,7 @@ OpenSession - Open a session, or show it when it is already open.
 ReplayLogRequests - Show the connection logs a launch asked for before the window listened.
 SessionCall - Run a host or mixed binding on one open session.
 SetViewMode - Switch the main window between tabs and pill and save the selected view.
+SetTabOrder - Tell Go the order of the main window's host tabs, which the next launch restores.
 
 # Diagnostics, recipes and application updates
 ApplyRecipeImport - Apply a reviewed add-only fleet recipe import.

@@ -184,6 +184,20 @@ export namespace config {
 	        this.credential_store = source["credential_store"];
 	    }
 	}
+	export class OpenSessions {
+	    hosts: string[];
+	    active?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new OpenSessions(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.hosts = source["hosts"];
+	        this.active = source["active"];
+	    }
+	}
 	export class SessionPrefs {
 	    periodic_sync?: string;
 	    show_pull_plan?: string;
@@ -427,6 +441,7 @@ export namespace config {
 	    remote_tint?: string;
 	    local?: SessionPrefs;
 	    session_view?: string;
+	    open_sessions?: OpenSessions;
 	
 	    static createFrom(source: any = {}) {
 	        return new GlobalConfig(source);
@@ -459,6 +474,7 @@ export namespace config {
 	        this.remote_tint = source["remote_tint"];
 	        this.local = this.convertValues(source["local"], SessionPrefs);
 	        this.session_view = source["session_view"];
+	        this.open_sessions = this.convertValues(source["open_sessions"], OpenSessions);
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -479,6 +495,7 @@ export namespace config {
 		    return a;
 		}
 	}
+	
 	export class PathConflict {
 	    first: string;
 	    second: string;
@@ -2082,6 +2099,7 @@ export namespace main {
 	    state: string;
 	    capabilities: SessionCapabilities;
 	    closed?: boolean;
+	    active?: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new SessionDTO(source);
@@ -2095,6 +2113,7 @@ export namespace main {
 	        this.state = source["state"];
 	        this.capabilities = this.convertValues(source["capabilities"], SessionCapabilities);
 	        this.closed = source["closed"];
+	        this.active = source["active"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

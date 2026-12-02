@@ -79,6 +79,7 @@ Changing a source's root or the default root pins existing clones to their root,
 | `collapsed.sidebar` | Sidebar folded to its icon rail. |
 | `collapsed.view` | Last view: `attention` (default), `all` or `account:<key>`. |
 | `session_view` | `tabs` (default) or `pill`. The legacy `windows` opens tabs. |
+| `open_sessions.hosts`, `.active` | Host tabs the main window reopens at launch: aliases in tab order, and the one on screen (absent for **This computer**). Saved at quit; absent with no host open. |
 | `check_global_gitignore` | Check the global gitignore at startup. Default `true`. |
 | `pr_badges_enabled` | Show pull request badges. Default `true`. |
 | `pr_include_drafts` | Count draft pull requests. Default `true`. |

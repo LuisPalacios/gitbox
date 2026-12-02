@@ -198,6 +198,9 @@ type remoteSession struct {
 	probe  remote.Probe // what the host said before the server started
 	gen    int          // each connect and disconnect starts a new generation
 	cancel context.CancelFunc
+	// attempt is closed when the connect that start began last has ended,
+	// connected or failed (#523); nil before the first start.
+	attempt chan struct{}
 	// policy paces the attempts after the link to a daemon dropped.
 	policy remote.ReconnectPolicy
 	// tasks are the fleet checks the window drives on this host, unless
@@ -359,11 +362,24 @@ func (s *remoteSession) start() {
 	gen := s.gen
 	ctx, cancel := context.WithTimeout(context.Background(), remoteConnectTimeout)
 	s.cancel = cancel
+	done := make(chan struct{})
+	s.attempt = done
 	s.mu.Unlock()
 	s.set(gen, func(st *RemoteStateDTO) {
 		*st = RemoteStateDTO{State: remoteConnecting, Alias: s.alias}
 	})
-	go s.run(ctx, cancel, gen)
+	go func() {
+		defer close(done)
+		s.run(ctx, cancel, gen)
+	}()
+}
+
+// attemptDone is closed when the connect that start began last has ended,
+// connected or failed (#523). It is nil, and blocks, before the first start.
+func (s *remoteSession) attemptDone() <-chan struct{} {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.attempt
 }
 
 func (s *remoteSession) run(ctx context.Context, cancel context.CancelFunc, gen int) {

@@ -10,7 +10,7 @@ La ventana apila la barra del logo, las pestañas de sesión, una tarjeta de con
 
 La barra del logo contiene el logo **GitBox**, que pliega la barra lateral; la [píldora de actualización](customizing.md#actualizaciones-y-vuelta-atrás) cuando hay una versión nueva; **Pull de todo** y **Fetch de todo**; **Modo borrar** (icono de la papelera); el botón de tema, que alterna entre Sistema, Claro y Oscuro; y **Preferencias** (icono del engranaje).
 
-Las pestañas muestran **Este ordenador** y cada host remoto que la ventana tiene abierto. [Modo remoto](remote-mode.md) cubre los hosts, las pestañas, la píldora de sesión y el color del host; todo lo que describe esta guía funciona igual en la pestaña de un host. Una franja de 4 px corona la tarjeta de contenido: gris en este ordenador, el color del host en un host remoto.
+Las pestañas muestran **Este ordenador** y cada host remoto que la ventana tiene abierto, y el siguiente arranque vuelve a abrir esos hosts. [Modo remoto](remote-mode.md) cubre los hosts, las pestañas, la píldora de sesión y el color del host; todo lo que describe esta guía funciona igual en la pestaña de un host. Una franja de 4 px corona la tarjeta de contenido: gris en este ordenador, el color del host en un host remoto.
 
 La barra de estado mantiene dos líneas. La primera muestra el mensaje más urgente: una sesión bloqueada, después los errores, la pull request seleccionada, los avisos, el progreso y la información. La segunda muestra los recuentos de clones en vivo y deja sitio a un segundo mensaje urgente. **+N avisos** muestra el resto.
 

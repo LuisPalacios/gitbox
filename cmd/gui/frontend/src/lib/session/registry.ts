@@ -71,6 +71,23 @@ export function createSessionRegistry({ calls, defaultInfo }: RegistryDeps) {
     return info;
   }
 
+  // adopt gives a tab to each session Go holds that the registry does not
+  // know yet, closed tabs aside, without showing it (#523): Go reopens the
+  // hosts of the last quit in the background. It returns Go's list.
+  async function adopt(): Promise<SessionInfo[]> {
+    const live = await calls.listSessions();
+    if (stopped) return live;
+    const fresh = live.filter((s) => s.id !== defaultInfo.id && !s.closed && !find(s.id));
+    if (fresh.length) {
+      opened.update((list) => [...list, ...fresh.map((info) => {
+        const stores = createStoreBundle(info.id);
+        stores.capabilities.set(info.capabilities);
+        return { info, stores };
+      })]);
+    }
+    return live;
+  }
+
   // close closes the session's tab: Go keeps the session alive for the
   // closed-tab lifetime, and so does its bundle here. Go shows the default
   // session again when the closed tab was on screen; so does the window.
@@ -126,6 +143,7 @@ export function createSessionRegistry({ calls, defaultInfo }: RegistryDeps) {
     active: readonly(active),
     defaultID: defaultInfo.id,
     open,
+    adopt,
     close,
     disconnect,
     sync,

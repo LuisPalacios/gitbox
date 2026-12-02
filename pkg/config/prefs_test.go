@@ -38,6 +38,7 @@ var globalKeyClass = map[string]string{
 	"remote_tint":            "client",
 	"local":                  "client",
 	"session_view":           "client",
+	"open_sessions":          "client",
 }
 
 func fullPrefs() ClientPrefs {
@@ -61,7 +62,8 @@ func fullPrefs() ClientPrefs {
 		RemoteTint: "#8b5cf6",
 		Local: &SessionPrefs{PeriodicSync: "30m", ShowPullPlan: "auto", SidebarCollapsed: new(true),
 			Window: &WindowState{X: 3, Y: 4, Width: 1000, Height: 650}},
-		SessionView: SessionViewPill,
+		SessionView:  SessionViewPill,
+		OpenSessions: &OpenSessions{Hosts: []string{"my-server", "other"}, Active: "other"},
 	}
 }
 

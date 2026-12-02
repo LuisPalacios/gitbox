@@ -10,7 +10,7 @@ The window stacks the logo bar, the session tabs, a content card with the sideba
 
 The logo bar holds the **GitBox** logo, which folds the sidebar; the [update pill](customizing.md#updates-and-rollback) when a new version is out; **Pull all** and **Fetch all**; **Delete mode** (trash icon); the theme button, which cycles through System, Light and Dark; and **Preferences** (gear icon).
 
-The tabs show **This computer** and each remote host the window has open. [Remote mode](remote-mode.md) covers hosts, tabs, the session pill and the host colour; everything in this guide works the same in a host's tab. A 4 px band tops the content card: grey on this computer, the host's colour on a remote host.
+The tabs show **This computer** and each remote host the window has open, and the next launch reopens those hosts. [Remote mode](remote-mode.md) covers hosts, tabs, the session pill and the host colour; everything in this guide works the same in a host's tab. A 4 px band tops the content card: grey on this computer, the host's colour on a remote host.
 
 The status bar keeps two lines. The first shows the most urgent message: a blocked session, then errors, the selected pull request, warnings, progress and information. The second shows live clone counts and makes room for a second urgent message. **+N notices** lists the rest.
 

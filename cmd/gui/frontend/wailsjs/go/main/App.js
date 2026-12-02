@@ -586,6 +586,10 @@ export function SetShowPullPlan(arg1) {
   return window['go']['main']['App']['SetShowPullPlan'](arg1);
 }
 
+export function SetTabOrder(arg1) {
+  return window['go']['main']['App']['SetTabOrder'](arg1);
+}
+
 export function SetTheme(arg1) {
   return window['go']['main']['App']['SetTheme'](arg1);
 }

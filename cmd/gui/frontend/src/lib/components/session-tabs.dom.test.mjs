@@ -63,10 +63,11 @@ const work = snapshot({ account: workAccount, name: 'Work Account', source: 'wor
 const remoteSession = (id) => ({ id, kind: 'remote', alias: id.slice('remote:'.length), state: 'connected', capabilities: { sshLaunch: true } })
 
 // openWindow mounts the window; held are the sessions Go holds beside the
-// local one at start, ownedElsewhere the hosts another process owns, and
-// view Go's view mode at start (#390), which setView changes as
-// SetViewMode does.
-async function openWindow(t, { held = [], ownedElsewhere = [], view = 'tabs', pendingManage = false } = {}) {
+// local one at start, shown the one Go shows (a launch's --open-session
+// shows the first held one; the hosts of the last quit leave this computer,
+// #523), ownedElsewhere the hosts another process owns, and view Go's view
+// mode at start (#390), which setView changes as SetViewMode does.
+async function openWindow(t, { held = [], shown = held.find((s) => !s.closed)?.id ?? 'local', ownedElsewhere = [], view = 'tabs', pendingManage = false } = {}) {
   const ui = await mount(t)
   const { Window, render, fakeBridge, waitFor, window } = ui
   // The sessions Go holds: the local default one, and alpha once opened.
@@ -76,20 +77,26 @@ async function openWindow(t, { held = [], ownedElsewhere = [], view = 'tabs', pe
   let mode = view
   const emit = (name, payload, session) => native.emit(name, { schema: 1, sequence: ++sequence, operationID: String(sequence), configRevision: 1, payload, ...(session ? { session } : {}) })
   const requestManage = () => { pendingManage = true; emit('remote:manage', null) }
-  // goOpen is Go's openSession: it opens id, or reopens its closed tab.
+  // goOpen is Go's openSession: it opens id, or reopens its closed tab,
+  // and shows it.
+  let active = shown
   const goOpen = (id) => {
     let s = go.find((x) => x.id === id)
     if (!s) go.push(s = remoteSession(id))
     delete s.closed
+    active = id
     return { ...s }
   }
+  // The order of the host tabs Go saves at quit (#523).
+  const tabOrders = []
   const common = {
     MarkStartup: async () => {},
     // The main window: tabs are its default, as Go reports it (#389).
     GetWindowMode: async () => 'main',
     GetViewMode: async () => ({ mode, saved: mode }),
-    ListSessions: async () => go.map((s) => ({ ...s })),
+    ListSessions: async () => go.map((s) => ({ ...s, ...(s.id === active ? { active: true } : {}) })),
     OpenSession: async (id) => goOpen(id),
+    SetTabOrder: async (ids) => { tabOrders.push(ids) },
     // Go's Connect in a window with tabs (#388): it opens the host as a tab
     // and tells the window to show it, or hands the request to the process
     // that owns the host, and opens nothing here.
@@ -97,9 +104,15 @@ async function openWindow(t, { held = [], ownedElsewhere = [], view = 'tabs', pe
       if (!ownedElsewhere.includes(a)) emit('session:focus', goOpen(`remote:${a}`))
       return {}
     },
-    CloseSession: async (id) => { go.find((x) => x.id === id).closed = true },
+    CloseSession: async (id) => {
+      go.find((x) => x.id === id).closed = true
+      if (active === id) active = 'local'
+    },
     // The ✕ of a host's tab (#474): Go ends the session for good.
-    EndSession: async (id) => { go.splice(go.findIndex((x) => x.id === id), 1) },
+    EndSession: async (id) => {
+      go.splice(go.findIndex((x) => x.id === id), 1)
+      if (active === id) active = 'local'
+    },
     CheckUpdateRecovery: async () => '',
     GetConfigLoadError: async () => '',
     IsFirstRun: async () => false,
@@ -175,7 +188,7 @@ async function openWindow(t, { held = [], ownedElsewhere = [], view = 'tabs', pe
   }
   // setView is SetViewMode: Go records the mode and tells the window.
   const setView = (next) => { mode = next; emit('session:view', next) }
-  return { ...ui, native, go, emit, tab, tablist, pill, alphaLoads, setView, requestManage }
+  return { ...ui, native, go, emit, tab, tablist, pill, alphaLoads, setView, requestManage, tabOrders }
 }
 
 // chooseHost picks alias in the + menu of the tabs (#474), or in pill view
@@ -377,6 +390,31 @@ test('the sessions Go holds at start get their tabs, and a host owned elsewhere 
   assert.ok(!native.calls.some((c) => c.name === 'OpenSession'))
   assert.equal(window.document.querySelector('.notice'), null, 'no "tab did not open" notice')
   assert.equal(tab('local').getAttribute('aria-selected'), 'true')
+  assert.deepEqual(native.unexpected, [])
+})
+
+// The hosts of the last quit reopen in the background (#523): each gets its
+// tab in Go's order while This computer stays on screen, a host Go holds
+// later gets its tab on session:held, Go learns the tab order, and
+// session:focus shows the host that was on screen once it connects.
+test('the hosts of the last quit get their tabs while This computer stays on screen', async (t) => {
+  const ui = await openWindow(t, { held: [remoteSession('remote:beta')], shown: 'local' })
+  const { waitFor, tab, native, go, emit, tabOrders, window } = ui
+  const hostTabs = () => [...window.document.querySelectorAll('[role="tablist"] [role="tab"]')].map((el) => el.dataset.session)
+  await waitFor(() => assert.deepEqual(hostTabs(), ['local', 'remote:beta']))
+  assert.equal(tab('local').getAttribute('aria-selected'), 'true', 'This computer stays on screen')
+  await waitFor(() => assert.deepEqual(tabOrders.at(-1), ['remote:beta']))
+
+  go.push(remoteSession(remoteID))
+  emit('session:held', null)
+  await waitFor(() => assert.deepEqual(hostTabs(), ['local', 'remote:beta', remoteID]))
+  assert.equal(tab('local').getAttribute('aria-selected'), 'true')
+  assert.ok(!native.calls.some((c) => c.name === 'OpenSession'), 'reopening shows no host')
+  await waitFor(() => assert.deepEqual(tabOrders.at(-1), ['remote:beta', remoteID]))
+
+  emit('session:focus', { ...go.find((s) => s.id === remoteID) })
+  await ui.alphaLoads()
+  assert.equal(tab(remoteID).getAttribute('aria-selected'), 'true')
   assert.deepEqual(native.unexpected, [])
 })
 

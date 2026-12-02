@@ -231,6 +231,23 @@
                     "enum": ["tabs", "pill"],
                     "description": "The main window shows one tab per session or a pill to switch sessions. The default is tabs. Changes take effect immediately. A client preference."
                 },
+                "open_sessions": {
+                    "type": "object",
+                    "description": "The host sessions the main window had open when it last quit. The next launch opens This computer and reconnects them in the background, in the same order. Written on quit; absent when no host was open. A client preference.",
+                    "additionalProperties": false,
+                    "required": ["hosts"],
+                    "properties": {
+                        "hosts": {
+                            "type": "array",
+                            "items": { "type": "string" },
+                            "description": "Aliases of the remote hosts, in the order the window showed them."
+                        },
+                        "active": {
+                            "type": "string",
+                            "description": "Alias of the host the window showed; absent when it showed This computer."
+                        }
+                    }
+                },
                 "collapsed": {
                     "type": "object",
                     "description": "GUI layout state: account groups and parent clones folded in the full view, the sidebar rail and the last selected view. Absent means every group and clone is expanded, the sidebar is expanded and the app opens on Needs attention. Keys that no longer exist are pruned on save.",

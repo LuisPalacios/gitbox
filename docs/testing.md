@@ -214,6 +214,7 @@ I launch with the commands `./scripts/run-commands.sh` (real config) or `./scrip
 - [ ] **Add account** opens the form; edit and rename keep clones, view and credential
 - [ ] Sidebar views open; ⌘B / Ctrl+B folds it per session and survives a restart
 - [ ] Session tabs: ⌘1, ⌘9, ⌘T and ⌘W (Ctrl elsewhere) work outside text fields; dragging reorders hosts
+- [ ] Host tabs survive a restart, in tabs and pill view: the next launch shows **This computer**, reopens the open hosts in their order, closed ones aside, then shows the host that was on screen once it connects; a host that fails leaves its tab failed
 - [ ] Account card: health words with their fix, **Pull**, **Find** and **New**
 - [ ] Credential setup works for token, GCM and SSH
 - [ ] **Find projects**, with synthetic accounts away from production credentials, keeps **Select all** and its buttons reachable in long lists; **Add & Pull** clones
