@@ -19,7 +19,7 @@ const worktrees = [
 
 const called = (native, name) => native.calls.filter((c) => c.name === name).map((c) => c.args)
 
-async function show(t, { actionMenuRepo = null, showWorktrees = true, omitted = 0 } = {}) {
+async function show(t, { actionMenuRepo = null, showWorktrees = true, omitted = 0, fadeHealthy = false } = {}) {
   const ui = await mount(t)
   const native = ui.fakeBridge(ui.window, {
     OpenInAIHarness: async () => {}, OpenInApp: async () => {}, OpenProfile: async () => {}, OpenInExplorer: async () => {},
@@ -39,7 +39,7 @@ async function show(t, { actionMenuRepo = null, showWorktrees = true, omitted = 
     showAccountView: () => {},
   }
   ui.render(ui.RepoTree, {
-    props: { rows: [{ key: repoKey, sourceKey: 'src', repoName: 'me/app', depth: 0, childCount: 0, descendants: [], placeholders: 0 }], groupSource: 'src', rowProps, showWorktrees },
+    props: { rows: [{ key: repoKey, sourceKey: 'src', repoName: 'me/app', depth: 0, childCount: 0, descendants: [], placeholders: 0 }], groupSource: 'src', rowProps, showWorktrees, fadeHealthy },
   })
   return { ui, native, toggled }
 }
@@ -122,4 +122,33 @@ test('a view without worktrees shows none', async (t) => {
 test('worktrees past the cap show as one line', async (t) => {
   const { ui } = await show(t, { omitted: 5 })
   assert.ok(ui.screen.getByText('and 5 more linked worktrees'))
+})
+
+// The columns after the launchers, by class: the clone's refresh button and
+// the worktree's empty slot take the same place before the ⋯ menu (#544).
+const tail = (el) => [...el.children].slice([...el.children].indexOf(el.querySelector(':scope > .launch-group')))
+  .map((c) => (c.classList.contains('launch-group') ? 'launchers' : c.classList.contains('action-menu-container') ? 'menu' : 'slot'))
+
+test("a worktree's launchers sit in the clone row's columns", async (t) => {
+  const { ui } = await show(t)
+  const clone = ui.window.document.querySelector('.repo-row')
+  const feature = rowOf(ui, 'app-feature').el
+  assert.deepEqual(tail(clone), ['launchers', 'slot', 'menu'])
+  assert.deepEqual(tail(feature), tail(clone))
+  const slot = feature.querySelector('.fetch-slot')
+  assert.equal(slot.getAttribute('aria-hidden'), 'true')
+  assert.equal(slot.children.length, 0)
+})
+
+test('a clean worktree fades with the calm clone rows, one with changes does not', async (t) => {
+  const { ui } = await show(t, { fadeHealthy: true })
+  assert.ok(rowOf(ui, 'app-review').el.classList.contains('calm'))
+  assert.ok(!rowOf(ui, 'app-feature').el.classList.contains('calm'))
+  assert.ok(!rowOf(ui, 'app-gone').el.classList.contains('calm'))
+})
+
+test('worktrees stay at full strength when nothing in the view needs me', async (t) => {
+  const { ui } = await show(t)
+  assert.equal(ui.window.document.querySelectorAll('.repo-row.calm').length, 0)
+  assert.equal(ui.window.document.querySelectorAll('.worktree-row.calm').length, 0)
 })
