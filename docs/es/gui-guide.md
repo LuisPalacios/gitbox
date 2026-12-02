@@ -56,6 +56,7 @@ Haz clic en la cabecera de una cuenta en **Todos los repos** o **Requiere atenci
 - **Raíz no disponible** (gris): falta la raíz de clonado, por ejemplo una unidad desconectada.
 - **Rama local** (verde): una rama de funcionalidad sin upstream, lo cual es normal.
 - **No upstream** (gris): la rama predeterminada no tiene upstream y requiere atención.
+- **HEAD desacoplado** (gris): el clon está en un commit, no en una rama, así que no tiene nada que comparar con su upstream; aparece en **Trabajo local**.
 
 Una insignia de rama marca un clon que no está en su rama predeterminada, y una insignia roja `desacoplado` un HEAD desacoplado. Cuando algunas filas necesitan una acción, las demás se atenúan ligeramente.
 
