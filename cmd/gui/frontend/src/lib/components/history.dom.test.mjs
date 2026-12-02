@@ -80,6 +80,43 @@ test('the History tab draws the unsaved changes, You are here, branches and the 
   void screen
 })
 
+test('an opened clone always starts on its History, whatever its state', async (t) => {
+  for (const status of ['clean', 'dirty', 'behind']) {
+    const ui = await mount(t)
+    ui.fakeBridge(ui.window, { GetIdentityProof: async () => ({ settings: [] }), GetRepoGraph: async () => firstPage() })
+    ui.render(ui.RepoDetail, {
+      props: {
+        state: { status, ahead: 0, behind: 0, modified: 0, untracked: 0 }, repoDetail: null, detailLoading: false,
+        actions: {}, issueActions: {}, source: 'account-a', repo: 'team/repo', credentialStatus: undefined, onFixCredential: () => {},
+      },
+    })
+    assert.equal(ui.screen.getByRole('button', { name: 'History' }).getAttribute('aria-pressed'), 'true', status)
+    await ui.waitFor(() => assert.ok(ui.screen.getByRole('list', { name: 'Versions of this clone' })))
+    ui.cleanup()
+  }
+})
+
+for (const [lang, changes, dirty, editor] of [
+  ['en', 'Changes', 'Changes in the clone', 'Open in editor'],
+  ['es', 'Cambios', 'Cambios en el clon', 'Abrir en el editor'],
+]) {
+  test(`the Changes tab still explains a skipped dirty clone in ${lang}`, async (t) => {
+    const ui = await mount(t)
+    ui.languageStore.set(lang)
+    ui.fakeBridge(ui.window, { GetIdentityProof: async () => ({ settings: [] }), GetRepoGraph: async () => firstPage() })
+    const actions = { retry() {}, credential() {}, editor() {} }
+    ui.render(ui.RepoDetail, {
+      props: {
+        state: { status: 'dirty', behind: 1 }, repoDetail: null, detailLoading: false,
+        actions, issueActions: actions, source: 'account-a', repo: 'team/repo', credentialStatus: undefined, onFixCredential: () => {},
+      },
+    })
+    await ui.fireEvent.click(ui.screen.getByRole('button', { name: changes }))
+    assert.ok(ui.screen.getByText(dirty))
+    assert.ok(ui.screen.getByRole('button', { name: editor }))
+  })
+}
+
 test('Git terms starts on and hides every Git term and hash when off', async (t) => {
   const ui = await history(t, () => firstPage())
   const toggle = ui.screen.getByRole('switch', { name: 'Git terms' })

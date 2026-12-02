@@ -110,7 +110,7 @@ Haz clic en el nombre de un clon que requiere atención para abrirlo. **Preferen
 
 En **Dividida** y **Página**, **Volver** o **Esc** regresa a la lista con la misma posición de desplazamiento y el foco en la fila de ese clon. En la pestaña de un host, el clon muestra los datos de ese host.
 
-El clon abierto tiene tres pestañas: **Cambios**, **Historial** y **Configuración git**.
+El clon abierto tiene tres pestañas: **Cambios**, **Historial** y **Configuración git**. Siempre se abre en **Historial**.
 
 **Cambios** muestra la rama con sus recuentos por delante y por detrás, los commits entrantes, los archivos modificados y los archivos sin seguimiento, según la última comprobación. Abrirlo nunca hace fetch ni pull.
 

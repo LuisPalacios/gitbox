@@ -33,8 +33,9 @@
   // the list or over it, as Preferences does.
   export let onLayout: ((layout: CloneLayout) => void) | undefined = undefined;
 
+  // An opened clone always starts on its History (#548).
   let selected: 'changes' | 'history' | 'identity' | undefined;
-  $: tab = selected ?? (state.status === 'clean' ? 'identity' : 'changes');
+  $: tab = selected ?? 'history';
 
   $: sc = (s: string) => statusColor(s, $themeStore);
 

@@ -34,7 +34,7 @@ async function panel(t, answer, lang = 'en') {
   const ui = await mount(t)
   ui.languageStore.set(lang)
   let fixes = 0
-  ui.fakeBridge(ui.window, { GetIdentityProof: async () => answer, RepairRepoIdentity: async () => {}, OpenRepoConfigInEditor: async () => {} })
+  ui.fakeBridge(ui.window, { GetIdentityProof: async () => answer, RepairRepoIdentity: async () => {}, OpenRepoConfigInEditor: async () => {}, GetRepoGraph: async () => ({ rows: [], more: false }) })
   ui.render(ui.RepoDetail, {
     props: {
       state: { status: 'clean', path: '/fixture/team/repo' }, repoDetail: null, detailLoading: false,
@@ -42,6 +42,8 @@ async function panel(t, answer, lang = 'en') {
       onFixCredential: () => { fixes++ },
     },
   })
+  // A clone opens on its History (#548); this panel lives on the next tab.
+  await ui.fireEvent.click(ui.screen.getByRole('button', { name: lang === 'es' ? 'Configuración git' : 'Git configuration' }))
   const box = await ui.waitFor(() => {
     const found = ui.window.document.querySelector('.config-file')
     assert.ok(found)

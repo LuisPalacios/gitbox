@@ -110,7 +110,7 @@ Click the name of a clone that needs attention to open it. **Preferences › App
 
 In **Split** and **Page**, **Back** or **Esc** returns to the list with the same scroll position, and the focus on that clone's row. In a host's tab, the clone shows that host's data.
 
-The opened clone has three tabs: **Changes**, **History** and **Git configuration**.
+The opened clone has three tabs: **Changes**, **History** and **Git configuration**. It always opens on **History**.
 
 **Changes** shows the branch with its ahead and behind counts, incoming commits, changed files and untracked files, as of the last check. Opening it never fetches or pulls.
 

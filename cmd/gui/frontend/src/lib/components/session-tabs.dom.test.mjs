@@ -1010,6 +1010,7 @@ test('a clone page in a host\'s tab shows the host\'s data and keeps a slow read
   // Back on the host's tab, its page shows what the host answered.
   await fireEvent.click(tab(remoteID))
   const back = await waitFor(() => doc.querySelector('.clone-page'))
+  await fireEvent.click(within(back).getByRole('button', { name: 'Changes' }))
   await waitFor(() => assert.match(within(back).getByText(/Branch:/).textContent, /work-branch/))
   assert.equal(native.calls.filter((c) => c.name === 'GetRepoDetail').length, 1)
 })
