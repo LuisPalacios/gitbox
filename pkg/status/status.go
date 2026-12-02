@@ -109,6 +109,68 @@ type RepoStatus struct {
 	IsDefault    bool         `json:"is_default,omitempty"` // True when current branch is the repo's default branch
 	DefaultKnown bool         `json:"-"`
 	Pull         PullEvidence `json:"-"`
+	// Worktrees are the clone's linked worktrees (#521), at most
+	// MaxWorktrees; WorktreesOmitted counts the ones left out.
+	Worktrees        []WorktreeStatus `json:"worktrees,omitempty"`
+	WorktreesOmitted int              `json:"worktrees_omitted,omitempty"`
+}
+
+// WorktreeStatus is one linked worktree of a clone: its folder, its branch
+// and whether it holds local changes.
+type WorktreeStatus struct {
+	Path     string `json:"path"`
+	Branch   string `json:"branch,omitempty"`
+	Detached bool   `json:"detached,omitempty"`
+	// Missing: its folder is gone. Nothing else is read for it.
+	Missing bool `json:"missing,omitempty"`
+	Locked  bool `json:"locked,omitempty"`
+	// ChangesKnown reports that Modified, Untracked and Conflicts were
+	// read; it is false when the budget ran out or git status failed.
+	ChangesKnown bool `json:"changes_known,omitempty"`
+	Modified     int  `json:"modified,omitempty"`
+	Untracked    int  `json:"untracked,omitempty"`
+	Conflicts    int  `json:"conflicts,omitempty"`
+}
+
+const (
+	// MaxWorktrees bounds the linked worktrees reported per clone.
+	MaxWorktrees = 32
+	// worktreeBudget bounds the time the local-changes reads of one
+	// clone's worktrees take together, so a clone with many worktrees
+	// holds its status worker only a little longer than its own check.
+	worktreeBudget = 3 * time.Second
+)
+
+// checkWorktrees lists the linked worktrees of the clone at repoPath and
+// reads each present one's local changes, one after another, within
+// worktreeBudget. A clone without a worktrees folder costs no git
+// process. A failed listing reports none: the clone's own row says
+// whether something is wrong with it.
+func checkWorktrees(ctx context.Context, repoPath string) ([]WorktreeStatus, int) {
+	list, err := git.LinkedWorktrees(ctx, repoPath)
+	if err != nil || len(list) == 0 {
+		return nil, 0
+	}
+	omitted := 0
+	if len(list) > MaxWorktrees {
+		omitted = len(list) - MaxWorktrees
+		list = list[:MaxWorktrees]
+	}
+	ctx, cancel := context.WithTimeout(ctx, worktreeBudget)
+	defer cancel()
+	out := make([]WorktreeStatus, len(list))
+	for i, w := range list {
+		ws := WorktreeStatus{Path: w.Path, Branch: w.Branch, Detached: w.Detached, Locked: w.Locked}
+		ws.Missing = w.Prunable || git.FolderMissing(w.Path)
+		if !ws.Missing && ctx.Err() == nil {
+			if st, err := git.StatusContext(ctx, w.Path); err == nil {
+				ws.ChangesKnown = true
+				ws.Modified, ws.Untracked, ws.Conflicts = st.Changed, st.Untracked, st.Conflicts
+			}
+		}
+		out[i] = ws
+	}
+	return out, omitted
 }
 
 // PullEvidence captures the checkout and destination facts used by Pull all.
@@ -183,6 +245,9 @@ func checkContext(ctx context.Context, repoPath string, forPull bool) RepoStatus
 	}
 
 	rs.State = Classify(st)
+	if regular {
+		rs.Worktrees, rs.WorktreesOmitted = checkWorktrees(ctx, repoPath)
+	}
 	return rs
 }
 
