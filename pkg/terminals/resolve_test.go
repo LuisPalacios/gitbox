@@ -448,11 +448,20 @@ func escapeArg(s string) string {
 	if s == "" {
 		return `""`
 	}
-	if !strings.ContainsAny(s, " \t\"") {
+	hasSpace := strings.ContainsAny(s, " \t")
+	needsBackslash := strings.ContainsAny(s, `"\`)
+	if !hasSpace && !needsBackslash {
 		return s
 	}
+	if !needsBackslash {
+		return `"` + s + `"`
+	}
+	// Only a quote needs backslashes, plus the backslashes right before it
+	// (or before the closing quote); outer quotes only around a space.
 	var b strings.Builder
-	b.WriteByte('"')
+	if hasSpace {
+		b.WriteByte('"')
+	}
 	slashes := 0
 	for i := 0; i < len(s); i++ {
 		c := s[i]
@@ -467,8 +476,10 @@ func escapeArg(s string) string {
 		}
 		b.WriteByte(c)
 	}
-	b.WriteString(strings.Repeat(`\`, slashes))
-	b.WriteByte('"')
+	if hasSpace {
+		b.WriteString(strings.Repeat(`\`, slashes))
+		b.WriteByte('"')
+	}
 	return b.String()
 }
 
