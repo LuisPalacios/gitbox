@@ -222,7 +222,7 @@ export interface GCMWarn {
   credentialStoreValue: string;
   expectedCredentialStore: string;
 }
-export interface GitignoreWarn { path: string; defaultPath: string; needsAction: boolean; blockPresent: boolean; blockUpToDate: boolean; excludesfileSet: boolean; fileExists: boolean; hasDuplicates: boolean; duplicates: string[] }
+export interface GitignoreWarn { path: string; defaultPath: string; needsAction: boolean; blockPresent: boolean; blockUpToDate: boolean; excludesfileSet: boolean; fileExists: boolean; hasDuplicates: boolean; duplicates?: string[] } // Go omits duplicates when there are none
 export interface GitignoreInstalled { backupPath: string; setExcludesfile: boolean; alreadyUpToDate: boolean }
 // A newer release, as the update:available event reports it.
 export interface UpdateInfo { available: boolean; current: string; latest: string; url: string; selfUpdate: boolean }
