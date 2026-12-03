@@ -54,6 +54,24 @@ async function graph(t, menus, more = {}) {
   return { ...ui, calls, pill, menu, view }
 }
 
+test('the default branch turns light blue only while I am on another branch', async (t) => {
+  const elsewhere = () => {
+    const p = page('feature')
+    p.rows[0].refs = [{ name: 'feature', current: true }]
+    p.rows[1].refs = [{ name: 'main', default: true }, { name: 'origin/main', remote: true }, { name: 'topic' }]
+    return p
+  }
+  const ui = await graph(t, () => [], { GetRepoGraph: async () => elsewhere() })
+  const main = ui.pill('main')
+  assert.ok(main.classList.contains('pill') && main.classList.contains('home-branch') && main.querySelector('svg.home'))
+  assert.match(main.getAttribute('style'), /--home-bg: #[0-9a-f]{6}(33)?; --home-fg: #[0-9a-f]{6}/)
+  for (const name of ['origin/main', 'topic']) {
+    assert.ok(!ui.pill(name).classList.contains('home-branch'), `${name} keeps its grey pill`)
+    assert.equal(ui.pill(name).getAttribute('style'), null)
+  }
+  assert.ok(!ui.pill('feature').classList.contains('home-branch'), 'the current branch stays in You are here')
+})
+
 test('a branch label, a remote label and a version each open their own menu (#549)', async (t) => {
   const ui = await graph(t, (kind, name) => kind === 'commit'
     ? [action({ available: false, reason: 'notBranch' })]
