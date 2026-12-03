@@ -13,7 +13,10 @@
 #              a local branch and not cloned. acme-corp/web-portal holds
 #              the History showcase: five authors, feature branches,
 #              merges, a tag, an unpublished and an incoming version,
-#              unsaved changes and a linked worktree.
+#              unsaved changes and a linked worktree. tools/dotfiles has
+#              240 versions, so its History offers Load older history,
+#              and infra/ansible is only behind, so its Changes tab offers
+#              Bring in updates.
 #       hero   one account (github-alexdev) with three up-to-date clones
 #       found  full, plus three clones on disk that match no account
 #       empty  no gitbox.json: the first run
@@ -105,7 +108,34 @@ upstream() {
 
 upstream forge-homelab  infra/ansible         home "Pin collection versions" "Add backup role" "Rotate SSH host keys"
 upstream forge-homelab  infra/k8s-cluster     home
-upstream forge-homelab  tools/dotfiles        home
+
+# tools/dotfiles: a long history, 240 versions, one a day before the fleet's
+# clock starts, so its History tab offers Load older history (the tab reads
+# 200 versions at a time). It keeps its own clock and then takes the two
+# ticks a short upstream takes, so every other SHA stays the same.
+s=upstreams/_seed/forge-homelab/tools/dotfiles
+mkdir -p "$s" && git init -q "$s"
+printf '# dotfiles\n\nDemo repository.\n' > "$s/README.md"
+git -C "$s" add -A
+who home
+dotfile_files=(zshrc gitconfig vimrc tmux.conf starship.toml)
+dotfile_verbs=("Tune" "Tidy" "Update" "Comment" "Simplify" "Fix")
+for i in $(seq 0 239); do
+    stamp="@$((BASE - (240 - i) * 86400)) +0000"
+    if (( i == 0 )); then
+        msg="Initial commit"
+    else
+        msg="${dotfile_verbs[i % 6]} ${dotfile_files[i % 5]}"
+        printf '# %s\n' "$i" >> "$s/${dotfile_files[i % 5]}"
+        git -C "$s" add -A
+    fi
+    GIT_AUTHOR_NAME=$NAME GIT_AUTHOR_EMAIL=$EMAIL GIT_AUTHOR_DATE=$stamp \
+    GIT_COMMITTER_NAME=$NAME GIT_COMMITTER_EMAIL=$EMAIL GIT_COMMITTER_DATE=$stamp \
+        git -C "$s" commit -qm "$msg"
+done
+git clone -q --no-local --bare "$s" upstreams/forge-homelab/tools/dotfiles.git
+TICK=$((TICK + 2))
+
 upstream forge-homelab  docs/wiki             home
 upstream github-alexdev alexdev/blog          alex
 upstream github-alexdev alexdev/cli-tools     alex
