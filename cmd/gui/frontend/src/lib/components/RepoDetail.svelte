@@ -161,6 +161,8 @@
     max-height: none; overflow: visible; margin: 0; padding: 12px 24px 24px;
     background: transparent; border: none; border-radius: 0; font-size: 13px;
   }
+  /* The history fills the page, so its toast stays in view. */
+  .repo-detail.page.history-tab { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
   .detail-loading,
   .detail-clean {
     color: var(--text-muted); font-style: italic;

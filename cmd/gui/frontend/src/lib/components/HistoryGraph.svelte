@@ -375,11 +375,15 @@
   .history { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .history-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
   .history-main { position: relative; min-width: 0; }
+  /* On the page the graph takes the height left under the next step, so
+     the toast at its foot is always visible. */
+  .history.page { flex: 1; min-height: 0; }
+  .page .history-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .terms { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
   .history-note { margin: 8px 0; font-size: 12px; color: var(--text-muted); }
 
   .graph-scroll { position: relative; overflow-y: auto; height: 320px; border-radius: 8px; }
-  .page .graph-scroll { height: max(320px, calc(100vh - 250px)); }
+  .page .graph-scroll { flex: 1; height: auto; min-height: 320px; }
   .graph-space { position: relative; }
   .graph-row {
     position: absolute; left: 0; right: 0; height: 44px; display: flex; align-items: stretch; gap: 8px;
