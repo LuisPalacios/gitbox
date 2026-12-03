@@ -57,11 +57,11 @@ GCM needs two global entries in `~/.gitconfig`:
 - `credential.helper` resolving to GCM: `manager`, the legacy `manager-core`, or a path to `git-credential-manager`, including the chain `git-credential-manager configure` writes.
 - `credential.credentialStore`: `keychain` on macOS, `wincredman` on Windows, `secretservice` on Linux.
 
-Without them, sign-in fails with `fatal: could not read Password ... Device not configured`. While any account uses GCM, a bad entry shows **Global Git Credential Manager settings need review** in the status bar. **Configure** writes `credential.helper = manager` and the OS store, replaces a helper chain that misses GCM, keeps one that resolves to it, and records the defaults in `global.credential_gcm`. Browser sign-in runs the same fix first; ✕ dismisses the warning. Per-host `[credential "https://…"]` sections keep precedence.
+Without them, sign-in fails with `fatal: could not read Password ... Device not configured`. While any account uses GCM, a bad entry shows **Global Git Credential Manager settings need review** in the status bar. **Configure** writes `credential.helper = manager` and the OS store. It replaces a helper chain that misses GCM and keeps one that leads to it. It records the defaults in `global.credential_gcm`. Browser sign-in runs the same fix first, and ✕ dismisses the warning. Per-host `[credential "https://…"]` sections keep precedence.
 
 ### When GCM needs a companion PAT
 
-GitHub and GitLab OAuth tokens also work for the API. Gitea, Forgejo and Bitbucket may refuse a password at the API. Then the account reads **Works, with a warning** and its API token row says _API rejected the GCM credential (HTTP 401)_. Either redo the setup and paste a PAT into GCM's password prompt, so one credential covers both, or keep the password and click **Setup API token** in **Current status** to add an API-only PAT.
+GitHub and GitLab OAuth tokens also work for the API. Gitea, Forgejo and Bitbucket may refuse a password at the API. Then the account reads **Works, with a warning** and its API token row says _API rejected the GCM credential (HTTP 401)_. There are two fixes. Redo the setup and paste a PAT into GCM's password prompt, so one credential covers both. Or keep the password and click **Setup API token** in **Current status** to add a PAT for the API only.
 
 ## Token (Personal Access Token)
 
@@ -89,7 +89,7 @@ These apply to every PAT: a Token account's, an SSH companion's and a GCM API PA
 
 The **Publish** column applies where Git pushes over HTTPS with the token: Token accounts and GCM. An SSH account publishes with its key, which needs write access to the repository on the provider. A push the server refuses for lack of access shows **This account cannot publish here** with **Fix credential**.
 
-On Gitea and Forgejo, **repository** Read and Write, **user** Read and **organization** Read cover every column. Bitbucket Cloud no longer accepts app passwords. For Bitbucket, the link opens the Atlassian API token page: select **Create API token with scopes**, choose **Bitbucket** as the app, set an expiry date and select the scopes. Add `write:repository:bitbucket` so Git can also push with the token. Gitbox sends the token to the API as a Bearer token, and Git over HTTPS pairs it with the user `x-bitbucket-api-token-auth`, as Atlassian documents. The account's user name must be the workspace that holds the repositories, as in `bitbucket.org/<workspace>/<repo>`: discovery lists that workspace. The account forms label that field **Bitbucket workspace**, because it can differ from the Bitbucket user name. Gitbox suggests new scopes only when the provider signals a missing permission; a rate limit or a plain HTTP 403 means something else.
+On Gitea and Forgejo, **repository** Read and Write, **user** Read and **organization** Read cover every column. Bitbucket Cloud no longer accepts app passwords. For Bitbucket, the link opens the Atlassian API token page. Select **Create API token with scopes** and choose **Bitbucket** as the app. Then set an expiry date and select the scopes. Add `write:repository:bitbucket` so Git can also push with the token. Gitbox sends the token to the API as a Bearer token, and Git over HTTPS pairs it with the user `x-bitbucket-api-token-auth`, as Atlassian documents. The account's user name must be the workspace that holds the repositories, as in `bitbucket.org/<workspace>/<repo>`: discovery lists that workspace. The account forms label that field **Bitbucket workspace**, because it can differ from the Bitbucket user name. Gitbox suggests new scopes only when the provider signals a missing permission. A rate limit or a plain HTTP 403 means something else.
 
 ## SSH
 
@@ -118,7 +118,7 @@ If verification or the save fails, the old method stays. If a later step fails, 
 
 The red **Delete current {type} credential** button runs the same cleanup with no replacement; the account then reads **No credential set up**.
 
-Renaming the account key in **Edit account…** keeps clone folders and moves managed credentials, while custom SSH identities stay in place; retry there if it stops. Before each fetch, Gitbox repairs each clone's identity, remote and credential settings; when a Git include overrides them, it warns and skips that clone.
+A new account key in **Edit account…** keeps clone folders and moves the credentials Gitbox manages. Custom SSH identities stay in place. If the rename stops, retry it there. Before each fetch, Gitbox repairs each clone's identity, remote and credential settings. When a Git include overrides them, it warns and skips that clone.
 
 ## Fetch remotes
 
@@ -141,8 +141,8 @@ GCM needs `git-credential-manager`; SSH needs `ssh`, `ssh-keygen` and `ssh-add`.
 In a [remote session](remote-mode.md), credentials live on the host, which clones, fetches and calls the provider.
 
 - **Token** works. It travels to the host once, inside SSH, into `~/.config/gitbox/credentials/<accountKey>` (`0600` in a `0700` folder). It never comes back, and no log, error or command line holds it. The window then shows the host's [permission audit](#credential-file-permissions).
-- **GCM** is refused with `gcm_unsupported_remote`: its sign-in window shows on nobody's screen, Linux needs an unlocked Secret Service keyring, and the macOS keychain stays locked over SSH.
-- **SSH** works. The host keeps the key pair and its `Host` entry. **Copy to clipboard** copies the public key on this computer, the provider link opens here, **Verify connection** tests from the host, **Regenerate SSH key** replaces the key there.
+- **GCM** is refused with `gcm_unsupported_remote`. Its sign-in window would show on nobody's screen. Linux needs an unlocked Secret Service keyring, and the macOS keychain stays locked over SSH.
+- **SSH** works. The host keeps the key pair and its `Host` entry. **Copy to clipboard** copies the public key on this computer, and the provider link opens here. **Verify connection** tests from the host, and **Regenerate SSH key** replaces the key there.
 
 Linux hosts and Macs with Apple silicon work. Windows hosts are not supported.
 
