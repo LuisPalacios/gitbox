@@ -718,6 +718,41 @@ test('a clone opens on its own page with every action of its row, and Back and E
   await finish()
 })
 
+test('↑ and ↓ open the clone above or below while a clone is open beside the list (#549)', async t => {
+  const { hydrate, within, fireEvent, waitFor, window, finish } = await dashboard(t, { ...launchers, collapsed: { view: 'all' } }, {
+    responses: { SetCloneLayout: async () => {} },
+  })
+  await hydrate()
+  const doc = window.document
+  const row = repo => doc.querySelector(`.clones-list .repo-row[data-repo-key="${source}/${repo}"]`)
+  const open = () => doc.querySelector('.clones-list .repo-row[aria-current="true"]')?.dataset.repoKey
+  await waitFor(() => assert.ok(row(target) && row(saved)))
+  // Positive control: the list shows both clones, in this order.
+  const keys = [...doc.querySelectorAll('.clones-list .repo-row[data-repo-key]')].map(r => r.dataset.repoKey)
+  assert.deepEqual(keys, [`${source}/${target}`, `${source}/${saved}`])
+
+  await fireEvent.click(row(target))
+  const side = await waitFor(() => doc.querySelector('.clones.split .clone-page'))
+  await fireEvent.keyDown(window, { key: 'ArrowDown' })
+  await waitFor(() => assert.equal(open(), `${source}/${saved}`))
+  await waitFor(() => assert.equal(within(doc.querySelector('.clone-page')).getByRole('heading', { level: 2 }).textContent, saved))
+  // The last clone stays open on ↓, and a modifier leaves the key alone.
+  await fireEvent.keyDown(window, { key: 'ArrowDown' })
+  await fireEvent.keyDown(window, { key: 'ArrowUp', shiftKey: true })
+  assert.equal(open(), `${source}/${saved}`)
+  await fireEvent.keyDown(window, { key: 'ArrowUp' })
+  await waitFor(() => assert.equal(open(), `${source}/${target}`))
+  // A key the page's own controls take never moves the clone: on the
+  // layout switch, ↓ picks the next layout and the clone stays.
+  const radio = within(doc.querySelector('.clone-page')).getByRole('radio', { name: 'Split' })
+  radio.focus()
+  await fireEvent.keyDown(radio, { key: 'ArrowDown' })
+  await waitFor(() => assert.ok(doc.querySelector('.clone-page.cover')))
+  assert.equal(open(), `${source}/${target}`)
+  assert.ok(side)
+  await finish()
+})
+
 test('a clone opens beside the list by default, and Preferences or its mini switch moves it (#547)', async t => {
   const { hydrate, screen, within, fireEvent, waitFor, window, native, finish } = await dashboard(t, launchers, {
     responses: { SetCloneLayout: async () => {} },
