@@ -1,0 +1,219 @@
+{
+  "clock": 1792836000,
+  "images": [
+    {
+      "id": "hero",
+      "about": "README hero: one account with every clone up to date",
+      "out": { "en": "screenshot-hero{theme}.png", "es": "es/screenshot-hero{theme}.png" },
+      "state": "hero", "size": [1040, 480], "themes": ["light", "dark"],
+      "steps": [{ "click": "@nav.all" }]
+    },
+    {
+      "id": "history",
+      "about": "README and History tab: several authors, merges, branch labels, You are here, unpublished and incoming versions",
+      "out": { "en": "screenshot-history{theme}.png", "es": "es/screenshot-history{theme}.png" },
+      "state": "full", "size": [1040, 820], "layout": "page", "themes": ["light", "dark"],
+      "steps": [{ "click": "@nav.all" }, { "click": { "text": "acme-corp/web-portal" } }, { "wait": ".graph-row" }]
+    },
+    {
+      "id": "annotated-history",
+      "about": "History tab, annotated",
+      "out": { "en": "annotated-history.png", "es": "es/annotated-history.png" },
+      "state": "full", "size": [1040, 820], "layout": "page",
+      "steps": [{ "click": "@nav.all" }, { "click": { "text": "acme-corp/web-portal" } }, { "wait": ".graph-row" }],
+      "annotations": [
+        { "target": ".history-head .next, .history-head > :first-child", "side": "left" },
+        { "target": { "css": "label.terms" }, "side": "left" },
+        { "target": { "css": ".graph-row.unsaved" }, "side": "left" },
+        { "target": { "css": ".graph-row.head" }, "side": "left" },
+        { "target": { "text": "@history.unpublished", "css": ".graph-row span", "match": "prefix" }, "side": "left" },
+        { "target": { "css": ".graph-row.incoming" }, "side": "left" },
+        { "target": { "text": "origin/feature/export", "css": ".graph-row *" }, "side": "left" }
+      ]
+    },
+    {
+      "id": "annotated-clone-page",
+      "about": "A clone opened beside the list (Split): the open row, Back, the layout switch and the tabs",
+      "out": { "en": "annotated-clone-page.png", "es": "es/annotated-clone-page.png" },
+      "state": "full", "size": [1360, 760], "layout": "split",
+      "steps": [{ "click": "@nav.all" }, { "click": { "text": "acme-corp/web-portal" } }, { "wait": ".graph-row" }],
+      "annotations": [
+        { "target": ".repo-row.repo-row-open", "side": "left" },
+        { "target": { "text": "@detail.back", "css": "button", "match": "contains" }, "side": "left" },
+        { "target": { "css": ".layout-switch" }, "side": "bottom" },
+        { "target": { "css": ".detail-tabs button", "all": true }, "side": "left" }
+      ]
+    },
+    {
+      "id": "clone-split",
+      "about": "Opened clone layout Split: beside the list",
+      "out": { "en": "screenshot-clone-split.png", "es": "es/screenshot-clone-split.png" },
+      "state": "full", "size": [1360, 760], "layout": "split",
+      "steps": [{ "click": "@nav.all" }, { "click": { "text": "acme-corp/web-portal" } }, { "wait": ".graph-row" }]
+    },
+    {
+      "id": "clone-page",
+      "about": "Opened clone layout Page: over the list",
+      "out": { "en": "screenshot-clone-page.png", "es": "es/screenshot-clone-page.png" },
+      "state": "full", "size": [1040, 720], "layout": "page",
+      "steps": [{ "click": "@nav.all" }, { "click": { "text": "acme-corp/web-portal" } }, { "wait": ".graph-row" }]
+    },
+    {
+      "id": "clone-inline",
+      "about": "Opened clone layout Inline: under its row",
+      "out": { "en": "screenshot-clone-inline.png", "es": "es/screenshot-clone-inline.png" },
+      "state": "full", "size": [1040, 720], "layout": "inline",
+      "steps": [{ "click": "@nav.all" }, { "click": { "text": "acme-corp/web-portal" } }, { "wait": ".graph-row" }]
+    },
+    {
+      "id": "switch-branch",
+      "about": "Branch switching: the menu of a server branch label in the History tab",
+      "out": { "en": "screenshot-switch-branch.png", "es": "es/screenshot-switch-branch.png" },
+      "state": "full", "size": [1040, 640], "layout": "page",
+      "steps": [
+        { "click": "@nav.all" }, { "click": { "text": "acme-corp/api-gateway" } }, { "wait": ".graph-row" },
+        { "click": { "text": "origin/feature/rate-limit", "css": ".graph-row button" } },
+        { "wait": ".graph-menu" }
+      ]
+    },
+    {
+      "id": "worktree",
+      "about": "A linked worktree on its own row under its clone",
+      "out": { "en": "screenshot-worktree.png", "es": "es/screenshot-worktree.png" },
+      "state": "full", "size": [1040, 1100],
+      "steps": [{ "click": "@nav.all" }],
+      "clip": { "target": { "text": "acme-corp/web-portal", "closest": ".acct-group" }, "pad": 6 }
+    },
+    {
+      "id": "save-version",
+      "about": "Save a version: the files to save, the description and the checks",
+      "out": { "en": "screenshot-save-version.png", "es": "es/screenshot-save-version.png" },
+      "state": "full", "size": [1040, 820], "layout": "page",
+      "steps": [
+        { "click": "@nav.all" }, { "click": { "text": "acme-corp/web-portal" } }, { "wait": ".graph-row" },
+        { "click": { "text": "@proof.changes", "css": "button" } },
+        { "wait": "section.save textarea" },
+        { "type": { "en": "Add the export to-do list", "es": "Añadir la lista de tareas de exportación" }, "into": "section.save textarea" }
+      ]
+    },
+    {
+      "id": "publish",
+      "about": "Publish the current branch: versions to publish and where they go",
+      "out": { "en": "screenshot-publish.png", "es": "es/screenshot-publish.png" },
+      "state": "full", "size": [1040, 640], "layout": "page",
+      "steps": [
+        { "click": "@nav.all" }, { "click": { "text": "alexdev/raytracer" } }, { "wait": ".graph-row" },
+        { "click": { "text": "@proof.changes", "css": "button" } },
+        { "wait": "section.publish" }
+      ]
+    },
+    {
+      "id": "gui",
+      "about": "The main window on All repos; also the AppStream screenshot",
+      "out": { "en": "screenshot-gui.png", "es": "es/screenshot-gui.png" },
+      "state": "full", "size": [1040, 720],
+      "steps": [{ "click": "@nav.all" }]
+    },
+    {
+      "id": "attention",
+      "about": "Needs attention",
+      "out": { "en": "screenshot-attention.png", "es": "es/screenshot-attention.png" },
+      "state": "full", "size": [1040, 720],
+      "steps": [{ "click": "@nav.attention" }]
+    },
+    {
+      "id": "annotated-window",
+      "about": "The window's areas, numbered",
+      "out": { "en": "annotated-window.png", "es": "es/annotated-window.png" },
+      "state": "full", "size": [1040, 720],
+      "steps": [{ "click": { "text": "github-alexdev", "css": "nav.side *" } }],
+      "annotations": [
+        { "target": "header.topbar", "side": "top-left", "pad": 0 },
+        { "target": ".session-tabs", "side": "right", "pad": 2 },
+        { "target": "nav.side", "side": "right", "pad": 0 },
+        { "target": ".acct-card", "side": "left" },
+        { "target": { "text": "alexdev/raytracer", "closest": ".repo-row" }, "side": "left" },
+        { "target": "footer.status-footer", "side": "top-right", "pad": 0 }
+      ]
+    },
+    {
+      "id": "annotated-statuses",
+      "about": "Clone statuses and badges in All repos",
+      "out": { "en": "annotated-statuses.png", "es": "es/annotated-statuses.png" },
+      "state": "full", "size": [1040, 1000],
+      "steps": [{ "click": "@nav.all" }],
+      "clip": { "target": { "css": ".acct-group", "all": true }, "pad": 8 },
+      "annotations": [
+        { "target": { "text": "feature/dark-mode", "css": ".repo-row *" }, "side": "left", "label": { "en": "branch badge", "es": "insignia de rama" } }
+      ]
+    },
+    {
+      "id": "annotated-credential",
+      "about": "Change credential on the account whose token the server rejects",
+      "out": { "en": "annotated-credential.png", "es": "es/annotated-credential.png" },
+      "state": "full", "size": [1040, 720],
+      "steps": [{ "click": "@nav.attention" }, { "click": { "text": "@health.fix.change", "css": "button" } }, { "wait": "[role=dialog]" }],
+      "clip": { "target": "[role=dialog]", "pad": 16 },
+      "annotations": [
+        { "target": { "css": "[role=dialog] button", "text": "@common.recheck" }, "side": "left" },
+        { "target": { "css": "[role=dialog] select" }, "side": "left" },
+        { "target": { "css": "[role=dialog] button", "text": "@cred.setup" }, "side": "top" },
+        { "target": { "css": "[role=dialog] button", "text": "@cred.deleteCurrent" }, "side": "right" }
+      ]
+    },
+    {
+      "id": "annotated-remote",
+      "about": "Remote hosts: add a host, the hosts, and a host's settings",
+      "out": { "en": "annotated-remote.png", "es": "es/annotated-remote.png" },
+      "state": "full", "size": [1040, 880],
+      "steps": [{ "click": { "css": "button.add", "label": "@hostMenu.add" } }, { "click": { "text": "@switcher.manage", "css": "button" } }, { "wait": ".rh" }, { "click": { "text": "nas-lab", "css": ".rh *" } }, { "contextmenu": { "text": "nas-lab", "css": ".rh *" } }, { "wait": ".ctx" }],
+      "annotations": [
+        { "target": ".rh-add-row", "side": "left" },
+        { "target": ".rh-add > .rh-input", "side": "left" },
+        { "target": ".rh-ssh", "side": "left" },
+        { "target": { "css": ".rh-host", "all": true }, "side": "left" },
+        { "target": ".rh-title h2", "side": "left" },
+        { "target": ".rh-title .btn-primary", "side": "left" },
+        { "target": "section.prefs select", "side": "right" },
+        { "target": "section.tint", "side": "top-left" },
+        { "target": ".ctx", "side": "bottom-left" }
+      ]
+    },
+    {
+      "id": "find",
+      "about": "Find projects of an account",
+      "out": { "en": "screenshot-find.png", "es": "es/screenshot-find.png" },
+      "state": "full", "size": [1040, 720],
+      "steps": [{ "click": { "text": "github-alexdev", "css": "nav.side *" } }, { "click": { "text": "@account.find", "css": "button" } }, { "wait": "[role=dialog]" }]
+    },
+    {
+      "id": "found-on-disk",
+      "about": "Clones on disk that gitbox could not place on its own",
+      "out": { "en": "screenshot-found-on-disk.png", "es": "es/screenshot-found-on-disk.png" },
+      "state": "found", "size": [1040, 820],
+      "steps": [{ "click": "@nav.found" }, { "wait": "[role=dialog]" }],
+      "clip": { "target": "[role=dialog]", "pad": 0 }
+    },
+    {
+      "id": "menu",
+      "about": "A clone's Actions menu",
+      "out": { "en": "screenshot-menu.png", "es": "es/screenshot-menu.png" },
+      "state": "full", "size": [1040, 900],
+      "steps": [{ "click": "@nav.all" }, { "click": { "css": "button", "label": "@repo.actions", "within": { "text": "alexdev/cli-tools", "closest": ".repo-row" } } }, { "wait": "[role=menu]" }],
+      "clip": { "target": "[role=menu]", "pad": 0 }
+    },
+    {
+      "id": "onboarding",
+      "about": "The first run",
+      "out": { "en": "screenshot-onboarding.png", "es": "es/screenshot-onboarding.png" },
+      "state": "empty", "size": [1040, 720]
+    },
+    {
+      "id": "preferences",
+      "about": "Preferences",
+      "out": { "en": "screenshot-preferences.png", "es": "es/screenshot-preferences.png" },
+      "state": "full", "size": [1040, 720],
+      "steps": [{ "click": { "css": "header.topbar button", "label": "@top.settings" } }, { "wait": ".prefs" }]
+    }
+  ]
+}

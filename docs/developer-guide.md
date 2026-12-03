@@ -168,19 +168,52 @@ Tool logos and UI icons are SVG files in `assets/svg/`, read at build time.
 
 `cmd/gui/frontend/vite-plugin-icons.ts` cleans each file with svgo; a single-colour file with a gradient, filter, mask, pattern or image fails the build. [`assets/svg/README.md`](../assets/svg/README.md) has the drawing rules. For a new tool logo I use the `preparing-brand-logos` skill: it downloads candidates into the ignored `tmp/` folder, fits each into the 150×150 template with `ai/skills/preparing-brand-logos/scripts/fit_logo.py` and writes `tmp/preview.html` for review before anything moves to `assets/svg/brand/`.
 
-## README screenshots
+## Documentation screenshots
 
-I take screenshots from the real app on a fake fleet, so they never show my accounts or paths. The kit lives in `scripts/demo-fleet/`:
+I never capture the docs images by hand. One command renders every image the docs use from the real frontend on a fake fleet, so no image shows my accounts, hosts or paths:
 
-- `build.sh` creates four token accounts (`forge-homelab` on Forgejo, `github-alexdev`, a corporate GitHub account and a GitLab account with a broken credential) with real clones in chosen states, a `gitbox.json` and an isolated global Git config under `$DEMO_ROOT`, by default `gbdemo` in the system temp folder.
-- `mock.py` fakes the provider APIs on `127.0.0.1:3001-3004` with [uv](https://docs.astral.sh/uv/). Port 3004 rejects every API call, so the GitLab account shows in **Needs attention** while its fetches still work.
-- `run.sh` starts the mock and launches the local build with `XDG_CONFIG_HOME` and `GIT_CONFIG_GLOBAL` pointing at the demo. I close any running GitboxApp first, because its single-instance lock would focus that window instead.
+```bash
+./scripts/demo-fleet/shots.sh
+```
 
-Every shot uses the light theme (**Preferences → General → Theme → Light**) and a fixed window size per file, and never shows **Preferences → Tools → Terminals**, which lists real paths. `assets/screenshot-gui.png` is also the AppImage's AppStream screenshot.
+It builds the frontend when `cmd/gui/frontend/dist` is missing, builds `gitbox-server`, builds the fleet, starts the mock provider APIs and renders each image in English and Spanish. English images go to `assets/`, Spanish ones to `assets/es/`. It needs Git, Go, Node 22 or later, npm, [uv](https://docs.astral.sh/uv/) and Google Chrome; `CHROME=<path>` points at Chrome when it is not in the macOS default place. `--only <id,id>` renders some images, `--lang en` or `--lang es` one language, and `--out <dir>` writes elsewhere:
 
-### Windows
+```bash
+./scripts/demo-fleet/shots.sh --only history,annotated-history --lang en --out /tmp/shots
+```
 
-`shot.ps1` resizes the window, clicks window-relative points (to open a menu, for example) and captures it with `PrintWindow`:
+Nothing touches `~/.config/gitbox`, `~/.gitconfig` or the credential store.
+
+### The fleet
+
+The kit lives in `scripts/demo-fleet/`:
+
+- `build.sh` creates four token accounts (`forge-homelab` on Forgejo, `github-alexdev`, a corporate GitHub account and a GitLab account with a broken credential) with real clones, bare upstreams and an isolated global Git config under `$DEMO_ROOT`, by default `/tmp/gitbox-demo` (`gbdemo` in the system temp folder under Git Bash). Authors are fake `@example.com` people and every date is fixed, so two builds give the same commit SHAs; `build.sh` writes them to `$DEMO_ROOT/fleet-shas.txt`.
+- The fleet has several states, each with its own `home` and `gitbox.json` under `$DEMO_ROOT/states/<name>/`: `full` (every clone status, and `acme-corp/web-portal` with merges, a tag, branch labels, unpublished and incoming versions, unsaved changes and a linked worktree), `found` (`full` plus clones that match no account), `hero` (one account, all up to date) and `empty` (the first run).
+- `mock.py` fakes the provider APIs on `127.0.0.1:3001-3004` with uv. Port 3004 rejects every API call, so the GitLab account shows in **Needs attention** while its fetches still work.
+- `run.sh` starts the mock and launches the local build on a state (`DEMO_STATE=found`, `full` by default) with `XDG_CONFIG_HOME` and `GIT_CONFIG_GLOBAL` pointing at the demo. I close any running GitboxApp first, because its single-instance lock would focus that window instead.
+
+### The manifest
+
+`shots/manifest.json` lists every image: its fleet state, window size, clone layout, themes, the steps that reach the screen (click, type, wait), its numbered annotations and an optional clip. Steps name labels by their i18n key (`@nav.all`), so one entry serves both languages. To add an image, I add an entry and run it with `--only <id>`.
+
+`shots/capture.mjs` renders the built frontend in headless Chrome against `gitbox-server`, at twice the pixel density, with a fixed page clock and time zone. `shots/shim.js` stands in for the window's own bindings with fake values (tools, the remote hosts `buildbox` and `nas-lab`); a binding it does not know fails the run. Before each image the fleet comes back from `$DEMO_ROOT/pristine.tar`. `shots/pngtool.py` then stores each PNG with a 256-colour palette, without dithering.
+
+### Checking a run
+
+`--verify` writes nothing to `assets/`. It builds the fleet twice and compares every commit SHA, checks that `web-portal` shows the states the History images need, then renders every image twice and compares them pixel by pixel:
+
+```bash
+./scripts/demo-fleet/shots.sh --verify
+```
+
+It exits non-zero on any difference. After a run I look at every changed image before I commit it.
+
+### Native window capture
+
+`shots.sh` regenerates the docs images. To capture the real GitboxApp window, for example to check a native control, I use the platform tools against `run.sh`. Every native shot uses the light theme (**Preferences → General → Theme → Light**) and never shows **Preferences → Tools → Terminals**, which lists real paths.
+
+On Windows, `shot.ps1` resizes the window, clicks window-relative points (to open a menu, for example) and captures it with `PrintWindow`:
 
 ```bash
 ./scripts/demo-fleet/build.sh
@@ -188,9 +221,7 @@ Every shot uses the light theme (**Preferences → General → Theme → Light**
 pwsh scripts/demo-fleet/shot.ps1 -Out assets/screenshot-gui.png -Width 1360 -Height 1300
 ```
 
-### macOS
-
-`build.sh` and `run.sh` work unchanged. I set the window size, find the window number and capture that window without its shadow:
+On macOS, I set the window size, find the window number and capture that window without its shadow:
 
 ```bash
 osascript -e 'tell application "System Events" to tell process "GitboxApp" to set size of window 1 to {1360, 1300}'
@@ -198,7 +229,7 @@ id=$(osascript -l JavaScript -e 'ObjC.import("CoreGraphics"); ObjC.deepUnwrap(Ob
 screencapture -o -l "$id" assets/screenshot-gui.png
 ```
 
-The terminal needs Accessibility and Screen Recording permission. A Retina display doubles the pixels, so I take a whole set on one display.
+The terminal needs Accessibility and Screen Recording permission. `assets/screenshot-gui.png` is also the AppImage's AppStream screenshot.
 
 ## Launching GitboxApp from Git Bash
 

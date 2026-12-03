@@ -174,6 +174,8 @@ For changes limited to `ai/`, I run `./scripts/health.sh harness markdown shellc
 
 **Clone identity proof.** `scripts/demo-fleet/identity-proof.sh` (macOS or Linux) prints a fixture of ten clones, which I open with `--test-mode` and its own `home`, `xdg` and `global.gitconfig`. In **Git configuration**, `wrong-host`, `include-helper` and `scoped-helper` offer **Repair**; the panel never changes a config or shows secrets.
 
+**Documentation screenshots.** After a UI change, `./scripts/demo-fleet/shots.sh --only <id>` renders the affected images from the demo fleet and `./scripts/demo-fleet/shots.sh --verify` proves the set is reproducible: two fleet builds with the same commit SHAs and two renders with the same pixels. See [Documentation screenshots](developer-guide.md#documentation-screenshots).
+
 ## Pre-PR checklist
 
 I run these before every push or PR. `/test-plan` in Claude Code or `$test-plan` in Codex automates them.
