@@ -778,6 +778,7 @@
 
   // openNeighbour opens the nearest clone in that direction whose details
   // can open, in the order the list shows. It stops at either end.
+  let keyNav = false;
   function openNeighbour(step: number) {
     const rows = [...(clonesList?.querySelectorAll<HTMLElement>('.repo-row[data-repo-key]') ?? [])];
     let at = rows.findIndex((row) => row.dataset.repoKey === expandedRepo);
@@ -788,6 +789,10 @@
       const slash = key.indexOf('/');
       if (!status || status === 'unknown' || detailLocked(status) || slash < 0) continue;
       toggleRepoDetail(key.substring(0, slash), key.substring(slash + 1), status);
+      // The keys lead now: the row under a still pointer stops showing its
+      // hover until the mouse moves, and beside the list the focus follows.
+      keyNav = true;
+      if (!cloneCovers) rows[at].focus({ preventScroll: true });
       rows[at].scrollIntoView?.({ block: 'nearest' });
       return;
     }
@@ -1631,7 +1636,9 @@
     {:else}
     <!-- ── CLONES: the list, and an opened clone's page over it or beside it (#547) ── -->
     <div class="clones" class:split={clonePage && !cloneCovers} bind:this={clonesEl}>
-    <div class="clones-list" bind:this={clonesList} inert={cloneCovers} aria-hidden={cloneCovers ? 'true' : undefined}>
+    <!-- svelte-ignore a11y-no-static-element-interactions (the mouse only hands the hover back after ↑ or ↓.) -->
+    <div class="clones-list" class:key-nav={keyNav} bind:this={clonesList} inert={cloneCovers} aria-hidden={cloneCovers ? 'true' : undefined}
+      on:mousemove={() => { if (keyNav) keyNav = false; }}>
     {#if currentView === 'attention'}
       <!-- ── NEEDS ATTENTION ── -->
       <AttentionView {rankOf} repoNesting={$repoNesting} credStatuses={$credStatuses} {rowProps} {setView} {fixCredential} onAddAccount={addAccount} {askDeleteAccount} />

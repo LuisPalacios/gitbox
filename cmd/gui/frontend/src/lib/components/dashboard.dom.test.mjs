@@ -736,6 +736,13 @@ test('↑ and ↓ open the clone above or below while a clone is open beside the
   await fireEvent.keyDown(window, { key: 'ArrowDown' })
   await waitFor(() => assert.equal(open(), `${source}/${saved}`))
   await waitFor(() => assert.equal(within(doc.querySelector('.clone-page')).getByRole('heading', { level: 2 }).textContent, saved))
+  // The open row leads: the focus follows it and the row under the pointer
+  // drops its hover until the mouse moves.
+  const list = doc.querySelector('.clones-list')
+  assert.equal(doc.activeElement, row(saved))
+  assert.ok(list.classList.contains('key-nav'))
+  await fireEvent.mouseMove(list)
+  assert.ok(!list.classList.contains('key-nav'))
   // The last clone stays open on ↓, and a modifier leaves the key alone.
   await fireEvent.keyDown(window, { key: 'ArrowDown' })
   await fireEvent.keyDown(window, { key: 'ArrowUp', shiftKey: true })
