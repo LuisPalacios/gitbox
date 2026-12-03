@@ -155,7 +155,7 @@ En **Dividida** y **En línea**, **↑** y **↓** abren el clon de arriba o de 
 **Configuración git** muestra **Contenido explicado de .git/config**. Enumera cada valor que Git usa para el autor de la versión, la URL de fetch, los helpers de credenciales y el usuario de inicio de sesión, con el origen de cada valor. Un valor que difiere de la cuenta destaca, con el motivo, como un `user.email` en la configuración propia del clon. La pestaña ofrece:
 
 - **Reparar**, que aplica el mantenimiento de clones de Gitbox.
-- **Corregir credencial**, que abre la pantalla de credenciales. También aparece cuando la última comprobación falló o el token caduca en 14 días o menos.
+- **Arreglar credencial**, que abre la pantalla de credenciales. También aparece cuando la última comprobación falló o el token caduca en 14 días o menos.
 - **Abrir .git/config**, que abre el archivo.
 - **Comprobar de nuevo**, que vuelve a leer el archivo.
 

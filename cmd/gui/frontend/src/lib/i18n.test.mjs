@@ -43,6 +43,27 @@ test('I keep the same keys and placeholders in English and Spanish', async () =>
   assert.deepEqual(empty, [], 'empty translations');
 });
 
+// Issue #559: every button that goes back to the credential carries one
+// name per language, and the recipe notice quotes that same name.
+test('I name the Fix credential action the same way everywhere', async () => {
+  const catalogs = await loadCatalogs();
+  const keys = [
+    'health.fix.change',
+    'proof.fix',
+    'error.git.auth_failed.action',
+    'error.provider.unauthorized.action',
+    'error.credential.missing.action',
+    'error.git.write_denied.action',
+  ];
+  for (const [lang, entries] of Object.entries(catalogs)) {
+    const labels = new Set(keys.map((k) => entries.get(k)));
+    assert.equal(labels.size, 1, `${lang}: Fix credential has several labels: ${[...labels].join(' | ')}`);
+    const [label] = labels;
+    assert.ok(entries.get('recipe.applied').includes(label), `${lang}: recipe.applied does not quote "${label}"`);
+  }
+  assert.equal(catalogs.es.get('proof.fix'), 'Arreglar credencial');
+});
+
 // ── Source files ──
 async function sourceFiles(dir, exts) {
   const out = [];

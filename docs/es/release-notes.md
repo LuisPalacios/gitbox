@@ -1,3 +1,3 @@
 # Notas de la próxima versión
 
-No hay cambios destacables desde v2.18.0. La [versión v2.18.0](https://github.com/LuisPalacios/gitbox/releases/tag/v2.18.0) recoge lo que incluyó.
+- Todos los botones que vuelven a la credencial dicen ahora **Arreglar credencial**. La pestaña **Configuración git** de un clon y el aviso tras **Aplicar receta** usaban otros dos nombres para la misma acción.
