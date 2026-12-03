@@ -1,11 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFile } from 'node:fs/promises';
-import ts from 'typescript';
+import { loadTs } from './testing/tsmodule.mjs';
 
-const sourceCode = await readFile(new URL('./theme.ts', import.meta.url), 'utf8');
-const { outputText } = ts.transpileModule(sourceCode, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
-const th = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+const th = await loadTs(new URL('./theme.ts', import.meta.url));
 
 test('I colour every known provider in both themes, each one apart', () => {
   for (const theme of ['light', 'dark']) {

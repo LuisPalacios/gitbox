@@ -1,4 +1,5 @@
 import type { RepairDTO, RepoState, StatusResult } from './types';
+import { tone, type StateTone } from './palette';
 
 // Adoption can report a clone before its first status arrives. Later status
 // scans describe the working tree; only another repair can settle its warning.
@@ -15,27 +16,18 @@ export function applyRepairReports(states: Record<string, RepoState>, reports: R
 
 // Shared palette, glyphs, count badges, account health and formatting.
 
-// ── Colours (palettes matching prototype-final.svelte) ──
+// ── Colours (lib/palette.ts) ──
 
-const darkPalette: Record<string, string> = {
-  clean: '#61fd5f', behind: '#D91C9A', dirty: '#F07623',
-  ahead: '#4B95E9', syncing: '#4B95E9', cloning: '#4B95E9', fetching: '#4B95E9',
-  'not cloned': '#71717a', 'no upstream': '#71717a', 'root offline': '#71717a',
-  diverged: '#D81E5B', conflict: '#D81E5B', error: '#D81E5B',
-  'upstream gone': '#D81E5B',
-};
-
-const lightPalette: Record<string, string> = {
-  clean: '#166534', behind: '#a21caf', dirty: '#c2410c',
-  ahead: '#2563eb', syncing: '#2563eb', cloning: '#2563eb', fetching: '#2563eb',
-  'not cloned': '#52525b', 'no upstream': '#52525b', 'root offline': '#52525b',
-  diverged: '#be123c', conflict: '#be123c', error: '#be123c',
-  'upstream gone': '#be123c',
+const statusTones: Record<string, StateTone> = {
+  clean: 'success', behind: 'done', dirty: 'severe',
+  ahead: 'accent', syncing: 'accent', cloning: 'accent', fetching: 'accent',
+  'not cloned': 'muted', 'no upstream': 'muted', 'root offline': 'muted',
+  diverged: 'danger', conflict: 'danger', error: 'danger',
+  'upstream gone': 'danger',
 };
 
 export function statusColor(status: string, theme: string): string {
-  const palette = theme === 'light' ? lightPalette : darkPalette;
-  return palette[status] || (theme === 'light' ? '#52525b' : '#71717a');
+  return tone(statusTones[status] ?? 'muted', theme);
 }
 
 // ── Shape ──

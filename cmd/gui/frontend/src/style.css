@@ -153,19 +153,27 @@ body {
   --text-primary: #fafafa; --text-secondary: #b4b4bd; --text-muted: #9a9aa5; --text-dim: #71717a;
   --text-repo: #f4f4f5; --text-workspace: #6ea8fe;
   --logo-dark: #4abdd4; --logo-light: #7cd9ec;
-  --ring-bg: #27272a; --ring-accent: #61fd5f; --overlay: rgba(0,0,0,0.6);
+  --ring-bg: #27272a; --ring-accent: #3fb950; --overlay: rgba(0,0,0,0.6);
   /* The marker of the open clone and the open version: solid where the
      keyboard is, soft in the other panel. */
   --marker: #4b95e9; --marker-soft: rgba(75, 149, 233, 0.45);
   --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   --spin-color: #0AFFFF;
-  --alert: #D81E5B;
+  /* State colours from GitHub's Primer palette (lib/palette.ts holds the
+     same values for code): each tone, its RGB channels for translucent
+     backgrounds, and the solid fills behind white text. */
+  --state-success: #3fb950; --state-accent: #4493f8; --state-done: #ab7df8;
+  --state-severe: #db6d28; --state-attention: #d29922; --state-danger: #f85149; --state-muted: #9198a1;
+  --state-success-rgb: 63, 185, 80; --state-accent-rgb: 68, 147, 248; --state-done-rgb: 171, 125, 248; --state-severe-rgb: 219, 109, 40;
+  --state-attention-rgb: 210, 153, 34; --state-danger-rgb: 248, 81, 73; --state-muted-rgb: 145, 152, 161;
+  --fill-accent: #1f6feb; --fill-success: #238636; --fill-attention: #9e6a03; --fill-danger: #da3633;
+  --alert: #f85149;
   /* Mixed colors, computed here because older WebKitGTK builds lack
      color-mix() (#340); lib/css-colors.test.mjs recomputes each one. */
-  --alert-rgb: 216, 30, 91;
-  --acct-bad-bg: #291921; --acct-warn-bg: #29201c;
-  --activity-bg: #0e141d; --notice-error-border: #932d52;
-  --pr-review-bg: #3c2630; --pr-review-bg-hover: #4e2535;
+  --alert-rgb: 248, 81, 73;
+  --acct-bad-bg: #2c1d1f; --acct-warn-bg: #281f1c;
+  --activity-bg: #0e141e; --notice-error-border: #a54948;
+  --pr-review-bg: #402c2e; --pr-review-bg-hover: #553031;
   /* The window frame (#474): the chrome around the content card and the
      card's lighter border are mixes; the tab hover is lighter than the
      chrome, so it stands out on the dark bar. */
@@ -179,15 +187,20 @@ body {
   --text-primary: #18181b; --text-secondary: #52525b; --text-muted: #63636b; --text-dim: #a1a1aa;
   --text-repo: #18181b; --text-workspace: #1d4ed8;
   --logo-dark: #1c5566; --logo-light: #2e9fc0;
-  --ring-bg: #e4e4e7; --ring-accent: #166534; --overlay: rgba(0,0,0,0.3);
+  --ring-bg: #e4e4e7; --ring-accent: #1a7f37; --overlay: rgba(0,0,0,0.3);
   --marker: #2f7fe0; --marker-soft: rgba(47, 127, 224, 0.45);
   --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   --spin-color: #0000ff;
-  --alert: #be123c;
-  --alert-rgb: 190, 18, 60;
-  --acct-bad-bg: #f9eaed; --acct-warn-bg: #fef4ed;
-  --activity-bg: #ecf2f9; --notice-error-border: #c86982;
-  --pr-review-bg: #f1dae3; --pr-review-bg-hover: #eec5d3;
+  --state-success: #1a7f37; --state-accent: #0969da; --state-done: #8250df;
+  --state-severe: #bc4c00; --state-attention: #9a6700; --state-danger: #d1242f; --state-muted: #59636e;
+  --state-success-rgb: 26, 127, 55; --state-accent-rgb: 9, 105, 218; --state-done-rgb: 130, 80, 223; --state-severe-rgb: 188, 76, 0;
+  --state-attention-rgb: 154, 103, 0; --state-danger-rgb: 209, 36, 47; --state-muted-rgb: 89, 99, 110;
+  --fill-accent: #0969da; --fill-success: #1f883d; --fill-attention: #9a6700; --fill-danger: #cf222e;
+  --alert: #d1242f;
+  --alert-rgb: 209, 36, 47;
+  --acct-bad-bg: #fbebec; --acct-warn-bg: #faf1eb;
+  --activity-bg: #e7eef7; --notice-error-border: #d2737b;
+  --pr-review-bg: #f0dbdd; --pr-review-bg-hover: #ecc6c9;
   --chrome-bg: #efefef; --frame-border: #ededef;
   --tab-hover: #e1e1e3;
 }

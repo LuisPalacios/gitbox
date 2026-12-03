@@ -1,11 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFile } from 'node:fs/promises';
-import ts from 'typescript';
+import { loadTs } from './testing/tsmodule.mjs';
 
-const sourceCode = await readFile(new URL('./status.ts', import.meta.url), 'utf8');
-const { outputText } = ts.transpileModule(sourceCode, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
-const s = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+const s = await loadTs(new URL('./status.ts', import.meta.url));
 
 const STATUSES = ['clean', 'dirty', 'behind', 'ahead', 'diverged', 'conflict', 'not cloned', 'no upstream', 'upstream gone', 'root offline', 'error', 'syncing', 'cloning', 'fetching', 'unknown'];
 
@@ -15,8 +12,8 @@ test('I map every status to its shape', () => {
 });
 
 test('I colour every status per theme, with a muted fallback', () => {
-  assert.deepEqual(STATUSES.map((x) => s.statusColor(x, 'dark')), ['#61fd5f', '#F07623', '#D91C9A', '#4B95E9', '#D81E5B', '#D81E5B', '#71717a', '#71717a', '#D81E5B', '#71717a', '#D81E5B', '#4B95E9', '#4B95E9', '#4B95E9', '#71717a']);
-  assert.deepEqual(STATUSES.map((x) => s.statusColor(x, 'light')), ['#166534', '#c2410c', '#a21caf', '#2563eb', '#be123c', '#be123c', '#52525b', '#52525b', '#be123c', '#52525b', '#be123c', '#2563eb', '#2563eb', '#2563eb', '#52525b']);
+  assert.deepEqual(STATUSES.map((x) => s.statusColor(x, 'dark')), ['#3fb950', '#db6d28', '#ab7df8', '#4493f8', '#f85149', '#f85149', '#9198a1', '#9198a1', '#f85149', '#9198a1', '#f85149', '#4493f8', '#4493f8', '#4493f8', '#9198a1']);
+  assert.deepEqual(STATUSES.map((x) => s.statusColor(x, 'light')), ['#1a7f37', '#bc4c00', '#8250df', '#0969da', '#d1242f', '#d1242f', '#59636e', '#59636e', '#d1242f', '#59636e', '#d1242f', '#0969da', '#0969da', '#0969da', '#59636e']);
 });
 
 test('I show a spinning glyph while a row is unscanned or fetching', () => {
