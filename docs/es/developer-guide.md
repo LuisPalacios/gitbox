@@ -168,19 +168,52 @@ Los logos de herramientas y los iconos de la interfaz son archivos SVG en `asset
 
 `cmd/gui/frontend/vite-plugin-icons.ts` limpia cada archivo con svgo; un archivo de un solo color con un degradado, filtro, máscara, patrón o imagen hace fallar la compilación. [`assets/svg/README.md`](../../assets/svg/README.md) tiene las reglas de dibujo. Para un logo de herramienta nuevo uso la skill `preparing-brand-logos`: descarga candidatos en la carpeta ignorada `tmp/`, ajusta cada uno a la plantilla de 150×150 con `ai/skills/preparing-brand-logos/scripts/fit_logo.py` y escribe `tmp/preview.html` para revisarlos antes de mover nada a `assets/svg/brand/`.
 
-## Capturas del README
+## Capturas de la documentación
 
-Hago las capturas desde la aplicación real sobre una flota falsa, para que nunca muestren mis cuentas ni mis rutas. El kit vive en `scripts/demo-fleet/`:
+Nunca hago a mano las imágenes de la documentación. Un solo comando genera todas las imágenes que usa la documentación desde el frontend real sobre una flota falsa, así que ninguna imagen muestra mis cuentas, equipos ni rutas:
 
-- `build.sh` crea cuatro cuentas con token (`forge-homelab` en Forgejo, `github-alexdev`, una cuenta corporativa de GitHub y una cuenta de GitLab con una credencial rota) con clones reales en estados elegidos, un `gitbox.json` y una configuración global de Git aislada bajo `$DEMO_ROOT`, por defecto `gbdemo` en la carpeta temporal del sistema.
-- `mock.py` simula las API de los proveedores en `127.0.0.1:3001-3004` con [uv](https://docs.astral.sh/uv/). El puerto 3004 rechaza todas las llamadas a la API, así que la cuenta de GitLab aparece en **Requiere atención** mientras sus fetch siguen funcionando.
-- `run.sh` arranca el mock y lanza la compilación local con `XDG_CONFIG_HOME` y `GIT_CONFIG_GLOBAL` apuntando a la demo. Antes cierro cualquier GitboxApp en marcha, porque su bloqueo de instancia única enfocaría esa ventana en su lugar.
+```bash
+./scripts/demo-fleet/shots.sh
+```
 
-Todas las capturas usan el tema claro (**Preferencias → General → Tema → Claro**) y un tamaño de ventana fijo por archivo, y nunca muestran **Preferencias → Herramientas → Terminales**, que lista rutas reales. `assets/screenshot-gui.png` es también la captura AppStream de la AppImage.
+Compila el frontend cuando falta `cmd/gui/frontend/dist`, compila `gitbox-server`, construye la flota, arranca las API falsas de los proveedores y genera cada imagen en inglés y en español. Las imágenes en inglés van a `assets/` y las españolas a `assets/es/`. Necesita Git, Go, Node 22 o posterior, npm, [uv](https://docs.astral.sh/uv/) y Google Chrome; `CHROME=<path>` apunta a Chrome cuando no está en el sitio por defecto de macOS. `--only <id,id>` genera algunas imágenes, `--lang en` o `--lang es` un solo idioma, y `--out <dir>` escribe en otro sitio:
 
-### Windows
+```bash
+./scripts/demo-fleet/shots.sh --only history,annotated-history --lang en --out /tmp/shots
+```
 
-`shot.ps1` redimensiona la ventana, hace clic en puntos relativos a la ventana (para abrir un menú, por ejemplo) y la captura con `PrintWindow`:
+Nada toca `~/.config/gitbox`, `~/.gitconfig` ni el almacén de credenciales.
+
+### La flota
+
+El kit vive en `scripts/demo-fleet/`:
+
+- `build.sh` crea cuatro cuentas con token (`forge-homelab` en Forgejo, `github-alexdev`, una cuenta corporativa de GitHub y una cuenta de GitLab con una credencial rota) con clones reales, upstreams desnudos y una configuración global de Git aislada bajo `$DEMO_ROOT`, por defecto `/tmp/gitbox-demo` (`gbdemo` en la carpeta temporal del sistema con Git Bash). Los autores son personas falsas de `@example.com` y todas las fechas son fijas, así que dos construcciones dan los mismos SHA de commit; `build.sh` los escribe en `$DEMO_ROOT/fleet-shas.txt`.
+- La flota tiene varios estados, cada uno con su propio `home` y su `gitbox.json` bajo `$DEMO_ROOT/states/<name>/`: `full` (todos los estados de clon, y `acme-corp/web-portal` con merges, una etiqueta, etiquetas de rama, versiones sin publicar y entrantes, cambios sin guardar y un worktree enlazado), `found` (`full` más clones que no encajan con ninguna cuenta), `hero` (una cuenta, todo al día) y `empty` (el primer arranque).
+- `mock.py` simula las API de los proveedores en `127.0.0.1:3001-3004` con uv. El puerto 3004 rechaza todas las llamadas a la API, así que la cuenta de GitLab aparece en **Requiere atención** mientras sus fetch siguen funcionando.
+- `run.sh` arranca el mock y lanza la compilación local sobre un estado (`DEMO_STATE=found`, `full` por defecto) con `XDG_CONFIG_HOME` y `GIT_CONFIG_GLOBAL` apuntando a la demo. Antes cierro cualquier GitboxApp en marcha, porque su bloqueo de instancia única enfocaría esa ventana en su lugar.
+
+### El manifiesto
+
+`shots/manifest.json` lista todas las imágenes: su estado de la flota, el tamaño de ventana, la disposición del clon, los temas, los pasos que llevan a la pantalla (clic, escribir, esperar), sus anotaciones numeradas y un recorte opcional. Los pasos nombran las etiquetas por su clave i18n (`@nav.all`), así que una entrada sirve para los dos idiomas. Para añadir una imagen, añado una entrada y la genero con `--only <id>`.
+
+`shots/capture.mjs` muestra el frontend compilado en Chrome sin interfaz contra `gitbox-server`, con el doble de densidad de píxeles, un reloj de página fijo y una zona horaria fija. `shots/shim.js` sustituye los bindings propios de la ventana con valores falsos (herramientas, los equipos remotos `buildbox` y `nas-lab`); un binding que no conoce hace fallar la ejecución. Antes de cada imagen la flota vuelve de `$DEMO_ROOT/pristine.tar`. Después, `shots/pngtool.py` guarda cada PNG con una paleta de 256 colores, sin tramado.
+
+### Comprobar una ejecución
+
+`--verify` no escribe nada en `assets/`. Construye la flota dos veces y compara todos los SHA de commit, comprueba que `web-portal` muestra los estados que necesitan las imágenes del Historial, y después genera todas las imágenes dos veces y las compara píxel a píxel:
+
+```bash
+./scripts/demo-fleet/shots.sh --verify
+```
+
+Sale con un código distinto de cero ante cualquier diferencia. Después de una ejecución miro cada imagen cambiada antes de hacer commit.
+
+### Captura nativa de la ventana
+
+`shots.sh` regenera las imágenes de la documentación. Para capturar la ventana real de GitboxApp, por ejemplo para revisar un control nativo, uso las herramientas de la plataforma contra `run.sh`. Todas las capturas nativas usan el tema claro (**Preferencias → General → Tema → Claro**) y nunca muestran **Preferencias → Herramientas → Terminales**, que lista rutas reales.
+
+En Windows, `shot.ps1` redimensiona la ventana, hace clic en puntos relativos a la ventana (para abrir un menú, por ejemplo) y la captura con `PrintWindow`:
 
 ```bash
 ./scripts/demo-fleet/build.sh
@@ -188,9 +221,7 @@ Todas las capturas usan el tema claro (**Preferencias → General → Tema → C
 pwsh scripts/demo-fleet/shot.ps1 -Out assets/screenshot-gui.png -Width 1360 -Height 1300
 ```
 
-### macOS
-
-`build.sh` y `run.sh` funcionan sin cambios. Fijo el tamaño de la ventana, busco el número de ventana y capturo esa ventana sin su sombra:
+En macOS, fijo el tamaño de la ventana, busco el número de ventana y capturo esa ventana sin su sombra:
 
 ```bash
 osascript -e 'tell application "System Events" to tell process "GitboxApp" to set size of window 1 to {1360, 1300}'
@@ -198,7 +229,7 @@ id=$(osascript -l JavaScript -e 'ObjC.import("CoreGraphics"); ObjC.deepUnwrap(Ob
 screencapture -o -l "$id" assets/screenshot-gui.png
 ```
 
-El terminal necesita permiso de Accesibilidad y de Grabación de pantalla. Una pantalla Retina duplica los píxeles, así que hago todo un juego de capturas en una misma pantalla.
+El terminal necesita permiso de Accesibilidad y de Grabación de pantalla. `assets/screenshot-gui.png` es también la captura AppStream de la AppImage.
 
 ## Lanzar GitboxApp desde Git Bash
 
