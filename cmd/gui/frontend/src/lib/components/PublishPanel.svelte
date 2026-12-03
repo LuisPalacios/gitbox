@@ -92,6 +92,7 @@
         {#if !compact}<span class="sub">{$t('publish.bringInBody', { n: plan.behind })}</span>{/if}
       {:else if mode !== 'bringIn'}
         <button type="button" class="action publish-button" class:sent use:ro={'pushBranch'} on:click={start}
+          title={compact ? $t('publish.safe') : undefined}
           disabled={publishing || mode === 'blocked' || confirming}>
           <span class="label">{publishing ? $t('publish.publishing') : $t('publish.button')}</span>
           {#if $gitTerms}<span class="git-term" translate="no">{SAVE_TERMS.publish}</span>{/if}

@@ -155,7 +155,7 @@ test('Publish runs inline in the strip toward its cloud and only adds versions (
     assert.equal(within(found).getByRole('button', { name: /^Publish/ }).disabled, false)
     return found
   })
-  assert.match(panel.textContent, /Versions only in this clone: 2\. Publish them here/)
+  assert.match(panel.textContent, /2 versions are only in this clone, not on the server yet\./)
   assert.ok(panel.querySelector('.strip .ghost .cloud'), 'the ghost cloud sits in the strip')
   assert.match(panel.textContent, /to origin\/main/)
   await fireEvent.click(within(panel).getByRole('button', { name: /^Publish/ }))
@@ -217,7 +217,7 @@ test('the strip brings in incoming versions with the row Pull (#550)', async (t)
   })
   const { within, fireEvent, waitFor } = ui
   const button = await waitFor(() => within(strip(ui)).getByRole('button', { name: /Bring in updates/ }))
-  assert.match(strip(ui).textContent, /New versions on the server: 3\. Bring them in here/)
+  assert.match(strip(ui).textContent, /3 new versions on the server\./)
   await fireEvent.click(button)
   assert.equal(pulled, 1)
   assert.equal(ui.calls('GetCommitPlan').length, 0, 'bringing in needs no plan')
