@@ -10,11 +10,11 @@ Gitbox's docs serve two audiences. Each page names its reader in the opening lin
 
 The reader uses Gitbox to keep several Git accounts and their projects in order, and may never have opened a terminal.
 
-- Lead with what the reader gets, then how to get it: "See which projects need you" before the sidebar layout.
+- Lead with the benefit, then the way to get it: "See which projects need attention" before the sidebar layout.
 - Write continuous prose in short sentences, one idea each. A list holds steps, options or states, never a paragraph cut into bullets.
 - Describe each element by what it lets the reader do, then by how it looks. Colours and shapes back up an explanation; they never replace it.
 - Use the plain term first and give the Git term once, in parentheses, the way the History tab shows it with **Git terms** on: "save a version (commit)". Never use a Git term the glossary maps to a plain one without that introduction.
-- Give instructions in the imperative ("Choose **Pull all**") and keep the person rule of the entry instructions for everything else.
+- Write steps in the imperative ("Choose **Save version**") and explanations in the first person ("I save the files I pick"). Never address the reader as "you".
 - Show a screenshot for every screen the page explains, in the page's language, with alt text that says what the reader sees and what it means.
 - Hand anything off the happy path to the terminal, editor or provider, and say so in one sentence without apology.
 
@@ -30,9 +30,9 @@ The reader builds, tests or changes Gitbox and knows Git and a shell, but not th
 
 ## Bold means a UI label
 
-- Bold quotes text the reader sees in Gitbox, exactly as the catalog of the page's language spells it: `readme.md` and `docs/` quote `catalogs.en`, `docs/es/` quotes `catalogs.es` in `cmd/gui/frontend/src/lib/i18n.ts`. A menu path joins its labels with an arrow (→), spaced on both sides.
+- Bold is reserved for Gitbox UI labels. It quotes text the reader sees in Gitbox, exactly as the catalog of the page's language spells it: `readme.md` and `docs/` quote `catalogs.en`, `docs/es/` quotes `catalogs.es` in `cmd/gui/frontend/src/lib/i18n.ts`. A menu path joins its labels with an arrow (→), spaced on both sides.
 - A count in a label becomes N: **N behind** for `{n} behind`. A label may drop a trailing count or name: **Hide forks** for `Hide forks ({count})`.
 - Keys, chords and icons may be bold too: **Esc**, **Ctrl+B**, **⋯**.
-- A run-in heading ends with its punctuation inside the bold: **Fix.** or **Linux:**. The check skips those.
-- Anything else in bold needs an entry in `docs/.ui-labels-ignore`, under the group that says why it is not a Gitbox label. Prefer plain text for product names, platforms and emphasis in new prose, so the list shrinks.
+- The one exception is the run-in heading of a troubleshooting or platform entry, such as **Fix.** or **Linux:**. It keeps its punctuation inside the bold, and the check skips it.
+- Product names, platforms, feature run-in headings and emphasis stay plain text, in the README too. Until the rewrite removes them, the old ones sit in `docs/.ui-labels-ignore`, under the group that says why each is not a Gitbox label; I add an entry only for bold that has no plain alternative.
 - `./scripts/health.sh ui-labels` runs `scripts/ui_labels.py`, which fails on a bold label missing from its catalog and on an ignore entry nothing uses. When it fails, I fix the doc label or, for a label the app changed, the doc text; I never add a real Gitbox label to the ignore file.
