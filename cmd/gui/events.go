@@ -130,9 +130,25 @@ func (s *localSession) currentRepoOperation(op eventOperation, cfg *config.Confi
 	return op
 }
 
-// publishCompletionStatus reports the working tree after the operation. The
+// publishCompletionStatus reports the working tree after a clone or pull,
+// which the window pairs with that operation's terminal event. The
 // operation and the check never hold the config lock while Git runs.
 func (s *localSession) publishCompletionStatus(ctx context.Context, op eventOperation, cfg *config.Config, source, repo, path string) {
+	s.publishRepoStatus(ctx, op, cfg, source, repo, path, func(op eventOperation, row StatusResult) {
+		emit(op, "status:one", row)
+	})
+}
+
+// publishActionStatus reports the working tree after a switch, save or
+// publish. Those actions have no terminal event, so the window applies the
+// row as it arrives and reloads the open clone.
+func (s *localSession) publishActionStatus(ctx context.Context, op eventOperation, cfg *config.Config, source, repo, path string) {
+	s.publishRepoStatus(ctx, op, cfg, source, repo, path, func(op eventOperation, row StatusResult) {
+		emit(op, "status:action", row)
+	})
+}
+
+func (s *localSession) publishRepoStatus(ctx context.Context, op eventOperation, cfg *config.Config, source, repo, path string, send func(eventOperation, StatusResult)) {
 	if !s.sameRefreshRepo(cfg, source, repo) {
 		return
 	}
@@ -154,5 +170,5 @@ func (s *localSession) publishCompletionStatus(ctx context.Context, op eventOper
 		s.statusRun.dirty = true
 	}
 	s.cachedStatus, s.cachedStatusConfig = nil, nil
-	emit(op.atRevision(s.configRevision), "status:one", toStatusResult(result))
+	send(op.atRevision(s.configRevision), toStatusResult(result))
 }

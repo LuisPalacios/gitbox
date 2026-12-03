@@ -1123,6 +1123,7 @@ func TestRepositoryEventsAreRelayed(t *testing.T) {
 		{"clone:progress", map[string]any{"source": "acct", "repo": "org/repo", "phase": "Receiving objects", "percent": 42}},
 		{"clone:done", map[string]any{"source": "acct", "repo": "org/repo", "path": "/h/git/org/repo", "fixes": []string{"set user.name"}}},
 		{"status:one", StatusResult{Source: "acct", Repo: "org/repo", State: "dirty", Untracked: 1}},
+		{"status:action", StatusResult{Source: "acct", Repo: "org/repo", State: "ahead", Ahead: 1}},
 		{"pull:done", map[string]any{"source": "acct", "repo": "org/repo", "skipped": "dirty", "state": "dirty", "modified": 2, "untracked": 1, "ahead": 0, "behind": 3}},
 		{"pull:done", map[string]any{"source": "acct", "repo": "org/other", "error": "offline", "code": "git.offline", "skipped": true, "host": "github.com"}},
 		{"reconcile:done", ReconcileDTO{Adopted: 1, Unmatched: []OrphanRepoDTO{}, Ignored: []OrphanRepoDTO{}, Incomplete: []IncompleteCloneDTO{{Source: "acct", Repo: "org/x", Path: "/h/x"}}}},

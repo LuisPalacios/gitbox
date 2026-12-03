@@ -217,6 +217,6 @@ func (s *localSession) switchBranchLocal(sourceKey, repoKey, branch string, remo
 		return SwitchResultDTO{Error: userMsg(err), Problem: problem(err)}, nil
 	}
 	op := s.shell.newOperation().atRevision(revision)
-	s.publishCompletionStatus(s.refreshContext(), s.currentRepoOperation(op, cfg, sourceKey, repoKey), cfg, sourceKey, repoKey, path)
+	s.publishActionStatus(s.refreshContext(), s.currentRepoOperation(op, cfg, sourceKey, repoKey), cfg, sourceKey, repoKey, path)
 	return SwitchResultDTO{OK: true, Branch: out.Branch, Previous: out.Previous, PreviousDetached: out.PreviousDetached, Created: out.Created, Files: out.Files}, nil
 }

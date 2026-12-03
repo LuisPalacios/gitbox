@@ -172,8 +172,8 @@ test('listen subscribes the session events and destroy leaves none', async t => 
   s.controller.listen()
   s.controller.watchProfiles(() => {})
   const names = [...s.listeners.keys()].sort()
-  assert.equal(names.length, 29)
-  for (const name of ['status:batch', 'fetch:alldone', 'pull:done', 'update:quit', 'pr:refreshed', 'profiles:reloaded', 'session:focus']) {
+  assert.equal(names.length, 30)
+  for (const name of ['status:batch', 'status:action', 'fetch:alldone', 'pull:done', 'update:quit', 'pr:refreshed', 'profiles:reloaded', 'session:focus']) {
     assert.ok(names.includes(name), name)
   }
   assert.ok(!names.includes('remote:state'), 'only a remote session follows the connection')
@@ -363,6 +363,21 @@ test('a completion check waits for its clone and an older one is dropped', async
   assert.equal(s.controller.statusGeneration, generation + 1)
   s.emit('status:one', 49, status(one, 'dirty'))
   assert.equal(s.value(s.repoStates)[keyOne].status, 'behind', 'an older operation cannot replace the newer result')
+})
+
+test('a save, publish or switch check applies at once and reloads the open clone', async t => {
+  const s = await session(t)
+  s.controller.listen()
+  const generation = s.controller.statusGeneration
+  const other = s.value(s.repoStates)[keyTwo]
+  s.emit('status:action', 70, status(one, 'ahead', { ahead: 1 }))
+  assert.equal(s.value(s.repoStates)[keyOne].status, 'ahead')
+  assert.equal(s.value(s.repoStates)[keyOne].ahead, 1)
+  assert.equal(s.controller.statusGeneration, generation + 1)
+  assert.deepEqual(s.value(s.repoStates)[keyTwo], other, 'the other rows stay as they were')
+  assert.deepEqual(s.seen.filter(([name]) => name === 'refreshDetail'), [['refreshDetail']])
+  s.emit('status:action', 71, { ...status('example/gone'), repo: 'example/gone' })
+  assert.equal(s.value(s.repoStates)[`${source}/example/gone`], undefined, 'an unknown clone is ignored')
 })
 
 test('status:updated applies configured repos, wakes waiters and refreshes the detail', async t => {

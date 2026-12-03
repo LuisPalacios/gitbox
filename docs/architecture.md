@@ -142,7 +142,7 @@ The local session saves its last status in `status-snapshot.json`, owner-readabl
 
 Every event goes through one `EventSink`. Each event carries its session; the default session's events stay untagged on the wire. Long-running events also carry the host's config revision, a stable operation ID and a sequence that increases per process. The startup snapshot records the latest sequence with the config, so the renderer drops events the snapshot already covers and events from older revisions. I run `go generate ./cmd/gui` to update the TypeScript event types.
 
-A clone or pull that succeeds shows **Checking…** until its `status:one` arrives with the same operation ID, so an older check never overwrites a newer result.
+A clone or pull that succeeds shows **Checking…** until its `status:one` arrives with the same operation ID, so an older check never overwrites a newer result. A switch, save or publish has no terminal event: its check arrives as `status:action`, which the window applies at once before it reloads the open clone.
 
 ## Fetch pipeline
 

@@ -133,7 +133,7 @@ func TestSaveVersionAndPublishOnTheHappyPath(t *testing.T) {
 	if body := pullFixtureGit(t, f.clone, "log", "-1", "--format=%B"); strings.TrimRight(body, "\n") != strings.TrimRight(message, "\n") {
 		t.Errorf("message = %q", body)
 	}
-	if len(f.events.named("status:one")) == 0 {
+	if len(f.events.named("status:action")) == 0 {
 		t.Error("the commit published no status")
 	}
 	// A retry with the same expected HEAD makes no second commit.

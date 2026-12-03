@@ -142,7 +142,7 @@ La sesión local guarda su último estado en `status-snapshot.json`, legible sol
 
 Todo evento pasa por un único `EventSink`. Cada evento lleva su sesión; los eventos de la sesión por defecto van sin etiqueta en el cable. Los eventos de larga duración llevan además la revisión de configuración del host, un ID de operación estable y una secuencia que crece por proceso. La instantánea de arranque registra la última secuencia junto con la configuración, así que el renderer descarta los eventos que la instantánea ya cubre y los de revisiones anteriores. Ejecuto `go generate ./cmd/gui` para actualizar los tipos de eventos de TypeScript.
 
-Un clone o un pull que termina bien muestra **Comprobando…** hasta que llega su `status:one` con el mismo ID de operación, así que una comprobación más antigua nunca sobrescribe un resultado más nuevo.
+Un clone o un pull que termina bien muestra **Comprobando…** hasta que llega su `status:one` con el mismo ID de operación, así que una comprobación más antigua nunca sobrescribe un resultado más nuevo. Un cambio de rama, un guardado o una publicación no tienen evento final: su comprobación llega como `status:action`, que la ventana aplica al instante antes de recargar el clone abierto.
 
 ## Canal de fetch
 

@@ -232,7 +232,7 @@ func (s *localSession) commitChangesLocal(source, repo, message string, paths []
 	}
 	if result.Hash != "" {
 		op := s.shell.newOperation().atRevision(target.revision)
-		s.publishCompletionStatus(ctx, op, target.cfg, source, repo, target.path)
+		s.publishActionStatus(ctx, op, target.cfg, source, repo, target.path)
 	}
 	return result, nil
 }
@@ -257,7 +257,7 @@ func (s *localSession) pushBranchLocal(source, repo string, setUpstream bool) (P
 	}
 	if result.Pushed {
 		op := s.shell.newOperation().atRevision(target.revision)
-		s.publishCompletionStatus(ctx, op, target.cfg, source, repo, target.path)
+		s.publishActionStatus(ctx, op, target.cfg, source, repo, target.path)
 	}
 	return result, nil
 }

@@ -190,12 +190,12 @@ func TestSwitchBranch(t *testing.T) {
 	if branch := run("symbolic-ref", "--short", "HEAD"); branch != "topic" {
 		t.Fatalf("HEAD is on %q", branch)
 	}
-	statuses := events.named("status:one")
+	statuses := events.named("status:action")
 	if len(statuses) != 1 {
-		t.Fatalf("status:one events = %+v", statuses)
+		t.Fatalf("status:action events = %+v", statuses)
 	}
 	if st, ok := statuses[0].args[0].(StatusResult); !ok || st.Repo != "org/repo" || st.Branch != "topic" {
-		t.Fatalf("status:one = %+v", statuses[0].args)
+		t.Fatalf("status:action = %+v", statuses[0].args)
 	}
 
 	// A retried switch changes nothing.

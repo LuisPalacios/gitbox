@@ -286,6 +286,7 @@ var eventClass = map[string]eventInfo{
 	"session:focus":          {classLocal, "sessions"},
 	"session:view":           {classLocal, "sessions"},
 	"session:held":           {classLocal, "sessions"},
+	"status:action":          {classRemote, "P5"},
 	"status:one":             {classRemote, "P5"},
 	"status:batch":           {classRemote, "P4"},
 	"status:updated":         {classRemote, "P4"},
