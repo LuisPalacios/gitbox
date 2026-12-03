@@ -80,5 +80,6 @@
   /* After the row, a thin rule keeps the switch apart from its launchers. */
   .clone-layout { flex: none; display: inline-flex; }
   .clone-layout.after-row { padding-left: 10px; border-left: 1px solid var(--border); }
-  .clone-body { flex: 1; min-height: 0; overflow-y: auto; }
+  /* A column, so the history tab can fill exactly the visible height. */
+  .clone-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
 </style>

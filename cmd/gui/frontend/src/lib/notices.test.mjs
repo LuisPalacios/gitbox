@@ -73,3 +73,18 @@ test('two sessions keep their notices apart', async () => {
   a.dismissNotice(id);
   assert.deepEqual(current(a), []);
 });
+
+test('a notice can offer one action, such as Go back after a switch (#549)', async () => {
+  const n = await load();
+  let ran = 0;
+  const id = n.pushNotice('success', 'team/repo', ['Switched to topic.'], undefined, { label: 'Go back', run: () => { ran++; } });
+  const [notice] = current(n);
+  assert.equal(notice.action.label, 'Go back');
+  assert.equal(notice.retry, undefined);
+  notice.action.run();
+  assert.equal(ran, 1);
+  // Without one, the notice has no action key at all.
+  n.pushNotice('info', 'Plain');
+  assert.equal('action' in current(n)[1], false);
+  n.dismissNotice(id);
+});

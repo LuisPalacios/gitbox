@@ -637,6 +637,7 @@ export namespace git {
 	    remote?: boolean;
 	    current?: boolean;
 	    upstream?: boolean;
+	    default?: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new GraphRef(source);
@@ -648,6 +649,7 @@ export namespace git {
 	        this.remote = source["remote"];
 	        this.current = source["current"];
 	        this.upstream = source["upstream"];
+	        this.default = source["default"];
 	    }
 	}
 	export class GraphRow {
@@ -1313,6 +1315,68 @@ export namespace main {
 	        this.username = source["username"];
 	        this.mismatch = source["mismatch"];
 	    }
+	}
+	export class GraphActionDTO {
+	    id: string;
+	    method: string;
+	    mutating: boolean;
+	    available: boolean;
+	    reason?: string;
+	    count?: number;
+	    worktree?: string;
+	    target?: string;
+	    creates?: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new GraphActionDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.method = source["method"];
+	        this.mutating = source["mutating"];
+	        this.available = source["available"];
+	        this.reason = source["reason"];
+	        this.count = source["count"];
+	        this.worktree = source["worktree"];
+	        this.target = source["target"];
+	        this.creates = source["creates"];
+	    }
+	}
+	export class GraphActionsDTO {
+	    actions: GraphActionDTO[];
+	    error?: string;
+	    problem?: ProblemDTO;
+	
+	    static createFrom(source: any = {}) {
+	        return new GraphActionsDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.actions = this.convertValues(source["actions"], GraphActionDTO);
+	        this.error = source["error"];
+	        this.problem = this.convertValues(source["problem"], ProblemDTO);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 	export class HarnessProfileTarget {
 	    command: string;
@@ -2501,6 +2565,58 @@ export namespace main {
 	        this.squashed = source["squashed"];
 	        this.error = source["error"];
 	    }
+	}
+	export class SwitchResultDTO {
+	    ok: boolean;
+	    branch?: string;
+	    previous?: string;
+	    previousDetached?: boolean;
+	    created?: boolean;
+	    files: number;
+	    blocked?: string;
+	    count?: number;
+	    worktree?: string;
+	    target?: string;
+	    error?: string;
+	    problem?: ProblemDTO;
+	
+	    static createFrom(source: any = {}) {
+	        return new SwitchResultDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.ok = source["ok"];
+	        this.branch = source["branch"];
+	        this.previous = source["previous"];
+	        this.previousDetached = source["previousDetached"];
+	        this.created = source["created"];
+	        this.files = source["files"];
+	        this.blocked = source["blocked"];
+	        this.count = source["count"];
+	        this.worktree = source["worktree"];
+	        this.target = source["target"];
+	        this.error = source["error"];
+	        this.problem = this.convertValues(source["problem"], ProblemDTO);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 	export class TerminalAppInfo {
 	    id: string;

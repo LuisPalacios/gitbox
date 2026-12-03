@@ -32,21 +32,32 @@ test('lanes count every lane a row touches, and many lanes narrow the gutter', (
   assert.equal(graph.laneWidth(100), 7);
 });
 
+test('the gutter fits the lanes of the rows in view, not the widest row loaded (#549)', () => {
+  // Ten narrow rows, then one that spreads to six lanes.
+  const rows = [...Array.from({ length: 10 }, () => row({ col: 0 })), row({ col: 0, through: [{ lane: 5 }] })];
+  assert.equal(graph.lanes(rows), 6, 'positive control: the widest row has six lanes');
+  assert.equal(graph.lanesInView(rows, 0, 44 * 4), 1);
+  assert.equal(graph.lanesInView(rows, 44 * 8, 44 * 4), 6);
+  // A row cut by the edge of the view still counts.
+  assert.equal(graph.lanesInView(rows, 44 * 7 + 10, 44 * 3), 6);
+  assert.equal(graph.lanesInView([], 0, 440), 1);
+});
+
 test("the current branch's upstream on the same commit becomes its cloud mark", () => {
   const folded = graph.pills([
     { name: 'origin/main', remote: true, upstream: true },
     { name: 'topic' },
-    { name: 'main', current: true },
+    { name: 'main', current: true, default: true },
     { name: 'origin/topic', remote: true },
   ]);
   assert.deepEqual(folded, [
-    { name: 'main', remote: false, current: true, cloud: true },
-    { name: 'topic', remote: false, current: false, cloud: false },
-    { name: 'origin/topic', remote: true, current: false, cloud: false },
+    { name: 'main', remote: false, current: true, default: true, cloud: true },
+    { name: 'topic', remote: false, current: false, default: false, cloud: false },
+    { name: 'origin/topic', remote: true, current: false, default: false, cloud: false },
   ]);
   // Elsewhere, the upstream keeps its own pill with the cloud.
   assert.deepEqual(graph.pills([{ name: 'origin/main', remote: true, upstream: true }]), [
-    { name: 'origin/main', remote: true, current: false, cloud: true },
+    { name: 'origin/main', remote: true, current: false, default: false, cloud: true },
   ]);
   assert.deepEqual(graph.pills(null), []);
 });
@@ -75,4 +86,16 @@ test('the virtual list renders the rows in view plus a margin', () => {
 test('the next page skips only commits, never the unsaved changes row', () => {
   assert.equal(graph.commitCount([row({ unsaved: true, hash: '' }), row({}), row({})]), 2);
   assert.equal(graph.shortHash('0123456789abcdef'), '0123456');
+});
+
+test('the author tone flips at each change of person, with only two tones', () => {
+  const rows = [{ unsaved: true }, { author: 'A' }, { author: 'A' }, { author: 'B' }, { author: 'C' }, { author: 'C' }, { author: 'A' }];
+  assert.deepEqual(graph.authorTones(rows), [0, 0, 0, 1, 0, 0, 1]);
+  assert.deepEqual(graph.authorTones([]), []);
+});
+
+test('a run of commits starts at the first commit and at each change of person', () => {
+  const rows = [{ unsaved: true }, { author: 'A' }, { author: 'A' }, { author: 'B' }, { author: 'C' }, { author: 'C' }, { author: 'A' }];
+  assert.deepEqual(graph.authorStarts(rows), [false, true, false, true, true, false, true]);
+  assert.deepEqual(graph.authorStarts([]), []);
 });

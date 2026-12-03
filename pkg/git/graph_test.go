@@ -153,6 +153,14 @@ func TestReadGraphFixture(t *testing.T) {
 	if !byHash[head].Main {
 		t.Errorf("master's tip is not on the main line")
 	}
+	// Only the default branch and its copy on origin carry the default mark.
+	for _, r := range rows {
+		for _, ref := range r.Refs {
+			if want := ref.Name == "master" || ref.Name == "origin/master"; ref.Default != want {
+				t.Errorf("ref %s default=%v, want %v", ref.Name, ref.Default, want)
+			}
+		}
+	}
 
 	t.Run("unsaved changes sit above HEAD", func(t *testing.T) {
 		page, err := ReadGraph(context.Background(), clone, 0, true)

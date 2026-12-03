@@ -1,7 +1,9 @@
 <script lang="ts">
-  // The History tab (#548): the clone's history as a calm vertical graph,
-  // read-only. Go reads and lays out one page at a time (GetRepoGraph); I
-  // draw only the rows in view, so thousands of loaded rows scroll smoothly.
+  // The History tab (#548): the clone's history as a calm vertical graph.
+  // Go reads and lays out one page at a time (GetRepoGraph); I draw only
+  // the rows in view, so thousands of loaded rows scroll smoothly. A branch
+  // pill or a row opens its menu (#549), built from the action registry
+  // (lib/graphActions.ts); an action's outcome goes to the status bar.
   import { onDestroy } from 'svelte';
   import { get } from 'svelte/store';
   import { bridgeFor } from '../bridge';
@@ -12,11 +14,15 @@
   import { caughtIssue, errorInfo } from '../explain';
   import type { ErrorActions, ErrorInfo } from '../explain';
   import {
-    ROW_HEIGHT, GIT_TERMS, commitCount, lanes, laneWidth, nextStep, pageRows, pills, rowPaths, shortHash, visibleRange,
+    ROW_HEIGHT, GIT_TERMS, authorStarts, authorTones, commitCount, lanes, lanesInView, laneWidth, nextStep, pageRows, pills, rowPaths, shortHash, visibleRange,
   } from '../graph';
   import ErrorExplanation from './ErrorExplanation.svelte';
   import HistoryPanel from './HistoryPanel.svelte';
-  import type { GraphRow, RepoGraph, RepoState } from '../types';
+  import GraphMenu from './GraphMenu.svelte';
+  import { graphActionDef } from '../graphActions';
+  import type { MenuEntry, Outcome } from '../graphActions';
+  import type { Pill } from '../graph';
+  import type { GraphNode, GraphRow, RepoGraph, RepoState } from '../types';
 
   export let source: string;
   export let repo: string;
@@ -24,6 +30,10 @@
   export let variant: 'inline' | 'page' = 'inline';
   export let accountKey: string | undefined = undefined;
   export let actions: ErrorActions = {};
+  // The clone's details, read again after each status refresh while the
+  // clone is open. A new read refreshes the graph too: a refresh can change
+  // branches without changing the status (a branch deleted in a terminal).
+  export let detail: unknown = null;
 
   // The graph belongs to the session that opened it: a read that ends after
   // the window shows another tab still lands here.
@@ -57,6 +67,28 @@
     }
   }
 
+  // A new read of the details refreshes the graph quietly: the same depth
+  // of history, no loading note, and the rows on screen until the new ones
+  // arrive. A read that fails leaves the graph as it was.
+  let seenDetail = detail;
+  $: if (detail !== seenDetail) { seenDetail = detail; void refreshQuietly(); }
+  async function refreshQuietly() {
+    if (loading || loadingOlder || !graph) return;
+    const id = ++request;
+    const depth = commitCount(rows);
+    try {
+      let before: GraphRow[] = [];
+      let page = await own.getRepoGraph(source, repo, 0, unsaved);
+      while (id === request && !page.error && !page.problem && page.more && commitCount(before) + commitCount(pageRows(page)) < depth) {
+        before = [...before, ...pageRows(page)];
+        page = await own.getRepoGraph(source, repo, commitCount(before), unsaved);
+      }
+      if (id === request) apply(page, before);
+    } catch {
+      // The graph on screen stays; the next refresh tries again.
+    }
+  }
+
   async function loadOlder() {
     const id = request;
     loadingOlder = true;
@@ -75,6 +107,7 @@
     problem = page.error || page.problem ? errorInfo(page.problem, page.error) : null;
     graph = page;
     rows = problem ? before : [...before, ...pageRows(page)];
+    if (glideFrom && !problem && before.length === 0) startGlide(glideFrom);
   }
 
   // ── Virtual list ──
@@ -83,6 +116,7 @@
   let frame = 0;
   function onScroll(event: Event) {
     const target = event.currentTarget as HTMLElement;
+    if (menu) closeMenu(false);
     if (frame) return;
     frame = requestAnimationFrame(() => { frame = 0; scrollTop = target.scrollTop; viewHeight = target.clientHeight; });
   }
@@ -99,11 +133,34 @@
   $: shown = rows.slice(start, end);
 
   // ── Drawing ──
+  // The lane spacing follows every loaded row, so a lane never moves as I
+  // scroll. The gutter fits the lanes of the rows in view and glides as
+  // they widen or narrow, so the text never sits past an empty gap.
   $: laneCount = lanes(rows);
   $: lw = laneWidth(laneCount);
-  $: gutter = laneCount * lw + 6;
+  $: gutter = lanesInView(rows, scrollTop, viewHeight || 640) * lw + 6;
   $: dark = $themeStore !== 'light';
-  $: accent = dark ? '#67d4ec' : '#0e7490';
+  // You are here carries the current branch's name: a solid mint chip in
+  // dark; in light a pale green chip with a green border and a dot. The
+  // node, its halo and the row's band take the same green, and the
+  // branch's copy on the server a softer tone of the chip.
+  $: accent = dark ? '#62e3b0' : '#1a7f37';
+  $: hereStyle = dark
+    ? `--chip-bg: ${accent}; --chip-fg: var(--bg-base); --chip-border: ${accent}`
+    : `--chip-bg: #e5ffeb; --chip-fg: #1a5c2e; --chip-border: ${accent}`;
+  $: upstreamStyle = dark ? `--up-bg: ${accent}33; --up-fg: ${accent}` : '--up-bg: #e5ffeb; --up-fg: #1a5c2e';
+  // Two author tones, Primer's display brown and indigo: apart from the
+  // status colours and the accent.
+  $: authorColors = dark ? ['#b69a6d', '#9899ec'] : ['#755f43', '#494edf'];
+  $: tones = authorTones(rows);
+  // A change of person draws a hairline in the new author's tone across
+  // the text, and a commit by the same person as the one above it dims its
+  // name: the names that stand out are the changes.
+  $: starts = authorStarts(rows);
+  // The first commit starts a run too, with nothing above it to set apart.
+  $: commitIndex0 = rows.findIndex((r) => !r.unsaved);
+  // A hex colour with a light alpha, for a tinted band or chip.
+  const tint = (hex: string, alpha = '24') => `${hex}${alpha}`;
   $: sc = (s: string) => statusColor(s, $themeStore);
   $: step = nextStep(state, graph);
   $: dateFormat = new Intl.DateTimeFormat($languageStore, { year: 'numeric', month: 'short', day: 'numeric' });
@@ -117,6 +174,97 @@
   }
 
   function x(lane: number): number { return lane * lw + lw / 2; }
+
+  // ── The node menu (#549) ──
+  type MenuAt = { node: GraphNode; title: string; x: number; y: number; anchor: HTMLElement | null };
+  let menu: MenuAt | null = null;
+
+  function openMenu(event: MouseEvent | KeyboardEvent, node: GraphNode, title: string) {
+    event.preventDefault();
+    event.stopPropagation();
+    const anchor = event.currentTarget as HTMLElement | null;
+    const pointer = 'clientX' in event && (event.clientX || event.clientY);
+    const box = anchor?.getBoundingClientRect();
+    menu = {
+      node, title, anchor,
+      x: pointer ? (event as MouseEvent).clientX : box?.left ?? 0,
+      y: pointer ? (event as MouseEvent).clientY : (box?.bottom ?? 0) + 4,
+    };
+  }
+  function closeMenu(refocus = true) {
+    const anchor = menu?.anchor;
+    menu = null;
+    if (refocus && anchor?.isConnected) anchor.focus();
+  }
+  function pillNode(pill: Pill): GraphNode {
+    return { kind: pill.remote ? 'remote' : 'local', name: pill.name, hash: '' };
+  }
+  function onPillKey(event: KeyboardEvent, pill: Pill) {
+    if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) openMenu(event, pillNode(pill), $t('history.menuFor', { name: pill.name }));
+  }
+  function onRowMenu(event: MouseEvent, row: GraphRow) {
+    if (row.unsaved || !row.hash) return;
+    openMenu(event, { kind: 'commit', name: '', hash: row.hash }, $t('history.menuCommit'));
+  }
+
+  // ── Running an action; its result goes to the status bar ──
+  // The notice goes to the session this graph belongs to, which is the
+  // one the click came from even if another tab is in front later.
+  const session = get(activeSession);
+  let actionProblem: ErrorInfo | null = null;
+  let running = false;
+
+  function runEntry(entry: MenuEntry, node: GraphNode) {
+    const def = graphActionDef(entry.id);
+    closeMenu();
+    if (def) void perform(() => def.run({ bridge: own, source, repo, node, state: entry.state, t: get(t) }));
+  }
+
+  async function perform(action: () => Promise<Outcome>) {
+    if (running) return;
+    const from = headPlace();
+    running = true;
+    actionProblem = null;
+    let outcome: Outcome;
+    try {
+      outcome = await action();
+    } catch (e) {
+      outcome = { failure: { problem: caughtIssue(e), error: e instanceof Error ? e.message : String(e) } };
+    }
+    running = false;
+    if (outcome.failure) {
+      actionProblem = errorInfo(outcome.failure.problem, outcome.failure.error);
+    } else if (outcome.refused) {
+      session.pushNotice('warning', repo, [outcome.refused]);
+    } else if (outcome.done) {
+      const { text, undo, undoLabel } = outcome.done;
+      session.pushNotice('success', repo, [text], undefined, undo && undoLabel ? { label: undoLabel, run: () => void perform(undo) } : undefined);
+      glideFrom = from;
+      void reload(signature);
+    }
+  }
+
+  // ── "You are here" moves to its new row (360 ms; a fade with reduced
+  // motion) ──
+  type Place = { index: number; col: number };
+  let glideFrom: Place | null = null;
+  let glide: { id: number; from: Place; to: Place } | null = null;
+  let glideTimer: ReturnType<typeof setTimeout> | undefined;
+  onDestroy(() => clearTimeout(glideTimer));
+
+  function headPlace(): Place | null {
+    const index = rows.findIndex((r) => r.head);
+    return index < 0 ? null : { index, col: rows[index].col };
+  }
+  function startGlide(from: Place) {
+    glideFrom = null;
+    const to = headPlace();
+    if (!to || (to.index === from.index && to.col === from.col)) return;
+    const id = (glide?.id ?? 0) + 1;
+    glide = { id, from, to };
+    clearTimeout(glideTimer);
+    glideTimer = setTimeout(() => { if (glide?.id === id) glide = null; }, 600);
+  }
 </script>
 
 <div class="history" class:page={variant === 'page'}>
@@ -131,6 +279,9 @@
     {#if problem}
       <ErrorExplanation info={problem} {accountKey} {actions} />
     {/if}
+    {#if actionProblem}
+      <ErrorExplanation info={actionProblem} {accountKey} {actions} />
+    {/if}
     {#if loading && rows.length === 0}
       <p class="history-note">{$t('history.loading')}</p>
     {:else if !problem && rows.length === 0}
@@ -143,9 +294,12 @@
           {#each shown as row, i (row.hash || 'unsaved')}
             {@const index = start + i}
             {@const labels = pills(row.refs)}
+            {@const mine = row.head ? labels.find((p) => p.current && !p.remote) : undefined}
+            <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
             <div class="graph-row" role="listitem" class:head={row.head} class:unsaved={row.unsaved} class:incoming={row.incoming}
-              style="top: {index * ROW_HEIGHT}px">
-              <svg class="gutter" width={gutter} height={ROW_HEIGHT} viewBox="0 0 {gutter} {ROW_HEIGHT}" aria-hidden="true">
+              class:author-start={starts[index] && index > commitIndex0} class:author-repeat={!row.unsaved && !starts[index]}
+              style="top: {index * ROW_HEIGHT}px; --here-band: {tint(accent, '1f')}; --author-line: {tint(authorColors[tones[index]], '59')}" on:contextmenu={(e) => onRowMenu(e, row)}>
+              <svg class="gutter" style="width: {gutter}px" height={ROW_HEIGHT} aria-hidden="true">
                 {#each rowPaths(row, lw, ROW_HEIGHT) as p}
                   <path d={p.d} class="lane" class:main={p.main} class:dashed={p.dashed} />
                 {/each}
@@ -169,17 +323,44 @@
                     <span class="subject unsaved-label" style="color: {sc('dirty')}">{$t('history.unsaved')}</span>
                     {#if $gitTerms}<span class="git-term" translate="no">{GIT_TERMS.unsavedRow}</span>{/if}
                   {:else}
-                    {#if row.head}
-                      <span class="here" style="color: {accent}; border-color: {accent}">{$t('history.youAreHere')}{#if $gitTerms}<span class="git-term inline" translate="no">{GIT_TERMS.head}</span>{/if}</span>
+                    {#if mine}
+                      <button type="button" class="here" class:default={mine.default} style={hereStyle} aria-haspopup="menu" data-branch={mine.name}
+                        title={mine.cloud ? $t('history.cloudTip', { name: graph?.upstream ?? mine.name }) : $t('history.branchTip')}
+                        on:click={(e) => openMenu(e, pillNode(mine), $t('history.menuFor', { name: mine.name }))}
+                        on:contextmenu={(e) => openMenu(e, pillNode(mine), $t('history.menuFor', { name: mine.name }))}
+                        on:keydown={(e) => onPillKey(e, mine)}>
+                        {#if !dark}<span class="here-dot" aria-hidden="true"></span>{/if}
+                        {$t('history.youAreHere')}{#if $gitTerms}<span class="git-term inline" translate="no">{GIT_TERMS.head}</span>{/if}
+                        <span class="here-sep" aria-hidden="true">·</span>
+                        <span class="here-branch" translate="no">
+                          {#if mine.default}
+                            <svg class="home" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5" /></svg>
+                          {/if}
+                          {#if mine.cloud}
+                            <svg class="cloud" viewBox="0 0 16 11" aria-hidden="true"><path d="M4.5 10h7.3a3.2 3.2 0 0 0 .4-6.4A4.3 4.3 0 0 0 4 4.4 2.8 2.8 0 0 0 4.5 10z" /></svg>
+                          {/if}
+                          {mine.name}
+                        </span>
+                      </button>
+                    {:else if row.head}
+                      <span class="here" style={hereStyle}>{#if !dark}<span class="here-dot" aria-hidden="true"></span>{/if}{$t('history.youAreHere')}{#if $gitTerms}<span class="git-term inline" translate="no">{GIT_TERMS.head}</span>{/if}</span>
                     {/if}
-                    {#each labels as pill (pill.name)}
-                      <span class="pill" class:remote={pill.remote} class:current={pill.current} translate="no"
-                        title={pill.cloud ? $t('history.cloudTip', { name: graph?.upstream ?? pill.name }) : pill.remote ? $t('history.remoteTip') : $t('history.branchTip')}>
+                    {#each labels.filter((p) => p !== mine) as pill (pill.name)}
+                      <button type="button" class="pill" class:remote={pill.remote} class:current={pill.current} class:default={pill.default}
+                        class:upstream={pill.remote && pill.cloud} style={pill.remote && pill.cloud ? upstreamStyle : undefined} translate="no"
+                        aria-haspopup="menu" data-branch={pill.name}
+                        title={pill.cloud ? $t('history.cloudTip', { name: graph?.upstream ?? pill.name }) : pill.remote ? $t('history.remoteTip') : $t('history.branchTip')}
+                        on:click={(e) => openMenu(e, pillNode(pill), $t('history.menuFor', { name: pill.name }))}
+                        on:contextmenu={(e) => openMenu(e, pillNode(pill), $t('history.menuFor', { name: pill.name }))}
+                        on:keydown={(e) => onPillKey(e, pill)}>
+                        {#if pill.default}
+                          <svg class="home" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5" /></svg>
+                        {/if}
                         {#if pill.cloud}
                           <svg class="cloud" viewBox="0 0 16 11" aria-hidden="true"><path d="M4.5 10h7.3a3.2 3.2 0 0 0 .4-6.4A4.3 4.3 0 0 0 4 4.4 2.8 2.8 0 0 0 4.5 10z" /></svg>
                         {/if}
                         {pill.name}
-                      </span>
+                      </button>
                     {/each}
                     <span class="subject" translate="no">{row.subject}</span>
                   {/if}
@@ -189,8 +370,8 @@
                     <span>{$t('history.unsavedCount', { n: (state.modified || 0) + (state.untracked || 0) })}</span>
                   {:else}
                     {#if row.unpublished && !row.head}<span style="color: {sc('ahead')}">{$t('history.unpublished')}{#if $gitTerms}<span class="git-term inline" translate="no">{GIT_TERMS.unpublishedRow}</span>{/if}</span>{/if}
-                    {#if row.incoming}<span style="color: {sc('behind')}">{$t('history.incoming')}{#if $gitTerms}<span class="git-term inline" translate="no">{GIT_TERMS.incomingRow}</span>{/if}</span>{/if}
-                    <span class="author" translate="no">{row.author}</span>
+                    {#if row.incoming}<span class="incoming-chip" style="color: {sc('behind')}; background: {tint(sc('behind'))}"><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>{$t('history.incoming')}{#if $gitTerms}<span class="git-term inline" translate="no">{GIT_TERMS.incomingRow}</span>{/if}</span>{/if}
+                    <span class="author" translate="no" style="color: {authorColors[tones[index]]}">{row.author}</span>
                     <span class="date">{dateFormat.format(new Date(row.time * 1000))}</span>
                     {#if $gitTerms}<span class="hash" translate="no">{shortHash(row.hash)}</span>{/if}
                   {/if}
@@ -198,6 +379,12 @@
               </div>
             </div>
           {/each}
+          {#if glide}
+            {#key glide.id}
+              <span class="glide" aria-hidden="true"
+                style="left: {x(glide.to.col) - 9}px; top: {glide.to.index * ROW_HEIGHT + ROW_HEIGHT / 2 - 9}px; --dx: {x(glide.from.col) - x(glide.to.col)}px; --dy: {(glide.from.index - glide.to.index) * ROW_HEIGHT}px; background: {accent}"></span>
+            {/key}
+          {/if}
           {#if graph?.more || graph?.capped}
             <div class="graph-foot" style="top: {rows.length * ROW_HEIGHT}px">
               {#if graph?.more}
@@ -214,25 +401,42 @@
     {/if}
   </div>
 </div>
+{#if menu}
+  <!-- Each node gets its own menu, which asks Go about that node. -->
+  {#key menu}
+    <GraphMenu bridge={own} {source} {repo} node={menu.node} title={menu.title} x={menu.x} y={menu.y}
+      on:close={() => closeMenu()} on:choose={(e) => menu && runEntry(e.detail.entry, menu.node)} />
+  {/key}
+{/if}
 
 <style>
   /* The next step sits in one line above the graph, so the graph keeps the
      tab's whole width. */
   .history { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-  .history-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
-  .history-main { min-width: 0; }
-  .terms { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
+  /* Two lines are always reserved for the next step, so the graph stays
+     put when the clone or the branch changes. */
+  .history-head { display: flex; align-items: stretch; gap: 12px; min-width: 0; min-height: 56px; }
+  .history-main { position: relative; min-width: 0; }
+  /* On the page the graph takes the height left under the next step, so
+     its foot never hides under the status bar. */
+  .history.page { flex: 1; min-height: 0; }
+  .page .history-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .terms { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
   .history-note { margin: 8px 0; font-size: 12px; color: var(--text-muted); }
 
   .graph-scroll { position: relative; overflow-y: auto; height: 320px; border-radius: 8px; }
-  .page .graph-scroll { height: max(320px, calc(100vh - 250px)); }
+  .page .graph-scroll { flex: 1; height: auto; min-height: 320px; }
   .graph-space { position: relative; }
   .graph-row {
     position: absolute; left: 0; right: 0; height: 44px; display: flex; align-items: stretch; gap: 8px;
     border-radius: 8px; padding-right: 8px; box-sizing: border-box;
   }
   .graph-row:hover { background: var(--bg-row-hover); }
-  .gutter { flex: none; display: block; overflow: visible; }
+  /* You are here: a band in the accent's tint, under the solid chip. */
+  .graph-row.head { background: var(--here-band); }
+  /* No viewBox: one unit is one pixel, and a lane past the width still
+     draws, so the width can glide without scaling the lanes. */
+  .gutter { flex: none; display: block; overflow: visible; transition: width 220ms ease; }
   .lane { fill: none; stroke: var(--text-dim); stroke-width: 1.8; stroke-linecap: round; }
   .lane.main { stroke: var(--text-secondary); }
   .lane.dashed { stroke-dasharray: 3 3; }
@@ -245,6 +449,7 @@
   @keyframes halo-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 0.18; transform: scale(1); } }
   @keyframes halo-fade { from { opacity: 0; } to { opacity: 0.18; } }
   @media (prefers-reduced-motion: reduce) {
+    .gutter { transition: none; }
     .node { transition: opacity 120ms ease; }
     .halo { animation: halo-fade 120ms ease; }
   }
@@ -254,7 +459,14 @@
   .subject { font-size: 13.5px; font-weight: 500; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .incoming .subject { color: var(--text-secondary); }
   .row-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
-  .author { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .author { overflow: hidden; text-overflow: ellipsis; min-width: 0; font-weight: 600; }
+  .author-repeat .author { font-weight: 500; opacity: 0.5; }
+  .author-start .row-text { box-shadow: inset 0 1px 0 var(--author-line); }
+  .incoming-chip {
+    flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; line-height: 16px;
+    padding: 0 7px; border-radius: 999px;
+  }
+  .arrow, .home { width: 11px; height: 11px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   .hash, .git-term, .pill { font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; }
   .hash { font-size: 11px; color: var(--text-dim); }
   .git-term { font-size: 11px; color: var(--text-muted); }
@@ -265,11 +477,38 @@
     background: var(--bg-hover); color: var(--text-secondary); border: 1px solid transparent;
   }
   .pill.current { color: var(--text-primary); font-weight: 600; }
+  button.pill { font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; cursor: pointer; }
+  button.pill:hover, button.pill:focus-visible { border-color: var(--border-hover); color: var(--text-primary); outline: none; }
+  /* The current branch's copy on the server: a softer solid pill in the
+     tone of You are here, so the two read together. The house alone marks
+     the default branch. */
+  .pill.remote.upstream { background: var(--up-bg); border-color: transparent; color: var(--up-fg); font-weight: 600; }
+  button.pill.remote.upstream:hover, button.pill.remote.upstream:focus-visible { color: var(--up-fg); border-color: var(--up-fg); }
+
+  .glide {
+    position: absolute; width: 18px; height: 18px; border-radius: 50%; opacity: 0; pointer-events: none;
+    animation: glide 360ms cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  @keyframes glide {
+    from { transform: translate(var(--dx), var(--dy)); opacity: 0.35; }
+    to { transform: translate(0, 0); opacity: 0; }
+  }
+  @keyframes glide-fade { from { opacity: 0.3; } to { opacity: 0; } }
+
   .pill.remote { background: transparent; border-color: var(--border); color: var(--text-muted); }
   .cloud { width: 13px; height: 9px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; }
   .here {
-    flex: none; display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; line-height: 16px;
-    padding: 0 7px; border-radius: 999px; border: 1px solid;
+    flex: none; display: inline-flex; align-items: center; gap: 4px; max-width: 22rem; overflow: hidden; white-space: nowrap;
+    font: inherit; font-size: 11px; font-weight: 600; line-height: 16px; padding: 0 7px; border-radius: 999px;
+    background: var(--chip-bg); color: var(--chip-fg); border: 1px solid var(--chip-border);
+  }
+  button.here { cursor: pointer; }
+  button.here:hover, button.here:focus-visible { outline: 2px solid var(--chip-border); outline-offset: 1px; }
+  .here-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--chip-border); }
+  .here-sep { opacity: 0.55; }
+  .here-branch {
+    display: inline-flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+    font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
   }
   .unsaved-label { font-weight: 600; }
 
@@ -280,4 +519,9 @@
   }
   .older:hover:not(:disabled) { color: var(--text-primary); border-color: var(--border-hover); }
   .older:disabled { cursor: default; opacity: 0.7; }
+  /* After the rules they override: reduced motion turns each move into a
+     short fade. */
+  @media (prefers-reduced-motion: reduce) {
+    .glide { animation: glide-fade 120ms ease; }
+  }
 </style>

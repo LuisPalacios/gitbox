@@ -14,7 +14,7 @@ Las pestañas muestran **Este ordenador** y cada host remoto que la ventana tien
 
 La barra de estado mantiene dos líneas. La primera muestra el mensaje más urgente: una sesión bloqueada, después los errores, la pull request seleccionada, los avisos, el progreso y la información. La segunda muestra los recuentos de clones en vivo y deja sitio a un segundo mensaje urgente. **+N avisos** muestra el resto.
 
-En macOS la ventana no tiene fila de título: los controles de la ventana están en la barra del logo, arrastrar la barra del logo o el espacio alrededor de las pestañas mueve la ventana, y un doble clic ahí sigue el ajuste de barra de título del sistema. Windows y Linux mantienen el marco del sistema. La ventana se abre con 1040 px de ancho, se reduce hasta 640 × 480 y recuerda su tamaño y su posición; una posición que queda fuera de la pantalla, por ejemplo tras desconectar un monitor, se vuelve a centrar en la pantalla principal.
+En macOS la ventana no tiene fila de título: los controles de la ventana están en la barra del logo, arrastrar la barra del logo o el espacio alrededor de las pestañas mueve la ventana, y un doble clic ahí sigue el ajuste de barra de título del sistema. Windows y Linux mantienen el marco del sistema. La ventana se abre con 1040 px de ancho, se reduce hasta 640 × 480, crece tanto como la pantalla con el contenido ocupándola y recuerda su tamaño y su posición; una posición que queda fuera de la pantalla, por ejemplo tras desconectar un monitor, se vuelve a centrar en la pantalla principal.
 
 **Esc** o un clic en la ventana atenuada cierra un diálogo, salvo que esté ocupado o espere una elección. Las filas, los nombres de cuenta y las insignias responden a **Intro** y **Espacio** cuando se llega a ellos con **Tab**. Los enlaces se abren en el navegador: `https` al momento, `http` después de un diálogo que muestra la dirección completa; los demás enlaces se rechazan.
 
@@ -108,22 +108,33 @@ Haz clic en el nombre de un clon que requiere atención para abrirlo. **Preferen
 - **Página** muestra el clon sobre la lista. La cabecera repite la fila del clon con todas las acciones que ofrece en la lista: los lanzadores, **Fetch**, **Pull**, el menú **⋯** y las acciones de reparación.
 - **En línea** abre el clon debajo de su fila, con el selector a la derecha de sus pestañas.
 
-En **Dividida** y **Página**, **Volver** o **Esc** regresa a la lista con la misma posición de desplazamiento y el foco en la fila de ese clon. En la pestaña de un host, el clon muestra los datos de ese host.
+En **Dividida** y **En línea**, **↑** y **↓** abren el clon de arriba o de abajo en la lista tal como se muestra, y se detienen en cada extremo. **Volver** o **Esc** regresa a la lista con la misma posición de desplazamiento y el foco en la fila de ese clon. En la pestaña de un host, el clon muestra los datos de ese host.
 
 El clon abierto tiene tres pestañas: **Cambios**, **Historial** y **Configuración git**. Siempre se abre en **Historial**.
 
 **Cambios** muestra la rama con sus recuentos por delante y por detrás, los commits entrantes, los archivos modificados y los archivos sin seguimiento, según la última comprobación. Abrirlo nunca hace fetch ni pull.
 
-**Historial** muestra las versiones del clon como un grafo vertical, de la más nueva a la más antigua: cada rama local y remota, sus fusiones y adónde apunta cada rama. Leerlo nunca hace fetch, nunca descarga objetos que falten en un clon parcial y nunca cambia el clon, en sesiones locales y en hosts remotos, incluidos los de solo lectura.
+**Historial** muestra las versiones del clon como un grafo vertical, de la más nueva a la más antigua: cada rama local y remota, sus fusiones y adónde apunta cada rama. Leerlo nunca hace fetch, nunca descarga objetos que falten en un clon parcial y nunca cambia el clon, en sesiones locales y en hosts remotos, incluidos los de solo lectura. Cada refresco del clon lo vuelve a leer, conservando el historial anterior ya cargado, así que una rama creada o borrada en un terminal aparece tras el siguiente refresco.
 
-- **Estás aquí** marca la versión en la que está el clon, con un halo en el cian del logotipo.
+- **Estás aquí** marca la versión en la que está el clon y lleva el nombre de la rama en la que estás, como **Estás aquí · main**: una etiqueta sólida en verde menta en el tema oscuro, una etiqueta verde pálido con borde verde y un punto en el tema claro, un halo en su nodo y una franja del mismo tono en su fila.
 - **Cambios sin guardar**, un nodo discontinuo encima, aparece cuando el clon tiene archivos modificados o nuevos.
-- Un anillo azul hueco marca una versión **Sin publicar** todavía, y un nodo discontinuo marca una versión **Entrante** que tiene el servidor y le falta al clon.
-- Los nombres de rama son píldoras; la nube marca hasta dónde llega la copia en el servidor de la rama actual.
-- **Cargar historial anterior** lee las 200 versiones siguientes, hasta las últimas 10.000. Solo se dibujan las filas visibles, así que los historiales largos se desplazan con fluidez.
-- La línea encima del grafo nombra el único siguiente paso para el estado del clon, como **Todo al día**, **Cambios sin guardar** o **Entrante**, y dice dónde se hace.
+- Un anillo azul hueco marca una versión **Sin publicar** todavía, y un nodo discontinuo con una etiqueta **Entrante** y una flecha hacia abajo marca una versión que tiene el servidor y le falta al clon.
+- Los nombres de rama son píldoras; la nube marca hasta dónde llega la copia en el servidor de la rama actual, y la píldora de esa copia toma un tono más suave de **Estás aquí**. Una casa marca la rama por defecto y su copia en origin.
+- El nombre de cada autor toma uno de dos colores, y el color cambia cada vez que el autor cambia respecto a la fila de arriba. Un cambio de persona también dibuja una línea fina en el color del nuevo autor a lo largo de la fila, y un commit de la misma persona que el de arriba atenúa el nombre, así que los nombres que destacan son los cambios.
+- **Cargar historial anterior** lee las 200 versiones siguientes, hasta las últimas 10.000. Solo se dibujan las filas visibles, así que los historiales largos se desplazan con fluidez. El ancho del grafo se ajusta a las ramas de las filas visibles y el texto se desliza a su lado cuando ese ancho crece o se estrecha.
+- La línea encima del grafo nombra el único siguiente paso para el estado del clon, como **Todo al día**, **Cambios sin guardar** o **Entrante**, y dice dónde se hace. Siempre reserva sitio para dos líneas, así que el grafo no se mueve cuando cambian el clon o la rama.
 - **Términos git**, activado por defecto, muestra la palabra de Git junto a cada etiqueta sencilla (`HEAD`, `working tree`, `ahead`, `behind`) y el hash corto de cada versión. Al desactivarlo se ocultan en todas las páginas de clon.
 - Con el movimiento reducido activado en el sistema, cada transición se convierte en un fundido breve.
+
+Haz clic o clic derecho en la píldora de una rama para abrir su menú, o pulsa la tecla de menú o Mayús+F10 con la píldora enfocada. Haz clic derecho en una versión para abrir el menú de esa versión. El menú pregunta antes al clon qué acciones aplican, y una acción que no puede ejecutarse muestra un candado y una frase que dice por qué, como **Guarda antes tus 3 cambios.**
+
+- **Cambiar a esta rama** lleva el clon a esa rama con `git switch`. Solo se ejecuta cuando el clon no tiene cambios sin guardar, ni conflictos, ni un merge o rebase en curso, y nunca hace fetch ni pregunta nada.
+- En una rama remota como `origin/feature`, crea una rama local `feature` que sigue a la remota. Cuando ya existe una `feature` local que sigue a otra cosa, la entrada queda bloqueada y lo dice.
+- Una rama que tiene activa otra carpeta del clon (un worktree enlazado) queda bloqueada, y la frase nombra esa carpeta.
+- Los clones parciales y los clones con archivos de Git LFS quedan bloqueados, porque cambiar de rama podría descargar archivos: cámbialos en tu terminal.
+- En una versión, **Cambiar a esta versión** queda bloqueada: cambiar a una sola versión se queda en tu terminal.
+- Tras un cambio de rama, **Estás aquí** se desliza a su nueva fila, y la barra de estado dice cuántos archivos cambiaron en la carpeta, con **Volver** para devolver el clon a la rama en la que estaba. Un cambio rechazado deja su motivo en la barra de estado hasta que lo descartas.
+- En la pestaña de un host, el cambio de rama se ejecuta en ese host. Un host de solo lectura muestra el cambio bloqueado y lo rechaza.
 
 **Configuración git** muestra **Contenido explicado de .git/config**: cada valor que Git usa para el autor del commit, la URL de fetch, los helpers de credenciales y el nombre de usuario de inicio de sesión, con su origen. Un valor que difiere de la cuenta se resalta con el motivo, como un `user.email` en la configuración del repositorio. **Reparar** aplica el mantenimiento de clones de Gitbox, **Corregir credencial** abre la pantalla de credenciales (también se ofrece cuando la última comprobación falló o el token caduca en 14 días o menos), **Abrir .git/config** abre el archivo y **Comprobar de nuevo** lo vuelve a leer.
 

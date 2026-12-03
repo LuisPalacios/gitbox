@@ -215,7 +215,7 @@ func (a *App) domReady(_ context.Context) {
 		// it came back one title bar taller on every launch (#256). Setting
 		// the size again makes the window what was saved.
 		if runtime.GOOS == "darwin" && w.Width >= 640 && w.Height >= 480 {
-			wailsrt.WindowSetSize(a.ctx, min(w.Width, maxWindowWidth), w.Height)
+			wailsrt.WindowSetSize(a.ctx, w.Width, w.Height)
 		}
 		if a.isPositionOnScreen(w.X, w.Y, w.Width, w.Height) {
 			wailsrt.WindowSetPosition(a.ctx, w.X, w.Y)

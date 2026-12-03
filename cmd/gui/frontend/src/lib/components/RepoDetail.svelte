@@ -59,7 +59,7 @@
     {/if}
   </div>
   {#if tab === 'history'}
-    <HistoryGraph {source} {repo} {state} {variant} {accountKey} {actions} />
+    <HistoryGraph {source} {repo} {state} {variant} {accountKey} {actions} detail={repoDetail} />
   {:else if tab === 'identity'}
     <IdentityProof {source} {repo} {credentialStatus} {onFixCredential} />
   {/if}
@@ -161,6 +161,8 @@
     max-height: none; overflow: visible; margin: 0; padding: 12px 24px 24px;
     background: transparent; border: none; border-radius: 0; font-size: 13px;
   }
+  /* The history fills the page, so the graph ends above the status bar. */
+  .repo-detail.page.history-tab { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
   .detail-loading,
   .detail-clean {
     color: var(--text-muted); font-style: italic;

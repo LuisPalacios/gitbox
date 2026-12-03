@@ -87,6 +87,7 @@ DeleteRepoFolder - Delete a tracked repository's local clone folder.
 Discover - Start discovery of provider repositories for an account.
 FetchRepo - Fetch a single tracked clone.
 GetAllStatus - Read the current fleet status results.
+GetGraphActions - List the History menu's actions for a commit or branch, each with why it cannot run.
 GetRepoDetail - Show a clone's branch, working tree and incoming history.
 GetRepoGraph - Show a page of a clone's history as a read-only graph.
 ListAccountOrgs - List organizations the account can select as repository owners.
@@ -96,6 +97,7 @@ PullAll - Run the reviewed pull plan for the fleet.
 PullRepo - Update a single tracked clone.
 RefreshStatus - Request a new status scan.
 StopTrackingRepo - Remove a repository from tracking while leaving its folder in place.
+SwitchBranch - Switch a clean clone to a local or remote branch from the History menu.
 
 # Workspaces, adoption and pull request badges
 AdoptClones - Track selected existing clones with the selected accounts.

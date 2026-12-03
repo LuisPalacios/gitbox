@@ -42,6 +42,7 @@ export const SESSION_METHODS = [
   'GetConfig',
   'GetConfigLoadError',
   'GetConfigPath',
+  'GetGraphActions',
   'GetIdentityProof',
   'GetNestedScanDepth',
   'GetOS',
@@ -94,6 +95,7 @@ export const SESSION_METHODS = [
   'SetRepoWorkspace',
   'StopTrackingRepo',
   'SuggestAccountKey',
+  'SwitchBranch',
   'UpdateAccount',
   'ValidateRemotePath',
 ] as const satisfies readonly (keyof typeof Bindings)[];

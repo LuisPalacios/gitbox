@@ -146,6 +146,14 @@ func (a *App) GetRepoGraph(sourceKey, repoKey string, skip int, unsaved bool) Re
 	return a.defaultAPI().GetRepoGraph(sourceKey, repoKey, skip, unsaved)
 }
 
+func (a *App) GetGraphActions(sourceKey, repoKey, kind, name, hash string) GraphActionsDTO {
+	return a.defaultAPI().GetGraphActions(sourceKey, repoKey, kind, name, hash)
+}
+
+func (a *App) SwitchBranch(sourceKey, repoKey, branch string, remote bool) (SwitchResultDTO, error) {
+	return a.defaultAPI().SwitchBranch(sourceKey, repoKey, branch, remote)
+}
+
 func (a *App) GetStartupSnapshot() (StartupSnapshot, error) {
 	return a.defaultAPI().GetStartupSnapshot()
 }

@@ -570,5 +570,7 @@
   /* ── Repo detail panel ── */
   .repo-row-clickable { cursor: pointer; }
   .repo-row-clickable:hover { background: var(--bg-row-hover); }
+  /* After ↑ or ↓ the open row alone stands out until the mouse moves. */
+  :global(.key-nav) .repo-row-clickable:not(.repo-row-open):hover { background: transparent; }
   .repo-row-open, .repo-row-open:hover { background: var(--bg-hover); box-shadow: inset 3px 0 0 var(--accent, #4B95E9); }
 </style>

@@ -33,9 +33,11 @@ function roSites(source) {
 
 const literals = (text) => [...text.matchAll(/'([^']*)'/g)].map((m) => m[1]);
 
-// The one parameter that is not a literal: LauncherMenu's extraItems, whose
-// ro fields the last test checks where they are built.
+// The parameters that are not literals: LauncherMenu's extraItems, whose
+// ro fields the last test checks where they are built, and the History
+// menu's registry entries (#549), whose calls the graph action test checks.
 const ITEM_RO = 'item.ro';
+const ENTRY_CALL = 'entry.call';
 
 test('I find every form of use:ro', () => {
   const fixture = `<button use:ro>a</button>\n<button use:ro={'x'}>\n<b use:ro={['y', 'z']} use:remoteOff={r}>\n<i use:ro={item.ro}>`;
@@ -57,6 +59,10 @@ test('every use:ro names bridge calls', async () => {
       assert.ok(param !== null && param.trim() !== '', `${rel}:${line}: use:ro without the calls it ends in`);
       if (param.trim() === ITEM_RO) {
         assert.equal(rel, path.join('lib', 'LauncherMenu.svelte'), `${rel}:${line}: only LauncherMenu takes its calls from an item`);
+        continue;
+      }
+      if (param.trim() === ENTRY_CALL) {
+        assert.equal(rel, path.join('lib', 'components', 'GraphMenu.svelte'), `${rel}:${line}: only GraphMenu takes its calls from a registry entry`);
         continue;
       }
       const names = literals(param);
@@ -89,4 +95,11 @@ test('every extra menu item names the bridge calls it ends in', async () => {
     }
   }
   assert.ok(builders > 0, 'no component builds extraItems');
+});
+
+test('every History action names the bridge call it ends in (#549)', async () => {
+  const source = await readFile(new URL('./graphActions.ts', import.meta.url), 'utf8');
+  const calls = [...source.matchAll(/\bcall:\s*'(\w+)'/g)].map((m) => m[1]);
+  assert.ok(calls.length > 0, 'graphActions.ts names no call');
+  for (const name of calls) assert.ok(bridgeCalls.has(name), `graphActions.ts: ${name} is not a bridge call`);
 });

@@ -97,6 +97,8 @@ var methodClass = map[string]methodInfo{
 	"GetFreshness":               {classLocal, "freshness", false},
 	"GetRepoDetail":              {classRemote, "P4", false},
 	"GetRepoGraph":               {classRemote, "#548", false},
+	"GetGraphActions":            {classRemote, "#549", false},
+	"SwitchBranch":               {classRemote, "#549", true},
 	"GetScheduledTasks":          {classLocal, "scheduler", false},
 	"GetStartupSnapshot":         {classMixed, "P1b", false},
 	"GetStartupTiming":           {classLocal, "startup", false},

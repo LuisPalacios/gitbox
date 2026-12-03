@@ -52,6 +52,20 @@ func commitID(dir, ref string) (string, error) {
 // operationBranches finds the branches reserved by a rebase or a bisect.
 // During either operation HEAD is detached and %(worktreepath) is empty.
 func operationBranches(dir string) (map[string]bool, error) {
+	admins, err := operationBranchAdmins(dir)
+	if err != nil {
+		return nil, err
+	}
+	branches := make(map[string]bool, len(admins))
+	for name := range admins {
+		branches[name] = true
+	}
+	return branches, nil
+}
+
+// operationBranchAdmins maps each branch a rebase or a bisect reserves to
+// the administrative folder of the worktree that runs the operation.
+func operationBranchAdmins(dir string) (map[string]string, error) {
 	raw, err := sweepRead(dir, "rev-parse", "--path-format=absolute", "--git-common-dir")
 	if err != nil {
 		return nil, err
@@ -67,7 +81,7 @@ func operationBranches(dir string) (map[string]bool, error) {
 			dirs = append(dirs, filepath.Join(common, "worktrees", entry.Name()))
 		}
 	}
-	branches := make(map[string]bool)
+	branches := make(map[string]string)
 	for _, admin := range dirs {
 		for _, marker := range []string{"BISECT_START", "rebase-merge/head-name", "rebase-apply/head-name", "rebase-merge/update-refs"} {
 			path := filepath.Join(admin, marker)
@@ -94,9 +108,9 @@ func operationBranches(dir string) (map[string]bool, error) {
 			for lines.Scan() {
 				line := lines.Text()
 				if name, ok := strings.CutPrefix(line, "refs/heads/"); ok {
-					branches[name] = true
+					branches[name] = admin
 				} else if marker == "BISECT_START" {
-					branches[line] = true
+					branches[line] = admin
 				}
 			}
 			_ = file.Close()

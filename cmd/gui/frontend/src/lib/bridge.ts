@@ -134,6 +134,12 @@ const callsOf = (app: Bindings) => ({
   // One page of the History graph (#548): the rows past the first skip commits.
   getRepoGraph: (sourceKey: string, repoKey: string, skip: number, unsaved: boolean) =>
     app.GetRepoGraph(sourceKey, repoKey, skip, unsaved) as Promise<import('./types').RepoGraph>,
+  // The History menu (#549): a node's actions with why each cannot run,
+  // and the branch switch.
+  getGraphActions: (sourceKey: string, repoKey: string, kind: string, name: string, hash: string) =>
+    app.GetGraphActions(sourceKey, repoKey, kind, name, hash) as Promise<import('./types').GraphActions>,
+  switchBranch: (sourceKey: string, repoKey: string, branch: string, remote: boolean) =>
+    app.SwitchBranch(sourceKey, repoKey, branch, remote) as unknown as Promise<import('./types').SwitchResult>,
   getLanguage: (): Promise<string> => app.GetLanguage(),
   setLanguage: (lang: string): Promise<void> => app.SetLanguage(lang),
   getPeriodicSync: (): Promise<string> => app.GetPeriodicSync(),

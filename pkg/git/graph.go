@@ -33,6 +33,8 @@ type GraphRef struct {
 	Current bool `json:"current,omitempty"`
 	// Upstream marks the current branch's upstream.
 	Upstream bool `json:"upstream,omitempty"`
+	// Default marks the default branch and its copy on origin.
+	Default bool `json:"default,omitempty"`
 }
 
 // GraphRow is one row of the graph: a commit, or the unsaved changes above
@@ -231,6 +233,13 @@ func readGraphRefs(ctx context.Context, repoPath string) (graphRefs, error) {
 		refs.mainTip = tips["refs/heads/"+name]
 		if refs.mainTip == "" {
 			refs.mainTip = tips["refs/remotes/origin/"+name]
+		}
+		for hash, list := range refs.byHash {
+			for i, r := range list {
+				if r.Name == name && !r.Remote || r.Name == "origin/"+name && r.Remote {
+					refs.byHash[hash][i].Default = true
+				}
+			}
 		}
 	}
 	return refs, nil
