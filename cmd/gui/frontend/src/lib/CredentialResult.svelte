@@ -59,8 +59,8 @@
 
 <style>
   .cred-result { margin-top: 10px; padding: 8px 10px; border-radius: 6px; font-size: 12px; }
-  .cred-result-ok { background: #16653412; border: 1px solid #166534; color: var(--text-primary); }
-  .cred-result-err { background: #D81E5B12; border: 1px solid #D81E5B; color: #D81E5B; }
+  .cred-result-ok { background: rgba(var(--state-success-rgb), 0.07); border: 1px solid var(--state-success); color: var(--text-primary); }
+  .cred-result-err { background: rgba(var(--state-danger-rgb), 0.07); border: 1px solid var(--state-danger); color: var(--state-danger); }
   .cred-result-msg { margin: 0; white-space: pre-wrap; font-family: monospace; font-size: 11px; line-height: 1.5; }
   .ssh-key-box { margin: 6px 0; padding: 6px 8px; background: var(--bg-hover, #222); border: 1px solid var(--border, #444); border-radius: 4px; display: flex; align-items: center; gap: 6px; }
   .ssh-key-text { font-family: monospace; font-size: 9px; word-break: break-all; white-space: nowrap; color: var(--text-primary); flex: 1; overflow-x: auto; user-select: all; }
@@ -68,10 +68,8 @@
   .ssh-key-copy:hover { color: var(--text-primary); border-color: var(--border-hover, #666); background: var(--bg-card, #2a2a2a); }
   .ssh-connection-status { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; font-weight: 600; }
   .ssh-status-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-  .ssh-connected .ssh-status-dot { background: #22c55e; box-shadow: 0 0 6px #22c55e88; }
-  .ssh-connected { color: #86efac; }
-  .ssh-disconnected .ssh-status-dot { background: #ef4444; box-shadow: 0 0 6px #ef444488; }
-  .ssh-disconnected { color: #fca5a5; }
-  :global([data-theme="light"]) .ssh-connected { color: #166534; }
-  :global([data-theme="light"]) .ssh-disconnected { color: #be123c; }
+  .ssh-connected .ssh-status-dot { background: var(--state-success); box-shadow: 0 0 6px rgba(var(--state-success-rgb), 0.53); }
+  .ssh-connected { color: var(--state-success); }
+  .ssh-disconnected .ssh-status-dot { background: var(--state-danger); box-shadow: 0 0 6px rgba(var(--state-danger-rgb), 0.53); }
+  .ssh-disconnected { color: var(--state-danger); }
 </style>

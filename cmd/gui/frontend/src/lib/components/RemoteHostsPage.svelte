@@ -580,8 +580,8 @@
   .two small { font-size: 11px; color: var(--text-muted); }
   .alias, .mono { font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
   .alias { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .live { width: 8px; height: 8px; border-radius: 50%; flex: none; background: #3b82f6; }
-  .live.state-connected { background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18); }
+  .live { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--state-accent); }
+  .live.state-connected { background: var(--state-success); box-shadow: 0 0 0 3px rgba(var(--state-success-rgb), 0.18); }
   .live.state-failed, .live.state-disconnected { background: var(--alert); }
   .live.state-closed { background: var(--text-dim); }
   .rh-none, .rh-empty { margin: 8px 10px; font-size: 12px; color: var(--text-muted); }
@@ -645,17 +645,16 @@
     color: var(--text-primary); font: inherit; font-size: 12px; cursor: pointer;
   }
   .btn:disabled { opacity: 0.5; cursor: default; }
-  .btn-primary { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 600; }
-  .btn-action { background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.4); }
+  .btn-primary { background: var(--fill-accent); border-color: var(--fill-accent); color: #fff; font-weight: 600; }
+  .btn-action { background: rgba(var(--state-accent-rgb), 0.12); border-color: rgba(var(--state-accent-rgb), 0.4); }
   .btn-danger { background: var(--alert); border-color: var(--alert); color: #fff; }
   .confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); }
   /* The colors of the global warnings (Banners.svelte): an action waits. */
   .waiting {
     display: flex; align-items: center; gap: 8px; padding: 8px 12px;
-    background: #431407; border: 1px solid #c2410c; border-radius: 8px;
-    font-size: 13px; color: #fdba74; line-height: 1.4;
+    background: rgba(var(--state-severe-rgb), 0.12); border: 1px solid var(--state-severe); border-radius: 8px;
+    font-size: 13px; color: var(--state-severe); line-height: 1.4;
   }
-  :global([data-theme="light"]) .waiting { background: #fff7ed; border-color: #c2410c; color: #7c2d12; }
   .waiting-icon { font-size: 15px; flex-shrink: 0; }
   .msg { margin: 0; font-size: 12px; color: var(--text-muted); }
   /* The color of remote windows (#331). */

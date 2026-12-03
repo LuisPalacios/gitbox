@@ -181,8 +181,8 @@
     padding: 3px 12px;
     font-size: 11px;
     font-weight: 500;
-    background: rgba(59, 130, 246, 0.10);
-    border: 1px solid rgba(59, 130, 246, 0.28);
+    background: rgba(var(--state-accent-rgb), 0.10);
+    border: 1px solid rgba(var(--state-accent-rgb), 0.28);
     color: var(--text-primary);
     border-radius: 5px;
     cursor: pointer;
@@ -191,15 +191,15 @@
     flex-shrink: 0;
   }
   .settings-btn:hover {
-    background: rgba(59, 130, 246, 0.18);
-    border-color: rgba(59, 130, 246, 0.44);
+    background: rgba(var(--state-accent-rgb), 0.18);
+    border-color: rgba(var(--state-accent-rgb), 0.44);
   }
   :global([data-theme="light"]) .settings-btn {
-    background: rgba(59, 130, 246, 0.08);
-    border-color: rgba(59, 130, 246, 0.32);
+    background: rgba(var(--state-accent-rgb), 0.08);
+    border-color: rgba(var(--state-accent-rgb), 0.32);
   }
   :global([data-theme="light"]) .settings-btn:hover {
-    background: rgba(59, 130, 246, 0.14);
-    border-color: rgba(59, 130, 246, 0.50);
+    background: rgba(var(--state-accent-rgb), 0.14);
+    border-color: rgba(var(--state-accent-rgb), 0.50);
   }
 </style>

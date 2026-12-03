@@ -313,10 +313,10 @@
   .account { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-secondary); }
   .account select { min-width: 160px; }
   .btn-adopt {
-    padding: 4px 12px; background: #22c55e; border: none; color: #000;
+    padding: 4px 12px; background: var(--fill-success); border: none; color: #fff;
     border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;
   }
-  .btn-adopt:hover:not(:disabled) { background: #16a34a; }
+  .btn-adopt:hover:not(:disabled) { filter: brightness(1.12); }
   .btn-adopt:disabled { opacity: 0.5; cursor: default; }
   .clone-actions .btn-cancel { margin-left: auto; }
   .link {

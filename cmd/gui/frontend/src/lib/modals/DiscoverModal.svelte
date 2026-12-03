@@ -321,7 +321,7 @@
   .dr { display: flex; align-items: center; gap: 8px; padding: 6px 4px; cursor: pointer; border-radius: 4px; font-size: 13px; }
   .dr:hover { background: var(--bg-hover); }
   .dr-all { border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 4px; }
-  .dr input { accent-color: #4B95E9; }
+  .dr input { accent-color: var(--state-accent); }
   .dr-name { color: var(--text-repo); font-weight: 500; }
   .dr-desc { color: var(--text-dim); font-size: 11px; margin-left: auto; }
   .dr-tag { font-size: 9px; padding: 1px 5px; background: var(--bg-hover); color: var(--text-dim); border-radius: 3px; }
@@ -329,7 +329,7 @@
   .dr-disabled:hover { background: transparent; }
   .discover-kinds { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin: 0 0 10px; }
   .kind-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer; user-select: none; }
-  .kind-toggle input { margin: 0; accent-color: #4B95E9; }
+  .kind-toggle input { margin: 0; accent-color: var(--state-accent); }
   .discover-orgs { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
   .org-badge {
     display: inline-flex; align-items: center; gap: 6px;
@@ -338,11 +338,10 @@
     color: var(--text-muted); user-select: none;
     transition: background 0.12s, color 0.12s, border-color 0.12s;
   }
-  .org-badge.is-on { background: #14532d; border-color: #166534; color: #86efac; }
-  .org-badge input[type="checkbox"] { margin: 0; cursor: pointer; accent-color: #4B95E9; }
+  .org-badge.is-on { background: rgba(var(--state-success-rgb), 0.15); border-color: var(--state-success); color: var(--state-success); }
+  .org-badge input[type="checkbox"] { margin: 0; cursor: pointer; accent-color: var(--state-accent); }
   .org-badge-body { cursor: pointer; }
   .org-badge-count { opacity: 0.75; font-variant-numeric: tabular-nums; }
-  :global([data-theme="light"]) .org-badge.is-on { background: #dcfce7; border-color: #86efac; color: #166534; }
   .found-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .found-row .found { margin: 0 0 10px; }
   .org-switch {
@@ -353,7 +352,7 @@
     transition: background 0.18s;
     margin-bottom: 10px;
   }
-  .org-switch.is-on { background: #6ee09c; }
+  .org-switch.is-on { background: var(--state-success); }
   .org-switch-thumb {
     position: absolute; top: 2px; left: 2px;
     width: 10px; height: 10px; border-radius: 50%;
@@ -363,17 +362,16 @@
     transition: transform 0.18s, color 0.18s;
     line-height: 1;
   }
-  .org-switch.is-on .org-switch-thumb { transform: translateX(14px); color: #14532d; }
+  .org-switch.is-on .org-switch-thumb { transform: translateX(14px); color: var(--fill-success); }
   /* Discovery-modal error block */
   .discover-error {
     margin: 4px 0 12px; padding: 12px 14px; border-radius: 6px;
-    background: rgba(216, 30, 91, 0.10); border: 1px solid rgba(216, 30, 91, 0.45);
+    background: rgba(var(--state-danger-rgb), 0.10); border: 1px solid rgba(var(--state-danger-rgb), 0.45);
   }
   :global([data-theme="light"]) .discover-error {
-    background: rgba(216, 30, 91, 0.08); border-color: #be123c;
+    background: rgba(var(--state-danger-rgb), 0.08); border-color: var(--state-danger);
   }
-  .discover-error-title { margin: 0 0 6px; font-weight: 600; color: #D81E5B; }
-  :global([data-theme="light"]) .discover-error-title { color: #be123c; }
+  .discover-error-title { margin: 0 0 6px; font-weight: 600; color: var(--state-danger); }
   .discover-error-detail {
     margin: 4px 0; color: var(--text-primary); font-size: 12px; line-height: 1.4;
     word-break: break-word;

@@ -215,6 +215,7 @@ El puente (`lib/bridge.ts`) envuelve los bindings generados y sigue las capacida
 - `lib/components/` contiene las partes del panel, renderizadas a partir de props, incluida la barra de estado inferior (`Footer.svelte`). `lib/modals/` contiene un componente por diálogo.
 - `lib/status-messages.ts` decide qué muestra la barra de estado de dos líneas y en qué orden; todo aviso, error y mensaje de progreso pasa por ahí.
 - `lib/presentation.ts` clasifica cada fila (etiqueta, color, acción, rango de atención), `lib/views.ts` construye las vistas y los recuentos, y `lib/repo-tree.ts` construye el árbol anidado de clones. Cada uno tiene un fichero `node:test`.
+- `lib/palette.ts` guarda los colores de estado de la paleta Primer de GitHub para cada tema. `style.css` los refleja como tokens `--state-*`, con sus canales RGB y los tonos de énfasis `--fill-*` para los botones, y `lib/css-colors.test.mjs` mantiene ambos sincronizados y rechaza los colores retirados.
 
 Toda cadena visible para el usuario pasa por `$t()` de `lib/i18n.ts`, que contiene los catálogos en inglés y en español con las mismas claves, variantes `<key>.remote` para las sesiones remotas y `<key>.one` para un recuento de 1. Una frase con código en línea o énfasis se queda en una sola entrada que renderiza `Rich.svelte`. `i18n.test.mjs` falla con texto escrito a mano y con claves que faltan o son desconocidas.
 

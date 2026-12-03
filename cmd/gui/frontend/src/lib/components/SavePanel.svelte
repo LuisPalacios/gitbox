@@ -211,7 +211,7 @@
   .compact .files { max-height: 132px; }
   .file { display: flex; align-items: center; gap: 7px; padding: 2px 0; min-width: 0; cursor: pointer; }
   .mark { width: 12px; text-align: center; font-weight: 700; color: var(--text-secondary); flex: none; }
-  .mark.added { color: #61fd5f; }
+  .mark.added { color: var(--state-success); }
   .mark.deleted { color: var(--text-muted); }
   .path { font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 12px; color: var(--text-repo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .was { font-size: 11px; color: var(--text-muted); white-space: nowrap; }

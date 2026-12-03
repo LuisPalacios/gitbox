@@ -131,7 +131,7 @@
     height: calc(100vh - var(--frame-top, 0px)); box-sizing: border-box; padding: 28px 28px 20px;
     display: flex; flex-direction: column; gap: 16px;
     background:
-      radial-gradient(1200px 500px at 0% -10%, rgba(59, 130, 246, 0.10), transparent 60%),
+      radial-gradient(1200px 500px at 0% -10%, rgba(var(--state-accent-rgb), 0.10), transparent 60%),
       var(--bg-base);
     color: var(--text-primary);
   }
@@ -142,19 +142,18 @@
   .status-line { display: flex; align-items: center; gap: 12px; }
   h1 { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
   .dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; background: var(--text-muted); }
-  .dot-connected { background: #22c55e; box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.18); }
-  .dot-connecting, .dot-installing { background: #3b82f6; }
-  .dot-failed { background: var(--alert); box-shadow: 0 0 0 4px rgba(216, 30, 91, 0.16); }
+  .dot-connected { background: var(--state-success); box-shadow: 0 0 0 4px rgba(var(--state-success-rgb), 0.18); }
+  .dot-connecting, .dot-installing { background: var(--state-accent); }
+  .dot-failed { background: var(--alert); box-shadow: 0 0 0 4px rgba(var(--state-danger-rgb), 0.16); }
   .pulse { animation: pulse 1.2s ease-in-out infinite; }
-  @keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(59, 130, 246, 0.0); opacity: 0.55; } 0%, 100% { box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35); } }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(var(--state-accent-rgb), 0.0); opacity: 0.55; } 0%, 100% { box-shadow: 0 0 0 2px rgba(var(--state-accent-rgb), 0.35); } }
   .reason { margin: 10px 0 0 23px; font-size: 13px; color: var(--alert); line-height: 1.5; }
   /* The colors of the global warnings (Banners.svelte): an action waits. */
   .waiting {
     display: flex; align-items: center; gap: 8px; margin: 12px 0 0 23px; padding: 8px 12px;
-    background: #431407; border: 1px solid #c2410c; border-radius: 8px;
-    font-size: 13px; color: #fdba74; line-height: 1.4;
+    background: rgba(var(--state-severe-rgb), 0.12); border: 1px solid var(--state-severe); border-radius: 8px;
+    font-size: 13px; color: var(--state-severe); line-height: 1.4;
   }
-  :global([data-theme="light"]) .waiting { background: #fff7ed; border-color: #c2410c; color: #7c2d12; }
   .waiting-icon { font-size: 15px; flex-shrink: 0; }
   .facts {
     margin: 16px 0 0 23px; display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px;
@@ -175,8 +174,8 @@
   }
   .btn:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--border-hover); }
   .btn:disabled { opacity: 0.55; cursor: default; }
-  .btn-primary { background: #2563eb; border-color: #2563eb; color: #fff; }
-  .btn-primary:hover:not(:disabled) { background: #1d4ed8; border-color: #1d4ed8; }
-  .btn-danger { background: #dc2626; border-color: #dc2626; color: #fff; }
-  .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+  .btn-primary { background: var(--fill-accent); border-color: var(--fill-accent); color: #fff; }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.12); }
+  .btn-danger { background: var(--fill-danger); border-color: var(--fill-danger); color: #fff; }
+  .btn-danger:hover:not(:disabled) { filter: brightness(1.12); }
 </style>

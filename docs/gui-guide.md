@@ -73,7 +73,7 @@ The whole segment takes one colour, from the first state that applies:
 
 - Orange: local changes.
 - Red: diverged, both sides have new versions.
-- Magenta: behind. **Pull** brings in the new versions.
+- Purple: behind. **Pull** brings in the new versions.
 - Blue: ahead.
 - Green: up to date.
 - Grey: nothing on the server to compare with. Hovering the segment names the case:

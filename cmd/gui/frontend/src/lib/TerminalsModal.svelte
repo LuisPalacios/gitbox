@@ -552,7 +552,7 @@
   .tp-icon-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-primary); }
   .tp-icon-btn:disabled { opacity: 0.5; cursor: not-allowed; }
   .tp-icon-btn.tp-on { color: #f5b400; }
-  .tp-icon-btn.tp-icon-danger:hover:not(:disabled) { color: #e74c3c; }
+  .tp-icon-btn.tp-icon-danger:hover:not(:disabled) { color: var(--state-danger); }
 
   .tp-input {
     background: var(--bg-card);

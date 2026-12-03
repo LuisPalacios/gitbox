@@ -215,6 +215,7 @@ The bridge (`lib/bridge.ts`) wraps the generated bindings and follows the sessio
 - `lib/components/` holds the dashboard parts, rendered from props, including the bottom status bar (`Footer.svelte`). `lib/modals/` holds one component per dialog.
 - `lib/status-messages.ts` decides what the two-line status bar shows and in what order; every warning, error and progress message goes there.
 - `lib/presentation.ts` classifies each row (label, colour, action, attention rank), `lib/views.ts` builds the views and counts, and `lib/repo-tree.ts` builds the nested clone tree. Each has a `node:test` file.
+- `lib/palette.ts` holds the state colours from GitHub's Primer palette for each theme. `style.css` mirrors them as `--state-*` tokens, with their RGB channels and the `--fill-*` emphasis tones for buttons, and `lib/css-colors.test.mjs` keeps the two in step and refuses the retired colours.
 
 Every user-facing string goes through `$t()` from `lib/i18n.ts`, which holds the English and Spanish catalogs with the same keys, `<key>.remote` variants for remote sessions and `<key>.one` for a count of 1. A sentence with inline code or emphasis stays one entry that `Rich.svelte` renders. `i18n.test.mjs` fails on hard-coded text and on missing or unknown keys.
 

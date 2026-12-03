@@ -73,7 +73,7 @@ Todo el segmento toma un solo color, del primer estado que se cumple:
 
 - Naranja: cambios locales.
 - Rojo: divergido, ambos lados tienen versiones nuevas.
-- Magenta: por detrás. **Pull** trae las versiones nuevas.
+- Morado: por detrás. **Pull** trae las versiones nuevas.
 - Azul: por delante.
 - Verde: al día.
 - Gris: nada en el servidor con lo que comparar. Al pasar el ratón por el segmento se nombra el caso:

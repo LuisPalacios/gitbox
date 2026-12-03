@@ -107,32 +107,25 @@
 <style>
   /* ── Sweep modal ── */
   .modal-sweep { width: 420px; }
-  .modal-head-sweep { border-bottom-color: #f59e0b44; }
-  .modal-head-sweep h3 { color: #f59e0b; }
-  :global([data-theme="light"]) .modal-head-sweep h3 { color: #b45309; }
+  .modal-head-sweep { border-bottom-color: rgba(var(--state-attention-rgb), 0.27); }
+  .modal-head-sweep h3 { color: var(--state-attention); }
   .sweep-repo-name { font-size: 13px; font-weight: 600; color: var(--text-primary); margin: 0 0 8px; }
   .sweep-explain { font-size: 12px; color: var(--text-secondary); margin: 0 0 12px; line-height: 1.5; }
   .sweep-group { margin-bottom: 10px; }
   .sweep-label { font-size: 12px; font-weight: 600; display: block; margin-bottom: 2px; }
-  .sweep-label-merged { color: #22c55e; }
-  :global([data-theme="light"]) .sweep-label-merged { color: #16a34a; }
-  .sweep-label-gone { color: #f59e0b; }
-  :global([data-theme="light"]) .sweep-label-gone { color: #d97706; }
-  .sweep-label-squashed { color: #a78bfa; }
-  :global([data-theme="light"]) .sweep-label-squashed { color: #7c3aed; }
+  .sweep-label-merged { color: var(--state-success); }
+  .sweep-label-gone { color: var(--state-attention); }
+  .sweep-label-squashed { color: var(--state-done); }
   .sweep-hint { font-size: 11px; color: var(--text-muted); display: block; margin-bottom: 4px; }
   .sweep-list {
-    margin: 0; padding: 0 0 0 16px; font-size: 12px; color: #D81E5B;
+    margin: 0; padding: 0 0 0 16px; font-size: 12px; color: var(--state-danger);
     list-style: disc; max-height: 120px; overflow-y: auto;
   }
-  :global([data-theme="light"]) .sweep-list { color: #be123c; }
   .sweep-list li { margin: 1px 0; }
   .btn-sweep-confirm {
-    padding: 6px 12px; background: #f59e0b; border: none; color: #000;
+    padding: 6px 12px; background: var(--fill-attention); border: none; color: #fff;
     border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;
   }
-  .btn-sweep-confirm:hover:not(:disabled) { background: #d97706; }
+  .btn-sweep-confirm:hover:not(:disabled) { filter: brightness(1.12); }
   .btn-sweep-confirm:disabled { opacity: 0.5; cursor: default; }
-  :global([data-theme="light"]) .btn-sweep-confirm { background: #f59e0b; color: #000; }
-  :global([data-theme="light"]) .btn-sweep-confirm:hover:not(:disabled) { background: #d97706; }
 </style>

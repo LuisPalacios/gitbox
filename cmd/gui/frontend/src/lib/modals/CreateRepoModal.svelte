@@ -159,11 +159,8 @@
 
 <style>
   .create-repo-warning {
-    font-size: 12px; color: #F07623; background: rgba(240, 118, 35, 0.1);
-    border: 1px solid rgba(240, 118, 35, 0.3); border-radius: 4px;
+    font-size: 12px; color: var(--state-severe); background: rgba(var(--state-severe-rgb), 0.1);
+    border: 1px solid rgba(var(--state-severe-rgb), 0.3); border-radius: 4px;
     padding: 8px 10px; margin: 0 0 12px;
-  }
-  :global([data-theme="light"]) .create-repo-warning {
-    color: #c2410c; background: #fff7ed; border-color: rgba(194, 65, 12, 0.3);
   }
 </style>

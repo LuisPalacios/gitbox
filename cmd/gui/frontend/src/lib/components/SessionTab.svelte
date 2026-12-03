@@ -100,8 +100,8 @@
   .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .selected .label { font-weight: 600; }
   .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--text-muted); }
-  .dot.state-connected { background: #22c55e; }
-  .dot.state-connecting, .dot.state-installing { background: #3b82f6; animation: pulse 1.2s ease-in-out infinite; }
+  .dot.state-connected { background: var(--state-success); }
+  .dot.state-connecting, .dot.state-installing { background: var(--state-accent); animation: pulse 1.2s ease-in-out infinite; }
   .dot.state-failed, .dot.state-disconnected { background: var(--alert); }
   /* On the session's colour the dot keeps a ring, as on the pill's badge. */
   .selected .dot { box-shadow: 0 0 0 2px var(--session-band-fg); }

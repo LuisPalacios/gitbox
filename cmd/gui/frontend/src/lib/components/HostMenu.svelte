@@ -301,9 +301,9 @@
   .quiet .name, .typed .name { font-weight: 400; }
   .mono { font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
   .two small { font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .check { width: 14px; height: 14px; flex: none; fill: none; stroke: #22c55e; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .live { width: 8px; height: 8px; border-radius: 50%; flex: none; background: #3b82f6; }
-  .live.state-connected { background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18); }
+  .check { width: 14px; height: 14px; flex: none; fill: none; stroke: var(--state-success); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .live { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--state-accent); }
+  .live.state-connected { background: var(--state-success); box-shadow: 0 0 0 3px rgba(var(--state-success-rgb), 0.18); }
   .live.state-failed, .live.state-disconnected { background: var(--alert); }
   .none { padding: 6px 10px; font-size: 12px; color: var(--text-muted); }
   .sep { height: 1px; background: var(--border); margin: 5px 4px; }
