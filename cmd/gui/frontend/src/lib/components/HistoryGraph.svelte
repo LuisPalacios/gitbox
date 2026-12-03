@@ -30,6 +30,10 @@
   export let variant: 'inline' | 'page' = 'inline';
   export let accountKey: string | undefined = undefined;
   export let actions: ErrorActions = {};
+  // The clone's details, read again after each status refresh while the
+  // clone is open. A new read refreshes the graph too: a refresh can change
+  // branches without changing the status (a branch deleted in a terminal).
+  export let detail: unknown = null;
 
   // The graph belongs to the session that opened it: a read that ends after
   // the window shows another tab still lands here.
@@ -60,6 +64,28 @@
       if (id === request) { rows = []; graph = null; problem = caughtIssue(e); }
     } finally {
       if (id === request) loading = false;
+    }
+  }
+
+  // A new read of the details refreshes the graph quietly: the same depth
+  // of history, no loading note, and the rows on screen until the new ones
+  // arrive. A read that fails leaves the graph as it was.
+  let seenDetail = detail;
+  $: if (detail !== seenDetail) { seenDetail = detail; void refreshQuietly(); }
+  async function refreshQuietly() {
+    if (loading || loadingOlder || !graph) return;
+    const id = ++request;
+    const depth = commitCount(rows);
+    try {
+      let before: GraphRow[] = [];
+      let page = await own.getRepoGraph(source, repo, 0, unsaved);
+      while (id === request && !page.error && !page.problem && page.more && commitCount(before) + commitCount(pageRows(page)) < depth) {
+        before = [...before, ...pageRows(page)];
+        page = await own.getRepoGraph(source, repo, commitCount(before), unsaved);
+      }
+      if (id === request) apply(page, before);
+    } catch {
+      // The graph on screen stays; the next refresh tries again.
     }
   }
 

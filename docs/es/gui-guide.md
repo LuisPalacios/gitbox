@@ -114,7 +114,7 @@ El clon abierto tiene tres pestañas: **Cambios**, **Historial** y **Configuraci
 
 **Cambios** muestra la rama con sus recuentos por delante y por detrás, los commits entrantes, los archivos modificados y los archivos sin seguimiento, según la última comprobación. Abrirlo nunca hace fetch ni pull.
 
-**Historial** muestra las versiones del clon como un grafo vertical, de la más nueva a la más antigua: cada rama local y remota, sus fusiones y adónde apunta cada rama. Leerlo nunca hace fetch, nunca descarga objetos que falten en un clon parcial y nunca cambia el clon, en sesiones locales y en hosts remotos, incluidos los de solo lectura.
+**Historial** muestra las versiones del clon como un grafo vertical, de la más nueva a la más antigua: cada rama local y remota, sus fusiones y adónde apunta cada rama. Leerlo nunca hace fetch, nunca descarga objetos que falten en un clon parcial y nunca cambia el clon, en sesiones locales y en hosts remotos, incluidos los de solo lectura. Cada refresco del clon lo vuelve a leer, conservando el historial anterior ya cargado, así que una rama creada o borrada en un terminal aparece tras el siguiente refresco.
 
 - **Estás aquí** marca la versión en la que está el clon y lleva el nombre de la rama en la que estás, como **Estás aquí · main**: una etiqueta sólida en verde menta en el tema oscuro, una etiqueta verde pálido con borde verde y un punto en el tema claro, un halo en su nodo y una franja del mismo tono en su fila.
 - **Cambios sin guardar**, un nodo discontinuo encima, aparece cuando el clon tiene archivos modificados o nuevos.

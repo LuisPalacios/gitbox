@@ -59,7 +59,7 @@
     {/if}
   </div>
   {#if tab === 'history'}
-    <HistoryGraph {source} {repo} {state} {variant} {accountKey} {actions} />
+    <HistoryGraph {source} {repo} {state} {variant} {accountKey} {actions} detail={repoDetail} />
   {:else if tab === 'identity'}
     <IdentityProof {source} {repo} {credentialStatus} {onFixCredential} />
   {/if}

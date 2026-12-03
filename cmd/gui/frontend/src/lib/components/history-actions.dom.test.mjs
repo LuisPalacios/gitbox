@@ -27,11 +27,16 @@ async function graph(t, menus, more = {}) {
   const calls = { menu: [], switch: [], graph: 0 }
   ui.fakeBridge(ui.window, {
     GetIdentityProof: async () => ({ settings: [] }),
-    GetRepoGraph: async () => { calls.graph++; return page(calls.switch.at(-1)?.[2] ?? 'main') },
+    GetRepoGraph: async () => {
+      calls.graph++
+      const p = page(calls.switch.at(-1)?.[2] ?? 'main')
+      if (calls.dropTopic) p.rows[1].refs = p.rows[1].refs.filter((r) => r.name !== 'topic')
+      return p
+    },
     GetGraphActions: async (...args) => { calls.menu.push(args); return { actions: menus(args[2], args[3]) } },
     ...more,
   })
-  ui.render(ui.RepoDetail, {
+  const view = ui.render(ui.RepoDetail, {
     props: {
       state: { status: 'clean', path: '/fixture/team/repo', ahead: 0, behind: 0, modified: 0, untracked: 0, branch: 'main' },
       repoDetail: null, detailLoading: false, actions: {}, issueActions: {}, source: 'account-a', repo: 'team/repo',
@@ -46,7 +51,7 @@ async function graph(t, menus, more = {}) {
     assert.ok(found.querySelector('[role="menuitem"]'), 'the menu has its entries')
     return found
   })
-  return { ...ui, calls, pill, menu }
+  return { ...ui, calls, pill, menu, view }
 }
 
 test('a branch label, a remote label and a version each open their own menu (#549)', async (t) => {
@@ -106,6 +111,22 @@ test('You are here carries the current branch, the house marks the default and i
   await ui.fireEvent.click(main)
   await ui.screen.findByRole('menu')
   assert.deepEqual(ui.calls.menu.at(-1).slice(2, 4), ['local', 'main'])
+})
+
+test('a refresh reads the graph again even when the status stays the same (#549)', async (t) => {
+  const ui = await graph(t, () => [])
+  assert.ok(ui.pill('topic'), 'positive control: topic shows before the refresh')
+  const reads = ui.calls.graph
+  // A branch deleted in a terminal changes no status; the refreshed details do arrive.
+  ui.calls.dropTopic = true
+  const fresh = { branch: 'main', ahead: 0, behind: 0 }
+  await ui.view.rerender({ repoDetail: fresh })
+  await ui.waitFor(() => assert.equal(ui.pill('topic'), null))
+  assert.equal(ui.calls.graph, reads + 1)
+  assert.equal(ui.window.document.querySelector('.history-note'), null, 'no loading note while it refreshes')
+  // The same details again read nothing.
+  await ui.view.rerender({ repoDetail: fresh })
+  assert.equal(ui.calls.graph, reads + 1)
 })
 
 test('a change of author draws a line, and the same author again dims the name (#549)', async (t) => {

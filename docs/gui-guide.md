@@ -114,7 +114,7 @@ The opened clone has three tabs: **Changes**, **History** and **Git configuratio
 
 **Changes** shows the branch with its ahead and behind counts, incoming commits, changed files and untracked files, as of the last check. Opening it never fetches or pulls.
 
-**History** shows the clone's versions as a vertical graph, newest first: every local and remote branch, their merges and where each branch points. Reading it never fetches, never downloads missing objects of a partial clone and never changes the clone, in local sessions and on remote hosts, read-only ones included.
+**History** shows the clone's versions as a vertical graph, newest first: every local and remote branch, their merges and where each branch points. Reading it never fetches, never downloads missing objects of a partial clone and never changes the clone, in local sessions and on remote hosts, read-only ones included. Every refresh of the clone reads it again, keeping the older history already loaded, so a branch created or deleted in a terminal shows after the next refresh.
 
 - **You are here** marks the version the clone is on and carries the name of the branch you are on, such as **You are here · main**: a solid mint chip in the dark theme, a pale green chip with a green border and a dot in the light theme, a halo on its node and a band of the same tint across its row.
 - **Unsaved changes**, a dashed node above it, appears when the clone has changed or new files.
