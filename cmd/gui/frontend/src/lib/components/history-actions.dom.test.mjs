@@ -119,17 +119,21 @@ test('a test-only action joins the menu without changes to the menu or the graph
   ui.registerGraphAction({
     id: 'test-only', call: 'getRepoGraph',
     label: (node) => `Look at ${node.name}`, gitTerm: () => 'log',
-    run: async (ctx) => { ran.push(ctx.node.name); return { toast: { text: 'Looked.' } } },
+    run: async (ctx) => { ran.push(ctx.node.name); return { done: { text: 'Looked.' } } },
   })
   await ui.fireEvent.click(ui.pill('topic'))
   const items = ui.within(await ui.menu('Actions for topic')).getAllByRole('menuitem')
   assert.deepEqual(items.map((item) => item.dataset.action), ['switch', 'test-only'])
   await ui.fireEvent.click(items[1])
-  await ui.waitFor(() => assert.match(ui.screen.getByRole('status').textContent, /Looked\./))
+  await ui.waitFor(() => assert.deepEqual(last(ui)?.lines, ['Looked.']))
   assert.deepEqual(ran, ['topic'])
 })
 
-test('a switch shows the files it changed and goes back from the toast (#549)', async (t) => {
+// The result of an action goes to the session's status bar as a notice,
+// never as a toast over the graph.
+const last = (ui) => ui.get(ui.defaultBundle.notices).at(-1)
+
+test('a switch reports the files it changed in the status bar, with Go back (#549)', async (t) => {
   let ui
   const switchBranch = async (...args) => {
     ui.calls.switch.push(args)
@@ -138,39 +142,41 @@ test('a switch shows the files it changed and goes back from the toast (#549)', 
       : { ok: true, branch: 'main', previous: 'topic', files: 12 }
   }
   ui = await graph(t, (_kind, name) => [action({ target: name })], { SwitchBranch: switchBranch })
-  const { fireEvent, within, screen, waitFor } = ui
+  const { fireEvent, within, screen, waitFor, window } = ui
   const before = ui.calls.graph
 
   await fireEvent.click(ui.pill('topic'))
   await fireEvent.click(within(await ui.menu('Actions for topic')).getByRole('menuitem'))
   assert.equal(screen.queryByRole('menu'), null, 'the menu closes at once')
-  const toast = await waitFor(() => {
-    const found = screen.getByRole('status')
-    assert.match(found.textContent, /Switched to topic\. Files changed in the folder: 12\./)
+  const notice = await waitFor(() => {
+    const found = last(ui)
+    assert.equal(found?.kind, 'success')
     return found
   })
+  assert.equal(notice.title, 'team/repo')
+  assert.deepEqual(notice.lines, ['Switched to topic. Files changed in the folder: 12.'])
+  assert.equal(notice.action.label, 'Go back')
+  assert.equal(window.document.querySelector('.action-toast'), null, 'no toast floats over the graph')
   assert.deepEqual(ui.calls.switch[0], ['account-a', 'team/repo', 'topic', false])
   await waitFor(() => assert.ok(ui.calls.graph > before, 'the graph reloads after the switch'))
 
-  await fireEvent.click(within(toast).getByRole('button', { name: 'Go back' }))
-  await waitFor(() => assert.match(screen.getByRole('status').textContent, /Switched to main\./))
+  notice.action.run()
+  await waitFor(() => assert.deepEqual(last(ui)?.lines, ['Switched to main. Files changed in the folder: 12.']))
   assert.deepEqual(ui.calls.switch[1], ['account-a', 'team/repo', 'main', false])
-
-  await fireEvent.click(within(screen.getByRole('status')).getByRole('button', { name: 'Dismiss' }))
-  assert.equal(screen.queryByRole('status'), null)
 })
 
-test('a refused switch explains itself in the toast (#549)', async (t) => {
+test('a refused switch explains itself in the status bar, without Go back (#549)', async (t) => {
   const ui = await graph(t, (_kind, name) => [action({ target: name })], {
     SwitchBranch: async () => ({ ok: false, files: 0, blocked: 'dirty', count: 1 }),
   })
   await ui.fireEvent.click(ui.pill('topic'))
   await ui.fireEvent.click(ui.within(await ui.menu('Actions for topic')).getByRole('menuitem'))
-  const toast = await ui.waitFor(() => {
-    const found = ui.screen.getByRole('status')
-    assert.match(found.textContent, /Save your 1 change first\./)
+  const notice = await ui.waitFor(() => {
+    const found = last(ui)
+    assert.equal(found?.kind, 'warning')
     return found
   })
-  assert.ok(toast.classList.contains('refused'))
-  assert.equal(ui.within(toast).queryByRole('button', { name: 'Go back' }), null)
+  assert.equal(notice.title, 'team/repo')
+  assert.match(notice.lines[0], /Save your 1 change first\./)
+  assert.equal(notice.action, undefined)
 })

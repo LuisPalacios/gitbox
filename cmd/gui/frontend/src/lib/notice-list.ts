@@ -10,12 +10,20 @@
 
 export type NoticeKind = 'info' | 'success' | 'warning' | 'error';
 
+// A button a notice offers next to its ×, such as Go back after a branch
+// switch (#549). Pressing it dismisses the notice first.
+export interface NoticeAction {
+  label: string;
+  run: () => void;
+}
+
 export interface Notice {
   id: number;
   kind: NoticeKind;
   title: string;
   lines: string[];
   retry?: () => void;
+  action?: NoticeAction;
 }
 
 // How long info and success notices stay, and how many show at once (the
@@ -28,7 +36,7 @@ type Subscriber = (value: Notice[]) => void;
 export interface NoticeList {
   notices: { subscribe(fn: Subscriber): () => void };
   /** Shows a notice and returns its id. Empty lines are dropped. */
-  pushNotice(kind: NoticeKind, title: string, lines?: Array<string | false | null | undefined>, retry?: () => void): number;
+  pushNotice(kind: NoticeKind, title: string, lines?: Array<string | false | null | undefined>, retry?: () => void, action?: NoticeAction): number;
   dismissNotice(id: number): void;
 }
 
@@ -56,10 +64,11 @@ export function createNotices(): NoticeList {
     if (list.some((n) => n.id === id)) publish(list.filter((n) => n.id !== id));
   }
 
-  function pushNotice(kind: NoticeKind, title: string, lines: Array<string | false | null | undefined> = [], retry?: () => void): number {
+  function pushNotice(kind: NoticeKind, title: string, lines: Array<string | false | null | undefined> = [], retry?: () => void, action?: NoticeAction): number {
     const id = nextId++;
     const notice: Notice = { id, kind, title, lines: lines.filter((l): l is string => !!l) };
     if (retry) notice.retry = retry;
+    if (action) notice.action = action;
     const kept = [...list, notice];
     while (kept.length > MAX_NOTICES) dismissTimer(kept.shift()!.id);
     publish(kept);

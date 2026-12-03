@@ -163,7 +163,11 @@ export function sessionStatus(s: SessionStatus, t: Translate, a: SessionActions)
       tone: error ? 'error' : warning ? 'warning' : notice.kind === 'success' ? 'success' : undefined, secondary: error || warning,
       text: first ? `${notice.title} · ${first}` : notice.title,
       details: first && (error || warning || rest.length) ? notice.lines : undefined,
-      actions: [...(notice.retry ? [{ label: t('notice.retry'), run: () => { a.dismissNotice(notice.id); notice.retry?.(); }, disabled: s.remoteOffline }] : []), dismiss(() => a.dismissNotice(notice.id))],
+      actions: [
+        ...(notice.retry ? [{ label: t('notice.retry'), run: () => { a.dismissNotice(notice.id); notice.retry?.(); }, disabled: s.remoteOffline }] : []),
+        ...(notice.action ? [{ label: notice.action.label, run: () => { a.dismissNotice(notice.id); notice.action?.run(); }, disabled: s.remoteOffline }] : []),
+        dismiss(() => a.dismissNotice(notice.id)),
+      ],
     });
   }
   if (s.hint) messages.push({ id: 'blocked-action', className: 'blocked-action-hint', priority: 'context', ephemeral: true, text: s.hint });

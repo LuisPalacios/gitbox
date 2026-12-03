@@ -132,7 +132,7 @@ Click or right-click a branch pill to open its menu, or press the menu key or Sh
 - A branch that another folder of the clone (a linked worktree) has checked out stays locked, and the sentence names that folder.
 - Partial clones and clones with Git LFS files stay locked, because switching could download files: switch them in your terminal.
 - On a version, **Switch to this version** stays locked: switching to a single version stays in your terminal.
-- After a switch, a short message says how many files changed in the folder, **You are here** glides to its new row, and **Go back** returns the clone to the branch it was on.
+- After a switch, **You are here** glides to its new row, and the status bar says how many files changed in the folder, with **Go back** to return the clone to the branch it was on. A refused switch leaves its reason in the status bar until you dismiss it.
 - In a host's tab, the switch runs on that host. A read-only host shows the switch locked and refuses it.
 
 **Git configuration** shows **Explained contents of .git/config**: each value Git uses for the commit author, the fetch URL, the credential helpers and the sign-in username, with its source. A value that differs from the account is highlighted with the reason, such as a `user.email` in the repository config. **Repair** applies Gitbox's clone maintenance, **Fix credential** opens the credential screen (also offered when the last check failed or the token expires within 14 days), **Open .git/config** opens the file, and **Check again** rereads it.

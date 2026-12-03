@@ -10,15 +10,15 @@ import type { GraphActionState, GraphNode } from './types';
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
-// What an action did: a toast to show, with an optional way back, a
-// refusal sentence, or a failure for the error explanation.
-export interface Toast {
+// What an action did: a sentence for the status bar, with an optional way
+// back, a refusal sentence, or a failure for the error explanation.
+export interface Done {
   text: string;
   undoLabel?: string;
   undo?: () => Promise<Outcome>;
 }
 export interface Outcome {
-  toast?: Toast;
+  done?: Done;
   refused?: string;
   failure?: { problem?: { code?: string; detail?: string }; error?: string };
 }
@@ -122,7 +122,7 @@ async function runSwitch(bridge: Bridge, source: string, repo: string, name: str
   const back = result.previous && !result.previousDetached && result.previous !== result.branch ? result.previous : '';
   const text = t(result.created ? 'history.switchedNew' : 'history.switched', { branch: result.branch ?? name, n: result.files ?? 0 });
   return {
-    toast: {
+    done: {
       text,
       undoLabel: back ? t('history.goBack') : undefined,
       undo: back ? () => runSwitch(bridge, source, repo, back, false, t) : undefined,

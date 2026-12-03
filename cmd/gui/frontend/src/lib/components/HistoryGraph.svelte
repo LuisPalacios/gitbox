@@ -3,7 +3,7 @@
   // Go reads and lays out one page at a time (GetRepoGraph); I draw only
   // the rows in view, so thousands of loaded rows scroll smoothly. A branch
   // pill or a row opens its menu (#549), built from the action registry
-  // (lib/graphActions.ts); an action's outcome shows as a toast here.
+  // (lib/graphActions.ts); an action's outcome goes to the status bar.
   import { onDestroy } from 'svelte';
   import { get } from 'svelte/store';
   import { bridgeFor } from '../bridge';
@@ -20,7 +20,7 @@
   import HistoryPanel from './HistoryPanel.svelte';
   import GraphMenu from './GraphMenu.svelte';
   import { graphActionDef } from '../graphActions';
-  import type { MenuEntry, Outcome, Toast } from '../graphActions';
+  import type { MenuEntry, Outcome } from '../graphActions';
   import type { Pill } from '../graph';
   import type { GraphNode, GraphRow, RepoGraph, RepoState } from '../types';
 
@@ -158,26 +158,12 @@
     openMenu(event, { kind: 'commit', name: '', hash: row.hash }, $t('history.menuCommit'));
   }
 
-  // ── Running an action and its toast ──
-  type Shown = Toast & { id: number; refused?: boolean };
-  let toast: Shown | null = null;
+  // ── Running an action; its result goes to the status bar ──
+  // The notice goes to the session this graph belongs to, which is the
+  // one the click came from even if another tab is in front later.
+  const session = get(activeSession);
   let actionProblem: ErrorInfo | null = null;
   let running = false;
-  let toastTimer: ReturnType<typeof setTimeout> | undefined;
-  let toastId = 0;
-  const TOAST_MS = 8000;
-  onDestroy(() => clearTimeout(toastTimer));
-
-  function showToast(next: Toast, refused = false, stay = false) {
-    clearTimeout(toastTimer);
-    const id = ++toastId;
-    toast = { ...next, id, refused };
-    if (!stay) toastTimer = setTimeout(() => { if (toast?.id === id) toast = null; }, TOAST_MS);
-  }
-  function dismissToast() {
-    clearTimeout(toastTimer);
-    toast = null;
-  }
 
   function runEntry(entry: MenuEntry, node: GraphNode) {
     const def = graphActionDef(entry.id);
@@ -190,7 +176,6 @@
     const from = headPlace();
     running = true;
     actionProblem = null;
-    showToast({ text: get(t)('history.working') }, false, true);
     let outcome: Outcome;
     try {
       outcome = await action();
@@ -199,16 +184,14 @@
     }
     running = false;
     if (outcome.failure) {
-      dismissToast();
       actionProblem = errorInfo(outcome.failure.problem, outcome.failure.error);
     } else if (outcome.refused) {
-      showToast({ text: outcome.refused }, true);
-    } else if (outcome.toast) {
+      session.pushNotice('warning', repo, [outcome.refused]);
+    } else if (outcome.done) {
+      const { text, undo, undoLabel } = outcome.done;
+      session.pushNotice('success', repo, [text], undefined, undo && undoLabel ? { label: undoLabel, run: () => void perform(undo) } : undefined);
       glideFrom = from;
-      showToast(outcome.toast);
       void reload(signature);
-    } else {
-      dismissToast();
     }
   }
 
@@ -342,23 +325,6 @@
         </div>
       </div>
     {/if}
-    {#if toast}
-      <div class="action-toast" class:refused={toast.refused} role="status" aria-live="polite">
-        {#if toast.refused}
-          <svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
-        {/if}
-        <span class="toast-text">{toast.text}</span>
-        {#if toast.undo && toast.undoLabel && !running}
-          {@const undo = toast.undo}
-          <button type="button" class="toast-undo" on:click={() => perform(undo)}>{toast.undoLabel}</button>
-        {/if}
-        {#if !running}
-          <button type="button" class="toast-close" aria-label={$t('history.dismiss')} on:click={dismissToast}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-          </button>
-        {/if}
-      </div>
-    {/if}
   </div>
 </div>
 {#if menu}
@@ -376,7 +342,7 @@
   .history-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
   .history-main { position: relative; min-width: 0; }
   /* On the page the graph takes the height left under the next step, so
-     the toast at its foot is always visible. */
+     its foot never hides under the status bar. */
   .history.page { flex: 1; min-height: 0; }
   .page .history-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .terms { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
@@ -436,27 +402,6 @@
   }
   @keyframes glide-fade { from { opacity: 0.3; } to { opacity: 0; } }
 
-  .action-toast {
-    position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 5;
-    display: flex; align-items: center; gap: 10px; max-width: min(560px, calc(100% - 24px));
-    padding: 8px 10px 8px 14px; border-radius: 12px; border: 1px solid var(--border);
-    background: var(--bg-card); color: var(--text-primary); font-size: 13px;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.08);
-    animation: toast-in 200ms ease-out;
-  }
-  @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }
-  @keyframes toast-fade { from { opacity: 0; } to { opacity: 1; } }
-  .action-toast.refused { color: var(--text-secondary); }
-  .toast-text { min-width: 0; overflow-wrap: anywhere; }
-  .lock { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .toast-undo {
-    flex: none; font: inherit; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 10px;
-    border: 1px solid var(--border); background: transparent; color: var(--text-primary); cursor: pointer;
-  }
-  .toast-undo:hover { border-color: var(--border-hover); }
-  .toast-close { flex: none; display: inline-flex; padding: 3px; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); cursor: pointer; }
-  .toast-close svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-  .toast-close:hover { color: var(--text-primary); background: var(--bg-hover); }
   .pill.remote { background: transparent; border-color: var(--border); color: var(--text-muted); }
   .cloud { width: 13px; height: 9px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; }
   .here {
@@ -476,6 +421,5 @@
      short fade. */
   @media (prefers-reduced-motion: reduce) {
     .glide { animation: glide-fade 120ms ease; }
-    .action-toast { animation: toast-fade 120ms ease; }
   }
 </style>

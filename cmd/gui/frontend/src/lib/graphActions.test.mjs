@@ -60,13 +60,13 @@ test('a test-only action joins the menu with registerGraphAction alone (#549)', 
   const remove = actions.registerGraphAction({
     id: 'test-only', call: 'getRepoGraph',
     label: () => 'Test action', gitTerm: () => 'test',
-    run: async () => ({ toast: { text: 'ran' } }),
+    run: async () => ({ done: { text: 'ran' } }),
   });
   try {
     const entries = actions.menuEntries([state({}), { id: 'test-only', method: 'GetRepoGraph', mutating: false, available: true }], branch, never, t);
     assert.deepEqual(entries.map((e) => e.id), ['switch', 'test-only']);
     assert.equal(entries[1].label, 'Test action');
-    assert.deepEqual(await actions.graphActionDef('test-only').run({}), { toast: { text: 'ran' } });
+    assert.deepEqual(await actions.graphActionDef('test-only').run({}), { done: { text: 'ran' } });
   } finally {
     remove();
   }
@@ -83,21 +83,21 @@ test('a switch reports the files it changed and offers the way back (#549)', asy
   const ctx = { bridge, source: 'account-a', repo: 'team/repo', node: branch, state: state({}), t };
   const outcome = await actions.switchAction.run(ctx);
   assert.deepEqual(calls[0], ['account-a', 'team/repo', 'topic', false]);
-  assert.match(outcome.toast.text, /^history\.switched.*"branch":"topic".*"n":12/);
-  assert.equal(outcome.toast.undoLabel, 'history.goBack');
-  await outcome.toast.undo();
+  assert.match(outcome.done.text, /^history\.switched.*"branch":"topic".*"n":12/);
+  assert.equal(outcome.done.undoLabel, 'history.goBack');
+  await outcome.done.undo();
   assert.deepEqual(calls[1], ['account-a', 'team/repo', 'main', false]);
 
   // From a detached HEAD there is no branch to go back to.
   const detached = { switchBranch: async () => ({ ok: true, branch: 'topic', previousDetached: true, files: 0 }) };
   const none = await actions.switchAction.run({ ...ctx, bridge: detached });
-  assert.equal(none.toast.undo, undefined);
+  assert.equal(none.done.undo, undefined);
 
   // A remote-only branch is switched with remote set, and made.
   const made = { switchBranch: async (...args) => { calls.push(args); return { ok: true, branch: 'feature', previous: 'main', created: true, files: 1 }; } };
   const created = await actions.switchAction.run({ ...ctx, bridge: made, node: { kind: 'remote', name: 'origin/feature', hash: '' } });
   assert.deepEqual(calls.at(-1), ['account-a', 'team/repo', 'origin/feature', true]);
-  assert.match(created.toast.text, /^history\.switchedNew/);
+  assert.match(created.done.text, /^history\.switchedNew/);
 
   // A refusal and a failure come back as such.
   const refused = await actions.switchAction.run({ ...ctx, bridge: { switchBranch: async () => ({ ok: false, files: 0, blocked: 'dirty', count: 2 }) } });

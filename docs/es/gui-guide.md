@@ -132,7 +132,7 @@ Haz clic o clic derecho en la píldora de una rama para abrir su menú, o pulsa 
 - Una rama que tiene activa otra carpeta del clon (un worktree enlazado) queda bloqueada, y la frase nombra esa carpeta.
 - Los clones parciales y los clones con archivos de Git LFS quedan bloqueados, porque cambiar de rama podría descargar archivos: cámbialos en tu terminal.
 - En una versión, **Cambiar a esta versión** queda bloqueada: cambiar a una sola versión se queda en tu terminal.
-- Tras un cambio de rama, un mensaje breve dice cuántos archivos cambiaron en la carpeta, **Estás aquí** se desliza a su nueva fila y **Volver** devuelve el clon a la rama en la que estaba.
+- Tras un cambio de rama, **Estás aquí** se desliza a su nueva fila, y la barra de estado dice cuántos archivos cambiaron en la carpeta, con **Volver** para devolver el clon a la rama en la que estaba. Un cambio rechazado deja su motivo en la barra de estado hasta que lo descartas.
 - En la pestaña de un host, el cambio de rama se ejecuta en ese host. Un host de solo lectura muestra el cambio bloqueado y lo rechaza.
 
 **Configuración git** muestra **Contenido explicado de .git/config**: cada valor que Git usa para el autor del commit, la URL de fetch, los helpers de credenciales y el nombre de usuario de inicio de sesión, con su origen. Un valor que difiere de la cuenta se resalta con el motivo, como un `user.email` en la configuración del repositorio. **Reparar** aplica el mantenimiento de clones de Gitbox, **Corregir credencial** abre la pantalla de credenciales (también se ofrece cuando la última comprobación falló o el token caduca en 14 días o menos), **Abrir .git/config** abre el archivo y **Comprobar de nuevo** lo vuelve a leer.
