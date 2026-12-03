@@ -150,10 +150,15 @@
     : `--chip-bg: #e5ffeb; --chip-fg: #1a5c2e; --chip-border: ${accent}`;
   $: upstreamStyle = dark ? `--up-bg: ${accent}33; --up-fg: ${accent}` : '--up-bg: #e5ffeb; --up-fg: #1a5c2e';
   // The default branch, while I am on another one: a light blue pill, so
-  // it stands out in the history (Primer's accent tones).
-  $: homeStyle = dark ? '--home-bg: #a5d6ff; --home-fg: #0a3069' : '--home-bg: #ddf4ff; --home-fg: #0550ae';
+  // it stands out in the history (Primer's accent tones). Its copy on
+  // origin takes an even lighter blue, unless it is my branch's upstream.
+  $: homeStyle = dark
+    ? '--home-bg: #a5d6ff; --home-fg: #0a3069; --copy-bg: #cae8ff; --copy-fg: #0a3069'
+    : '--home-bg: #ddf4ff; --home-fg: #0550ae; --copy-bg: #f0f8ff; --copy-fg: #0969da';
+  const homeKind = (pill: { remote: boolean; cloud: boolean; default: boolean }) =>
+    !pill.default || (pill.remote && pill.cloud) ? '' : pill.remote ? 'copy' : 'branch';
   const pillStyle = (pill: { remote: boolean; cloud: boolean; default: boolean }, up: string, home: string) =>
-    pill.remote && pill.cloud ? up : pill.default && !pill.remote ? home : undefined;
+    pill.remote && pill.cloud ? up : homeKind(pill) ? home : undefined;
   // Two author tones, Primer's display brown and indigo: apart from the
   // status colours and the accent.
   $: authorColors = dark ? ['#b69a6d', '#9899ec'] : ['#755f43', '#494edf'];
@@ -352,7 +357,7 @@
                     {/if}
                     {#each labels.filter((p) => p !== mine) as pill (pill.name)}
                       <button type="button" class="pill" class:remote={pill.remote} class:current={pill.current} class:default={pill.default}
-                        class:upstream={pill.remote && pill.cloud} class:home-branch={pill.default && !pill.remote}
+                        class:upstream={pill.remote && pill.cloud} class:home-branch={homeKind(pill) === 'branch'} class:home-copy={homeKind(pill) === 'copy'}
                         style={pillStyle(pill, upstreamStyle, homeStyle)} translate="no"
                         aria-haspopup="menu" data-branch={pill.name}
                         title={pill.cloud ? $t('history.cloudTip', { name: graph?.upstream ?? pill.name }) : pill.remote ? $t('history.remoteTip') : $t('history.branchTip')}
@@ -487,11 +492,14 @@
   button.pill:hover, button.pill:focus-visible { border-color: var(--border-hover); color: var(--text-primary); outline: none; }
   /* The current branch's copy on the server: a softer solid pill in the
      tone of You are here, so the two read together. The house marks the
-     default branch; while I am elsewhere it also turns light blue. */
+     default branch; while I am elsewhere it also turns light blue, and its
+     copy on origin a lighter blue. */
   .pill.remote.upstream { background: var(--up-bg); border-color: transparent; color: var(--up-fg); font-weight: 600; }
   button.pill.remote.upstream:hover, button.pill.remote.upstream:focus-visible { color: var(--up-fg); border-color: var(--up-fg); }
   .pill.home-branch { background: var(--home-bg); color: var(--home-fg); font-weight: 600; }
   button.pill.home-branch:hover, button.pill.home-branch:focus-visible { color: var(--home-fg); border-color: var(--home-fg); }
+  .pill.remote.home-copy { background: var(--copy-bg); border-color: transparent; color: var(--copy-fg); font-weight: 600; }
+  button.pill.remote.home-copy:hover, button.pill.remote.home-copy:focus-visible { color: var(--copy-fg); border-color: var(--copy-fg); }
 
   .glide {
     position: absolute; width: 18px; height: 18px; border-radius: 50%; opacity: 0; pointer-events: none;
