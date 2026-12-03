@@ -217,7 +217,7 @@ export interface RepoState {
 // The History graph (#548), as GetRepoGraph returns it (mirror
 // pkg/git/graph.go and graph_layout.go). Go's empty lists arrive as null.
 export interface GraphEdge { lane: number; main?: boolean; dashed?: boolean }
-export interface GraphRef { name: string; remote?: boolean; current?: boolean; upstream?: boolean }
+export interface GraphRef { name: string; remote?: boolean; current?: boolean; upstream?: boolean; default?: boolean }
 export interface GraphRow {
   col: number;
   in: GraphEdge[] | null;

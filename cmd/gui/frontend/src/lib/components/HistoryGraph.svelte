@@ -14,7 +14,7 @@
   import { caughtIssue, errorInfo } from '../explain';
   import type { ErrorActions, ErrorInfo } from '../explain';
   import {
-    ROW_HEIGHT, GIT_TERMS, commitCount, lanes, laneWidth, nextStep, pageRows, pills, rowPaths, shortHash, visibleRange,
+    ROW_HEIGHT, GIT_TERMS, authorTones, commitCount, lanes, laneWidth, nextStep, pageRows, pills, rowPaths, shortHash, visibleRange,
   } from '../graph';
   import ErrorExplanation from './ErrorExplanation.svelte';
   import HistoryPanel from './HistoryPanel.svelte';
@@ -112,6 +112,11 @@
   $: gutter = laneCount * lw + 6;
   $: dark = $themeStore !== 'light';
   $: accent = dark ? '#67d4ec' : '#0e7490';
+  // Two author tones, apart from the status colours and the accent.
+  $: authorColors = dark ? ['#b197fc', '#e3b341'] : ['#7c3aed', '#a16207'];
+  $: tones = authorTones(rows);
+  // A hex colour with a light alpha, for a tinted band or chip.
+  const tint = (hex: string, alpha = '24') => `${hex}${alpha}`;
   $: sc = (s: string) => statusColor(s, $themeStore);
   $: step = nextStep(state, graph);
   $: dateFormat = new Intl.DateTimeFormat($languageStore, { year: 'numeric', month: 'short', day: 'numeric' });
@@ -247,7 +252,7 @@
             {@const labels = pills(row.refs)}
             <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
             <div class="graph-row" role="listitem" class:head={row.head} class:unsaved={row.unsaved} class:incoming={row.incoming}
-              style="top: {index * ROW_HEIGHT}px" on:contextmenu={(e) => onRowMenu(e, row)}>
+              style="top: {index * ROW_HEIGHT}px; --here-band: {tint(accent, '1f')}" on:contextmenu={(e) => onRowMenu(e, row)}>
               <svg class="gutter" width={gutter} height={ROW_HEIGHT} viewBox="0 0 {gutter} {ROW_HEIGHT}" aria-hidden="true">
                 {#each rowPaths(row, lw, ROW_HEIGHT) as p}
                   <path d={p.d} class="lane" class:main={p.main} class:dashed={p.dashed} />
@@ -273,15 +278,18 @@
                     {#if $gitTerms}<span class="git-term" translate="no">{GIT_TERMS.unsavedRow}</span>{/if}
                   {:else}
                     {#if row.head}
-                      <span class="here" style="color: {accent}; border-color: {accent}">{$t('history.youAreHere')}{#if $gitTerms}<span class="git-term inline" translate="no">{GIT_TERMS.head}</span>{/if}</span>
+                      <span class="here" style="background: {accent}; border-color: {accent}">{$t('history.youAreHere')}{#if $gitTerms}<span class="git-term inline" translate="no">{GIT_TERMS.head}</span>{/if}</span>
                     {/if}
                     {#each labels as pill (pill.name)}
-                      <button type="button" class="pill" class:remote={pill.remote} class:current={pill.current} translate="no"
+                      <button type="button" class="pill" class:remote={pill.remote} class:current={pill.current} class:default={pill.default} translate="no"
                         aria-haspopup="menu" data-branch={pill.name}
                         title={pill.cloud ? $t('history.cloudTip', { name: graph?.upstream ?? pill.name }) : pill.remote ? $t('history.remoteTip') : $t('history.branchTip')}
                         on:click={(e) => openMenu(e, pillNode(pill), $t('history.menuFor', { name: pill.name }))}
                         on:contextmenu={(e) => openMenu(e, pillNode(pill), $t('history.menuFor', { name: pill.name }))}
                         on:keydown={(e) => onPillKey(e, pill)}>
+                        {#if pill.default}
+                          <svg class="home" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5" /></svg>
+                        {/if}
                         {#if pill.cloud}
                           <svg class="cloud" viewBox="0 0 16 11" aria-hidden="true"><path d="M4.5 10h7.3a3.2 3.2 0 0 0 .4-6.4A4.3 4.3 0 0 0 4 4.4 2.8 2.8 0 0 0 4.5 10z" /></svg>
                         {/if}
@@ -296,8 +304,8 @@
                     <span>{$t('history.unsavedCount', { n: (state.modified || 0) + (state.untracked || 0) })}</span>
                   {:else}
                     {#if row.unpublished && !row.head}<span style="color: {sc('ahead')}">{$t('history.unpublished')}{#if $gitTerms}<span class="git-term inline" translate="no">{GIT_TERMS.unpublishedRow}</span>{/if}</span>{/if}
-                    {#if row.incoming}<span style="color: {sc('behind')}">{$t('history.incoming')}{#if $gitTerms}<span class="git-term inline" translate="no">{GIT_TERMS.incomingRow}</span>{/if}</span>{/if}
-                    <span class="author" translate="no">{row.author}</span>
+                    {#if row.incoming}<span class="incoming-chip" style="color: {sc('behind')}; background: {tint(sc('behind'))}"><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>{$t('history.incoming')}{#if $gitTerms}<span class="git-term inline" translate="no">{GIT_TERMS.incomingRow}</span>{/if}</span>{/if}
+                    <span class="author" translate="no" style="color: {authorColors[tones[index]]}">{row.author}</span>
                     <span class="date">{dateFormat.format(new Date(row.time * 1000))}</span>
                     {#if $gitTerms}<span class="hash" translate="no">{shortHash(row.hash)}</span>{/if}
                   {/if}
@@ -339,13 +347,15 @@
   /* The next step sits in one line above the graph, so the graph keeps the
      tab's whole width. */
   .history { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-  .history-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  /* Two lines are always reserved for the next step, so the graph stays
+     put when the clone or the branch changes. */
+  .history-head { display: flex; align-items: stretch; gap: 12px; min-width: 0; min-height: 56px; }
   .history-main { position: relative; min-width: 0; }
   /* On the page the graph takes the height left under the next step, so
      its foot never hides under the status bar. */
   .history.page { flex: 1; min-height: 0; }
   .page .history-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  .terms { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
+  .terms { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
   .history-note { margin: 8px 0; font-size: 12px; color: var(--text-muted); }
 
   .graph-scroll { position: relative; overflow-y: auto; height: 320px; border-radius: 8px; }
@@ -356,6 +366,8 @@
     border-radius: 8px; padding-right: 8px; box-sizing: border-box;
   }
   .graph-row:hover { background: var(--bg-row-hover); }
+  /* You are here: a band in the accent's tint, under the solid chip. */
+  .graph-row.head { background: var(--here-band); }
   .gutter { flex: none; display: block; overflow: visible; }
   .lane { fill: none; stroke: var(--text-dim); stroke-width: 1.8; stroke-linecap: round; }
   .lane.main { stroke: var(--text-secondary); }
@@ -378,7 +390,12 @@
   .subject { font-size: 13.5px; font-weight: 500; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .incoming .subject { color: var(--text-secondary); }
   .row-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
-  .author { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .author { overflow: hidden; text-overflow: ellipsis; min-width: 0; font-weight: 500; }
+  .incoming-chip {
+    flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; line-height: 16px;
+    padding: 0 7px; border-radius: 999px;
+  }
+  .arrow, .home { width: 11px; height: 11px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   .hash, .git-term, .pill { font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; }
   .hash { font-size: 11px; color: var(--text-dim); }
   .git-term { font-size: 11px; color: var(--text-muted); }
@@ -391,6 +408,9 @@
   .pill.current { color: var(--text-primary); font-weight: 600; }
   button.pill { font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; cursor: pointer; }
   button.pill:hover, button.pill:focus-visible { border-color: var(--border-hover); color: var(--text-primary); outline: none; }
+  /* The default branch: a solid pill with a house. */
+  .pill.default:not(.remote) { background: var(--text-primary); color: var(--bg-base); font-weight: 600; }
+  button.pill.default:not(.remote):hover, button.pill.default:not(.remote):focus-visible { color: var(--bg-base); border-color: var(--text-secondary); }
 
   .glide {
     position: absolute; width: 18px; height: 18px; border-radius: 50%; opacity: 0; pointer-events: none;
@@ -406,7 +426,7 @@
   .cloud { width: 13px; height: 9px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; }
   .here {
     flex: none; display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; line-height: 16px;
-    padding: 0 7px; border-radius: 999px; border: 1px solid;
+    padding: 0 7px; border-radius: 999px; border: 1px solid; color: var(--bg-base);
   }
   .unsaved-label { font-weight: 600; }
 

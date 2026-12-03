@@ -108,7 +108,7 @@ Haz clic en el nombre de un clon que requiere atención para abrirlo. **Preferen
 - **Página** muestra el clon sobre la lista. La cabecera repite la fila del clon con todas las acciones que ofrece en la lista: los lanzadores, **Fetch**, **Pull**, el menú **⋯** y las acciones de reparación.
 - **En línea** abre el clon debajo de su fila, con el selector a la derecha de sus pestañas.
 
-En **Dividida** y **Página**, **Volver** o **Esc** regresa a la lista con la misma posición de desplazamiento y el foco en la fila de ese clon. En la pestaña de un host, el clon muestra los datos de ese host.
+En **Dividida** y **Página**, **↑** y **↓** abren el clon de arriba o de abajo en la lista tal como se muestra, y se detienen en cada extremo. **Volver** o **Esc** regresa a la lista con la misma posición de desplazamiento y el foco en la fila de ese clon. En la pestaña de un host, el clon muestra los datos de ese host.
 
 El clon abierto tiene tres pestañas: **Cambios**, **Historial** y **Configuración git**. Siempre se abre en **Historial**.
 
@@ -116,12 +116,13 @@ El clon abierto tiene tres pestañas: **Cambios**, **Historial** y **Configuraci
 
 **Historial** muestra las versiones del clon como un grafo vertical, de la más nueva a la más antigua: cada rama local y remota, sus fusiones y adónde apunta cada rama. Leerlo nunca hace fetch, nunca descarga objetos que falten en un clon parcial y nunca cambia el clon, en sesiones locales y en hosts remotos, incluidos los de solo lectura.
 
-- **Estás aquí** marca la versión en la que está el clon, con un halo en el cian del logotipo.
+- **Estás aquí** marca la versión en la que está el clon: una etiqueta sólida en el cian del logotipo, un halo en su nodo y una franja del mismo tono en su fila.
 - **Cambios sin guardar**, un nodo discontinuo encima, aparece cuando el clon tiene archivos modificados o nuevos.
-- Un anillo azul hueco marca una versión **Sin publicar** todavía, y un nodo discontinuo marca una versión **Entrante** que tiene el servidor y le falta al clon.
-- Los nombres de rama son píldoras; la nube marca hasta dónde llega la copia en el servidor de la rama actual.
+- Un anillo azul hueco marca una versión **Sin publicar** todavía, y un nodo discontinuo con una etiqueta **Entrante** y una flecha hacia abajo marca una versión que tiene el servidor y le falta al clon.
+- Los nombres de rama son píldoras; la nube marca hasta dónde llega la copia en el servidor de la rama actual. La rama por defecto es una píldora sólida con una casa, y su copia en origin también lleva la casa.
+- El nombre de cada autor toma uno de dos colores, y el color cambia cada vez que el autor cambia respecto a la fila de arriba, así que un cambio de persona se ve de un vistazo.
 - **Cargar historial anterior** lee las 200 versiones siguientes, hasta las últimas 10.000. Solo se dibujan las filas visibles, así que los historiales largos se desplazan con fluidez.
-- La línea encima del grafo nombra el único siguiente paso para el estado del clon, como **Todo al día**, **Cambios sin guardar** o **Entrante**, y dice dónde se hace.
+- La línea encima del grafo nombra el único siguiente paso para el estado del clon, como **Todo al día**, **Cambios sin guardar** o **Entrante**, y dice dónde se hace. Siempre reserva sitio para dos líneas, así que el grafo no se mueve cuando cambian el clon o la rama.
 - **Términos git**, activado por defecto, muestra la palabra de Git junto a cada etiqueta sencilla (`HEAD`, `working tree`, `ahead`, `behind`) y el hash corto de cada versión. Al desactivarlo se ocultan en todas las páginas de clon.
 - Con el movimiento reducido activado en el sistema, cada transición se convierte en un fundido breve.
 

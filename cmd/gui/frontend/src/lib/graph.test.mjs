@@ -36,17 +36,17 @@ test("the current branch's upstream on the same commit becomes its cloud mark", 
   const folded = graph.pills([
     { name: 'origin/main', remote: true, upstream: true },
     { name: 'topic' },
-    { name: 'main', current: true },
+    { name: 'main', current: true, default: true },
     { name: 'origin/topic', remote: true },
   ]);
   assert.deepEqual(folded, [
-    { name: 'main', remote: false, current: true, cloud: true },
-    { name: 'topic', remote: false, current: false, cloud: false },
-    { name: 'origin/topic', remote: true, current: false, cloud: false },
+    { name: 'main', remote: false, current: true, default: true, cloud: true },
+    { name: 'topic', remote: false, current: false, default: false, cloud: false },
+    { name: 'origin/topic', remote: true, current: false, default: false, cloud: false },
   ]);
   // Elsewhere, the upstream keeps its own pill with the cloud.
   assert.deepEqual(graph.pills([{ name: 'origin/main', remote: true, upstream: true }]), [
-    { name: 'origin/main', remote: true, current: false, cloud: true },
+    { name: 'origin/main', remote: true, current: false, default: false, cloud: true },
   ]);
   assert.deepEqual(graph.pills(null), []);
 });
@@ -75,4 +75,10 @@ test('the virtual list renders the rows in view plus a margin', () => {
 test('the next page skips only commits, never the unsaved changes row', () => {
   assert.equal(graph.commitCount([row({ unsaved: true, hash: '' }), row({}), row({})]), 2);
   assert.equal(graph.shortHash('0123456789abcdef'), '0123456');
+});
+
+test('the author tone flips at each change of person, with only two tones', () => {
+  const rows = [{ unsaved: true }, { author: 'A' }, { author: 'A' }, { author: 'B' }, { author: 'C' }, { author: 'C' }, { author: 'A' }];
+  assert.deepEqual(graph.authorTones(rows), [0, 0, 0, 1, 0, 0, 1]);
+  assert.deepEqual(graph.authorTones([]), []);
 });

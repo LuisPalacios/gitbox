@@ -14,7 +14,7 @@ const page = (branch = 'main') => ({
   rows: [0, 1, 2].map((n) => ({
     col: 0, in: n === 0 ? null : [edge(0, { main: true })], through: null, out: [edge(0, { main: true })], main: true,
     hash: hash(n + 1), parents: [hash(n + 2)], subject: `Version ${n}`, author: 'Fixture Person', time: 1700000000 - n * 60,
-    ...(n === 0 ? { head: true, refs: [{ name: branch, current: true }] } : {}),
+    ...(n === 0 ? { head: true, refs: [{ name: branch, current: true, default: branch === 'main' }] } : {}),
     ...(n === 1 ? { refs: [{ name: 'origin/main', remote: true, upstream: true }, { name: 'topic' }] } : {}),
   })),
 })
@@ -83,6 +83,16 @@ test('a branch label, a remote label and a version each open their own menu (#54
 
   await fireEvent.keyDown(item, { key: 'Escape' })
   assert.equal(ui.screen.queryByRole('menu'), null)
+})
+
+test('the default branch shows as a solid label with a house, and You are here sits on a band (#549)', async (t) => {
+  const ui = await graph(t, () => [])
+  const main = ui.pill('main')
+  assert.ok(main.classList.contains('default') && main.querySelector('svg.home'), 'main is the default branch')
+  assert.ok(!ui.pill('topic').classList.contains('default') && !ui.pill('topic').querySelector('svg.home'))
+  const head = ui.window.document.querySelector('.graph-row.head')
+  assert.ok(head.contains(main), 'the default label sits on the row you are on')
+  assert.match(head.getAttribute('style'), /--here-band: #[0-9a-f]{6}1f/)
 })
 
 test('a locked entry says why in one sentence and never runs (#549)', async (t) => {

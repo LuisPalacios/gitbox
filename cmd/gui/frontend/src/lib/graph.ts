@@ -78,6 +78,8 @@ export interface Pill {
   name: string;
   remote: boolean;
   current: boolean;
+  // The default branch, or its copy on origin.
+  default: boolean;
   // The cloud mark: the current branch's upstream reaches this commit.
   cloud: boolean;
 }
@@ -91,10 +93,28 @@ export function pills(refs: GraphRef[] | null | undefined): Pill[] {
   const out: Pill[] = [];
   for (const r of list) {
     if (folded && r.remote && r.upstream) continue;
-    out.push({ name: r.name, remote: !!r.remote, current: !!r.current, cloud: (!!r.current && folded) || (!!r.remote && !!r.upstream) });
+    out.push({ name: r.name, remote: !!r.remote, current: !!r.current, default: !!r.default, cloud: (!!r.current && folded) || (!!r.remote && !!r.upstream) });
   }
   const rank = (p: Pill) => (p.current ? 0 : p.remote ? 2 : 1);
   return out.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+}
+
+// authorTones gives each row one of two tones that flips each time the
+// author changes from the row above, so a change of person shows at a
+// glance without a colour per person. The unsaved row keeps the tone of
+// the row below it.
+export function authorTones(rows: readonly { author?: string; unsaved?: boolean }[]): number[] {
+  const out: number[] = [];
+  let tone = 0;
+  let prev: string | undefined;
+  for (const r of rows) {
+    if (!r.unsaved) {
+      if (prev !== undefined && r.author !== prev) tone ^= 1;
+      prev = r.author;
+    }
+    out.push(tone);
+  }
+  return out;
 }
 
 export type StepKey = 'upToDate' | 'unsaved' | 'unpublished' | 'incoming' | 'diverged' | 'detached' | 'noUpstream' | 'upstreamGone' | 'conflict';

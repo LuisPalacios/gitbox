@@ -637,6 +637,7 @@ export namespace git {
 	    remote?: boolean;
 	    current?: boolean;
 	    upstream?: boolean;
+	    default?: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new GraphRef(source);
@@ -648,6 +649,7 @@ export namespace git {
 	        this.remote = source["remote"];
 	        this.current = source["current"];
 	        this.upstream = source["upstream"];
+	        this.default = source["default"];
 	    }
 	}
 	export class GraphRow {
