@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"sync"
 	"testing"
 )
 
@@ -241,19 +240,6 @@ func TestSwitchNeverPassesUnsafeNames(t *testing.T) {
 			t.Errorf("Switch %q succeeded", name)
 		}
 	}
-}
-
-// recordingRunner runs the real git and keeps every request.
-type recordingRunner struct {
-	mu   sync.Mutex
-	reqs []Request
-}
-
-func (r *recordingRunner) Run(ctx context.Context, req Request) (Result, error) {
-	r.mu.Lock()
-	r.reqs = append(r.reqs, req)
-	r.mu.Unlock()
-	return execRunner{}.Run(ctx, req)
 }
 
 // Every command of a switch runs on local objects only, never prompts and
