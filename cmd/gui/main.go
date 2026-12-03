@@ -26,12 +26,6 @@ import (
 //go:embed all:frontend/dist
 var assets embed.FS
 
-// maxWindowWidth stops the main window where the content stops (#148):
-// the 220px sidebar, the 1100px view content, its 2×24px padding and a
-// 16px scrollbar. A wider window would only add an empty band; folding
-// the sidebar hands its width to the content instead (style.css).
-const maxWindowWidth = 220 + 1100 + 48 + 16
-
 func main() {
 	defer git.CloseInspectionProfile()
 	if len(os.Args) > 1 {
@@ -179,7 +173,7 @@ func main() {
 		if fw := prefs.WindowFor(app.windowAlias(), app.windowPerSession()); fw != nil {
 			app.savedWindowPos = fw
 			if fw.Width >= 640 {
-				width = min(fw.Width, maxWindowWidth)
+				width = fw.Width
 			}
 			if fw.Height >= 480 {
 				height = fw.Height
@@ -206,7 +200,6 @@ func main() {
 		Height:      height,
 		MinWidth:    minWidth,
 		MinHeight:   minHeight,
-		MaxWidth:    maxWindowWidth,
 		StartHidden: true,
 		AssetServer: &assetserver.Options{
 			Assets: assets,
@@ -346,7 +339,7 @@ func runRemoteWindow(app *App, f remoteFlags) {
 	if fw := p.WindowFor(f.alias, app.windowPerSession()); fw != nil {
 		app.savedWindowPos = fw
 		if fw.Width >= 640 {
-			width = min(fw.Width, maxWindowWidth)
+			width = fw.Width
 		}
 		if fw.Height >= 480 {
 			height = fw.Height
@@ -374,7 +367,6 @@ func runRemoteWindow(app *App, f remoteFlags) {
 		Height:      height,
 		MinWidth:    640,
 		MinHeight:   480,
-		MaxWidth:    maxWindowWidth,
 		StartHidden: true,
 		AssetServer: &assetserver.Options{
 			Assets: assets,

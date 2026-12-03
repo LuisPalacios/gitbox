@@ -14,7 +14,7 @@ The tabs show **This computer** and each remote host the window has open, and th
 
 The status bar keeps two lines. The first shows the most urgent message: a blocked session, then errors, the selected pull request, warnings, progress and information. The second shows live clone counts and makes room for a second urgent message. **+N notices** lists the rest.
 
-On macOS the window has no title row: the window controls sit in the logo bar, and dragging the logo bar or the space around the tabs moves the window, and a double click there follows the system's title bar setting. Windows and Linux keep the system frame. The window opens 1040 px wide, shrinks to 640 × 480, and remembers its size and position; a position left off-screen, for example after unplugging a monitor, recentres on the main display.
+On macOS the window has no title row: the window controls sit in the logo bar, and dragging the logo bar or the space around the tabs moves the window, and a double click there follows the system's title bar setting. Windows and Linux keep the system frame. The window opens 1040 px wide, shrinks to 640 × 480, grows as wide as the screen with the content filling it, and remembers its size and position; a position left off-screen, for example after unplugging a monitor, recentres on the main display.
 
 **Esc** or a click on the dimmed window closes a dialog, unless it is busy or waits for a choice. Rows, account names and badges answer **Enter** and **Space** when reached with **Tab**. Links open in the browser: `https` at once, `http` after a dialog that shows the full address; other links are refused.
 
