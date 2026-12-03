@@ -4,14 +4,21 @@
 
 [Read the documentation in English](../README.md)
 
-¿Es la primera vez con Gitbox? Lee el [README](../../readme.md) para instalarlo y luego [Primeros pasos](getting-started.md). Entre los dos se leen en unos 12 minutos.
+¿Es la primera vez con Gitbox? Lee el [README](../../readme.md) para instalarlo. Después sigue [Primeros pasos](getting-started.md) hasta el historial de un primer proyecto. Los dos se leen en unos 10 minutos.
+
+Para hacer una sola cosa, ve directo a ella:
+
+- Ver qué proyectos me necesitan: [Usar Gitbox](gui-guide.md#ver-qué-clones-me-necesitan).
+- Leer el historial de un proyecto: [Leer el historial de un clon](gui-guide.md#leer-el-historial-de-un-clon).
+- Guardar una versión y publicarla: [Guardar una versión](gui-guide.md#guardar-una-versión).
+- Arreglar una cuenta cuyo inicio de sesión dejó de funcionar: [Credenciales](credentials.md).
 
 ## Para usuarios
 
 | Documento | Responde a | Tiempo de lectura |
 | --- | --- | --- |
-| [Primeros pasos](getting-started.md) | ¿Cómo paso del primer arranque al primer clon? | 8 min |
-| [Usar Gitbox](gui-guide.md) | ¿Qué hace cada parte de la ventana y cómo mantengo los clones sincronizados? | 14 min |
+| [Primeros pasos](getting-started.md) | ¿Cómo paso del primer arranque al historial de un primer proyecto? | 5 min |
+| [Usar Gitbox](gui-guide.md) | ¿Cómo mantengo los clones al día, leo su historial, cambio de rama, y guardo y publico una versión? | 20 min |
 | [Personalizar](customizing.md) | ¿Dónde están las preferencias, los editores, las terminales, los harnesses de IA, los workspaces y las actualizaciones? | 15 min |
 | [Credenciales](credentials.md) | ¿Qué tipo de credencial encaja con una cuenta y cómo arreglo una que falla? | 13 min |
 | [Modo remoto](remote-mode.md) | ¿Cómo gestiono los clones de otro ordenador por SSH? | 14 min |

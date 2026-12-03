@@ -42,7 +42,6 @@ Remote Login
 System Settings → Privacy & Security → Local Network
 System Settings → General → Sharing → Remote Login
 Windows Security → Firewall & network protection → Allow an app through firewall
-More info → Run anyway
 Create API token with scopes
 repository
 user
@@ -55,19 +54,9 @@ Enable SSH agent
 Use the SSH agent
 OpenSSH Authentication Agent
 
-# A label followed by the data it shows: the branch name.
-You are here · main
-Estás aquí · main
-
-# Run-in headings of lists, in English and Spanish: README features,
+# Run-in headings of lists, in English and Spanish:
 # architecture parts, session and SSH-host notes, test levels, gate lanes
 # and the columns of pkg/harness/tools-directory.md.
-Accounts and credentials
-Safe sync
-Launchers
-Clones anywhere
-Self-healing setup
-"as is"
 The work
 El trabajo
 The window
