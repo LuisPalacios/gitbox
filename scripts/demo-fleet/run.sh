@@ -3,9 +3,10 @@
 # run.sh — Launch GitboxApp against the demo fleet.
 #
 # Starts mock.py (the fake provider APIs on 127.0.0.1:3001-3004), then runs
-# GitboxApp with XDG_CONFIG_HOME / GIT_CONFIG_GLOBAL pointing at the demo
-# state. Closing the app stops the mock. Build the fleet first with
-# build.sh, and the GUI with `wails build` (see docs/developer-guide.md).
+# GitboxApp with XDG_CONFIG_HOME / GIT_CONFIG_GLOBAL pointing at one fleet
+# state (DEMO_STATE, full by default; build.sh lists them). Closing the app
+# stops the mock. Build the fleet first with build.sh, and the GUI with
+# `wails build` (see docs/developer-guide.md).
 #
 # Close any running GitboxApp first: its single-instance lock would focus
 # that window instead of starting the demo.
@@ -13,6 +14,7 @@
 # Usage:
 #   ./scripts/demo-fleet/run.sh                  # local wails build output
 #   ./scripts/demo-fleet/run.sh <path/to/GitboxApp>
+#   DEMO_STATE=found ./scripts/demo-fleet/run.sh
 
 set -euo pipefail
 # shellcheck source=env.sh
@@ -27,7 +29,7 @@ if [[ -z "$app" ]]; then
     esac
 fi
 [[ -x "$app" ]] || { echo "error: $app not found — run wails build first" >&2; exit 1; }
-[[ -f "$DEMO_ROOT/config/gitbox/gitbox.json" ]] || { echo "error: no demo fleet — run build.sh first" >&2; exit 1; }
+[[ -d "$XDG_CONFIG_HOME/gitbox" ]] || { echo "error: no demo state $DEMO_STATE in $DEMO_ROOT — run build.sh first" >&2; exit 1; }
 
 uv run "$KIT_DIR/mock.py" 2> "$DEMO_ROOT/mock.log" &
 mock=$!
@@ -38,5 +40,5 @@ for _ in $(seq 30); do
     sleep 0.5
 done
 
-echo "GitboxApp on the demo fleet (mock log: $DEMO_ROOT/mock.log)"
+echo "GitboxApp on the demo state $DEMO_STATE (mock log: $DEMO_ROOT/mock.log)"
 "$app"
