@@ -93,6 +93,11 @@ test('the default branch shows as a solid label with a house, and You are here s
   const head = ui.window.document.querySelector('.graph-row.head')
   assert.ok(head.contains(main), 'the default label sits on the row you are on')
   assert.match(head.getAttribute('style'), /--here-band: #[0-9a-f]{6}1f/)
+  // The current branch's copy on the server takes a softer tone of You are here.
+  const upstream = ui.pill('origin/main')
+  assert.ok(upstream.classList.contains('upstream'))
+  assert.match(upstream.getAttribute('style'), /--here: #[0-9a-f]{6}; --here-soft: #[0-9a-f]{6}33/)
+  assert.ok(!ui.pill('topic').classList.contains('upstream'))
 })
 
 test('a locked entry says why in one sentence and never runs (#549)', async (t) => {

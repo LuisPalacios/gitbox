@@ -112,8 +112,9 @@
   $: gutter = laneCount * lw + 6;
   $: dark = $themeStore !== 'light';
   $: accent = dark ? '#67d4ec' : '#0e7490';
-  // Two author tones, apart from the status colours and the accent.
-  $: authorColors = dark ? ['#b197fc', '#e3b341'] : ['#7c3aed', '#a16207'];
+  // Two author tones, Primer's display brown and indigo: apart from the
+  // status colours and the accent.
+  $: authorColors = dark ? ['#b69a6d', '#9899ec'] : ['#755f43', '#494edf'];
   $: tones = authorTones(rows);
   // A hex colour with a light alpha, for a tinted band or chip.
   const tint = (hex: string, alpha = '24') => `${hex}${alpha}`;
@@ -281,7 +282,8 @@
                       <span class="here" style="background: {accent}; border-color: {accent}">{$t('history.youAreHere')}{#if $gitTerms}<span class="git-term inline" translate="no">{GIT_TERMS.head}</span>{/if}</span>
                     {/if}
                     {#each labels as pill (pill.name)}
-                      <button type="button" class="pill" class:remote={pill.remote} class:current={pill.current} class:default={pill.default} translate="no"
+                      <button type="button" class="pill" class:remote={pill.remote} class:current={pill.current} class:default={pill.default}
+                        class:upstream={pill.remote && pill.cloud} style={pill.remote && pill.cloud ? `--here: ${accent}; --here-soft: ${tint(accent, '33')}` : undefined} translate="no"
                         aria-haspopup="menu" data-branch={pill.name}
                         title={pill.cloud ? $t('history.cloudTip', { name: graph?.upstream ?? pill.name }) : pill.remote ? $t('history.remoteTip') : $t('history.branchTip')}
                         on:click={(e) => openMenu(e, pillNode(pill), $t('history.menuFor', { name: pill.name }))}
@@ -408,6 +410,10 @@
   .pill.current { color: var(--text-primary); font-weight: 600; }
   button.pill { font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; cursor: pointer; }
   button.pill:hover, button.pill:focus-visible { border-color: var(--border-hover); color: var(--text-primary); outline: none; }
+  /* The current branch's copy on the server: a softer solid pill in the
+     tone of You are here, so the two read together. */
+  .pill.remote.upstream { background: var(--here-soft); border-color: transparent; color: var(--here); font-weight: 600; }
+  button.pill.remote.upstream:hover, button.pill.remote.upstream:focus-visible { color: var(--here); border-color: var(--here); }
   /* The default branch: a solid pill with a house. */
   .pill.default:not(.remote) { background: var(--text-primary); color: var(--bg-base); font-weight: 600; }
   button.pill.default:not(.remote):hover, button.pill.default:not(.remote):focus-visible { color: var(--bg-base); border-color: var(--text-secondary); }

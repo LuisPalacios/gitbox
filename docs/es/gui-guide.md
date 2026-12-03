@@ -119,7 +119,7 @@ El clon abierto tiene tres pestañas: **Cambios**, **Historial** y **Configuraci
 - **Estás aquí** marca la versión en la que está el clon: una etiqueta sólida en el cian del logotipo, un halo en su nodo y una franja del mismo tono en su fila.
 - **Cambios sin guardar**, un nodo discontinuo encima, aparece cuando el clon tiene archivos modificados o nuevos.
 - Un anillo azul hueco marca una versión **Sin publicar** todavía, y un nodo discontinuo con una etiqueta **Entrante** y una flecha hacia abajo marca una versión que tiene el servidor y le falta al clon.
-- Los nombres de rama son píldoras; la nube marca hasta dónde llega la copia en el servidor de la rama actual. La rama por defecto es una píldora sólida con una casa, y su copia en origin también lleva la casa.
+- Los nombres de rama son píldoras; la nube marca hasta dónde llega la copia en el servidor de la rama actual, y la píldora de esa copia toma un tono más suave de **Estás aquí**. La rama por defecto es una píldora sólida con una casa, y su copia en origin también lleva la casa.
 - El nombre de cada autor toma uno de dos colores, y el color cambia cada vez que el autor cambia respecto a la fila de arriba, así que un cambio de persona se ve de un vistazo.
 - **Cargar historial anterior** lee las 200 versiones siguientes, hasta las últimas 10.000. Solo se dibujan las filas visibles, así que los historiales largos se desplazan con fluidez.
 - La línea encima del grafo nombra el único siguiente paso para el estado del clon, como **Todo al día**, **Cambios sin guardar** o **Entrante**, y dice dónde se hace. Siempre reserva sitio para dos líneas, así que el grafo no se mueve cuando cambian el clon o la rama.
