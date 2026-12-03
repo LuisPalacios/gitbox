@@ -27,7 +27,7 @@ Todo lo que está fuera de `pkg/` necesita `dist`, que `wails build` también cr
 - `cmd/gui/frontend/src/lib/**/*.test.mjs`: lógica del frontend; `components/*.dom.test.mjs`: pruebas de componentes.
 - `internal/secretcheck`: falla con cualquier campo de salida con nombre de token que no esté en la lista permitida.
 - `test/sshd`, `test/fakeforge`, `test/fleetbench`: la imagen de sshd, una forja Gitea falsa y el benchmark de refresco.
-- `scripts/test-*.sh`, `scripts/test_docs_parity.py`, `scripts/test_ui_labels.py`, `ai/scripts/test_*.py`: las suites del instalador, el health check, los hooks de git, el alcance del gate, la paridad de la documentación, las etiquetas de la interfaz y el harness de IA.
+- `scripts/test-*.sh`, `scripts/test_docs_parity.py`, `scripts/test_ui_labels.py`, `scripts/test_readability.py`, `ai/scripts/test_*.py`: las suites del instalador, el health check, los hooks de git, el alcance del gate, la paridad de la documentación, las etiquetas de la interfaz, la legibilidad y el harness de IA.
 
 `ai/context/testing-patterns.md` contiene la tabla de comandos por paquete, los helpers y las reglas de nombres.
 
@@ -187,7 +187,7 @@ Ejecuto esto antes de cada push o PR. `/test-plan` en Claude Code o `$test-plan`
 - [ ] `cmd/gui/build/bin/GitboxApp --version` imprime `GitboxApp <version> (<sha>)`
 - [ ] `./scripts/ship.sh` y `./scripts/smoke.sh` pasan en cada remoto de `.env` (se omite cuando no tiene ninguno)
 
-Para la documentación también ejecuto `./scripts/health.sh docs-parity ui-labels`. Cuando el cambio toca una de estas áreas, la compruebo en la máquina de desarrollo:
+Para la documentación también ejecuto `./scripts/health.sh docs-parity ui-labels`, y `uv run scripts/readability.py` para comparar la puntuación de cada página con la anterior; ese informe nunca falla. Cuando el cambio toca una de estas áreas, la compruebo en la máquina de desarrollo:
 
 - [ ] Configuración: carga, y el cambio sobrevive a un reinicio
 - [ ] Credenciales: las palabras de salud de la cuenta coinciden con el estado real de la credencial

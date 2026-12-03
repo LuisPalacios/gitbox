@@ -27,7 +27,7 @@ Everything outside `pkg/` needs `dist`, which `wails build` also creates:
 - `cmd/gui/frontend/src/lib/**/*.test.mjs`: frontend logic; `components/*.dom.test.mjs`: component tests.
 - `internal/secretcheck`: fails on any output field named like a token that is not allowlisted.
 - `test/sshd`, `test/fakeforge`, `test/fleetbench`: the sshd image, a fake Gitea forge and the refresh benchmark.
-- `scripts/test-*.sh`, `scripts/test_docs_parity.py`, `scripts/test_ui_labels.py`, `ai/scripts/test_*.py`: the installer, health check, git hooks, gate scope, docs parity, UI label and AI harness suites.
+- `scripts/test-*.sh`, `scripts/test_docs_parity.py`, `scripts/test_ui_labels.py`, `scripts/test_readability.py`, `ai/scripts/test_*.py`: the installer, health check, git hooks, gate scope, docs parity, UI label, readability and AI harness suites.
 
 `ai/context/testing-patterns.md` holds the per-package command table, helpers and naming rules.
 
@@ -187,7 +187,7 @@ I run these before every push or PR. `/test-plan` in Claude Code or `$test-plan`
 - [ ] `cmd/gui/build/bin/GitboxApp --version` prints `GitboxApp <version> (<sha>)`
 - [ ] `./scripts/ship.sh` and `./scripts/smoke.sh` pass on every remote in `.env` (skip when it has none)
 
-For docs I also run `./scripts/health.sh docs-parity ui-labels`. When the change touches one of these areas, I check it on the dev machine:
+For docs I also run `./scripts/health.sh docs-parity ui-labels`, and `uv run scripts/readability.py` to compare each page's score with its last one; that report never fails. When the change touches one of these areas, I check it on the dev machine:
 
 - [ ] Config: it loads, and the change survives a restart
 - [ ] Credentials: the account's health words match the real credential state

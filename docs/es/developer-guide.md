@@ -88,7 +88,7 @@ Estas reglas valen para cada cambio:
 
 ## Pruebas y el health check
 
-[testing.md](testing.md) cubre los niveles de prueba, el fixture, `./scripts/health.sh` y la lista de comprobación previa al PR. Una etiqueta de la interfaz en negrita de la documentación debe existir en el catálogo de `i18n.ts` de su idioma: `./scripts/health.sh ui-labels` lo comprueba y `docs/.ui-labels-ignore` lista el texto en negrita que no es una etiqueta de Gitbox. [local-gate.md](local-gate.md) cubre `./scripts/gate.sh`, los hooks de git y los workflows de GitHub.
+[testing.md](testing.md) cubre los niveles de prueba, el fixture, `./scripts/health.sh` y la lista de comprobación previa al PR. Una etiqueta de la interfaz en negrita de la documentación debe existir en el catálogo de `i18n.ts` de su idioma: `./scripts/health.sh ui-labels` lo comprueba y `docs/.ui-labels-ignore` lista el texto en negrita que no es una etiqueta de Gitbox. `uv run scripts/readability.py` imprime las palabras, las palabras por frase y la puntuación de cada página (Flesch en inglés, Fernández-Huerta en español); informa y nunca falla. [local-gate.md](local-gate.md) cubre `./scripts/gate.sh`, los hooks de git y los workflows de GitHub.
 
 ## Añadir un proveedor
 

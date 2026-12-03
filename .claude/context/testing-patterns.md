@@ -70,6 +70,8 @@ I run `bash scripts/test-health-args.sh` or `./scripts/health.sh selftest` after
 
 I run `uv run scripts/test_ui_labels.py` or `./scripts/health.sh ui-labels` after changing `scripts/ui_labels.py`, `docs/.ui-labels-ignore` or a catalog label the docs quote. The suite builds a fake `i18n.ts` and docs tree in a temporary folder and checks that a wrong bold label fails in `readme.md`, `docs/` and `docs/es/`, that each folder uses its own language, that paths, composed labels, placeholders, run-in headings, keys and icons follow the rules in the script's docstring, that an unused ignore entry fails, that an unreadable catalog line fails loudly, and that the checker writes nothing. A wrong label planted in a real doc must fail before I trust a clean run.
 
+I run `uv run scripts/test_readability.py` after changing `scripts/readability.py`, the report-only readability tool that no health check or gate runs. The suite pins English and Spanish syllable counts of known words, the words and sentences of a page with front matter, a heading, a table, code and a link, both formulas on one-sentence fixtures, and the report on a temporary tree, where each page under `docs/es/` is scored as Spanish.
+
 ## Git hook tests
 
 I run `bash scripts/test-githooks.sh` or `./scripts/health.sh selftest` after changing `.githooks/`. It checks the patterns of `.githooks/ai-attribution.sh` (AI co-author trailers, session trailers and "generated with" footers flagged; human co-authors and plain tool mentions allowed; the whole `HEAD` history clean), then runs `commit-msg` and `pre-push` in throwaway repositories with an isolated `HOME`. `HOOKS_DIR=<copy>` runs it against another copy of the hooks as a negative control.
