@@ -114,9 +114,15 @@
   $: lw = laneWidth(laneCount);
   $: gutter = lanesInView(rows, scrollTop, viewHeight || 640) * lw + 6;
   $: dark = $themeStore !== 'light';
-  // You are here and its upstream copy: a mint green, lighter than the
-  // status green so the two never read as one.
-  $: accent = dark ? '#62e3b0' : '#0c8064';
+  // You are here carries the current branch's name: a solid mint chip in
+  // dark; in light a pale green chip with a green border and a dot. The
+  // node, its halo and the row's band take the same green, and the
+  // branch's copy on the server a softer tone of the chip.
+  $: accent = dark ? '#62e3b0' : '#1a7f37';
+  $: hereStyle = dark
+    ? `--chip-bg: ${accent}; --chip-fg: var(--bg-base); --chip-border: ${accent}`
+    : `--chip-bg: #e5ffeb; --chip-fg: #1a5c2e; --chip-border: ${accent}`;
+  $: upstreamStyle = dark ? `--up-bg: ${accent}33; --up-fg: ${accent}` : '--up-bg: #e5ffeb; --up-fg: #1a5c2e';
   // Two author tones, Primer's display brown and indigo: apart from the
   // status colours and the accent.
   $: authorColors = dark ? ['#b69a6d', '#9899ec'] : ['#755f43', '#494edf'];
@@ -262,6 +268,7 @@
           {#each shown as row, i (row.hash || 'unsaved')}
             {@const index = start + i}
             {@const labels = pills(row.refs)}
+            {@const mine = row.head ? labels.find((p) => p.current && !p.remote) : undefined}
             <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
             <div class="graph-row" role="listitem" class:head={row.head} class:unsaved={row.unsaved} class:incoming={row.incoming}
               class:author-start={starts[index] && index > commitIndex0} class:author-repeat={!row.unsaved && !starts[index]}
@@ -290,12 +297,31 @@
                     <span class="subject unsaved-label" style="color: {sc('dirty')}">{$t('history.unsaved')}</span>
                     {#if $gitTerms}<span class="git-term" translate="no">{GIT_TERMS.unsavedRow}</span>{/if}
                   {:else}
-                    {#if row.head}
-                      <span class="here" style="background: {accent}; border-color: {accent}">{$t('history.youAreHere')}{#if $gitTerms}<span class="git-term inline" translate="no">{GIT_TERMS.head}</span>{/if}</span>
+                    {#if mine}
+                      <button type="button" class="here" class:default={mine.default} style={hereStyle} aria-haspopup="menu" data-branch={mine.name}
+                        title={mine.cloud ? $t('history.cloudTip', { name: graph?.upstream ?? mine.name }) : $t('history.branchTip')}
+                        on:click={(e) => openMenu(e, pillNode(mine), $t('history.menuFor', { name: mine.name }))}
+                        on:contextmenu={(e) => openMenu(e, pillNode(mine), $t('history.menuFor', { name: mine.name }))}
+                        on:keydown={(e) => onPillKey(e, mine)}>
+                        {#if !dark}<span class="here-dot" aria-hidden="true"></span>{/if}
+                        {$t('history.youAreHere')}{#if $gitTerms}<span class="git-term inline" translate="no">{GIT_TERMS.head}</span>{/if}
+                        <span class="here-sep" aria-hidden="true">·</span>
+                        <span class="here-branch" translate="no">
+                          {#if mine.default}
+                            <svg class="home" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5" /></svg>
+                          {/if}
+                          {#if mine.cloud}
+                            <svg class="cloud" viewBox="0 0 16 11" aria-hidden="true"><path d="M4.5 10h7.3a3.2 3.2 0 0 0 .4-6.4A4.3 4.3 0 0 0 4 4.4 2.8 2.8 0 0 0 4.5 10z" /></svg>
+                          {/if}
+                          {mine.name}
+                        </span>
+                      </button>
+                    {:else if row.head}
+                      <span class="here" style={hereStyle}>{#if !dark}<span class="here-dot" aria-hidden="true"></span>{/if}{$t('history.youAreHere')}{#if $gitTerms}<span class="git-term inline" translate="no">{GIT_TERMS.head}</span>{/if}</span>
                     {/if}
-                    {#each labels as pill (pill.name)}
+                    {#each labels.filter((p) => p !== mine) as pill (pill.name)}
                       <button type="button" class="pill" class:remote={pill.remote} class:current={pill.current} class:default={pill.default}
-                        class:upstream={pill.remote && pill.cloud} style={pill.remote && pill.cloud ? `--here: ${accent}; --here-soft: ${tint(accent, '33')}` : undefined} translate="no"
+                        class:upstream={pill.remote && pill.cloud} style={pill.remote && pill.cloud ? upstreamStyle : undefined} translate="no"
                         aria-haspopup="menu" data-branch={pill.name}
                         title={pill.cloud ? $t('history.cloudTip', { name: graph?.upstream ?? pill.name }) : pill.remote ? $t('history.remoteTip') : $t('history.branchTip')}
                         on:click={(e) => openMenu(e, pillNode(pill), $t('history.menuFor', { name: pill.name }))}
@@ -428,12 +454,10 @@
   button.pill { font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; cursor: pointer; }
   button.pill:hover, button.pill:focus-visible { border-color: var(--border-hover); color: var(--text-primary); outline: none; }
   /* The current branch's copy on the server: a softer solid pill in the
-     tone of You are here, so the two read together. */
-  .pill.remote.upstream { background: var(--here-soft); border-color: transparent; color: var(--here); font-weight: 600; }
-  button.pill.remote.upstream:hover, button.pill.remote.upstream:focus-visible { color: var(--here); border-color: var(--here); }
-  /* The default branch: a solid pill with a house. */
-  .pill.default:not(.remote) { background: var(--text-primary); color: var(--bg-base); font-weight: 600; }
-  button.pill.default:not(.remote):hover, button.pill.default:not(.remote):focus-visible { color: var(--bg-base); border-color: var(--text-secondary); }
+     tone of You are here, so the two read together. The house alone marks
+     the default branch. */
+  .pill.remote.upstream { background: var(--up-bg); border-color: transparent; color: var(--up-fg); font-weight: 600; }
+  button.pill.remote.upstream:hover, button.pill.remote.upstream:focus-visible { color: var(--up-fg); border-color: var(--up-fg); }
 
   .glide {
     position: absolute; width: 18px; height: 18px; border-radius: 50%; opacity: 0; pointer-events: none;
@@ -448,8 +472,17 @@
   .pill.remote { background: transparent; border-color: var(--border); color: var(--text-muted); }
   .cloud { width: 13px; height: 9px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; }
   .here {
-    flex: none; display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; line-height: 16px;
-    padding: 0 7px; border-radius: 999px; border: 1px solid; color: var(--bg-base);
+    flex: none; display: inline-flex; align-items: center; gap: 4px; max-width: 22rem; overflow: hidden; white-space: nowrap;
+    font: inherit; font-size: 11px; font-weight: 600; line-height: 16px; padding: 0 7px; border-radius: 999px;
+    background: var(--chip-bg); color: var(--chip-fg); border: 1px solid var(--chip-border);
+  }
+  button.here { cursor: pointer; }
+  button.here:hover, button.here:focus-visible { outline: 2px solid var(--chip-border); outline-offset: 1px; }
+  .here-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--chip-border); }
+  .here-sep { opacity: 0.55; }
+  .here-branch {
+    display: inline-flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+    font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
   }
   .unsaved-label { font-weight: 600; }
 

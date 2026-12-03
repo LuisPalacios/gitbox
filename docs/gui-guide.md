@@ -116,10 +116,10 @@ The opened clone has three tabs: **Changes**, **History** and **Git configuratio
 
 **History** shows the clone's versions as a vertical graph, newest first: every local and remote branch, their merges and where each branch points. Reading it never fetches, never downloads missing objects of a partial clone and never changes the clone, in local sessions and on remote hosts, read-only ones included.
 
-- **You are here** marks the version the clone is on: a solid chip in mint green, a halo on its node and a band of the same tint across its row.
+- **You are here** marks the version the clone is on and carries the name of the branch you are on, such as **You are here · main**: a solid mint chip in the dark theme, a pale green chip with a green border and a dot in the light theme, a halo on its node and a band of the same tint across its row.
 - **Unsaved changes**, a dashed node above it, appears when the clone has changed or new files.
 - A hollow blue ring marks a version that is **Not published** yet, and a dashed node with an **Incoming** chip and a down arrow marks a version the server has and the clone lacks.
-- Branch names are pills; the cloud marks how far the current branch's copy on the server reaches, and that copy's pill takes a softer tone of **You are here**. The default branch is a solid pill with a house, and its copy on origin carries the house too.
+- Branch names are pills; the cloud marks how far the current branch's copy on the server reaches, and that copy's pill takes a softer tone of **You are here**. A house marks the default branch and its copy on origin.
 - Each author's name takes one of two colours, and the colour flips each time the author changes from the row above. A change of person also draws a thin line in the new author's colour across the row, and a commit by the same person as the one above it dims the name, so the names that stand out are the changes.
 - **Load older history** reads the next 200 versions, up to the latest 10,000. Only the rows in view are drawn, so long histories scroll smoothly. The graph's width fits the branches of the rows in view and the text glides beside it as that width grows or shrinks.
 - The line above the graph names the one next step for the clone's state, such as **All up to date**, **Unsaved changes** or **Incoming**, and says where it happens. It always keeps room for two lines, so the graph stays in place when the clone or the branch changes.

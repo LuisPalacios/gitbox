@@ -40,7 +40,7 @@ async function graph(t, menus, more = {}) {
   })
   await ui.fireEvent.click(ui.screen.getByRole('button', { name: 'History' }))
   await ui.waitFor(() => assert.ok(ui.window.document.querySelector('.pill[data-branch="topic"]')))
-  const pill = (name) => ui.window.document.querySelector(`.pill[data-branch="${name}"]`)
+  const pill = (name) => ui.window.document.querySelector(`[data-branch="${name}"]`)
   const menu = (name) => ui.waitFor(() => {
     const found = ui.screen.getByRole('menu', { name })
     assert.ok(found.querySelector('[role="menuitem"]'), 'the menu has its entries')
@@ -85,19 +85,27 @@ test('a branch label, a remote label and a version each open their own menu (#54
   assert.equal(ui.screen.queryByRole('menu'), null)
 })
 
-test('the default branch shows as a solid label with a house, and You are here sits on a band (#549)', async (t) => {
+test('You are here carries the current branch, the house marks the default and its copy takes a softer tone (#549)', async (t) => {
   const ui = await graph(t, () => [])
-  const main = ui.pill('main')
-  assert.ok(main.classList.contains('default') && main.querySelector('svg.home'), 'main is the default branch')
-  assert.ok(!ui.pill('topic').classList.contains('default') && !ui.pill('topic').querySelector('svg.home'))
   const head = ui.window.document.querySelector('.graph-row.head')
-  assert.ok(head.contains(main), 'the default label sits on the row you are on')
+  const main = ui.pill('main')
+  // The current branch lives inside You are here: no separate pill.
+  assert.ok(main.classList.contains('here') && head.contains(main), 'main is in the You are here chip')
+  assert.match(main.textContent, /You are here(\s*HEAD)?\s*·\s*main/)
+  assert.ok(main.classList.contains('default') && main.querySelector('svg.home'), 'the house marks the default branch')
+  assert.equal(head.querySelectorAll('.pill[data-branch="main"]').length, 0)
+  assert.ok(!ui.pill('topic').classList.contains('default') && !ui.pill('topic').querySelector('svg.home'))
+  assert.match(main.getAttribute('style'), /--chip-bg: #[0-9a-f]{6}; --chip-fg: .+; --chip-border: #[0-9a-f]{6}/)
   assert.match(head.getAttribute('style'), /--here-band: #[0-9a-f]{6}1f/)
   // The current branch's copy on the server takes a softer tone of You are here.
   const upstream = ui.pill('origin/main')
   assert.ok(upstream.classList.contains('upstream'))
-  assert.match(upstream.getAttribute('style'), /--here: #[0-9a-f]{6}; --here-soft: #[0-9a-f]{6}33/)
+  assert.match(upstream.getAttribute('style'), /--up-bg: #[0-9a-f]{6}(33)?; --up-fg: #[0-9a-f]{6}/)
   assert.ok(!ui.pill('topic').classList.contains('upstream'))
+  // The chip still opens the branch's menu.
+  await ui.fireEvent.click(main)
+  await ui.screen.findByRole('menu')
+  assert.deepEqual(ui.calls.menu.at(-1).slice(2, 4), ['local', 'main'])
 })
 
 test('a change of author draws a line, and the same author again dims the name (#549)', async (t) => {
