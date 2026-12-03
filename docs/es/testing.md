@@ -27,7 +27,7 @@ Todo lo que está fuera de `pkg/` necesita `dist`, que `wails build` también cr
 - `cmd/gui/frontend/src/lib/**/*.test.mjs`: lógica del frontend; `components/*.dom.test.mjs`: pruebas de componentes.
 - `internal/secretcheck`: falla con cualquier campo de salida con nombre de token que no esté en la lista permitida.
 - `test/sshd`, `test/fakeforge`, `test/fleetbench`: la imagen de sshd, una forja Gitea falsa y el benchmark de refresco.
-- `scripts/test-*.sh`, `scripts/test_docs_parity.py`, `ai/scripts/test_*.py`: las suites del instalador, el health check, los hooks de git, el alcance del gate, la paridad de la documentación y el harness de IA.
+- `scripts/test-*.sh`, `scripts/test_docs_parity.py`, `scripts/test_ui_labels.py`, `ai/scripts/test_*.py`: las suites del instalador, el health check, los hooks de git, el alcance del gate, la paridad de la documentación, las etiquetas de la interfaz y el harness de IA.
 
 `ai/context/testing-patterns.md` contiene la tabla de comandos por paquete, los helpers y las reglas de nombres.
 
@@ -103,7 +103,7 @@ Las pruebas de concurrencia usan servidores de loopback y una configuración de 
 ./scripts/health.sh -v           # todos los hallazgos en lugar de los 15 primeros
 ```
 
-Es de solo lectura, falla con cualquier hallazgo y sale con código 2 ante una comprobación desconocida o ante `fuzz` sin `HEALTH_FUZZ=1`. Cubre gofmt, vet, staticcheck, modernize, govulncheck, deadcode y `go test -short` (más una pasada con race en macOS y Linux); `npm test`, `svelte-check`, los avisos de compilación, el embudo del navegador, los avisos de `npm ci` (npm 11.19 o posterior) y `npm audit`; shellcheck, actionlint, markdownlint, `docs-parity` y las pruebas de su propio comprobador (excepciones en `docs/.parity-ignore`), la comprobación de desvío del harness, los fixtures del instalador y su propio `selftest`.
+Es de solo lectura, falla con cualquier hallazgo y sale con código 2 ante una comprobación desconocida o ante `fuzz` sin `HEALTH_FUZZ=1`. Cubre gofmt, vet, staticcheck, modernize, govulncheck, deadcode y `go test -short` (más una pasada con race en macOS y Linux); `npm test`, `svelte-check`, los avisos de compilación, el embudo del navegador, los avisos de `npm ci` (npm 11.19 o posterior) y `npm audit`; shellcheck, actionlint, markdownlint, `docs-parity` y las pruebas de su propio comprobador (excepciones en `docs/.parity-ignore`), `ui-labels` y sus pruebas, que comprueban cada etiqueta de la interfaz en negrita de `readme.md` y de la documentación contra el catálogo del idioma de la página (excepciones en `docs/.ui-labels-ignore`), la comprobación de desvío del harness, los fixtures del instalador y su propio `selftest`.
 
 Los analizadores de Go se instalan en versiones fijadas. Mantengo shellcheck 0.11.0, actionlint 1.7.12, pnpm 12.9.1, uv y Node en el `PATH`, como hace CI.
 
@@ -187,7 +187,7 @@ Ejecuto esto antes de cada push o PR. `/test-plan` en Claude Code o `$test-plan`
 - [ ] `cmd/gui/build/bin/GitboxApp --version` imprime `GitboxApp <version> (<sha>)`
 - [ ] `./scripts/ship.sh` y `./scripts/smoke.sh` pasan en cada remoto de `.env` (se omite cuando no tiene ninguno)
 
-Para la documentación también ejecuto `./scripts/health.sh docs-parity`. Cuando el cambio toca una de estas áreas, la compruebo en la máquina de desarrollo:
+Para la documentación también ejecuto `./scripts/health.sh docs-parity ui-labels`. Cuando el cambio toca una de estas áreas, la compruebo en la máquina de desarrollo:
 
 - [ ] Configuración: carga, y el cambio sobrevive a un reinicio
 - [ ] Credenciales: las palabras de salud de la cuenta coinciden con el estado real de la credencial

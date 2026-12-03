@@ -152,7 +152,7 @@ A workspace folder inside the container that is not on disk yet shows as a dimme
 
 ### Containers without a workspace file
 
-Under **Maintenance** in the ⋯ menu, **Mark as multi-repo container** turns any clone into a container, **Unmark as multi-repo container** reverts it, and **Re-scan for nested clones** looks again. A container with a workspace file has no **Unmark** entry. Clones found outside the standard layout `<root>/<account>/<org|user>/<repo>` are added where they are, with an absolute `clone_folder`.
+Under **Maintenance** in the ⋯ menu, **Mark as multi-repo container** turns any clone into a container, **Unmark as multi-repo container** reverts it, and **Re-scan for nested clones** looks again. A container with a workspace file has no **Unmark as multi-repo container** entry. Clones found outside the standard layout `<root>/<account>/<org|user>/<repo>` are added where they are, with an absolute `clone_folder`.
 
 ## Fleet recipes
 

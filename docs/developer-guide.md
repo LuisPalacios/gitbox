@@ -88,7 +88,7 @@ These rules hold for every change:
 
 ## Tests and the health check
 
-[testing.md](testing.md) covers the test levels, the fixture, `./scripts/health.sh` and the pre-PR checklist. [local-gate.md](local-gate.md) covers `./scripts/gate.sh`, the git hooks and the GitHub workflows.
+[testing.md](testing.md) covers the test levels, the fixture, `./scripts/health.sh` and the pre-PR checklist. A bold UI label in the docs must exist in the `i18n.ts` catalog of its language: `./scripts/health.sh ui-labels` checks it, and `docs/.ui-labels-ignore` lists the bold text that is not a Gitbox label. [local-gate.md](local-gate.md) covers `./scripts/gate.sh`, the git hooks and the GitHub workflows.
 
 ## Adding a provider
 

@@ -27,7 +27,7 @@ Everything outside `pkg/` needs `dist`, which `wails build` also creates:
 - `cmd/gui/frontend/src/lib/**/*.test.mjs`: frontend logic; `components/*.dom.test.mjs`: component tests.
 - `internal/secretcheck`: fails on any output field named like a token that is not allowlisted.
 - `test/sshd`, `test/fakeforge`, `test/fleetbench`: the sshd image, a fake Gitea forge and the refresh benchmark.
-- `scripts/test-*.sh`, `scripts/test_docs_parity.py`, `ai/scripts/test_*.py`: the installer, health check, git hooks, gate scope, docs parity and AI harness suites.
+- `scripts/test-*.sh`, `scripts/test_docs_parity.py`, `scripts/test_ui_labels.py`, `ai/scripts/test_*.py`: the installer, health check, git hooks, gate scope, docs parity, UI label and AI harness suites.
 
 `ai/context/testing-patterns.md` holds the per-package command table, helpers and naming rules.
 
@@ -103,7 +103,7 @@ Concurrency tests use loopback servers and isolated git config. A fake `wsl.exe`
 ./scripts/health.sh -v           # every finding instead of the first 15
 ```
 
-It is read-only, fails on any finding, and exits with code 2 on an unknown check or on `fuzz` without `HEALTH_FUZZ=1`. It covers gofmt, vet, staticcheck, modernize, govulncheck, deadcode and `go test -short` (plus a race pass on macOS and Linux); `npm test`, `svelte-check`, build warnings, the browser funnel, `npm ci` warnings (npm 11.19 or newer) and `npm audit`; shellcheck, actionlint, markdownlint, `docs-parity` and its checker's own tests (exceptions in `docs/.parity-ignore`), the harness drift check, the installer fixtures and its own `selftest`.
+It is read-only, fails on any finding, and exits with code 2 on an unknown check or on `fuzz` without `HEALTH_FUZZ=1`. It covers gofmt, vet, staticcheck, modernize, govulncheck, deadcode and `go test -short` (plus a race pass on macOS and Linux); `npm test`, `svelte-check`, build warnings, the browser funnel, `npm ci` warnings (npm 11.19 or newer) and `npm audit`; shellcheck, actionlint, markdownlint, `docs-parity` and its checker's own tests (exceptions in `docs/.parity-ignore`), `ui-labels` and its tests, which check every bold UI label in `readme.md` and the docs against the catalog of the page's language (exceptions in `docs/.ui-labels-ignore`), the harness drift check, the installer fixtures and its own `selftest`.
 
 Go analyzers install at pinned versions. I keep shellcheck 0.11.0, actionlint 1.7.12, pnpm 12.9.1, uv and Node on `PATH`, as CI does.
 
@@ -187,7 +187,7 @@ I run these before every push or PR. `/test-plan` in Claude Code or `$test-plan`
 - [ ] `cmd/gui/build/bin/GitboxApp --version` prints `GitboxApp <version> (<sha>)`
 - [ ] `./scripts/ship.sh` and `./scripts/smoke.sh` pass on every remote in `.env` (skip when it has none)
 
-For docs I also run `./scripts/health.sh docs-parity`. When the change touches one of these areas, I check it on the dev machine:
+For docs I also run `./scripts/health.sh docs-parity ui-labels`. When the change touches one of these areas, I check it on the dev machine:
 
 - [ ] Config: it loads, and the change survives a restart
 - [ ] Credentials: the account's health words match the real credential state

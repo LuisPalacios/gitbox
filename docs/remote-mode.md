@@ -72,7 +72,7 @@ Disabled: autostart (_Not available in a remote window_), **Reveal in Finder** o
 
 ### Typing a folder of the host
 
-Onboarding and **Roots** show a text field instead of a folder dialog. Type a host path such as `~/git`; 300 ms later the host says what it resolves to, that it will be created, or that it cannot be used. The host rejects anything that is not absolute after `~`, or holds control characters, with `remote_path_invalid`.
+Onboarding and **Clone roots** show a text field instead of a folder dialog. Type a host path such as `~/git`; 300 ms later the host says what it resolves to, that it will be created, or that it cannot be used. The host rejects anything that is not absolute after `~`, or holds control characters, with `remote_path_invalid`.
 
 ### When another window saved first
 

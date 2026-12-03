@@ -152,7 +152,7 @@ Una carpeta de workspace dentro del contenedor que aún no está en el disco se 
 
 ### Contenedores sin archivo de workspace
 
-En **Mantenimiento** del menú ⋯, **Marcar como contenedor multi-repo** convierte cualquier clon en contenedor, **Desmarcar como contenedor multi-repo** lo revierte y **Volver a buscar clones anidados** busca de nuevo. Un contenedor con archivo de workspace no tiene la entrada **Desmarcar**. Los clones encontrados fuera de la estructura estándar `<root>/<account>/<org|user>/<repo>` se añaden donde están, con un `clone_folder` absoluto.
+En **Mantenimiento** del menú ⋯, **Marcar como contenedor multi-repo** convierte cualquier clon en contenedor, **Desmarcar como contenedor multi-repo** lo revierte y **Volver a buscar clones anidados** busca de nuevo. Un contenedor con archivo de workspace no tiene la entrada **Desmarcar como contenedor multi-repo**. Los clones encontrados fuera de la estructura estándar `<root>/<account>/<org|user>/<repo>` se añaden donde están, con un `clone_folder` absoluto.
 
 ## Recetas de flota
 
