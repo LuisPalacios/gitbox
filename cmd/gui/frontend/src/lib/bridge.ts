@@ -140,6 +140,13 @@ const callsOf = (app: Bindings) => ({
     app.GetGraphActions(sourceKey, repoKey, kind, name, hash) as Promise<import('./types').GraphActions>,
   switchBranch: (sourceKey: string, repoKey: string, branch: string, remote: boolean) =>
     app.SwitchBranch(sourceKey, repoKey, branch, remote) as unknown as Promise<import('./types').SwitchResult>,
+  // Save version and Publish (#550): what they would start from, a commit
+  // of the selected files and a plain push of the current branch.
+  getCommitPlan: (source: string, repo: string) => app.GetCommitPlan(source, repo) as Promise<import('./types').CommitPlan>,
+  commitChanges: (source: string, repo: string, message: string, paths: string[], expectedHead: string) =>
+    app.CommitChanges(source, repo, message, paths, expectedHead) as Promise<import('./types').CommitResult>,
+  pushBranch: (source: string, repo: string, setUpstream: boolean) =>
+    app.PushBranch(source, repo, setUpstream) as Promise<import('./types').PushResult>,
   getLanguage: (): Promise<string> => app.GetLanguage(),
   setLanguage: (lang: string): Promise<void> => app.SetLanguage(lang),
   getPeriodicSync: (): Promise<string> => app.GetPeriodicSync(),

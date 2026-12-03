@@ -73,7 +73,7 @@ test('the History tab draws the unsaved changes, You are here, branches and the 
   const panel = ui.window.document.querySelector('.history-panel')
   assert.match(panel.textContent, /Next step/)
   assert.match(panel.textContent, /Unsaved changes\s*working tree/)
-  assert.match(panel.textContent, /Files with changes: 3/)
+  assert.match(panel.textContent, /3 files changed since your last version\./)
   // It sits in one line above the graph, which keeps the whole width.
   assert.ok(panel.compareDocumentPosition(list) & ui.window.Node.DOCUMENT_POSITION_FOLLOWING)
   assert.equal(panel.closest('.history-head').querySelector('[role="switch"]').getAttribute('role'), 'switch')

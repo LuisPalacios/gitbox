@@ -276,6 +276,46 @@ export interface SwitchResult {
   error?: string;
   problem?: ErrorInfo;
 }
+// Save version and Publish (#550), as GetCommitPlan, CommitChanges and
+// PushBranch return them (mirror cmd/gui/save_publish.go and pkg/git
+// commit.go). blocked and publishBlocked name the first refusal, empty when
+// the action may run.
+export interface CommitFile {
+  path: string;
+  origPath?: string;
+  kind: 'modified' | 'added' | 'deleted' | 'renamed' | 'untracked';
+  untracked?: boolean;
+  staged?: boolean;
+}
+export interface CommitCheck { key: string; ok: boolean }
+export interface CommitPlan {
+  branch: string;
+  head: string;
+  upstream?: string;
+  ahead: number;
+  behind: number;
+  name: string;
+  email: string;
+  verified: boolean;
+  files: CommitFile[] | null;
+  checks: CommitCheck[] | null;
+  blocked?: string;
+  publishBlocked?: string;
+  readOnly?: boolean;
+  signed?: boolean;
+  error?: string;
+  problem?: ErrorInfo;
+}
+export interface CommitResult { hash?: string; blocked?: string; error?: string; problem?: ErrorInfo }
+export interface PushResult {
+  pushed: boolean;
+  blocked?: string;
+  upstream?: string;
+  ahead: number;
+  behind: number;
+  error?: string;
+  problem?: ErrorInfo;
+}
 
 // Banner states from the global git config checks (App.svelte).
 export interface GlobalIdentityWarn { hasName: boolean; hasEmail: boolean; name: string; email: string }

@@ -221,6 +221,10 @@ func repoMutationRows() []contractRow {
 		{name: "SwitchBranch tracked remote", call: func(b Backend) (any, error) { return b.SwitchBranch("acct", "org/repo", "origin/main", true) }},
 		{name: "SwitchBranch missing branch", call: func(b Backend) (any, error) { return b.SwitchBranch("acct", "org/repo", "none", false) }},
 		{name: "SwitchBranch unknown repo", call: func(b Backend) (any, error) { return b.SwitchBranch("acct", "org/none", "main", false) }},
+		{name: "CommitChanges", call: func(b Backend) (any, error) { return b.CommitChanges("acct", "org/repo", "Save", nil, "") }},
+		{name: "CommitChanges unknown repo", call: func(b Backend) (any, error) { return b.CommitChanges("acct", "org/none", "Save", []string{"a"}, "") }},
+		{name: "PushBranch", call: func(b Backend) (any, error) { return b.PushBranch("acct", "org/repo", false) }},
+		{name: "PushBranch unknown repo", call: func(b Backend) (any, error) { return b.PushBranch("acct", "org/none", true) }},
 		{name: "ConfirmSweep", call: func(b Backend) (any, error) {
 			return b.ConfirmSweep("acct", "org/repo", b.PreviewSweep("acct", "org/repo")), nil
 		}},

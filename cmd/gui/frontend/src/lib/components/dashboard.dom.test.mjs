@@ -85,6 +85,8 @@ async function dashboard(t, global = {}, extra = {}) {
     GetRepoDetail: async () => ({ branch: 'fixture-branch', changed: [], untracked: [], incoming: [] }),
     GetIdentityProof: async () => ({ git: {} }),
     GetRepoGraph: async () => ({ branch: 'fixture-branch', more: false, rows: [{ col: 0, in: null, through: null, out: null, hash: 'c'.repeat(40), parents: null, subject: 'Fixture version', author: 'Fixture Person', time: 1700000000, head: true }] }),
+    // The Changes tab reads what Save version and Publish start from (#550).
+    GetCommitPlan: async () => ({ branch: 'fixture-branch', head: 'c'.repeat(40), ahead: 0, behind: 0, name: 'Fixture Person', email: 'person@example.invalid', verified: true, files: [], checks: [], publishBlocked: 'nothingToPublish' }),
     CredentialVerify: async () => tokenStored
       ? { primary: 'ok', pat: 'none', status: 'ok' }
       : { primary: 'none', pat: 'none', status: 'none' },

@@ -112,17 +112,17 @@ En **Dividida** y **En línea**, **↑** y **↓** abren el clon de arriba o de 
 
 El clon abierto tiene tres pestañas: **Cambios**, **Historial** y **Configuración git**. Siempre se abre en **Historial**.
 
-**Cambios** muestra la rama con sus recuentos por delante y por detrás, los commits entrantes, los archivos modificados y los archivos sin seguimiento, según la última comprobación. Abrirlo nunca hace fetch ni pull.
+**Cambios** muestra la rama con sus recuentos por delante y por detrás, los commits entrantes, los archivos modificados y los archivos sin seguimiento, según la última comprobación. Abrirlo nunca hace fetch ni pull. Encima tiene el formulario completo de **Guardar versión** y **Publicar**, descritos en [Guardar una versión y publicar](#guardar-una-versión-y-publicar).
 
 **Historial** muestra las versiones del clon como un grafo vertical, de la más nueva a la más antigua: cada rama local y remota, sus fusiones y adónde apunta cada rama. Leerlo nunca hace fetch, nunca descarga objetos que falten en un clon parcial y nunca cambia el clon, en sesiones locales y en hosts remotos, incluidos los de solo lectura. Cada refresco del clon lo vuelve a leer, conservando el historial anterior ya cargado, así que una rama creada o borrada en un terminal aparece tras el siguiente refresco.
 
 - **Estás aquí** marca la versión en la que está el clon y lleva el nombre de la rama en la que estás, como **Estás aquí · main**: una etiqueta sólida en verde menta en el tema oscuro, una etiqueta verde pálido con borde verde y un punto en el tema claro, un halo en su nodo y una franja del mismo tono en su fila.
 - **Cambios sin guardar**, un nodo discontinuo encima, aparece cuando el clon tiene archivos modificados o nuevos.
 - Un anillo azul hueco marca una versión **Sin publicar** todavía, y un nodo discontinuo con una etiqueta **Entrante** y una flecha hacia abajo marca una versión que tiene el servidor y le falta al clon.
-- Los nombres de rama son píldoras; la nube marca hasta dónde llega la copia en el servidor de la rama actual, y la píldora de esa copia toma un tono más suave de **Estás aquí**. Una casa marca la rama por defecto y su copia en origin.
+- Los nombres de rama son píldoras; la nube marca hasta dónde llega la copia en el servidor de la rama actual, y la píldora de esa copia toma un tono más suave de **Estás aquí**. Una casa marca la rama por defecto y su copia en origin; mientras estoy en otra rama, la píldora de la rama por defecto se vuelve azul claro y su copia en origin un azul aún más claro, para encontrarlas de un vistazo en el historial.
 - El nombre de cada autor toma uno de dos colores, y el color cambia cada vez que el autor cambia respecto a la fila de arriba. Un cambio de persona también dibuja una línea fina en el color del nuevo autor a lo largo de la fila, y un commit de la misma persona que el de arriba atenúa el nombre, así que los nombres que destacan son los cambios.
 - **Cargar historial anterior** lee las 200 versiones siguientes, hasta las últimas 10.000. Solo se dibujan las filas visibles, así que los historiales largos se desplazan con fluidez. El ancho del grafo se ajusta a las ramas de las filas visibles y el texto se desliza a su lado cuando ese ancho crece o se estrecha.
-- La línea encima del grafo nombra el único siguiente paso para el estado del clon, como **Todo al día**, **Cambios sin guardar** o **Entrante**, y dice dónde se hace. Siempre reserva sitio para dos líneas, así que el grafo no se mueve cuando cambian el clon o la rama.
+- La línea encima del grafo nombra el único siguiente paso para el estado del clon, como **Todo al día**, **Cambios sin guardar** o **Entrante**, y lo ofrece: **Guardar versión…** abre el formulario de guardado dentro de la línea y empuja el grafo hacia abajo, **Publicar** se ejecuta en la línea y **Traer actualizaciones** ejecuta el **Pull** de la fila. Cerrada, la línea siempre reserva sitio para dos líneas, así que el grafo no se mueve cuando cambian el clon o la rama.
 - **Términos git**, activado por defecto, muestra la palabra de Git junto a cada etiqueta sencilla (`HEAD`, `working tree`, `ahead`, `behind`) y el hash corto de cada versión. Al desactivarlo se ocultan en todas las páginas de clon.
 - Con el movimiento reducido activado en el sistema, cada transición se convierte en un fundido breve.
 
@@ -137,6 +137,19 @@ Haz clic o clic derecho en la píldora de una rama para abrir su menú, o pulsa 
 - En la pestaña de un host, el cambio de rama se ejecuta en ese host. Un host de solo lectura muestra el cambio bloqueado y lo rechaza.
 
 **Configuración git** muestra **Contenido explicado de .git/config**: cada valor que Git usa para el autor del commit, la URL de fetch, los helpers de credenciales y el nombre de usuario de inicio de sesión, con su origen. Un valor que difiere de la cuenta se resalta con el motivo, como un `user.email` en la configuración del repositorio. **Reparar** aplica el mantenimiento de clones de Gitbox, **Corregir credencial** abre la pantalla de credenciales (también se ofrece cuando la última comprobación falló o el token caduca en 14 días o menos), **Abrir .git/config** abre el archivo y **Comprobar de nuevo** lo vuelve a leer.
+
+### Guardar una versión y publicar
+
+Guardo y publico el camino feliz desde la ventana; todo lo demás se queda en mi terminal o editor.
+
+- **Guardar versión** hace un commit de los archivos que elijo. Los archivos modificados empiezan elegidos y los nuevos sin elegir. Describo la versión y pulso **Guardar versión**, o Cmd+Enter en macOS y Ctrl+Enter en el resto. El mensaje llega a Git sin cambios, los hooks se ejecutan y nada se prepara por partes, se enmienda ni se omite.
+- **Se guarda como** nombra el nombre y el correo de la cuenta: Gitbox escribe cada versión como la cuenta, diga lo que diga la configuración del clon. Solo lo rechaza cuando no puede confirmar esa identidad, por una sobrescritura o un `.git/config` ilegible; una credencial que no se ha comprobado hace poco sigue guardando, porque no cambia a quién nombra la versión.
+- El formulario lo rechaza con un candado y una frase, nunca en rojo, en una versión separada, con conflictos, con un merge o rebase en curso, con un archivo preparado a medias, con una clave de firma que necesita una contraseña o un toque, o con un clon que ha cambiado desde que lo abrí. **Cambios** lista cada comprobación.
+- **Publicar** ejecuta un `git push` sencillo de la rama actual. Gitbox hace fetch antes y solo publica cuando el clon ya tiene todas las versiones del servidor, así que solo añade versiones y nunca sobrescribe ninguna. Al pasar el puntero por encima dibuja la nube adonde van las versiones.
+- Una rama sin copia en el servidor pregunta antes: **Crear y publicar** la crea en el servidor y la sigue desde entonces.
+- Cuando el servidor tiene versiones nuevas, **Traer actualizaciones** ejecuta **Pull** (solo avance rápido). Cuando los dos lados tienen versiones nuevas, Publicar muestra un candado y **Abrir terminal**.
+- Un hook que lo rechaza, un fallo de firma, una rama protegida, un push que el servidor rechaza o una cuenta sin permiso de escritura tienen cada uno su explicación y pasan el siguiente paso a la terminal o a la pantalla de credenciales. Los [scopes del token](credentials.md#scopes-del-token-por-capacidad) indican lo que necesita cada proveedor.
+- Un host remoto de solo lectura atenúa Guardar versión y Publicar y dice por qué.
 
 ### Insignias de pull requests
 

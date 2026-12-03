@@ -44,6 +44,7 @@ var eventPayloadTypes = map[string]reflect.Type{
 	"session:focus":          reflect.TypeFor[SessionDTO](),
 	"session:held":           nil,
 	"session:view":           reflect.TypeFor[string](),
+	"status:action":          reflect.TypeFor[StatusResult](),
 	"status:batch":           reflect.TypeFor[StatusBatch](),
 	"status:one":             reflect.TypeFor[StatusResult](),
 	"status:updated":         reflect.TypeFor[[]StatusResult](),

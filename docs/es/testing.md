@@ -221,6 +221,7 @@ Lanzo con los comandos que imprimen `./scripts/run-commands.sh` (configuración 
 - [ ] **Pull de todo** y **Fetch de todo** actualizan los puntos y la barra de estado
 - [ ] Un clon con un archivo sin seguimiento muestra **1 cambio local · protegido**, en inglés y en español
 - [ ] El panel de detalle lista los commits entrantes sin hacer fetch
+- [ ] En un clon de prueba con un remoto bare local, **Guardar versión** en la línea del Historial hace commit de los archivos elegidos como la cuenta, y **Publicar** los sube; un hook pre-commit que falla y un push rechazado se explican sin salida de git
 - [ ] **Mostrar plan antes de Pull de todo** lista cada acción y cancela limpiamente
 - [ ] **Preferencias** → **Este ordenador** → **Clones**: añadir, hacer predeterminada, quitar; con dos raíces **Clonar** pregunta cuál
 - [ ] **Clones sin ubicar**: **Adoptar**, **Ignorar**, **Mostrar ignorados**, **Dejar de ignorar**; una raíz desconectada muestra **Raíz no disponible**

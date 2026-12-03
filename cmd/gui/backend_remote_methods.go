@@ -333,3 +333,15 @@ func (r *RemoteBackend) GetIdentityProof(source, repo string) (IdentityProofDTO,
 func (r *RemoteBackend) RepairRepoIdentity(source, repo string) error {
 	return r.callErr("RepairRepoIdentity", source, repo)
 }
+
+func (r *RemoteBackend) GetCommitPlan(source, repo string) CommitPlanDTO {
+	return remoteValue[CommitPlanDTO](r, "GetCommitPlan", source, repo)
+}
+
+func (r *RemoteBackend) CommitChanges(source, repo, message string, paths []string, expectedHead string) (CommitResultDTO, error) {
+	return remoteCall[CommitResultDTO](r, "CommitChanges", source, repo, message, paths, expectedHead)
+}
+
+func (r *RemoteBackend) PushBranch(source, repo string, setUpstream bool) (PushResultDTO, error) {
+	return remoteCall[PushResultDTO](r, "PushBranch", source, repo, setUpstream)
+}

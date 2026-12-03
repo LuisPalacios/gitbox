@@ -674,6 +674,14 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
       if (result && get(repoStates)[key]?.status === 'pending') publishCompletionRow(result);
     });
 
+    // A switch, save or publish has no terminal event: its check applies as
+    // it arrives, and the open clone reloads its plan and history.
+    onEvent('status:action', (row) => {
+      if (!configuredRepo(row.source, row.repo)) return;
+      publishCompletionRow(row);
+      host.refreshDetail();
+    });
+
     onEvent('fetch:start', (data, meta) => {
       // A fetch of the idle sweep shows no spinner (#436); its fetch:done
       // still updates the row.

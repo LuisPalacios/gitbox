@@ -24,7 +24,7 @@ Gitbox sets each account up once, with its own credential (GCM, SSH or token). I
 
 Gitbox runs on Windows, macOS and Linux, and works with GitHub, GitLab, Gitea, Forgejo and Bitbucket. It drives the `git`, `ssh` and Git Credential Manager already on the system.
 
-Gitbox does not stage, commit, push branches, rebase, merge or resolve conflicts: open the clone in a terminal or editor for that. Transfer a repository on the provider's website.
+Gitbox saves a version of the files you pick and publishes the current branch, on the happy path only and always under the account's identity. It does not stage parts of files, amend, force a push, rebase, merge or resolve conflicts: open the clone in a terminal or editor for that. Transfer a repository on the provider's website.
 
 ## Features
 

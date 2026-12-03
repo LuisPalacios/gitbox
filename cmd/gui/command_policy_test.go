@@ -19,6 +19,8 @@ var commandPolicyExceptions = map[commandRoute]string{
 	{"DeleteAccount", "ops.removeCloneFolder", "remove folder"}:    "account confirmation requires the Advanced folder opt-in",
 	{"ConfirmSweep", "git.deletePinnedBranch", "git update-ref"}:   "the confirmed sweep deletes only previewed branch tips under ref locks",
 	{"SwitchBranch", "git.runSwitch", "git switch"}:                "switches only after a clean-tree, nothing-in-progress, no-other-worktree preflight under the clone gate, on local objects only",
+	{"CommitChanges", "git.CommitContext", "git commit"}:           "Save version commits only the selected files of a clean, verified clone, never amending or skipping hooks (#550)",
+	{"PushBranch", "git.PushContext", "git push"}:                  "Publish pushes the current branch only when a fresh fetch shows it ahead and not behind, never forcing (#550)",
 }
 
 type commandRoute struct {

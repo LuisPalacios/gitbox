@@ -393,6 +393,7 @@ export interface EventPayloads {
   "session:focus": SessionDTO;
   "session:held": null;
   "session:view": string;
+  "status:action": StatusResult;
   "status:batch": StatusBatch;
   "status:one": StatusResult;
   "status:updated": StatusResult[] | null;

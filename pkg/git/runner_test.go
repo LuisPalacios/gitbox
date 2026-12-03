@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -239,6 +240,27 @@ func TestRunnerContract(t *testing.T) {
 				}
 				if spent := time.Since(started); spent > runnerWaitDelay+5*time.Second {
 					t.Errorf("the command took %v to stop", spent)
+				}
+			})
+
+			t.Run("NoTTY leaves the command without a terminal", func(t *testing.T) {
+				if name == "fake" || runtime.GOOS == "windows" {
+					t.Skip("only a real Unix process has a controlling terminal to drop")
+				}
+				// The alias runs a shell, as a hook does, that tries the
+				// terminal the way ssh-keygen and pinentry-curses do.
+				args := []string{"-c", "alias.tty=!(: </dev/tty) 2>/dev/null && echo tty || echo none", "tty"}
+				res, err := r.Run(ctx, Request{Dir: repo, Args: args, NoTTY: true})
+				if got := strings.TrimSpace(string(res.Stdout)); err != nil || got != "none" {
+					t.Errorf("with NoTTY the command saw %q (%v), want none", got, err)
+				}
+				// Positive control, when this test itself has a terminal.
+				if tty, err := os.Open("/dev/tty"); err == nil {
+					_ = tty.Close()
+					res, err := r.Run(ctx, Request{Dir: repo, Args: args})
+					if got := strings.TrimSpace(string(res.Stdout)); err != nil || got != "tty" {
+						t.Errorf("without NoTTY the command saw %q (%v), want tty", got, err)
+					}
 				}
 			})
 		})

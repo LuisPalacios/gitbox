@@ -221,6 +221,7 @@ I launch with the commands `./scripts/run-commands.sh` (real config) or `./scrip
 - [ ] **Pull all** and **Fetch all** update the dots and the status bar
 - [ ] A clone with an untracked file reads **1 local change · protected**, in English and Spanish
 - [ ] The detail panel lists incoming commits without fetching
+- [ ] On a scratch clone with a local bare remote, **Save version** in the History strip commits the picked files as the account, and **Publish** pushes them; a pre-commit hook that fails and a rejected push each explain themselves without git output
 - [ ] **Show plan before Pull all** lists every action and cancels cleanly
 - [ ] **Preferences** → **This computer** → **Clones**: add, make default, remove; with two roots **Clone** asks which
 - [ ] **Unmatched clones**: **Adopt**, **Ignore**, **Show ignored**, **Stop ignoring**; an unplugged root reads **Root offline**

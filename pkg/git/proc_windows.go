@@ -23,6 +23,10 @@ type procTree struct {
 // prepare has nothing to do on Windows: the job is attached after Start.
 func (*procTree) prepare(*exec.Cmd) {}
 
+// detachTerminal has nothing to do on Windows: a command of the GUI has no
+// console to read from, and HideWindow keeps it from getting one.
+func detachTerminal(*exec.Cmd) {}
+
 // attach puts the started command in a new job. If any step fails the tree
 // falls back to stopping only the command itself.
 func (t *procTree) attach(cmd *exec.Cmd) {

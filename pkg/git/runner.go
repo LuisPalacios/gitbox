@@ -49,6 +49,12 @@ type Request struct {
 	// MaxOutput bounds Result.Stdout and Result.Stderr, each. Zero means
 	// DefaultMaxOutput.
 	MaxOutput int
+	// NoTTY starts the command without a controlling terminal (a session
+	// of its own on Unix), so nothing it starts (a hook, ssh-keygen, a
+	// pinentry) can open /dev/tty and wait for input that never comes.
+	// Windows has no controlling terminal to drop: the hidden console
+	// window already covers it.
+	NoTTY bool
 	// extraEnv is added to the environment Env picks (not to EnvExact):
 	// the SSH connection reuse of a fetch or pull (sshreuse.go).
 	extraEnv []string
@@ -123,7 +129,8 @@ func (r Request) environ() []string {
 }
 
 // execRunner runs the system git. It is the only place that starts a git
-// process.
+// process, and it also runs the signer of the commit signing probe
+// (signing.go) with the same rules.
 type execRunner struct {
 	// bin is the program to run; empty means GitBin(). Tests set it to run
 	// a stand-in for git.
@@ -171,6 +178,9 @@ func (r execRunner) Run(ctx context.Context, req Request) (Result, error) {
 	// is still alive after runnerWaitDelay is killed.
 	var tree procTree
 	tree.prepare(cmd)
+	if req.NoTTY {
+		detachTerminal(cmd)
+	}
 	cmd.Cancel = func() error { return tree.terminate(cmd) }
 	cmd.WaitDelay = runnerWaitDelay
 

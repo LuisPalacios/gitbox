@@ -80,12 +80,14 @@ A successful save clears the field before the check; a failed one keeps the valu
 
 These apply to every PAT: a Token account's, an SSH companion's and a GCM API PAT. The first column is the minimum; each other column adds one capability.
 
-| Provider | Discovery, clone and fetch | Owner pickers (organizations) | **Create repo** |
-| --- | --- | --- | --- |
-| GitHub | `repo` | `read:org` | `repo` |
-| GitLab | `api` | `api` | `api` |
-| Gitea / Forgejo | `read:repository`, `read:user` | `read:organization` | `write:repository` |
-| Bitbucket Cloud | `read:repository:bitbucket`, `read:user:bitbucket` | `read:workspace:bitbucket` | `admin:repository:bitbucket` |
+| Provider | Discovery, clone and fetch | Owner pickers (organizations) | **Create repo** | **Publish** (push) |
+| --- | --- | --- | --- | --- |
+| GitHub | `repo` | `read:org` | `repo` | `repo`, plus `workflow` for changes under `.github/workflows` |
+| GitLab | `api` | `api` | `api` | `write_repository` |
+| Gitea / Forgejo | `read:repository`, `read:user` | `read:organization` | `write:repository` | `write:repository` |
+| Bitbucket Cloud | `read:repository:bitbucket`, `read:user:bitbucket` | `read:workspace:bitbucket` | `admin:repository:bitbucket` | `write:repository:bitbucket` |
+
+The **Publish** column applies where Git pushes over HTTPS with the token: Token accounts and GCM. An SSH account publishes with its key, which needs write access to the repository on the provider. A push the server refuses for lack of access shows **This account cannot publish here** with **Fix credential**.
 
 On Gitea and Forgejo, **repository** Read and Write, **user** Read and **organization** Read cover every column. Bitbucket Cloud no longer accepts app passwords. For Bitbucket, the link opens the Atlassian API token page: select **Create API token with scopes**, choose **Bitbucket** as the app, set an expiry date and select the scopes. Add `write:repository:bitbucket` so Git can also push with the token. Gitbox sends the token to the API as a Bearer token, and Git over HTTPS pairs it with the user `x-bitbucket-api-token-auth`, as Atlassian documents. The account's user name must be the workspace that holds the repositories, as in `bitbucket.org/<workspace>/<repo>`: discovery lists that workspace. The account forms label that field **Bitbucket workspace**, because it can differ from the Bitbucket user name. Gitbox suggests new scopes only when the provider signals a missing permission; a rate limit or a plain HTTP 403 means something else.
 

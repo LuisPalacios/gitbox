@@ -80,12 +80,14 @@ Un guardado correcto vacía el campo antes de la comprobación; uno fallido cons
 
 Se aplican a todos los PAT: el de una cuenta Token, el complementario de SSH y el PAT de API de GCM. La primera columna es el mínimo; cada una de las demás columnas añade una capacidad.
 
-| Proveedor | Descubrimiento, clone y fetch | Selectores de propietario (organizaciones) | **Crear repo** |
-| --- | --- | --- | --- |
-| GitHub | `repo` | `read:org` | `repo` |
-| GitLab | `api` | `api` | `api` |
-| Gitea / Forgejo | `read:repository`, `read:user` | `read:organization` | `write:repository` |
-| Bitbucket Cloud | `read:repository:bitbucket`, `read:user:bitbucket` | `read:workspace:bitbucket` | `admin:repository:bitbucket` |
+| Proveedor | Descubrimiento, clone y fetch | Selectores de propietario (organizaciones) | **Crear repo** | **Publicar** (push) |
+| --- | --- | --- | --- | --- |
+| GitHub | `repo` | `read:org` | `repo` | `repo`, más `workflow` para cambios en `.github/workflows` |
+| GitLab | `api` | `api` | `api` | `write_repository` |
+| Gitea / Forgejo | `read:repository`, `read:user` | `read:organization` | `write:repository` | `write:repository` |
+| Bitbucket Cloud | `read:repository:bitbucket`, `read:user:bitbucket` | `read:workspace:bitbucket` | `admin:repository:bitbucket` | `write:repository:bitbucket` |
+
+La columna **Publicar** se aplica cuando Git hace push por HTTPS con el token: cuentas Token y GCM. Una cuenta SSH publica con su clave, que necesita permiso de escritura en el repositorio del proveedor. Un push que el servidor rechaza por falta de acceso muestra **Esta cuenta no puede publicar aquí** con **Arreglar credencial**.
 
 En Gitea y Forgejo, Read y Write de **repository**, Read de **user** y Read de **organization** cubren todas las columnas. Bitbucket Cloud ya no acepta contraseñas de aplicación. Para Bitbucket, el enlace abre la página de tokens de API de Atlassian: selecciona **Create API token with scopes**, elige **Bitbucket** como aplicación, fija una fecha de caducidad y selecciona los scopes. Añade `write:repository:bitbucket` para que Git también pueda hacer push con el token. Gitbox envía el token a la API como token Bearer, y Git por HTTPS lo combina con el usuario `x-bitbucket-api-token-auth`, como documenta Atlassian. El nombre de usuario de la cuenta debe ser el workspace que contiene los repositorios, como en `bitbucket.org/<workspace>/<repo>`: la búsqueda lista ese workspace. Los formularios de la cuenta llaman a ese campo **Workspace de Bitbucket**, porque puede no coincidir con el usuario de Bitbucket. Gitbox sugiere scopes nuevos solo cuando el proveedor indica que falta un permiso; un límite de peticiones o un HTTP 403 sin más significa otra cosa.
 

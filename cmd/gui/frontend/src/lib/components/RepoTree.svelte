@@ -51,7 +51,7 @@
     <RepoDetail {state} {repoDetail} {detailLoading} {accountKey} onLayout={setCloneLayout} actions={repoActions(rowSourceKey, repoName, state, true, accountStatus)}
       issueActions={repoActions(rowSourceKey, repoName, state, false, accountStatus)}
       source={rowSourceKey} repo={repoName} credentialStatus={credentialStatuses[accountKey]}
-      onFixCredential={() => fixProofCredential(accountKey || rowSourceKey)} />
+      onFixCredential={() => fixProofCredential(accountKey || rowSourceKey)} onPull={() => shared.syncRepo(rowSourceKey, repoName)} />
   {:else if showIssues && issue}
     <div class="row-explanation"><ErrorExplanation info={issue} {accountKey} path={state.path || ''} actions={repoActions(rowSourceKey, repoName, state, false, accountStatus)} /></div>
   {/if}

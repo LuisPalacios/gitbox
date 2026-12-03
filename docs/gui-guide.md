@@ -112,17 +112,17 @@ In **Split** and **Inline**, **↑** and **↓** open the clone above or below i
 
 The opened clone has three tabs: **Changes**, **History** and **Git configuration**. It always opens on **History**.
 
-**Changes** shows the branch with its ahead and behind counts, incoming commits, changed files and untracked files, as of the last check. Opening it never fetches or pulls.
+**Changes** shows the branch with its ahead and behind counts, incoming commits, changed files and untracked files, as of the last check. Opening it never fetches or pulls. Above them it holds the full **Save version** form and **Publish**, described in [Save a version and publish](#save-a-version-and-publish).
 
 **History** shows the clone's versions as a vertical graph, newest first: every local and remote branch, their merges and where each branch points. Reading it never fetches, never downloads missing objects of a partial clone and never changes the clone, in local sessions and on remote hosts, read-only ones included. Every refresh of the clone reads it again, keeping the older history already loaded, so a branch created or deleted in a terminal shows after the next refresh.
 
 - **You are here** marks the version the clone is on and carries the name of the branch you are on, such as **You are here · main**: a solid mint chip in the dark theme, a pale green chip with a green border and a dot in the light theme, a halo on its node and a band of the same tint across its row.
 - **Unsaved changes**, a dashed node above it, appears when the clone has changed or new files.
 - A hollow blue ring marks a version that is **Not published** yet, and a dashed node with an **Incoming** chip and a down arrow marks a version the server has and the clone lacks.
-- Branch names are pills; the cloud marks how far the current branch's copy on the server reaches, and that copy's pill takes a softer tone of **You are here**. A house marks the default branch and its copy on origin.
+- Branch names are pills; the cloud marks how far the current branch's copy on the server reaches, and that copy's pill takes a softer tone of **You are here**. A house marks the default branch and its copy on origin; while I am on another branch, the default branch's pill turns light blue and its copy on origin an even lighter blue, so I spot them in the history.
 - Each author's name takes one of two colours, and the colour flips each time the author changes from the row above. A change of person also draws a thin line in the new author's colour across the row, and a commit by the same person as the one above it dims the name, so the names that stand out are the changes.
 - **Load older history** reads the next 200 versions, up to the latest 10,000. Only the rows in view are drawn, so long histories scroll smoothly. The graph's width fits the branches of the rows in view and the text glides beside it as that width grows or shrinks.
-- The line above the graph names the one next step for the clone's state, such as **All up to date**, **Unsaved changes** or **Incoming**, and says where it happens. It always keeps room for two lines, so the graph stays in place when the clone or the branch changes.
+- The line above the graph names the one next step for the clone's state, such as **All up to date**, **Unsaved changes** or **Incoming**, and offers it: **Save version…** opens the save form inside the line and pushes the graph down, **Publish** runs in the line, and **Bring in updates** runs the row's **Pull**. Closed, the line always keeps room for two lines, so the graph stays in place when the clone or the branch changes.
 - **Git terms**, on by default, shows the Git word beside each plain label (`HEAD`, `working tree`, `ahead`, `behind`) and each version's short hash. Turning it off hides them on every clone page.
 - With reduced motion turned on in the system, every transition becomes a short fade.
 
@@ -137,6 +137,19 @@ Click or right-click a branch pill to open its menu, or press the menu key or Sh
 - In a host's tab, the switch runs on that host. A read-only host shows the switch locked and refuses it.
 
 **Git configuration** shows **Explained contents of .git/config**: each value Git uses for the commit author, the fetch URL, the credential helpers and the sign-in username, with its source. A value that differs from the account is highlighted with the reason, such as a `user.email` in the repository config. **Repair** applies Gitbox's clone maintenance, **Fix credential** opens the credential screen (also offered when the last check failed or the token expires within 14 days), **Open .git/config** opens the file, and **Check again** rereads it.
+
+### Save a version and publish
+
+I save and publish the happy path from the window; everything else stays in my terminal or editor.
+
+- **Save version** makes a commit of the files I pick. Changed files start picked and new files start unpicked. I describe the version and press **Save version**, or Cmd+Enter on macOS and Ctrl+Enter elsewhere. The message reaches Git unchanged, hooks run, and nothing is staged in parts, amended or skipped.
+- **Saved as** names the account's name and email: Gitbox writes every version as the account, whatever the clone's settings say. It refuses only when it cannot confirm that identity, an override or an unreadable `.git/config`; a credential that was not checked recently still saves, because it does not change who the version names.
+- The form refuses with a lock and one sentence, never in red, on a detached version, conflicts, a merge or rebase under way, a partly staged file, a signing key that needs a passphrase or a touch, or a clone that changed since I opened it. **Changes** lists every check.
+- **Publish** runs a plain `git push` of the current branch. Gitbox fetches first and publishes only when the clone already has every version on the server, so it only adds versions and never overwrites any. Hovering it draws the cloud the versions go to.
+- A branch with no copy on the server asks first: **Create and publish** creates it on the server and follows it from then on.
+- When the server has new versions, **Bring in updates** runs **Pull** (fast-forward only). When both sides have new versions, Publish shows a lock and **Open terminal**.
+- A hook that refuses, a signing failure, a protected branch, a push the server rejects or an account without write access each get their explanation and hand the next step to the terminal or the credential screen. The [token scopes](credentials.md#token-scopes-by-capability) list what each provider needs.
+- A read-only remote host dims Save version and Publish and says why.
 
 ### Pull request badges
 

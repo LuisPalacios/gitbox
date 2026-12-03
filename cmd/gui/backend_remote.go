@@ -639,17 +639,21 @@ func (s skipReason) MarshalJSON() ([]byte, error) {
 // none.
 type payloadDecoder func(r *RemoteBackend, raw json.RawMessage) (any, error)
 
+// decodeStatusRow decodes the one clone row of status:one and status:action.
+func decodeStatusRow(r *RemoteBackend, raw json.RawMessage) (any, error) {
+	var row StatusResult
+	if err := json.Unmarshal(raw, &row); err != nil {
+		return nil, err
+	}
+	row.Error = userText(row.Error)
+	return capWorktrees(r, []StatusResult{row})[0], nil
+}
+
 // relayedEvents are the events a remote window takes from its server: the
 // P4 and P6 events of eventClass. TestRelayedEventsAreRemote keeps the two in step.
 var relayedEvents = map[string]payloadDecoder{
-	"status:one": func(r *RemoteBackend, raw json.RawMessage) (any, error) {
-		var row StatusResult
-		if err := json.Unmarshal(raw, &row); err != nil {
-			return nil, err
-		}
-		row.Error = userText(row.Error)
-		return capWorktrees(r, []StatusResult{row})[0], nil
-	},
+	"status:one":    decodeStatusRow,
+	"status:action": decodeStatusRow,
 	"status:batch": func(r *RemoteBackend, raw json.RawMessage) (any, error) {
 		var batch StatusBatch
 		if err := json.Unmarshal(raw, &batch); err != nil {

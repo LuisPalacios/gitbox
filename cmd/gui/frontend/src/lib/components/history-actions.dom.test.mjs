@@ -15,7 +15,7 @@ const page = (branch = 'main') => ({
     col: 0, in: n === 0 ? null : [edge(0, { main: true })], through: null, out: [edge(0, { main: true })], main: true,
     hash: hash(n + 1), parents: [hash(n + 2)], subject: `Version ${n}`, author: n === 2 ? 'Other Person' : 'Fixture Person', time: 1700000000 - n * 60,
     ...(n === 0 ? { head: true, refs: [{ name: branch, current: true, default: branch === 'main' }] } : {}),
-    ...(n === 1 ? { refs: [{ name: 'origin/main', remote: true, upstream: true }, { name: 'topic' }] } : {}),
+    ...(n === 1 ? { refs: [{ name: 'origin/main', remote: true, upstream: true, default: true }, { name: 'topic' }] } : {}),
   })),
 })
 
@@ -53,6 +53,26 @@ async function graph(t, menus, more = {}) {
   })
   return { ...ui, calls, pill, menu, view }
 }
+
+test('the default branch and its copy on origin turn blue only while I am on another branch', async (t) => {
+  const elsewhere = () => {
+    const p = page('feature')
+    p.rows[0].refs = [{ name: 'feature', current: true }]
+    p.rows[1].refs = [{ name: 'main', default: true }, { name: 'origin/main', remote: true, default: true }, { name: 'topic' }]
+    return p
+  }
+  const ui = await graph(t, () => [], { GetRepoGraph: async () => elsewhere() })
+  const main = ui.pill('main')
+  assert.ok(main.classList.contains('pill') && main.classList.contains('home-branch') && main.querySelector('svg.home'))
+  assert.match(main.getAttribute('style'), /--home-bg: #[0-9a-f]{6}(33)?; --home-fg: #[0-9a-f]{6}/)
+  const copy = ui.pill('origin/main')
+  assert.ok(copy.classList.contains('home-copy') && !copy.classList.contains('home-branch'), 'its copy on origin takes the lighter blue')
+  assert.match(copy.getAttribute('style'), /--copy-bg: #[0-9a-f]{6}; --copy-fg: #[0-9a-f]{6}/)
+  const topic = ui.pill('topic')
+  assert.ok(!topic.classList.contains('home-branch') && !topic.classList.contains('home-copy'), 'another branch keeps its grey pill')
+  assert.equal(topic.getAttribute('style'), null)
+  assert.ok(!ui.pill('feature').classList.contains('home-branch'), 'the current branch stays in You are here')
+})
 
 test('a branch label, a remote label and a version each open their own menu (#549)', async (t) => {
   const ui = await graph(t, (kind, name) => kind === 'commit'
@@ -105,6 +125,7 @@ test('You are here carries the current branch, the house marks the default and i
   // The current branch's copy on the server takes a softer tone of You are here.
   const upstream = ui.pill('origin/main')
   assert.ok(upstream.classList.contains('upstream'))
+  assert.ok(!upstream.classList.contains('home-copy'), 'as my upstream it keeps the green tone')
   assert.match(upstream.getAttribute('style'), /--up-bg: #[0-9a-f]{6}(33)?; --up-fg: #[0-9a-f]{6}/)
   assert.ok(!ui.pill('topic').classList.contains('upstream'))
   // The chip still opens the branch's menu.

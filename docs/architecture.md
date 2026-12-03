@@ -51,7 +51,7 @@ Reconcile is the counterpart on disk. `pkg/reconcile` reads back which clones ex
 | `pkg/config` | The v6 file: types, migration, validation, safe save, backups, cross-process guard, client preferences, clone paths, unknown keys. |
 | `pkg/credential` | Token files, permission audit, API token resolution, SSH keys and config entries, agent report, per-repo credential config, global GCM helper check. |
 | `pkg/provider` | Provider API clients: listing, auth and token expiry, repo creation, organizations, branch heads, pull requests. |
-| `pkg/git` | Every git process: runner, typed errors, cancellation, status reads, remote heads, SSH connection reuse. |
+| `pkg/git` | Every git process: runner, typed errors, cancellation, status reads, the history graph, commit and push on the happy path, remote heads, SSH connection reuse. |
 | `pkg/status` | Clone states and their priority, root-offline detection, nesting of clones inside containers, each clone's linked worktrees. |
 | `pkg/freshness` | Pure fetch policy: which clones need a fetch and why. `pkg/freshness/probe` gathers the facts. |
 | `pkg/heal` | Idempotent repair and proof of a clone's `.git/config`, and the unsafe-config check. |
@@ -81,6 +81,8 @@ Reconcile is the counterpart on disk. `pkg/reconcile` reads back which clones ex
 Three layering rules hold across the map. `pkg/ops` never takes a lock and never calls `config.Save`; a credential switch or a rename persists through a commit callback its caller supplies, and `TestLayeringNoSaveInPkg` fails when a package outside `pkg/config` saves. Every git process starts through `git.Run`. Every `exec.Command` in `cmd/gui` calls `git.HideWindow`, so no console flashes on Windows.
 
 The git runner asks git for English and non-interactive behaviour, bounds the output it keeps, and on cancel stops the whole process tree: a process group with `SIGTERM` then `SIGKILL` on Unix, a Job Object on Windows. Status reads use `git --no-optional-locks`, so background checks never take the index lock. On macOS `GitBin()` prefers Homebrew's git, because GUI apps inherit a minimal `PATH`. Fetch and pull on macOS and Linux reuse SSH connections through a private control-master folder, one per SSH alias. `ssh` bypasses a socket left by a dead master and opens a new connection, and hooks git runs during a fetch or pull inherit the reuse options in `GIT_SSH_COMMAND`, which is harmless.
+
+Save version and Publish are the only writes Gitbox makes to a clone's history, and both stay on the happy path. `git.CommitContext` reads the working tree again, refuses with a typed reason (a detached HEAD, conflicts, an operation under way, partial staging, a selection or HEAD that moved, a signer that would prompt) and otherwise runs `git commit --only` on exactly the selected paths. The message goes in on stdin, hooks run, the account's identity is forced through the `GIT_AUTHOR_*` and `GIT_COMMITTER_*` variables, and the process runs without a terminal, so nothing can prompt. Before a signed commit, a probe signs a test payload through the same runner with a deadline, and a signer that needs input refuses the save instead of hanging. `git.PushContext` runs after a fetch under the same clone gate and transfer slot as **Fetch** and **Pull**: it pushes only when the branch is ahead and not behind, as a plain `git push` of the current branch to its upstream, never forced. A failure keeps its git code (`hook_rejected`, `signing_failed`, `protected_branch`, `push_rejected`, `diverged`, `write_denied`) and no git output. On a remote host both are served mutations that a read-only host refuses.
 
 The provider clients differ in how they authenticate:
 
@@ -140,7 +142,7 @@ The local session saves its last status in `status-snapshot.json`, owner-readabl
 
 Every event goes through one `EventSink`. Each event carries its session; the default session's events stay untagged on the wire. Long-running events also carry the host's config revision, a stable operation ID and a sequence that increases per process. The startup snapshot records the latest sequence with the config, so the renderer drops events the snapshot already covers and events from older revisions. I run `go generate ./cmd/gui` to update the TypeScript event types.
 
-A clone or pull that succeeds shows **Checking…** until its `status:one` arrives with the same operation ID, so an older check never overwrites a newer result.
+A clone or pull that succeeds shows **Checking…** until its `status:one` arrives with the same operation ID, so an older check never overwrites a newer result. A switch, save or publish has no terminal event: its check arrives as `status:action`, which the window applies at once before it reloads the open clone.
 
 ## Fetch pipeline
 

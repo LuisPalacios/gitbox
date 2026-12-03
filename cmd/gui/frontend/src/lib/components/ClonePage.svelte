@@ -54,7 +54,7 @@
       actions={repoActions(sourceKey, repoName, state, true, accountStatus)}
       issueActions={repoActions(sourceKey, repoName, state, false, accountStatus)}
       source={sourceKey} repo={repoName} credentialStatus={accountKey ? credentialStatuses[accountKey] : undefined}
-      onFixCredential={() => fixProofCredential(accountKey || sourceKey)} />
+      onFixCredential={() => fixProofCredential(accountKey || sourceKey)} onPull={() => shared.syncRepo(sourceKey, repoName)} />
   </div>
 </section>
 

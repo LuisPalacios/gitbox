@@ -692,6 +692,7 @@ var readOnlyCalls = []struct {
 	{"GetAllStatus", []any{}},
 	{"GetCheckGlobalGitignore", []any{}},
 	{"GetCollapsed", []any{}},
+	{"GetCommitPlan", []any{"acct", "org/repo"}},
 	{"GetConfig", []any{}},
 	{"GetConfigLoadError", []any{}},
 	{"GetConfigPath", []any{}},
@@ -877,6 +878,10 @@ var mutationCalls = []struct {
 	{"AddDiscoveredReposToFolder", []any{"acct", []string{"org/new2"}, testHome + "/custom"}, false},
 	{"RepairRepoIdentity", []any{"acct", "org/repo"}, true},
 	{"SwitchBranch", []any{"acct", "org/repo", "main", false}, true},
+	// Save version and Publish (#550): an empty selection is refused with a
+	// reason, and the host's provider is unreachable for the push's fetch.
+	{"CommitChanges", []any{"acct", "org/repo", "Save", []string{}, ""}, true},
+	{"PushBranch", []any{"acct", "org/repo", false}, true},
 	{"SetRepoContainer", []any{"acct", "org/repo", true}, false},
 	{"SetRepoWorkspace", []any{"acct", "org/repo", ""}, false},
 	{"IgnoreClone", []any{testHome + "/git/stray", true}, false},

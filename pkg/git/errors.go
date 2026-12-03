@@ -25,6 +25,14 @@ const (
 	CodeRepoNotFound   GitCode = "repo_not_found"
 	CodeUnsafeConfig   GitCode = "unsafe_config"
 	CodeUnknown        GitCode = "unknown"
+
+	// The codes of a save (commit) and a publish (push), #550.
+	CodeHookRejected    GitCode = "hook_rejected"
+	CodeSigningFailed   GitCode = "signing_failed"
+	CodeProtectedBranch GitCode = "protected_branch"
+	CodePushRejected    GitCode = "push_rejected"
+	CodeDiverged        GitCode = "diverged"
+	CodeWriteDenied     GitCode = "write_denied"
 )
 
 // maxStderr bounds the raw output a GitError keeps for diagnostics.
@@ -86,6 +94,12 @@ func newGitErrorContext(ctx context.Context, op string, err error, output []byte
 	}
 	e.Hint = "error.git." + string(e.Code)
 	return e
+}
+
+// codedError is the error of a refusal this package decides itself, before
+// or after running git: it carries the code and no output at all.
+func codedError(op string, code GitCode, cause error) *GitError {
+	return &GitError{Op: op, Code: code, Hint: "error.git." + string(code), Err: cause, ExitCode: -1}
 }
 
 // failure builds the error for a git command that the runner ran: the text
