@@ -6,7 +6,7 @@
 
 ## Preferencias
 
-![La página de Preferencias con el índice de secciones, el campo de búsqueda y las opciones General y Este ordenador](../../assets/screenshot-preferences.png)
+![La página de Preferencias con el índice de secciones, el campo de búsqueda y las opciones General y Este ordenador](../../assets/es/screenshot-preferences.png)
 
 El icono del engranaje abre **Preferencias** en lugar de la vista actual; **Volver**, el engranaje o **Esc** regresan. El índice salta a cada sección, **Buscar en preferencias** filtra las opciones por nombre y significado, y cada botón **?** explica su opción.
 
@@ -60,7 +60,7 @@ En una ventana local, **Exportar diagnóstico…** muestra primero el JSON exact
 - Los ajustes que son opciones de una lista, como el tema o el intervalo de la comprobación rápida, conservan su valor. Las rutas, las URL, los nombres de host, los nombres y los comandos aparecen solo como un recuento o como presentes.
 - Las versiones, los códigos y tiempos de las operaciones recientes, la profundidad de la cola y los tiempos de arranque lo completan.
 
-La exportación se niega a producir un archivo que aún contenga texto que parezca privado, como una URL, una dirección de correo, una ruta absoluta o un token.
+La exportación se niega a escribir un archivo que aún contenga texto que parezca privado. Eso incluye una URL, una dirección de correo, una ruta absoluta o un token.
 
 ## Raíces de clonado
 
@@ -73,7 +73,7 @@ Abre **Preferencias → Este ordenador → Clones** y haz clic en **Cambiar** ju
 - **✕** quita una raíz. Cuando hay clones bajo ella, Gitbox pide olvidarlos con **Olvidar y quitar**; sus archivos se quedan en el disco.
 - **Profundidad de escaneo anidado** fija cuántos niveles por debajo de un contenedor busca Gitbox clones anidados (1 por defecto).
 
-Con dos o más raíces, **Clonar** y **Añadir y Pull** en una fila, y los primeros proyectos de una cuenta nueva, preguntan el destino, con la raíz de la cuenta por defecto, que la cuenta recuerda. **Pull de todo** nunca pregunta.
+Con dos o más raíces, **Clonar** y **Añadir y Pull** en una fila, y los primeros proyectos de una cuenta nueva, preguntan el destino. La raíz de la cuenta va primero, y la cuenta la recuerda. **Pull de todo** nunca pregunta.
 
 Gitbox compara las rutas de los clones como lo hace cada sistema de archivos: Windows ignora mayúsculas y minúsculas, macOS consulta al volumen y Linux comprueba la carpeta. Se niega a colocar, adoptar o volver a enlazar un clon en una carpeta inaccesible o ya en uso. Cuando dos entradas existentes apuntan a la misma carpeta, **Requiere atención** muestra ambas; corrige la entrada errónea, y Gitbox conserva los dos registros hasta entonces.
 
@@ -126,7 +126,7 @@ Gitbox busca harnesses dos segundos después de arrancar, cada diez minutos y al
 
 Claude Code, Codex, GitHub Copilot CLI y Mistral Vibe guardan su sesión, sus ajustes y su historial en una carpeta que una variable puede mover: `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME` y `VIBE_HOME`. Para mantener una sesión por cuenta, abre **Editar cuenta → Carpetas de los harnesses de IA** y da a un harness una carpeta absoluta, como `/Users/me/.claude-work`. Cuando ese harness se abre desde los clones o la carpeta de la cuenta, Gitbox asigna la carpeta a la variable para ese harness. Sin carpeta, el harness arranca con el entorno sin cambios.
 
-El editor rechaza una ruta relativa o un archivo. Una carpeta que todavía no existe se guarda y se señala en el editor y en la tarjeta de cuenta; el harness la recibe igualmente, y algunos harnesses la crean mientras que otros avisan. Un valor que no es absoluto, de una edición a mano, bloquea ese harness hasta que lo corrijas. En Windows, un shell Command Prompt dentro de una aplicación de terminal como Windows Terminal rechaza una carpeta con un carácter especial para él, como `%`, `&`, `(` o `;`, o con espacios dobles; un perfil de PowerShell o de Git Bash la transmite. Las carpetas son rutas, nunca secretos, pertenecen a este ordenador y quedan fuera de las recetas de flota. La clave es [`harness_profiles`](config-reference.md#claves-de-cuenta).
+El editor rechaza una ruta relativa o un archivo. Una carpeta que todavía no existe se guarda y se señala en el editor y en la tarjeta de cuenta. El harness la recibe igualmente: algunos harnesses la crean y otros avisan. Un valor que no es absoluto, de una edición a mano, bloquea ese harness hasta que se corrige. En Windows, un shell Command Prompt dentro de una aplicación de terminal como Windows Terminal rechaza algunas carpetas. Eso incluye una carpeta con un carácter especial para él, como `%`, `&`, `(` o `;`, o con espacios dobles. Un perfil de PowerShell o de Git Bash la transmite. Las carpetas son rutas, nunca secretos, pertenecen a este ordenador y quedan fuera de las recetas de flota. La clave es [`harness_profiles`](config-reference.md#claves-de-cuenta).
 
 ## Cuenta de la CLI de GitHub
 
@@ -140,39 +140,39 @@ Un contenedor multi-repo es un clon que guarda otros clones en su árbol de trab
 
 ### Archivos de workspace
 
-Un clon con un archivo `.code-workspace` en su raíz se convierte por sí mismo en contenedor, registrado en `repo.workspace`. Con dos o más archivos, la fila muestra **elegir workspace** hasta que se elige uno; **Elegir workspace…** en el menú ⋯ lo cambia, y Gitbox lo recuerda en `repo.workspace_preferred`. Gitbox olvida un archivo preferido después de que dos lecturas correctas no lo encuentren. Cuando no puede leer la raíz, conserva el último workspace conocido y atenúa el icono 📁; pasa el ratón por encima para ver los detalles. La detección de workspaces se ejecuta al arrancar, al recibir el foco, después de **Fetch de todo** y cuando cambian las raíces. Un contenedor conserva su marca cuando su archivo desaparece.
+Un clon con un archivo `.code-workspace` en su raíz se convierte por sí mismo en contenedor, registrado en `repo.workspace`. Con dos o más archivos, la fila muestra **elegir workspace** hasta que se elige uno. **Elegir workspace…** en el menú ⋯ lo cambia, y Gitbox lo recuerda en `repo.workspace_preferred`. Gitbox olvida un archivo preferido después de que dos lecturas correctas no lo encuentren. Cuando no puede leer la raíz, conserva el último workspace conocido y atenúa el icono 📁. Pasa el ratón por encima para ver los detalles. La detección de workspaces se ejecuta al arrancar, al recibir el foco, después de **Fetch de todo** y cuando cambian las raíces. Un contenedor conserva su marca cuando su archivo desaparece.
 
-En un contenedor con archivo de workspace, VS Code y sus forks (VS Code Insiders, VSCodium, Cursor, Windsurf) abren el archivo `.code-workspace`; los demás editores abren la carpeta.
+En un contenedor con archivo de workspace, VS Code y sus forks abren el archivo `.code-workspace`. Esos forks son VS Code Insiders, VSCodium, Cursor y Windsurf. Los demás editores abren la carpeta.
 
 ### Clones dentro de un contenedor
 
 Los clones dentro de un contenedor se muestran sangrados debajo de él. Gitbox busca hasta la profundidad de escaneo anidado por debajo del contenedor y por debajo de cada carpeta de workspace que contiene. Los clones anidados se unen a su propia cuenta en el sitio, con un `clone_folder` absoluto, y nunca se mueven.
 
-Una carpeta de workspace dentro del contenedor que aún no está en el disco se muestra como una fila atenuada **sin clonar**. Un enlace que apunta fuera del contenedor muestra una fila atenuada **Fuera del contenedor**: **Buscar en disco** busca clones allí para adoptarlos uno a uno. Las carpetas de workspace fuera del contenedor se quedan bajo su propia cuenta. Gitbox lee hasta 1 MiB por archivo de workspace; pasa el ratón por el icono del workspace cuando falla la lectura o el análisis. El contenedor, los clones que lista su workspace y sus carpetas sin clonar muestran el nombre en azul.
+Una carpeta de workspace dentro del contenedor que aún no está en el disco se muestra como una fila atenuada **sin clonar**. Un enlace que apunta fuera del contenedor muestra una fila atenuada **Fuera del contenedor**. **Buscar en disco** busca clones allí para adoptarlos uno a uno. Las carpetas de workspace fuera del contenedor se quedan bajo su propia cuenta. Gitbox lee hasta 1 MiB por archivo de workspace. Pasa el ratón por el icono del workspace cuando falla la lectura. El contenedor, los clones que lista su workspace y sus carpetas sin clonar muestran el nombre en azul.
 
 ### Contenedores sin archivo de workspace
 
-En **Mantenimiento** del menú ⋯, **Marcar como contenedor multi-repo** convierte cualquier clon en contenedor, **Desmarcar como contenedor multi-repo** lo revierte y **Volver a buscar clones anidados** busca de nuevo. Un contenedor con archivo de workspace no tiene la entrada **Desmarcar**. Los clones encontrados fuera de la estructura estándar `<root>/<account>/<org|user>/<repo>` se añaden donde están, con un `clone_folder` absoluto.
+El menú ⋯ tiene tres entradas en **Mantenimiento**. **Marcar como contenedor multi-repo** convierte cualquier clon en contenedor. **Desmarcar como contenedor multi-repo** lo deshace. **Volver a buscar clones anidados** busca de nuevo. Un contenedor con archivo de workspace no tiene la entrada **Desmarcar como contenedor multi-repo**. Los clones encontrados fuera de la estructura estándar `<root>/<account>/<org|user>/<repo>` se añaden donde están, con un `clone_folder` absoluto.
 
 ## Recetas de flota
 
 Una receta de flota lleva cuentas y proyectos a otro ordenador. En la ventana principal, abre **Preferencias → Este ordenador → Configuración → Receta de flota → Exportar receta** y revisa el JSON antes de guardarlo. La receta incluye los servidores de los proveedores, los nombres de usuario, los tipos de credencial, los proyectos gestionados y las ranuras lógicas de raíz. Deja fuera las claves locales de cuenta, las identidades de autor de Git, las credenciales y las carpetas absolutas de los clones.
 
-En el otro ordenador, configura las raíces de clonado, elige **Importar receta**, asigna cada ranura a una raíz, introduce el nombre y el correo de autor de Git de cada cuenta nueva y revisa la tabla antes de **Aplicar receta**. Resuelve antes las colisiones. Gitbox solo añade entradas y conserva las existentes. Las recetas de versiones anteriores pueden incluir definiciones extra que Gitbox ignora. Después usa **Arreglar credencial** en cada cuenta nueva y descarga los proyectos.
+En el otro ordenador, configura las raíces de clonado y elige **Importar receta**. Asigna cada ranura a una raíz e introduce el nombre y el correo de autor de Git de cada cuenta nueva. Revisa la tabla y después elige **Aplicar receta**. Resuelve antes las colisiones. Gitbox solo añade entradas y conserva las existentes. Las recetas de versiones anteriores pueden incluir definiciones extra que Gitbox ignora. Después usa **Arreglar credencial** en cada cuenta nueva y descarga los proyectos.
 
 ## Actualizaciones y vuelta atrás
 
 Gitbox busca actualizaciones al arrancar y cada seis horas. Cuando hay una versión más reciente, aparece una píldora ámbar junto al título. Haz clic en ella para instalarla en el sitio. Gitbox verifica la firma y el checksum de la release y rechaza una actualización que falle cualquiera de las dos comprobaciones ([Publicar releases](releasing.md) explica la firma). Sustituye lo que hay instalado junto a la app, el bundle `GitboxApp.app` completo en macOS, y reinicia. Si la versión nueva no puede arrancarse sola, la píldora ofrece **Salir**; arranca la app de nuevo. La ✕ oculta la píldora hasta el siguiente arranque.
 
-Cuando el actualizador habla con GitHub, envía un `GITHUB_TOKEN` del entorno, si existe, solo por HTTPS a los hosts propios de GitHub, y lo descarta en cualquier redirección a otro sitio. La extracción rechaza rutas inseguras, enlaces, más de 2.000 entradas o más de 512 MiB.
+Cuando el actualizador habla con GitHub, puede enviar un `GITHUB_TOKEN` del entorno. Lo envía solo por HTTPS a los hosts propios de GitHub, y lo descarta en cualquier redirección a otro sitio. La extracción rechaza rutas inseguras, enlaces, más de 2.000 entradas o más de 512 MiB.
 
-En Windows, cuando la carpeta de instalación necesita derechos de administrador, Windows pide aprobación. Un asistente comprueba la firma, la etiqueta, el checksum y que la release es más reciente, espera hasta 60 segundos a que Gitbox se cierre y después sustituye `GitboxApp.exe` y nada más.
+En Windows, cuando la carpeta de instalación necesita derechos de administrador, Windows pide aprobación. Un asistente comprueba la firma, la etiqueta, el checksum y que la release es más reciente. Espera hasta 60 segundos a que Gitbox se cierre y después sustituye `GitboxApp.exe` y nada más.
 
 La AppImage de Linux solo avisa: la píldora abre la página de la release, y la AppImage nueva sustituye a mano al archivo antiguo.
 
 ### Volver a la versión anterior
 
-Gitbox conserva la versión anterior junto a la nueva. Si el primer arranque después de una actualización se interrumpe, el siguiente arranque ofrece **Volver a la versión anterior** para restaurarla, o **Conservar esta versión** cuando la nueva funciona. La copia de seguridad dura hasta siete días y se comprueba antes de restaurarla.
+Gitbox conserva la versión anterior junto a la nueva. Cuando el primer arranque después de una actualización se corta, el siguiente arranque ofrece **Volver a la versión anterior** para restaurar la antigua. Cuando la nueva funciona, **Conservar esta versión** la mantiene. La copia de seguridad dura hasta siete días y se comprueba antes de restaurarla.
 
 Si la app nueva no puede arrancar en Windows, recupérala a mano:
 

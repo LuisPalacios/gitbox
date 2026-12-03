@@ -1,0 +1,76 @@
+# Bold texts in readme.md, docs/ and docs/es/ that are not Gitbox UI labels.
+# scripts/ui_labels.py checks every other bold span against the i18n.ts catalog
+# of its language and reports an entry here that no document uses any more.
+# One exact bold text per line; "file: <path>" skips a whole document.
+
+# Release notes describe the labels of past versions.
+file: docs/release-notes.md
+file: docs/es/release-notes.md
+
+# Names the app shows verbatim, outside the catalog: the logo, providers,
+# credential types and the URL field of the account form.
+GitBox
+GitHub
+GitLab
+Gitea
+Forgejo
+Bitbucket
+GCM
+SSH
+URL
+
+# Platforms, terminals and tools that open a list item.
+macOS
+Linux
+Windows
+Windows Terminal
+WezTerm
+Go
+Ed25519
+
+# Labels of other software: macOS, Windows, the provider token pages,
+# GitHub settings and password managers.
+Allow
+Allow another app
+Change settings
+Local Network
+Private
+Public
+Remote Login
+System Settings → Privacy & Security → Local Network
+System Settings → General → Sharing → Remote Login
+Windows Security → Firewall & network protection → Allow an app through firewall
+Create API token with scopes
+repository
+user
+organization
+Settings
+Settings → Developer
+New Item → SSH Key → Add Private Key → Generate New Key
+New → SSH key
+Enable SSH agent
+Use the SSH agent
+OpenSSH Authentication Agent
+
+# Run-in headings of lists, in English and Spanish:
+# architecture parts, session and SSH-host notes and gate lanes.
+The work
+El trabajo
+The window
+La ventana
+Both
+Ambos
+After a restart
+Tras reiniciar
+Quiet ~/.zshenv
+Silencia ~/.zshenv
+Protected folders
+Carpetas protegidas
+No Gatekeeper prompt
+Sin aviso de Gatekeeper
+mac
+linux
+win
+remote-it
+partial
+parcial

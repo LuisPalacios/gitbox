@@ -31,13 +31,13 @@ El formato actual es la versión 6. Gitbox lee las versiones 2 a 6, migra en mem
 - v4 → v5 elimina la antigua sección `workspaces`; el siguiente escaneo del disco rellena `repo.workspace`.
 - v5 → v6 elimina una sección retirada. Lo que configuró en un proveedor sigue funcionando allí.
 
-Cualquier otra versión es un error, así que una build más antigua rechaza un archivo más nuevo; volver a una versión anterior requiere una copia de seguridad de antes de la actualización. Gitbox elimina claves retiradas como `experimental_remote` y convierte la lista heredada `terminals`. Los cambios aditivos nunca suben la versión.
+Cualquier otra versión es un error, así que una build más antigua rechaza un archivo más nuevo. Volver a una build anterior requiere una copia de seguridad de antes de la actualización. Gitbox elimina claves retiradas como `experimental_remote` y convierte la lista heredada `terminals`. Los cambios aditivos nunca suben la versión.
 
-Gitbox conserva los miembros desconocidos de `global`, de las cuentas, de las fuentes y de los repos, y los vuelve a escribir sin cambios; no tienen ningún efecto. Las builds publicadas antes de esta regla los eliminan al guardar.
+Gitbox conserva los miembros desconocidos de `global`, de las cuentas, de las fuentes y de los repos, y los vuelve a escribir sin cambios. No tienen ningún efecto. Las builds publicadas antes de esta regla los eliminan al guardar.
 
 ## Copias de seguridad y guardado seguro
 
-Antes de cada guardado relevante, Gitbox copia el archivo a una copia de seguridad con fecha en la misma carpeta, como `gitbox-20260401-143025.json`, y conserva las 10 más recientes. Las copias del mismo segundo reciben un sufijo de `-1` a `-9`; pasadas diez, Gitbox avisa y omite la copia, pero guarda igualmente. Los guardados que solo cambian la posición de la ventana, la disposición plegada o el tema no hacen copia. La pantalla de recuperación restaura cualquier copia (consulta [customizing.md](customizing.md)).
+Antes de cada guardado real, Gitbox copia el archivo a una copia de seguridad con fecha en la misma carpeta, como `gitbox-20260401-143025.json`. Conserva las 10 más recientes. Las copias del mismo segundo reciben un sufijo de `-1` a `-9`. Pasadas diez, Gitbox avisa y omite la copia, pero guarda igualmente. Los guardados que solo cambian la posición de la ventana, la disposición plegada o el tema no hacen copia. La pantalla de recuperación restaura cualquier copia (consulta [customizing.md](customizing.md)).
 
 Cada guardado sincroniza un archivo temporal y lo renombra sobre el activo, conservando sus permisos. Límites:
 
@@ -46,7 +46,7 @@ Cada guardado sincroniza un archivo temporal y lo renombra sobre el activo, cons
 - Un corte de corriente todavía puede perder la entrada de la carpeta.
 - Los sistemas de archivos sin enlaces duros omiten la copia con un aviso y guardan igualmente.
 
-Varios procesos de Gitbox pueden escribir el archivo. Cada uno toma `gitbox.json.lock` y combina los cambios de preferencias y de disposición. Un cambio en conflicto en cuentas, fuentes o repos recarga el archivo e informa de que el cambio no se ha guardado.
+Varios procesos de Gitbox pueden escribir el archivo. Cada uno toma `gitbox.json.lock` y combina los cambios de preferencias y de disposición. Un cambio en cuentas, fuentes o repos que choca con otro recarga el archivo. Gitbox informa entonces de que el cambio no se ha guardado.
 
 ## Rutas de los clones
 
@@ -59,7 +59,7 @@ Un clon vive tres niveles por debajo de una raíz de clones:
       blog/                 <- parte repo, o repo.clone_folder
 ```
 
-La raíz es `repo.root`, si no `source.root`, y si no la primera de `global.roots`. `repo.id_folder` es siempre relativa. Un `repo.clone_folder` absoluto (que empieza por `/` o `~`) sustituye la ruta completa, y uno que empieza por `../` también, relativo a la raíz.
+La raíz es `repo.root`, si no `source.root`, y si no la primera de `global.roots`. `repo.id_folder` es siempre relativa. Un `repo.clone_folder` absoluto, que empieza por `/` o `~`, sustituye la ruta completa. Uno que empieza por `../` también, relativo a la raíz.
 
 Cambiar la raíz de una fuente o la raíz por defecto fija los clones existentes a su raíz, así que ninguno se mueve. Los clones fuera de esta estructura llevan un `clone_folder` absoluto. Gitbox compara las rutas con las reglas de mayúsculas y minúsculas de cada sistema de archivos y rechaza un destino que colisiona.
 

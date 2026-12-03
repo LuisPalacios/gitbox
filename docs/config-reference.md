@@ -31,13 +31,13 @@ The current format is version 6. Gitbox reads versions 2 to 6, migrates older fi
 - v4 → v5 drops the old `workspaces` section; the next disk scan fills `repo.workspace`.
 - v5 → v6 drops a retired section. Anything it set up on a provider keeps running there.
 
-Any other version is an error, so an older build refuses a newer file; a downgrade needs a backup from before the upgrade. Gitbox drops retired keys such as `experimental_remote` and converts the legacy `terminals` list. Additive changes never bump the version.
+Any other version is an error, so an older build refuses a newer file. Going back to an older build needs a backup from before the upgrade. Gitbox drops retired keys such as `experimental_remote` and converts the legacy `terminals` list. Additive changes never bump the version.
 
-Gitbox keeps unknown members of `global`, accounts, sources and repos and writes them back unchanged; they have no effect. Builds released before this rule drop them on save.
+Gitbox keeps unknown members of `global`, accounts, sources and repos, and writes them back unchanged. They have no effect. Builds released before this rule drop them on save.
 
 ## Backups and safe saves
 
-Before every meaningful save, Gitbox copies the file to a dated backup in the same folder, such as `gitbox-20260401-143025.json`, and keeps the 10 most recent. Backups in the same second get a `-1` to `-9` suffix; past ten, Gitbox warns and skips the backup but still saves. Saves that only change the window position, folded layout or theme take no backup. The recovery screen restores any backup (see [customizing.md](customizing.md)).
+Before every real save, Gitbox copies the file to a dated backup in the same folder, such as `gitbox-20260401-143025.json`. It keeps the 10 most recent. Backups in the same second get a `-1` to `-9` suffix. Past ten, Gitbox warns and skips the backup, but still saves. Saves that only change the window position, folded layout or theme take no backup. The recovery screen restores any backup (see [customizing.md](customizing.md)).
 
 Each save syncs a temporary file and renames it over the live one, keeping its permissions. Limits:
 
@@ -46,7 +46,7 @@ Each save syncs a temporary file and renames it over the live one, keeping its p
 - A power loss can still lose the folder entry.
 - Filesystems without hard links skip the backup with a warning and still save.
 
-Several Gitbox processes can write the file. Each takes `gitbox.json.lock` and merges preference and layout changes. A conflicting change to accounts, sources or repos reloads the file and reports that the change was not saved.
+Several Gitbox processes can write the file. Each takes `gitbox.json.lock` and merges preference and layout changes. A change to accounts, sources or repos that clashes with another reloads the file. Gitbox then reports that the change was not saved.
 
 ## Clone paths
 
@@ -59,7 +59,7 @@ A clone lives three levels below a clone root:
       blog/                 <- repo part, or repo.clone_folder
 ```
 
-The root is `repo.root`, else `source.root`, else the first of `global.roots`. `repo.id_folder` is always relative. An absolute `repo.clone_folder` (starting with `/` or `~`) replaces the whole path, and one starting with `../` does too, relative to the root.
+The root is `repo.root`, else `source.root`, else the first of `global.roots`. `repo.id_folder` is always relative. An absolute `repo.clone_folder`, starting with `/` or `~`, replaces the whole path. One starting with `../` does too, relative to the root.
 
 Changing a source's root or the default root pins existing clones to their root, so none moves. Clones outside this layout carry an absolute `clone_folder`. Gitbox compares paths with each filesystem's case rules and refuses a colliding destination.
 

@@ -15,7 +15,7 @@
 #
 # Checks: gofmt vet server staticcheck modernize govulncheck deadcode test
 #         svelte frontend-test build funnel npm-install npm-audit shellcheck actionlint markdown
-#         docs-parity harness bootstrap selftest fuzz (fuzz requires HEALTH_FUZZ=1)
+#         docs-parity ui-labels harness bootstrap selftest fuzz (fuzz requires HEALTH_FUZZ=1)
 #
 # An unknown check or option, or fuzz without HEALTH_FUZZ=1, exits 2 before
 # any check runs. A run in which no check ran fails.
@@ -37,7 +37,7 @@ cd "$(git rev-parse --show-toplevel)" || exit 1
 # Each check has one "want" line in Main; the selftest check keeps both in step.
 CHECKS="gofmt vet server staticcheck modernize govulncheck deadcode test fuzz
 svelte frontend-test build funnel npm-install npm-audit
-shellcheck bootstrap actionlint markdown docs-parity harness selftest"
+shellcheck bootstrap actionlint markdown docs-parity ui-labels harness selftest"
 CHECK_GROUPS="go"
 
 # Pinned tool versions. Bump deliberately; a new release can add findings.
@@ -483,10 +483,20 @@ run_markdown() {
 }
 
 run_docs_parity() {
-    # The checker's own tests first, then the docs it checks.
+    # The checkers' own tests first, then the docs they check. The
+    # readability report never fails, but its tests do.
     uv run -q scripts/test_docs_parity.py >"$tmp/docs-parity-test.full" 2>&1 \
         || { cat "$tmp/docs-parity-test.full"; return 1; }
+    uv run -q scripts/test_readability.py >"$tmp/readability-test.full" 2>&1 \
+        || { cat "$tmp/readability-test.full"; return 1; }
     uv run -q scripts/docs_parity.py
+}
+
+run_ui_labels() {
+    # The checker's own tests first, then every bold UI label against i18n.ts.
+    uv run -q scripts/test_ui_labels.py >"$tmp/ui-labels-test.full" 2>&1 \
+        || { cat "$tmp/ui-labels-test.full"; return 1; }
+    uv run -q scripts/ui_labels.py
 }
 
 run_harness() {
@@ -532,6 +542,7 @@ want selftest x     && check selftest run_selftest
 want actionlint x   && need actionlint actionlint        && check actionlint run_actionlint
 want markdown x     && need pnpm markdown               && check markdown   run_markdown
 want docs-parity x  && need uv docs-parity && check docs-parity run_docs_parity
+want ui-labels x    && need uv ui-labels   && check ui-labels   run_ui_labels
 want harness x      && need uv harness && need pnpm harness && need node harness \
                     && check harness run_harness
 

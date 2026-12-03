@@ -60,7 +60,7 @@ In a local window, **Export diagnostics…** shows the exact JSON first; **Save 
 - Settings that are choices from a list, such as the theme or the quick check interval, keep their value. Paths, URLs, host names, names and commands appear only as a count or as present.
 - Versions, recent operation codes and timings, queue depth and startup timings complete it.
 
-The export refuses to produce a file that still holds text that looks private, such as a URL, an email address, an absolute path or a token.
+The export refuses to write a file that still holds text that looks private. That covers a URL, an email address, an absolute path or a token.
 
 ## Clone roots
 
@@ -73,7 +73,7 @@ Open **Preferences → This computer → Clones** and click **Change** next to *
 - **✕** removes a root. When clones live under it, Gitbox asks to forget them with **Forget and remove**; their files stay on disk.
 - **Nested scan depth** sets how many levels below a container Gitbox looks for nested clones (default 1).
 
-With two or more roots, a row's **Clone**, **Add & Pull** and the first projects of a new account ask where to go, defaulting to the account's root, which the account remembers. **Pull all** never asks.
+With two or more roots, a row's **Clone**, **Add & Pull** and the first projects of a new account ask where to go. The account's root comes first, and the account remembers it. **Pull all** never asks.
 
 Gitbox compares clone paths the way each file system does: Windows ignores case, macOS asks the volume and Linux checks the folder. It refuses to place, adopt or relink a clone into a folder that is inaccessible or already used. When two existing entries resolve to the same folder, **Needs attention** lists both; correct the wrong entry, and Gitbox keeps both records until then.
 
@@ -126,7 +126,7 @@ Gitbox looks for harnesses two seconds after launch, every ten minutes and on fo
 
 Claude Code, Codex, GitHub Copilot CLI and Mistral Vibe keep their login, settings and history in a folder that a variable can move: `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME` and `VIBE_HOME`. To keep one login per account, open **Edit account → AI harness folders** and give a harness an absolute folder, such as `/Users/me/.claude-work`. When that harness opens from the account's clones or folder, Gitbox sets the variable to the folder for that harness. Without a folder the harness starts with the environment unchanged.
 
-The editor refuses a relative path or a file. A folder that does not exist yet is saved and flagged in the editor and on the account card; the harness still gets it, and some harnesses create it while others report it. A value that is not absolute, from a hand edit, blocks that harness until you fix it. On Windows, a Command Prompt shell inside a terminal app such as Windows Terminal refuses a folder with a character special to it, such as `%`, `&`, `(` or `;`, or with doubled spaces; a PowerShell or Git Bash profile carries it. The folders are paths, never secrets, belong to this computer and stay out of fleet recipes. The key is [`harness_profiles`](config-reference.md#account-keys).
+The editor refuses a relative path or a file. A folder that does not exist yet is saved and flagged in the editor and on the account card. The harness still gets it: some harnesses create it, others report it. A value that is not absolute, from a hand edit, blocks that harness until it is fixed. On Windows, a Command Prompt shell inside a terminal app such as Windows Terminal refuses some folders. That covers a folder with a character special to it, such as `%`, `&`, `(` or `;`, or with doubled spaces. A PowerShell or Git Bash profile carries it. The folders are paths, never secrets, belong to this computer and stay out of fleet recipes. The key is [`harness_profiles`](config-reference.md#account-keys).
 
 ## GitHub CLI account
 
@@ -140,39 +140,39 @@ A multi-repo container is a clone that holds other clones in its working tree, f
 
 ### Workspace files
 
-A clone with a `.code-workspace` file at its root becomes a container by itself, recorded in `repo.workspace`. With two or more files, the row shows **choose workspace** until one is picked; **Choose workspace…** in the ⋯ menu changes it, and Gitbox remembers it in `repo.workspace_preferred`. Gitbox forgets a preferred file after two successful reads find it missing. When it cannot read the root, it keeps the last known workspace and dims the 📁 icon; hover it for details. Workspace detection runs at startup, on focus, after **Fetch all** and when the roots change. A container keeps its mark when its file disappears.
+A clone with a `.code-workspace` file at its root becomes a container by itself, recorded in `repo.workspace`. With two or more files, the row shows **choose workspace** until one is picked. **Choose workspace…** in the ⋯ menu changes it, and Gitbox remembers it in `repo.workspace_preferred`. Gitbox forgets a preferred file after two successful reads find it missing. When it cannot read the root, it keeps the last known workspace and dims the 📁 icon. Hover it for details. Workspace detection runs at startup, on focus, after **Fetch all** and when the roots change. A container keeps its mark when its file disappears.
 
-On a container with a workspace file, VS Code and its forks (VS Code Insiders, VSCodium, Cursor, Windsurf) open the `.code-workspace` file; other editors open the folder.
+On a container with a workspace file, VS Code and its forks open the `.code-workspace` file. Those forks are VS Code Insiders, VSCodium, Cursor and Windsurf. Other editors open the folder.
 
 ### Clones below a container
 
 Clones inside a container show indented below it. Gitbox looks down to the nested scan depth below the container and below each workspace folder inside it. Nested clones join their own account in place with an absolute `clone_folder` and never move.
 
-A workspace folder inside the container that is not on disk yet shows as a dimmed **not cloned** row. A link that resolves outside the container shows a dimmed **Outside the container** row: **Find on disk** looks for clones there to adopt one by one. Workspace folders outside the container stay under their own account. Gitbox reads up to 1 MiB per workspace file; hover the workspace icon when reading or parsing fails. The container, the clones its workspace lists and their not-cloned folders show their names in blue.
+A workspace folder inside the container that is not on disk yet shows as a dimmed **not cloned** row. A link that leads outside the container shows a dimmed **Outside the container** row. **Find on disk** looks for clones there to adopt one by one. Workspace folders outside the container stay under their own account. Gitbox reads up to 1 MiB per workspace file. Hover the workspace icon when reading fails. The container, the clones its workspace lists and their not-cloned folders show their names in blue.
 
 ### Containers without a workspace file
 
-Under **Maintenance** in the ⋯ menu, **Mark as multi-repo container** turns any clone into a container, **Unmark as multi-repo container** reverts it, and **Re-scan for nested clones** looks again. A container with a workspace file has no **Unmark** entry. Clones found outside the standard layout `<root>/<account>/<org|user>/<repo>` are added where they are, with an absolute `clone_folder`.
+The ⋯ menu holds three entries under **Maintenance**. **Mark as multi-repo container** turns any clone into a container. **Unmark as multi-repo container** turns it back. **Re-scan for nested clones** looks again. A container with a workspace file has no **Unmark as multi-repo container** entry. Clones found outside the standard layout `<root>/<account>/<org|user>/<repo>` are added where they are, with an absolute `clone_folder`.
 
 ## Fleet recipes
 
 A fleet recipe moves accounts and projects to another computer. In the main window, open **Preferences → This computer → Configuration → Fleet recipe → Export recipe** and review the JSON before saving. The recipe carries provider servers, usernames, credential types, tracked projects and logical root slots. It leaves out local account keys, Git author identities, credentials and absolute clone folders.
 
-On the other computer, set up the clone roots, choose **Import recipe**, map each slot to a root, enter each new account's Git author name and email, and review the table before **Apply recipe**. Resolve collisions first. Gitbox only adds entries and keeps existing ones. Recipes from earlier builds may list extra definitions that Gitbox ignores. Then use **Fix credential** on each new account and download the projects.
+On the other computer, set up the clone roots and choose **Import recipe**. Map each slot to a root and enter each new account's Git author name and email. Review the table, then choose **Apply recipe**. Resolve collisions first. Gitbox only adds entries and keeps existing ones. Recipes from earlier builds may list extra definitions that Gitbox ignores. Then use **Fix credential** on each new account and download the projects.
 
 ## Updates and rollback
 
 Gitbox checks for updates at launch and every six hours. When a newer version is out, an amber pill appears next to the title. Click it to install in place. Gitbox verifies the release signature and checksum and refuses an update that fails either check ([Releasing](releasing.md) explains the signature). It replaces what is installed next to the app, the whole `GitboxApp.app` bundle on macOS, and restarts. If the new version cannot start itself, the pill offers **Quit**; start the app again. The ✕ hides the pill until the next launch.
 
-When the updater talks to GitHub, it sends a `GITHUB_TOKEN` from the environment, if set, only over HTTPS to GitHub's own hosts, and drops it on any redirect elsewhere. Extraction refuses unsafe paths, links, more than 2,000 entries or 512 MiB.
+When the updater talks to GitHub, it may send a `GITHUB_TOKEN` from the environment. It sends it only over HTTPS to GitHub's own hosts, and drops it on any redirect elsewhere. Extraction refuses unsafe paths, links, more than 2,000 entries or 512 MiB.
 
-On Windows, when the install folder needs administrator rights, Windows asks for approval. A helper checks the signature, tag, checksum and that the release is newer, waits up to 60 seconds for Gitbox to close, then replaces `GitboxApp.exe` and nothing else.
+On Windows, when the install folder needs administrator rights, Windows asks for approval. A helper checks the signature, the tag, the checksum and that the release is newer. It waits up to 60 seconds for Gitbox to close, then replaces `GitboxApp.exe` and nothing else.
 
 The Linux AppImage only notifies: the pill opens the release page, and the new AppImage replaces the old file by hand.
 
 ### Rolling back
 
-Gitbox keeps the previous version beside the new one. If the first launch after an update is interrupted, the next launch offers **Roll back** to restore it, or **Keep this version** once the new one works. The backup lasts up to seven days and is checked before restoring.
+Gitbox keeps the previous version beside the new one. When the first launch after an update is cut short, the next launch offers **Roll back** to restore the old one. Once the new one works, **Keep this version** keeps it. The backup lasts up to seven days and is checked before restoring.
 
 If the new app cannot start on Windows, recover by hand:
 

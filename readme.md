@@ -1,10 +1,18 @@
+<h1 align="center">
+  <img src="assets/logo.svg" width="64" alt="Gitbox logo"><br>
+  Gitbox
+</h1>
+
+<p align="center">One desktop app for every Git account</p>
+
+Gitbox keeps each of your Git accounts apart, with its own identity and credential, and shows every project you cloned from them, its state, its history and the next safe step, in one window.
+
 <p align="center">
-  <img src="assets/logo.svg" width="128" alt="gitbox">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-hero-dark.png">
+    <img src="assets/screenshot-hero.png" alt="Gitbox with one GitHub account whose credential works and three projects, each marked Up to date, with buttons to open it in an AI harness, an editor or a terminal" width="720">
+  </picture>
 </p>
-
-<h1 align="center">Gitbox</h1>
-
-<p align="center"><strong>One desktop app for every Git account: identities, credentials and clones in one place.</strong></p>
 
 <p align="center">
   <a href="https://github.com/LuisPalacios/gitbox/actions/workflows/ci.yml"><img src="https://github.com/LuisPalacios/gitbox/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
@@ -12,38 +20,38 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/LuisPalacios/gitbox" alt="MIT license" /></a>
 </p>
 
+## What it does
+
+I have a personal GitHub, a work GitLab and a Forgejo at home. Without care, they end in mixed-up sign-ins, versions saved under the wrong name, and the same setup done by hand on every computer.
+
+Gitbox sets up each account once, with its own credential: a browser sign-in, a token or an SSH key. It finds the account's projects on the server and downloads them into a clear folder tree, always as that account. Each clone's `.git/config` shows the setup, so nothing is hidden.
+
+The window then tells me which projects need me. **Needs attention** lists only the accounts and clones with something to do, and **Pull all** brings every clean clone up to date. Gitbox never touches a clone with unsaved work.
+
+One click opens a project in an editor, a terminal, the file manager or an AI harness such as Claude Code. Another tab manages the clones of a Linux machine or a Mac over SSH.
+
+Gitbox runs on Windows, macOS and Linux. It works with GitHub, GitLab, Gitea, Forgejo and Bitbucket, and it drives the `git`, `ssh` and Git Credential Manager already on the computer.
+
+## See where each project stands
+
+Open a clone to see its history as a graph: who saved each version, where the branches split and merge, where I am, and what is not published yet or still on its way in.
+
 <p align="center">
-  <img src="assets/screenshot-gui.png" alt="Gitbox: an account card listing its clones, each with its status and buttons to open it in an AI harness, an editor or a terminal" width="640">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-history-dark.png">
+    <img src="assets/screenshot-history.png" alt="The History tab of a project: a graph of versions by several authors with a merge, branch labels, the You are here mark on main, unsaved changes at the top, one version not published and one incoming from the server" width="720">
+  </picture>
 </p>
 
-## What it is
-
-Several Git accounts, such as a personal GitHub, a work GitLab and a self-hosted Forgejo, end in tangled credentials, commits under the wrong identity and manual re-cloning on every machine.
-
-Gitbox sets each account up once, with its own credential (GCM, SSH or token). It discovers the account's repositories through the provider API, clones them with the right identity into a predictable folder tree, and shows every clone's state in one window. The identity and credential setup stays visible in each clone's `.git/config`.
-
-Gitbox runs on Windows, macOS and Linux, and works with GitHub, GitLab, Gitea, Forgejo and Bitbucket. It drives the `git`, `ssh` and Git Credential Manager already on the system.
-
-Gitbox saves a version of the files you pick and publishes the current branch, on the happy path only and always under the account's identity. It does not stage parts of files, amend, force a push, rebase, merge or resolve conflicts: open the clone in a terminal or editor for that. Transfer a repository on the provider's website.
-
-## Features
-
-- **Accounts and credentials**: one isolated identity per account. Changing the credential type reconfigures its clones.
-- **Needs attention**: account health and a view of only what needs action.
-- **Safe sync**: fetch everything, pull fast-forward only, never touch clones with local changes or conflicts.
-- **Pull requests**: badges for authored pull requests and pending reviews.
-- **Launchers**: open a clone in a terminal, an editor, the file manager or an AI harness such as Claude Code. A multi-repo container opens its VS Code workspace.
-- **Clones anywhere**: several clone roots, and adoption of clones found on disk.
-- **Remote hosts**: manage the clones of a Linux machine or an Apple silicon Mac over SSH, in a tab. Windows hosts are not supported.
-- **Self-healing setup**: a system check, one-click fixes for global Git settings that break per-account identity, and dated config backups.
+From the same page I switch to another branch, save a version of the files I pick and publish it. Gitbox saves every version as the account and only publishes when nothing on the server gets overwritten. Anything else, such as a merge or a rebase, stays in my terminal or editor.
 
 ## Install
 
-Gitbox needs Git on the `PATH`, plus [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager) for GCM accounts. **Preferences → Tools → Diagnostics → System check** lists missing tools with their install commands.
+Gitbox needs Git on the `PATH`. Accounts that sign in through the browser also need [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager). **Preferences → Tools → Diagnostics → System check** lists any missing tool with its install command.
 
 ### Download a release
 
-Each [release](https://github.com/LuisPalacios/gitbox/releases/latest) ships:
+Each [release](https://github.com/LuisPalacios/gitbox/releases/latest) ships these files:
 
 | File | How to install |
 | --- | --- |
@@ -52,6 +60,14 @@ Each [release](https://github.com/LuisPalacios/gitbox/releases/latest) ships:
 | `gitbox-x86_64.AppImage` | Run `chmod +x` on it and start it on an X11 or Wayland desktop. It bundles GTK 3 and WebKitGTK |
 | `gitbox-<platform>-<arch>.zip` | The app alone to place by hand. The Linux zip adds `register-gitbox.sh` and `appicon.png` |
 | `checksums.sha256`, `.sig` | Checksums and their signature |
+
+The builds are not signed by Apple or Microsoft, so the first launch may show a warning. [Unsigned builds](#unsigned-builds) explains why and what to do.
+
+## Get started
+
+[Getting started](docs/getting-started.md) goes from the first launch to a first project's history: pick a projects folder, connect an account, download a project and open it.
+
+## More ways to install
 
 ### Install from a terminal
 
@@ -68,49 +84,45 @@ bash <(curl -fsSL https://raw.githubusercontent.com/LuisPalacios/gitbox/main/scr
 | `--no-desktop` | Linux only: no Activities menu entry |
 | `--cli-only` | The 1.x `gitbox` CLI for headless hosts, chosen automatically on Linux without `DISPLAY` or `WAYLAND_DISPLAY` |
 
-The script needs OpenSSH 8.2 or later (`ssh-keygen`). Before extracting, it checks the tag-bound release signature and the archive's SHA-256. A missing signature, a wrong key or a changed download stops the install, 1.x releases included.
+The script needs OpenSSH 8.2 or later (`ssh-keygen`). Before it unpacks anything, it checks the release signature and the archive's SHA-256. A missing signature, a wrong key or a changed download stops the install, 1.x releases included.
 
-On Linux the script adds Gitbox to the Activities menu. To manage that entry later, for example after unpacking the zip, run `scripts/register-gitbox.sh` with `--bin <path to GitboxApp>` or `--uninstall`. Updates need no new registration.
+On Linux the script adds Gitbox to the Activities menu. To manage that entry later, for example after unpacking the zip, run `scripts/register-gitbox.sh` with `--bin <path to GitboxApp>` or `--uninstall`. Updates need no new entry.
 
-On Windows, keep either the setup exe or the bootstrap install. The script warns when a setup-exe copy exists, since the Start menu keeps launching it, and prints cleanup commands for a half-removed install.
+On Windows, keep either the setup exe or the bootstrap install, not both. The script warns when a setup-exe copy exists, since the Start menu keeps launching it. It also prints cleanup commands for a half-removed install.
 
 ### Unsigned builds
 
 > [!WARNING]
-> The binaries are not code-signed or notarized, so macOS Gatekeeper and Windows SmartScreen flag them. In-app updates are never quarantined. After verifying the release, the bootstrap script clears the flags (`xattr -cr`, `Unblock-File`) only for builds without a publisher signature, keeps them for valid signatures and refuses invalid ones. From a zip, run `xattr -cr GitboxApp.app` on macOS, or choose **More info → Run anyway** in SmartScreen. Installing means trusting unsigned code: audit the [source](https://github.com/LuisPalacios/gitbox) and the [bootstrap script](scripts/bootstrap.sh) first, or build it.
+> The binaries are not code-signed or notarized, so macOS Gatekeeper and Windows SmartScreen flag them. In-app updates are never quarantined. The bootstrap script verifies the release first. Then it clears the flags (`xattr -cr`, `Unblock-File`) only for builds without a publisher signature, keeps them for valid signatures and refuses invalid ones. From a zip, run `xattr -cr GitboxApp.app` on macOS, or choose More info, then Run anyway, in SmartScreen. Installing means trusting unsigned code: audit the [source](https://github.com/LuisPalacios/gitbox) and the [bootstrap script](scripts/bootstrap.sh) first, or build it yourself.
 
 ### Verify a download
 
 Check the signature with `ssh-keygen -Y verify` and the repository's `allowed_signers`, then run `sha256sum --check` ([commands](docs/releasing.md#verifying-a-release-by-hand)).
 
-## Get started
-
-Follow [Getting started](docs/getting-started.md) from the first launch to the first clone: pick a projects folder, connect an account and pull a project.
-
 ## Updating
 
-Gitbox checks for releases at launch and every six hours; the update pill in the logo bar verifies and installs one. The Linux AppImage only notifies. See [updates and rollback](docs/customizing.md).
+Gitbox looks for a new release at launch and every six hours. The update pill in the logo bar checks the download and installs it. The Linux AppImage only shows a notice. See [updates and rollback](docs/customizing.md).
 
 ## Upgrading from v1
 
 v2 is a desktop app only, with no `gitbox` CLI or TUI.
 
-- **The config keeps working.** v2 reads the same `~/.config/gitbox/gitbox.json` and migrates it to [version 6](docs/config-reference.md) on load.
-- **The app updates itself.** The v1 app offers v2 like any update, and the Windows installer removes the old CLI and its `PATH` entry.
-- **The CLI lives on.** The [`release/v1`](https://github.com/LuisPalacios/gitbox/tree/release/v1) branch gets critical fixes as 1.x releases; `--cli-only` installs it.
-- **Releases are signed from v2.2.0.** Older apps, v1 included, update to them normally ([Releasing](docs/releasing.md)).
+- The config keeps working. v2 reads the same `~/.config/gitbox/gitbox.json` and moves it to [version 6](docs/config-reference.md) on load.
+- The app updates itself. The v1 app offers v2 like any update, and the Windows installer removes the old CLI and its `PATH` entry.
+- The CLI lives on. The [`release/v1`](https://github.com/LuisPalacios/gitbox/tree/release/v1) branch gets critical fixes as 1.x releases, and `--cli-only` installs it.
+- Releases are signed from v2.2.0. Older apps, v1 included, update to them as usual ([Releasing](docs/releasing.md)).
 
 ## Documentation
 
-The [documentation index](docs/README.md) covers daily use, customization, credentials, remote hosts and the config format.
+The [documentation index](docs/README.md) covers daily use, customizing, credentials, remote hosts and the config file, in English and Spanish.
 
 ## Contributing
 
-The [developer guide](docs/developer-guide.md) covers building from source, testing and cross-platform checks.
+The [developer guide](docs/developer-guide.md) covers building from source, the design rules and the tests.
 
 ## Disclaimer
 
-Gitbox is provided **"as is"**, without warranty. The author is not responsible for damage, data loss or security issues from using Gitbox or its installers.
+Gitbox is provided as is, without warranty. The author is not responsible for damage, data loss or security issues from using Gitbox or its installers.
 
 ## License
 

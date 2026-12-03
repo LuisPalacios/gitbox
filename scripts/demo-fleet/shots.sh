@@ -98,6 +98,20 @@ check_states() {
     if git -C "$wp" log --all --format=%ae | grep -qv '@example\.com$'; then
         echo "  FAIL an author outside example.com"; bad=1
     fi
+    # Load older history needs more versions than the History tab reads at
+    # once (200); Bring in updates needs a clean clone that is only behind.
+    local dotfiles="$DEMO_ROOT/states/full/home/git/forge-homelab/tools/dotfiles"
+    local ansible="$DEMO_ROOT/states/full/home/git/forge-homelab/infra/ansible"
+    local versions only_ahead only_behind only_dirty
+    versions=$(git -C "$dotfiles" rev-list --count HEAD)
+    git -C "$ansible" fetch -q "$DEMO_ROOT/upstreams/forge-homelab/infra/ansible.git" main
+    only_ahead=$(git -C "$ansible" rev-list --count FETCH_HEAD..HEAD)
+    only_behind=$(git -C "$ansible" rev-list --count HEAD..FETCH_HEAD)
+    only_dirty=$(git -C "$ansible" status --porcelain | wc -l | tr -d ' ')
+    printf '  dotfiles: %s versions; ansible: %s unpublished, %s incoming, %s unsaved files\n' \
+        "$versions" "$only_ahead" "$only_behind" "$only_dirty"
+    (( versions > 200 )) || { echo "  FAIL dotfiles has 200 versions or fewer"; bad=1; }
+    (( only_ahead == 0 && only_behind >= 1 && only_dirty == 0 )) || { echo "  FAIL ansible is not only behind"; bad=1; }
     return "$bad"
 }
 

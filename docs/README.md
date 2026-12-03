@@ -4,14 +4,21 @@
 
 [Leer la documentación en español](es/README.md)
 
-New to Gitbox? Read the [README](../readme.md) to install it, then [Getting started](getting-started.md). Together they take about 12 minutes.
+New to Gitbox? Read the [README](../readme.md) to install it. Then follow [Getting started](getting-started.md) to the history of a first project. Both take about 10 minutes.
+
+To do one thing, go straight to it:
+
+- See which projects need me: [Using Gitbox](gui-guide.md#see-which-clones-need-me).
+- Read a project's history: [Read a clone's history](gui-guide.md#read-a-clones-history).
+- Save a version and publish it: [Save a version](gui-guide.md#save-a-version).
+- Fix an account whose sign-in stopped working: [Credentials](credentials.md).
 
 ## For users
 
 | Doc | Answers | Reading time |
 | --- | --- | --- |
-| [Getting started](getting-started.md) | How do I go from the first launch to a first clone? | 8 min |
-| [Using Gitbox](gui-guide.md) | What does each part of the window do, and how do I keep clones in sync? | 14 min |
+| [Getting started](getting-started.md) | How do I go from the first launch to the history of a first project? | 5 min |
+| [Using Gitbox](gui-guide.md) | How do I keep clones up to date, read their history, switch branches, and save and publish a version? | 20 min |
 | [Customizing](customizing.md) | Where are the preferences, editors, terminals, AI harnesses, workspaces and updates? | 15 min |
 | [Credentials](credentials.md) | Which credential type fits an account, and how do I fix one that fails? | 13 min |
 | [Remote mode](remote-mode.md) | How do I manage the clones of another computer over SSH? | 14 min |

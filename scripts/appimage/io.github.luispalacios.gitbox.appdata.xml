@@ -6,16 +6,17 @@
 <component type="desktop-application">
   <id>io.github.luispalacios.gitbox</id>
   <name>gitbox</name>
-  <summary>Work with multiple git repos, accounts and credentials</summary>
+  <summary>Every Git account kept apart, with its clones in one window</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
   <description>
     <p>
-      gitbox manages Git multi-account environments across GitHub, GitLab,
-      Gitea, Forgejo and Bitbucket. It keeps each account's clones under its
-      own folder, wires the right credential (Git Credential Manager, SSH or
-      token) per account, and discovers repositories you already have on
-      disk.
+      Gitbox keeps each Git account apart, with its own identity and
+      credential, and shows every project cloned from it, its state, its
+      history and the next safe step, in one window.
+    </p>
+    <p>
+      It works with GitHub, GitLab, Gitea, Forgejo and Bitbucket.
     </p>
   </description>
   <launchable type="desktop-id">io.github.luispalacios.gitbox.desktop</launchable>
@@ -23,8 +24,12 @@
   <url type="bugtracker">https://github.com/LuisPalacios/gitbox/issues</url>
   <screenshots>
     <screenshot type="default">
-      <caption>One account's projects and their state</caption>
+      <caption>Each account's clones, their state and the next step</caption>
       <image>https://raw.githubusercontent.com/LuisPalacios/gitbox/main/assets/screenshot-gui.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>A clone's history as a graph, with the current version marked</caption>
+      <image>https://raw.githubusercontent.com/LuisPalacios/gitbox/main/assets/screenshot-history.png</image>
     </screenshot>
   </screenshots>
   <categories>

@@ -57,11 +57,11 @@ GCM necesita dos entradas globales en `~/.gitconfig`:
 - `credential.helper` que resuelva a GCM: `manager`, el antiguo `manager-core` o una ruta a `git-credential-manager`, incluida la cadena que escribe `git-credential-manager configure`.
 - `credential.credentialStore`: `keychain` en macOS, `wincredman` en Windows, `secretservice` en Linux.
 
-Sin ellas, el inicio de sesión falla con `fatal: could not read Password ... Device not configured`. Mientras alguna cuenta use GCM, una entrada incorrecta muestra **Revisa los ajustes globales de Git Credential Manager** en la barra de estado. **Configurar** escribe `credential.helper = manager` y el almacén del sistema operativo, sustituye una cadena de helpers que no incluye GCM, conserva una que resuelve a él y registra los valores por defecto en `global.credential_gcm`. El inicio de sesión en el navegador aplica antes el mismo arreglo; ✕ descarta el aviso. Las secciones `[credential "https://…"]` por host mantienen la precedencia.
+Sin ellas, el inicio de sesión falla con `fatal: could not read Password ... Device not configured`. Mientras alguna cuenta use GCM, una entrada incorrecta muestra **Revisa los ajustes globales de Git Credential Manager** en la barra de estado. **Configurar** escribe `credential.helper = manager` y el almacén del sistema operativo. Sustituye una cadena de helpers que no incluye GCM y conserva una que lleva a él. Registra los valores por defecto en `global.credential_gcm`. El inicio de sesión en el navegador aplica antes el mismo arreglo, y ✕ descarta el aviso. Las secciones `[credential "https://…"]` por host mantienen la precedencia.
 
 ### Cuándo GCM necesita un PAT complementario
 
-Los tokens OAuth de GitHub y GitLab también sirven para la API. Gitea, Forgejo y Bitbucket pueden rechazar una contraseña en la API. Entonces la cuenta muestra **Funciona, con un aviso** y su fila de token de API dice _API rejected the GCM credential (HTTP 401)_. Repite la configuración y pega un PAT en la petición de contraseña de GCM, para que una sola credencial cubra ambas cosas, o conserva la contraseña y pulsa **Configurar token de API** en **Estado actual** para añadir un PAT solo para la API.
+Los tokens OAuth de GitHub y GitLab también sirven para la API. Gitea, Forgejo y Bitbucket pueden rechazar una contraseña en la API. Entonces la cuenta muestra **Funciona, con un aviso** y su fila de token de API dice _API rejected the GCM credential (HTTP 401)_. Hay dos arreglos. Repite la configuración y pega un PAT en la petición de contraseña de GCM, para que una sola credencial cubra ambas cosas. O conserva la contraseña y pulsa **Configurar token de API** en **Estado actual** para añadir un PAT solo para la API.
 
 ## Token (Personal Access Token)
 
@@ -89,7 +89,7 @@ Se aplican a todos los PAT: el de una cuenta Token, el complementario de SSH y e
 
 La columna **Publicar** se aplica cuando Git hace push por HTTPS con el token: cuentas Token y GCM. Una cuenta SSH publica con su clave, que necesita permiso de escritura en el repositorio del proveedor. Un push que el servidor rechaza por falta de acceso muestra **Esta cuenta no puede publicar aquí** con **Arreglar credencial**.
 
-En Gitea y Forgejo, Read y Write de **repository**, Read de **user** y Read de **organization** cubren todas las columnas. Bitbucket Cloud ya no acepta contraseñas de aplicación. Para Bitbucket, el enlace abre la página de tokens de API de Atlassian: selecciona **Create API token with scopes**, elige **Bitbucket** como aplicación, fija una fecha de caducidad y selecciona los scopes. Añade `write:repository:bitbucket` para que Git también pueda hacer push con el token. Gitbox envía el token a la API como token Bearer, y Git por HTTPS lo combina con el usuario `x-bitbucket-api-token-auth`, como documenta Atlassian. El nombre de usuario de la cuenta debe ser el workspace que contiene los repositorios, como en `bitbucket.org/<workspace>/<repo>`: la búsqueda lista ese workspace. Los formularios de la cuenta llaman a ese campo **Workspace de Bitbucket**, porque puede no coincidir con el usuario de Bitbucket. Gitbox sugiere scopes nuevos solo cuando el proveedor indica que falta un permiso; un límite de peticiones o un HTTP 403 sin más significa otra cosa.
+En Gitea y Forgejo, Read y Write de **repository**, Read de **user** y Read de **organization** cubren todas las columnas. Bitbucket Cloud ya no acepta contraseñas de aplicación. Para Bitbucket, el enlace abre la página de tokens de API de Atlassian. Selecciona **Create API token with scopes** y elige **Bitbucket** como aplicación. Después fija una fecha de caducidad y selecciona los scopes. Añade `write:repository:bitbucket` para que Git también pueda hacer push con el token. Gitbox envía el token a la API como token Bearer, y Git por HTTPS lo combina con el usuario `x-bitbucket-api-token-auth`, como documenta Atlassian. El nombre de usuario de la cuenta debe ser el workspace que contiene los repositorios, como en `bitbucket.org/<workspace>/<repo>`: la búsqueda lista ese workspace. Los formularios de la cuenta llaman a ese campo **Workspace de Bitbucket**, porque puede no coincidir con el usuario de Bitbucket. Gitbox sugiere scopes nuevos solo cuando el proveedor indica que falta un permiso. Un límite de peticiones o un HTTP 403 sin más significa otra cosa.
 
 ## SSH
 
@@ -118,7 +118,7 @@ Si la verificación o el guardado fallan, se mantiene el método antiguo. Si fal
 
 El botón rojo **Eliminar la credencial {type} actual** ejecuta la misma limpieza sin sustituta; la cuenta pasa entonces a mostrar **Sin credencial configurada**.
 
-Renombrar la clave de la cuenta en **Editar cuenta…** conserva las carpetas de los clones y mueve las credenciales gestionadas, mientras las identidades SSH propias se quedan donde están; reintenta allí si se detiene. Antes de cada fetch, Gitbox repara la identidad, el remoto y los ajustes de credencial de cada clon; cuando un include de Git los sobrescribe, avisa y se salta ese clon.
+Una clave de cuenta nueva en **Editar cuenta…** conserva las carpetas de los clones y mueve las credenciales que gestiona Gitbox. Las identidades SSH propias se quedan donde están. Si el cambio de nombre se detiene, reintenta allí. Antes de cada fetch, Gitbox repara la identidad, el remoto y los ajustes de credencial de cada clon. Cuando un include de Git los sobrescribe, avisa y se salta ese clon.
 
 ## Remotos de fetch
 
@@ -141,8 +141,8 @@ GCM necesita `git-credential-manager`; SSH necesita `ssh`, `ssh-keygen` y `ssh-a
 En una [sesión remota](remote-mode.md), las credenciales viven en el host, que clona, hace fetch y llama al proveedor.
 
 - **Token** funciona. Viaja al host una sola vez, dentro de SSH, hasta `~/.config/gitbox/credentials/<accountKey>` (`0600` en una carpeta `0700`). Nunca vuelve, y ningún registro, error ni línea de comandos lo contiene. La ventana muestra después la [auditoría de permisos](#permisos-de-los-archivos-de-credenciales) del host.
-- **GCM** se rechaza con `gcm_unsupported_remote`: su ventana de inicio de sesión no aparece en la pantalla de nadie, Linux necesita un llavero de Secret Service desbloqueado y el llavero de macOS sigue bloqueado por SSH.
-- **SSH** funciona. El host guarda el par de claves y su entrada `Host`. **Copiar al portapapeles** copia la clave pública en este ordenador, el enlace del proveedor se abre aquí, **Verificar conexión** prueba desde el host y **Regenerar clave SSH** sustituye la clave allí.
+- **GCM** se rechaza con `gcm_unsupported_remote`. Su ventana de inicio de sesión no aparecería en la pantalla de nadie. Linux necesita un llavero de Secret Service desbloqueado, y el llavero de macOS sigue bloqueado por SSH.
+- **SSH** funciona. El host guarda el par de claves y su entrada `Host`. **Copiar al portapapeles** copia la clave pública en este ordenador, y el enlace del proveedor se abre aquí. **Verificar conexión** prueba desde el host, y **Regenerar clave SSH** sustituye la clave allí.
 
 Funcionan los hosts Linux y los Mac con Apple silicon. Los hosts Windows no están soportados.
 
@@ -165,7 +165,7 @@ Una cuenta configurada con GCM en un host muestra **No disponible en hosts remot
 - **Volver a comprobar** ejecuta de nuevo la comprobación.
 - Una pista azul enlaza con la sección del sistema operativo de más abajo cuando parece que el sistema operativo bloquea la red.
 
-![El diálogo Cambiar credencial de una cuenta de token, anotado: la fila Principal con su estado Error, el error subyacente, Volver a comprobar, el selector Tipo, Configurar y Eliminar la credencial TOKEN actual](../../assets/annotated-credential.png)
+![El diálogo Cambiar credencial de una cuenta de token, anotado: la fila Principal con su estado Error, el error subyacente, Volver a comprobar, el selector Tipo, Configurar y Eliminar la credencial TOKEN actual](../../assets/es/annotated-credential.png)
 
 ### "Repository not found"
 

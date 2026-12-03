@@ -77,6 +77,30 @@
       ]
     },
     {
+      "id": "load-older",
+      "about": "The end of a long History: Load older history",
+      "out": { "en": "screenshot-load-older.png", "es": "es/screenshot-load-older.png" },
+      "state": "full", "size": [1040, 640], "layout": "page",
+      "steps": [
+        { "click": "@nav.all" }, { "click": { "text": "tools/dotfiles" } }, { "wait": ".graph-row" },
+        { "wait": { "text": "@history.loadOlder", "css": "button" } },
+        { "scroll": { "text": "@history.loadOlder", "css": "button" }, "block": "end" }
+      ]
+    },
+    {
+      "id": "bring-in",
+      "about": "Bring in updates: a clone that is only behind, on its Changes tab, after a Fetch repairs its identity",
+      "out": { "en": "screenshot-bring-in.png", "es": "es/screenshot-bring-in.png" },
+      "state": "full", "size": [1040, 640], "layout": "page",
+      "steps": [
+        { "click": "@nav.all" },
+        { "click": { "css": "button", "label": "@repo.fetchOrigin", "within": { "text": "infra/ansible", "closest": ".repo-row" } } },
+        { "click": { "text": "infra/ansible" } }, { "wait": ".graph-row" },
+        { "click": { "text": "@proof.changes", "css": "button" } },
+        { "wait": "section.publish" }
+      ]
+    },
+    {
       "id": "worktree",
       "about": "A linked worktree on its own row under its clone",
       "out": { "en": "screenshot-worktree.png", "es": "es/screenshot-worktree.png" },

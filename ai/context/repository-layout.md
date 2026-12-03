@@ -56,7 +56,7 @@ docs/
   releasing.md            Versioning, release procedure, signing, macOS notarization
   es/                     Spanish counterparts of every doc above
   diagrams/               Architecture diagrams
-assets/                   Icons, logo, README screenshots (captured with scripts/demo-fleet)
+assets/                   Icons, logo, screenshots (English; Spanish in assets/es/), regenerated with scripts/demo-fleet/shots.sh
   svg/                    Tool-logo (brand/) and UI-icon (ui/) SVG originals; vite-plugin-icons.ts turns them into the app's icons at build time
 scripts/
   bootstrap.sh             Cross-platform installer (verifies release signature/digest, places GitboxApp, registers the bundled Linux desktop helper; --cli-only requires a signed 1.x release)
@@ -75,7 +75,7 @@ scripts/
   gate.sh                  Local merge gate: verify HEAD on macOS, Linux and Windows hosts in parallel; per-SHA marker, --report status
   gate-lane.sh             One gate lane, copied to each host: clean clone of the bundled commit + that platform's checks
   remote-it.sh             sshd integration tests of remote mode (Docker on Linux); the gate's remote-it lane
-  health.sh                Read-only run of every checker (gofmt, vet, staticcheck, modernize, govulncheck, deadcode, tests, svelte-check, frontend build warnings, npm ci warnings, npm audit, shellcheck, actionlint, markdownlint)
+  health.sh                Read-only run of every checker (gofmt, vet, staticcheck, modernize, govulncheck, deadcode, tests, svelte-check, frontend build warnings, npm ci warnings, npm audit, shellcheck, actionlint, markdownlint, docs parity, UI labels)
   test-commands.sh         Print GitboxApp --test-mode launch commands per platform
   run-commands.sh          Print GitboxApp launch commands per platform
   setup-credentials.sh     Run test-setup-credentials.sh locally or on remotes
@@ -83,7 +83,9 @@ scripts/
   send-my-production-config.sh  Copy the local gitbox.json to one remote (with diff + confirm)
   release-macos.sh         Build the macOS zips and DMGs from a clean clone of a tag and add them to the draft release (--no-upload)
   sign-release.sh          Sign a draft release's checksums through the local SSH agent and publish it (--check, --dry-run); standalone, no .env
-  demo-fleet/              Fake fleet + mock provider API + window capture for README screenshots (build.sh, run.sh, mock.py, shot.ps1)
+  ui_labels.py             The ui-labels health check: every bold UI label in readme.md, docs/ and docs/es/ exists in the matching i18n.ts catalog; exceptions in docs/.ui-labels-ignore (+ test_ui_labels.py)
+  readability.py           Report-only readability of readme.md, docs/ and docs/es/ (Flesch in English, Fernández-Huerta in Spanish, prose only); no check gates on it (+ test_readability.py, run by docs-parity)
+  demo-fleet/              Fake fleet + mock provider API + scripted screenshots: shots.sh renders the frontend in headless Chrome against gitbox-server from shots/manifest.json; shot.ps1 captures a real window (build.sh, run.sh, mock.py, shots/)
 test/sshd/                The gitbox-sshd image of those tests: Debian slim, OpenSSH, fish, a key-only test user, and a git-shell git user for the SSH account tests
 test/fakeforge/           Fake Gitea API + git smart HTTP behind file tokens, copied into the container by TestTokenCanary
 test/fleetbench/          Refresh and Fetch all benchmark (#432): drives gitbox-server over pkg/rpc on a loopback fixture fleet, counts trace2 git processes, fetches, API requests and SSH connections; run through scripts/demo-fleet/refresh-bench.sh

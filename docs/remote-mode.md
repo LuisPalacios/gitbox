@@ -60,19 +60,19 @@ The session reads **Connecting to {alias}…**, and the first time **Installing 
 - **Tabs**: **This computer** comes first, one tab per host after it, and the **+** last. Each tab shows how many clones need attention. ⌘1 to ⌘8 (Ctrl elsewhere) pick a tab, ⌘9 the last, ⌘T opens the **+** menu, ⌘W disconnects the host on screen. Arrow keys, **Home** and **End** move between tabs; dragging or **Shift+←**/**Shift+→** reorders hosts. The shortcuts do nothing in a text field or dialog. A host tab's ✕ disconnects it.
 - **Pill**: the switcher next to the title names the session on screen and counts the others, such as **+2**. Its menu marks sessions **On screen**, **Not open** or **Closed, still connected**. **Close this session** returns to **This computer** and keeps the host connected for 10 minutes, so choosing it again brings it back as it was.
 - **Both**: each session keeps its own dialogs and status, and hidden ones keep checking. A window holds eight sessions; at the limit, the oldest closed-but-connected one ends, or Gitbox asks to close one.
-- **After a restart**: the main window reopens the hosts it had open at the last quit, in the same order; closed sessions stay closed. **This computer** shows at once while the hosts connect in the background, the one that was on screen first. Once that host connects, the window switches to it, unless another tab was chosen meanwhile; if it fails, the window stays on **This computer** and the host's tab shows the failure. A host removed from the list, or open in a window of its own, is skipped. A `--remote` window neither saves nor reopens hosts.
+- **After a restart**: the main window reopens the hosts it had open at the last quit, in the same order; closed sessions stay closed. **This computer** shows at once while the hosts connect in the background, the one that was on screen first. Once that host connects, the window switches to it, unless another tab was chosen meanwhile. If it fails, the window stays on **This computer** and the host's tab shows the failure. A host removed from the list, or open in a window of its own, is skipped. A `--remote` window neither saves nor reopens hosts.
 
 ## What a remote window can do
 
 A remote session is the full window, fed by the host. A host without `gitbox.json` opens onboarding as **Set up gitbox on {host}**; nothing is written there until a folder is chosen, so disconnecting before leaves the host unchanged. Its account step connects with a token only (**Continue with a token**), because browser sign-in cannot keep passwords on a remote host.
 
-These run on the host: status and its list of linked worktrees, **Fetch all**, **Fetch**, periodic checks, details, pull request badges, **Find projects**, credential checks, **System check**, clone, pull, delete clone, create repository, the sweep, reconcile and adoption, and every change to the host's `gitbox.json`: accounts, roots, scan depth, ignored clones, host settings, its Git config fixes, repair and backup restore. Token and SSH credentials are set up there; GCM is refused (see [Remote hosts](credentials.md#remote-hosts)). Texts name the host, such as **Delete clone folder on {host}…**. A launch from a linked worktree's row opens in that worktree's folder on the host.
+Almost all the work runs on the host. That covers the status and its list of linked worktrees, **Fetch all**, **Fetch**, periodic checks, details and pull request badges. It also covers **Find projects**, credential checks, **System check**, clone, pull, delete clone and create repository. The sweep, reconcile and adoption run there too. So does every change to the host's `gitbox.json`: accounts, roots, scan depth, ignored clones, host settings, its Git config fixes, repair and backup restore. Token and SSH credentials are set up there, and GCM is refused (see [Remote hosts](credentials.md#remote-hosts)). Texts name the host, such as **Delete clone folder on {host}…**. A launch from a linked worktree's row opens in that worktree's folder on the host.
 
-Disabled: autostart (_Not available in a remote window_), **Reveal in Finder** or **Reveal in Explorer**, the account folder and the config's **Open in Editor** (_Not available for remote hosts_). Language, theme, sidebar and window size stay preferences of this computer, shared by all its windows.
+A few things stay disabled. Autostart reads _Not available in a remote window_. **Reveal in Finder** or **Reveal in Explorer**, the account folder and the config's **Open in Editor** read _Not available for remote hosts_. Language, theme, sidebar and window size stay preferences of this computer, shared by all its windows.
 
 ### Typing a folder of the host
 
-Onboarding and **Roots** show a text field instead of a folder dialog. Type a host path such as `~/git`; 300 ms later the host says what it resolves to, that it will be created, or that it cannot be used. The host rejects anything that is not absolute after `~`, or holds control characters, with `remote_path_invalid`.
+Onboarding and **Clone roots** show a text field instead of a folder dialog. Type a host path such as `~/git`; 300 ms later the host says what it resolves to, that it will be created, or that it cannot be used. The host rejects anything that is not absolute after `~`, or holds control characters, with `remote_path_invalid`.
 
 ### When another window saved first
 
@@ -88,7 +88,7 @@ A dead `ssh`, a closed lid or three missed heartbeats 10 seconds apart drop the 
 
 ### When the connection drops during a long action
 
-Clone, pull and **Fetch all** run in the host's daemon. Closing the window, **Disconnect** or a drop only detaches the window: the work goes on. After reconnecting, the window gets what finished meanwhile, and a request still in flight is asked again by its id, so the host answers with the first result instead of running it twice. An interrupted **Fetch all** reports in the status bar.
+Clone, pull and **Fetch all** run in the host's daemon. Closing the window, **Disconnect** or a drop only detaches the window: the work goes on. After reconnecting, the window gets what finished meanwhile. A request still in flight is asked again by its id, so the host answers with the first result instead of running it twice. An interrupted **Fetch all** reports in the status bar.
 
 Without the daemon, a drop stops the work. A stopped clone may leave its folder; the next reconcile reports it and Gitbox never deletes it. A stopped pull leaves the clone as it was or fast-forwarded.
 
@@ -114,7 +114,7 @@ The `cd` is quoted for the host's login shell, fish included. On a host without 
 
 A harness detected on the host runs there, in the folder, in a terminal of the default profile. Only catalog harnesses run, with no arguments; anything else fails with `harness_not_allowed`.
 
-A [harness folder](customizing.md#per-account-harness-folders) comes from the account in the host's `gitbox.json` and must be an absolute folder of the host; the variable name comes from this computer's catalog, never from the host. After a terminal or harness opens, the [GitHub CLI check](customizing.md#github-cli-account) asks the host's `gh`.
+A [harness folder](customizing.md#per-account-harness-folders) comes from the account in the host's `gitbox.json` and must be an absolute folder of the host. The variable name comes from this computer's catalog, never from the host. After a terminal or harness opens, the [GitHub CLI check](customizing.md#github-cli-account) asks the host's `gh`.
 
 ## What is installed on the host
 
@@ -135,13 +135,13 @@ The install needs twice the server's size free, checks the upload's SHA-256 befo
 
 ### The daemon
 
-One daemon per user and build keeps work running between connections, runs fetch-all and pull request refreshes at the last window's interval without touching any working tree, and keeps results for 10 minutes and its last 1,000 events, never a token. Its socket is `0600`, it checks each peer's user id, and it opens no TCP port. It exits after 24 hours with no window and nothing running. To stop it by hand:
+One daemon per user and build keeps work running between connections. It runs fetch-all and pull request refreshes at the last window's interval, without touching any working tree. It keeps results for 10 minutes and its last 1,000 events, never a token. Its socket is `0600`, it checks each peer's user id, and it opens no TCP port. It exits after 24 hours with no window and nothing running. To stop it by hand:
 
 ```bash
 kill $(cat ~/.gitbox-server/<build>/state/daemon.pid)
 ```
 
-On a Linux host with `KillUserProcesses=yes`, logging out ends it; `loginctl enable-linger` keeps it. When it cannot start, the session runs without it, the log says _the host serves this session without the daemon (…): work stops if the link drops_, and **Run doctor** shows why.
+On a Linux host with `KillUserProcesses=yes`, logging out ends it; `loginctl enable-linger` keeps it. When it cannot start, the session runs without it. The log then says _the host serves this session without the daemon (…): work stops if the link drops_, and **Run doctor** shows why.
 
 ### Uninstalling
 
@@ -149,7 +149,7 @@ On a Linux host with `KillUserProcesses=yes`, logging out ends it; `loginctl ena
 
 ## Reading the connection log
 
-**Show log** opens the last 2,000 lines: steps with exit codes and durations, install decisions, `ssh` and server stderr, and the daemon's state. **Copy log** copies it. **Run doctor** checks the host: server build, git version, config path, whether that folder allows writing and running programs, credential findings, whether each clone root is readable and why not, and the daemon. Lines are scrubbed: no token or password.
+**Show log** opens the last 2,000 lines: steps with exit codes and durations, install decisions, `ssh` and server stderr, and the daemon's state. **Copy log** copies it. **Run doctor** checks the host: server build, git version, config path and whether that folder allows writing and running programs. It also checks credentials, whether each clone root is readable and why not, and the daemon. Lines are scrubbed: no token or password.
 
 ## Error codes
 
@@ -200,4 +200,4 @@ The window shows a sentence; the log shows the code.
 
 ## SSH connections on each client OS
 
-On macOS and Linux, GitboxApp reuses one SSH connection for its commands: the user's own control master for the alias, or its own, with the socket in the Gitbox config folder, kept 10 minutes. A reconnect then needs no new signature, so an approving agent asks once. Windows OpenSSH has no control master, so each command authenticates: two per connection, a few more during an install.
+On macOS and Linux, GitboxApp reuses one SSH connection for its commands. It uses the user's own control master for the alias, or its own, with the socket in the Gitbox config folder, kept 10 minutes. A reconnect then needs no new signature, so an approving agent asks once. Windows OpenSSH has no control master, so each command signs in: two per connection, a few more during an install.

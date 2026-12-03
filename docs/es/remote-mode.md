@@ -26,7 +26,7 @@ Host my-server
 
 Elige **Gestionar equipos remotos…** en el menú **+** que sigue a las pestañas, o en el selector de host junto al título. La página **Equipos remotos** se abre bajo **Este ordenador** en la ventana principal, también cuando se elige desde una sesión remota o una ventana remota independiente. **Volver** o **Esc** regresan al panel principal. `GitboxApp --remotes-window` abre la misma página al arrancar. Las preferencias no guardan ninguna lista de hosts; su sección **Equipo {host}** pertenece al host que está en pantalla.
 
-![La página Equipos remotos anotada: añadir un host con autocompletado del alias y carpeta del servidor, la lista de hosts y sus detalles, Conectar, Editor, Color de las ventanas remotas y el menú contextual con Desinstalar el servidor de gitbox… y Quitar de esta lista.](../../assets/annotated-remote.png)
+![La página Equipos remotos anotada: añadir un host con autocompletado del alias y carpeta del servidor, la lista de hosts y sus detalles, Conectar, Editor, Color de las ventanas remotas y el menú contextual con Desinstalar el servidor de gitbox… y Quitar de esta lista.](../../assets/es/annotated-remote.png)
 
 ### Añadir un host
 
@@ -60,15 +60,15 @@ La sesión muestra **Conectando con {alias}…**, y la primera vez **Instalando 
 - **Pestañas**: **Este ordenador** va primero, una pestaña por host después y el **+** al final. Cada pestaña muestra cuántos clones requieren atención. ⌘1 a ⌘8 (Ctrl en los demás sistemas) eligen una pestaña, ⌘9 la última, ⌘T abre el menú **+** y ⌘W desconecta el host que está en pantalla. Las flechas, **Inicio** y **Fin** se mueven entre pestañas; arrastrar o **Shift+←**/**Shift+→** reordena los hosts. Los atajos no hacen nada en un campo de texto ni en un diálogo. La ✕ de la pestaña de un host lo desconecta.
 - **Píldora**: el selector junto al título nombra la sesión que está en pantalla y cuenta las demás, como **+2**. Su menú marca las sesiones como **En pantalla**, **Sin abrir** o **Cerrada, aún conectada**. **Cerrar esta sesión** vuelve a **Este ordenador** y mantiene el host conectado durante 10 minutos, así que elegirlo de nuevo lo recupera tal como estaba.
 - **Ambos**: cada sesión mantiene sus propios diálogos y estado, y las ocultas siguen comprobando. Una ventana admite ocho sesiones; en el límite, termina la sesión cerrada pero conectada más antigua, o Gitbox pide cerrar una.
-- **Tras reiniciar**: la ventana principal vuelve a abrir los hosts que tenía abiertos al salir la última vez, en el mismo orden; las sesiones cerradas siguen cerradas. **Este ordenador** se muestra al momento mientras los hosts conectan en segundo plano, primero el que estaba en pantalla. Cuando ese host conecta, la ventana cambia a él, salvo que se haya elegido otra pestaña entretanto; si falla, la ventana se queda en **Este ordenador** y la pestaña del host muestra el fallo. Un host que se quitó de la lista, o que está abierto en una ventana propia, se omite. Una ventana `--remote` ni guarda ni vuelve a abrir hosts.
+- **Tras reiniciar**: la ventana principal vuelve a abrir los hosts que tenía abiertos al salir la última vez, en el mismo orden; las sesiones cerradas siguen cerradas. **Este ordenador** se muestra al momento mientras los hosts conectan en segundo plano, primero el que estaba en pantalla. Cuando ese host conecta, la ventana cambia a él, salvo que se haya elegido otra pestaña entretanto. Si falla, la ventana se queda en **Este ordenador** y la pestaña del host muestra el fallo. Un host que se quitó de la lista, o que está abierto en una ventana propia, se omite. Una ventana `--remote` ni guarda ni vuelve a abrir hosts.
 
 ## Qué puede hacer una ventana remota
 
 Una sesión remota es la ventana completa, alimentada por el host. Un host sin `gitbox.json` abre la configuración inicial como **Configura gitbox en {host}**; no se escribe nada allí hasta que se elige una carpeta, así que desconectar antes deja el host sin cambios. Su paso de cuenta conecta solo con un token (**Continuar con un token**), porque el inicio de sesión en el navegador no puede guardar contraseñas en un host remoto.
 
-Esto se ejecuta en el host: el estado y su lista de worktrees enlazados, **Fetch de todo**, **Fetch**, las comprobaciones periódicas, los detalles, las insignias de pull requests, **Buscar proyectos**, las comprobaciones de credenciales, **Comprobación del sistema**, clonar, pull, eliminar un clon, crear un repositorio, el barrido, la reconciliación y la adopción, y cada cambio en el `gitbox.json` del host: cuentas, raíces, profundidad de escaneo, clones ignorados, ajustes del host, sus arreglos de configuración de Git, la reparación y la restauración de copias de seguridad. Las credenciales Token y SSH se configuran allí; GCM se rechaza (consulta [Hosts remotos](credentials.md#hosts-remotos)). Los textos nombran el host, como **Eliminar carpeta del clon en {host}…**. Un lanzamiento desde la fila de un worktree enlazado se abre en la carpeta de ese worktree en el host.
+Casi todo el trabajo se ejecuta en el host. Eso incluye el estado y su lista de worktrees enlazados, **Fetch de todo**, **Fetch**, las comprobaciones periódicas, los detalles y las insignias de pull requests. También incluye **Buscar proyectos**, las comprobaciones de credenciales, **Comprobación del sistema**, clonar, pull, eliminar un clon y crear un repositorio. El barrido, la reconciliación y la adopción también se ejecutan allí. Igual que cada cambio en el `gitbox.json` del host: cuentas, raíces, profundidad de escaneo, clones ignorados, ajustes del host, sus arreglos de configuración de Git, la reparación y la restauración de copias de seguridad. Las credenciales Token y SSH se configuran allí, y GCM se rechaza (consulta [Hosts remotos](credentials.md#hosts-remotos)). Los textos nombran el host, como **Eliminar carpeta del clon en {host}…**. Un lanzamiento desde la fila de un worktree enlazado se abre en la carpeta de ese worktree en el host.
 
-Desactivado: el arranque automático (_No disponible en una ventana remota_), **Mostrar en Finder** o **Mostrar en el Explorador**, la carpeta de la cuenta y **Abrir en editor** de la configuración (_No disponible para hosts remotos_). El idioma, el tema, la barra lateral y el tamaño de la ventana siguen siendo preferencias de este ordenador, compartidas por todas sus ventanas.
+Algunas cosas quedan desactivadas. El arranque automático dice _No disponible en una ventana remota_. **Mostrar en Finder** o **Mostrar en el Explorador**, la carpeta de la cuenta y **Abrir en editor** de la configuración dicen _No disponible para hosts remotos_. El idioma, el tema, la barra lateral y el tamaño de la ventana siguen siendo preferencias de este ordenador, compartidas por todas sus ventanas.
 
 ### Escribir una carpeta del host
 
@@ -88,7 +88,7 @@ Un `ssh` muerto, una tapa cerrada o tres latidos perdidos con 10 segundos de sep
 
 ### Cuando la conexión cae durante una acción larga
 
-Clonar, pull y **Fetch de todo** se ejecutan en el daemon del host. Cerrar la ventana, **Desconectar** o una caída solo desacoplan la ventana: el trabajo sigue. Tras reconectar, la ventana recibe lo que terminó mientras tanto, y una petición que seguía en curso se vuelve a pedir por su id, así que el host responde con el primer resultado en lugar de ejecutarla dos veces. Un **Fetch de todo** interrumpido informa en la barra de estado.
+Clonar, pull y **Fetch de todo** se ejecutan en el daemon del host. Cerrar la ventana, **Desconectar** o una caída solo desacoplan la ventana: el trabajo sigue. Tras reconectar, la ventana recibe lo que terminó mientras tanto. Una petición que seguía en curso se vuelve a pedir por su id, así que el host responde con el primer resultado en lugar de ejecutarla dos veces. Un **Fetch de todo** interrumpido informa en la barra de estado.
 
 Sin el daemon, una caída detiene el trabajo. Un clone detenido puede dejar su carpeta; la siguiente reconciliación informa de ella y Gitbox nunca la borra. Un pull detenido deja el clon como estaba o avanzado en fast-forward.
 
@@ -114,7 +114,7 @@ El `cd` va entrecomillado para la shell de inicio de sesión del host, fish incl
 
 Un harness detectado en el host se ejecuta allí, en la carpeta, en un terminal del perfil por defecto. Solo se ejecutan los harnesses del catálogo, sin argumentos; cualquier otra cosa falla con `harness_not_allowed`.
 
-Una [carpeta de harness](customizing.md#carpetas-de-harness-por-cuenta) sale de la cuenta en el `gitbox.json` del host y debe ser una carpeta absoluta del host; el nombre de la variable sale del catálogo de este ordenador, nunca del host. Después de que se abra un terminal o un harness, la [comprobación de la CLI de GitHub](customizing.md#cuenta-de-la-cli-de-github) pregunta al `gh` del host.
+Una [carpeta de harness](customizing.md#carpetas-de-harness-por-cuenta) sale de la cuenta en el `gitbox.json` del host y debe ser una carpeta absoluta del host. El nombre de la variable sale del catálogo de este ordenador, nunca del host. Después de que se abra un terminal o un harness, la [comprobación de la CLI de GitHub](customizing.md#cuenta-de-la-cli-de-github) pregunta al `gh` del host.
 
 ## Qué se instala en el host
 
@@ -135,13 +135,13 @@ La instalación necesita el doble del tamaño del servidor libre, comprueba el S
 
 ### El daemon
 
-Un daemon por usuario y build mantiene el trabajo en marcha entre conexiones, ejecuta el fetch de todo y los refrescos de pull requests al intervalo de la última ventana sin tocar ningún working tree, y conserva los resultados durante 10 minutos y sus últimos 1.000 eventos, nunca un token. Su socket es `0600`, comprueba el id de usuario de cada par y no abre ningún puerto TCP. Termina tras 24 horas sin ventanas y sin nada en marcha. Para detenerlo a mano:
+Un daemon por usuario y build mantiene el trabajo en marcha entre conexiones. Ejecuta el fetch de todo y los refrescos de pull requests al intervalo de la última ventana, sin tocar ningún working tree. Conserva los resultados durante 10 minutos y sus últimos 1.000 eventos, nunca un token. Su socket es `0600`, comprueba el id de usuario de cada par y no abre ningún puerto TCP. Termina tras 24 horas sin ventanas y sin nada en marcha. Para detenerlo a mano:
 
 ```bash
 kill $(cat ~/.gitbox-server/<build>/state/daemon.pid)
 ```
 
-En un host Linux con `KillUserProcesses=yes`, cerrar la sesión lo termina; `loginctl enable-linger` lo mantiene. Cuando no puede arrancar, la sesión se ejecuta sin él, el registro dice _the host serves this session without the daemon (…): work stops if the link drops_ y **Diagnosticar** muestra el motivo.
+En un host Linux con `KillUserProcesses=yes`, cerrar la sesión lo termina; `loginctl enable-linger` lo mantiene. Cuando no puede arrancar, la sesión se ejecuta sin él. El registro dice entonces _the host serves this session without the daemon (…): work stops if the link drops_ y **Diagnosticar** muestra el motivo.
 
 ### Desinstalar
 
@@ -149,7 +149,7 @@ En un host Linux con `KillUserProcesses=yes`, cerrar la sesión lo termina; `log
 
 ## Leer el registro de conexión
 
-**Ver registro** abre las últimas 2.000 líneas: pasos con códigos de salida y duraciones, decisiones de instalación, el stderr de `ssh` y del servidor, y el estado del daemon. **Copiar registro** lo copia. **Diagnosticar** comprueba el host: la build del servidor, la versión de git, la ruta de la configuración, si esa carpeta permite escribir y ejecutar programas, los hallazgos de credenciales, si cada raíz de clonado se puede leer y por qué no, y el daemon. Las líneas se depuran: ningún token ni contraseña.
+**Ver registro** abre las últimas 2.000 líneas: pasos con códigos de salida y duraciones, decisiones de instalación, el stderr de `ssh` y del servidor, y el estado del daemon. **Copiar registro** lo copia. **Diagnosticar** comprueba el host: la build del servidor, la versión de git, la ruta de la configuración y si esa carpeta permite escribir y ejecutar programas. También comprueba las credenciales, si cada raíz de clonado se puede leer y por qué no, y el daemon. Las líneas se depuran: ningún token ni contraseña.
 
 ## Códigos de error
 
@@ -200,4 +200,4 @@ La ventana muestra una frase; el registro muestra el código.
 
 ## Conexiones SSH en cada sistema operativo cliente
 
-En macOS y Linux, GitboxApp reutiliza una conexión SSH para sus comandos: el control master propio del usuario para el alias, o uno suyo, con el socket en la carpeta de configuración de Gitbox, mantenido 10 minutos. Así una reconexión no necesita una firma nueva, y un agente que pide aprobación pregunta una sola vez. OpenSSH de Windows no tiene control master, así que cada comando se autentica: dos por conexión, y unos pocos más durante una instalación.
+En macOS y Linux, GitboxApp reutiliza una conexión SSH para sus comandos. Usa el control master propio del usuario para el alias, o uno suyo, con el socket en la carpeta de configuración de Gitbox, mantenido 10 minutos. Así una reconexión no necesita una firma nueva, y un agente que pide aprobación pregunta una sola vez. OpenSSH de Windows no tiene control master, así que cada comando inicia sesión: dos por conexión, y unos pocos más durante una instalación.
