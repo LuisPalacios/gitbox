@@ -762,12 +762,14 @@
     [...rows].find((row) => row.dataset.repoKey === key)?.focus();
   }
 
-  // Esc closes the clone page, and ↑ and ↓ open the clone above or below
-  // in the list as it shows, unless something above it takes the key: a
-  // dialog, an open menu, the PR list or a text field.
+  // Esc closes the clone page. Beside the list or under its row, ↑ and ↓
+  // open the clone above or below in the list as it shows; a page over the
+  // list keeps them. Something above it can take the key: a dialog, an open
+  // menu, the PR list or a text field.
   function clonePageKey(e: KeyboardEvent) {
     const move = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
-    if ((e.key !== 'Escape' && !move) || !active || !clonePage || page !== 'dashboard' || e.defaultPrevented) return;
+    const open = move ? !!expandedRepo && !cloneCovers : clonePage;
+    if ((e.key !== 'Escape' && !move) || !active || !open || page !== 'dashboard' || e.defaultPrevented) return;
     if (move && (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)) return;
     if (prSelection || actionMenuRepo || actionMenuAccount || typingIn(e.target) || dialogOnScreen(document)) return;
     if ([...document.querySelectorAll('[role="menu"]')].some((el) => !el.closest('.inactive'))) return;
@@ -792,7 +794,7 @@
       // The keys lead now: the row under a still pointer stops showing its
       // hover until the mouse moves, and beside the list the focus follows.
       keyNav = true;
-      if (!cloneCovers) rows[at].focus({ preventScroll: true });
+      rows[at].focus({ preventScroll: true });
       rows[at].scrollIntoView?.({ block: 'nearest' });
       return;
     }

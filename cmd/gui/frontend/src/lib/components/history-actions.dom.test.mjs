@@ -13,7 +13,7 @@ const page = (branch = 'main') => ({
   branch, upstream: 'origin/main', more: false,
   rows: [0, 1, 2].map((n) => ({
     col: 0, in: n === 0 ? null : [edge(0, { main: true })], through: null, out: [edge(0, { main: true })], main: true,
-    hash: hash(n + 1), parents: [hash(n + 2)], subject: `Version ${n}`, author: 'Fixture Person', time: 1700000000 - n * 60,
+    hash: hash(n + 1), parents: [hash(n + 2)], subject: `Version ${n}`, author: n === 2 ? 'Other Person' : 'Fixture Person', time: 1700000000 - n * 60,
     ...(n === 0 ? { head: true, refs: [{ name: branch, current: true, default: branch === 'main' }] } : {}),
     ...(n === 1 ? { refs: [{ name: 'origin/main', remote: true, upstream: true }, { name: 'topic' }] } : {}),
   })),
@@ -98,6 +98,16 @@ test('the default branch shows as a solid label with a house, and You are here s
   assert.ok(upstream.classList.contains('upstream'))
   assert.match(upstream.getAttribute('style'), /--here: #[0-9a-f]{6}; --here-soft: #[0-9a-f]{6}33/)
   assert.ok(!ui.pill('topic').classList.contains('upstream'))
+})
+
+test('a change of author draws a line, and the same author again dims the name (#549)', async (t) => {
+  const ui = await graph(t, () => [])
+  const rows = [...ui.window.document.querySelectorAll('.graph-row')]
+  // Positive control: the fixture has three commits, the last by someone else.
+  assert.deepEqual(rows.map((r) => r.querySelector('.author').textContent), ['Fixture Person', 'Fixture Person', 'Other Person'])
+  assert.deepEqual(rows.map((r) => r.classList.contains('author-start')), [false, false, true])
+  assert.deepEqual(rows.map((r) => r.classList.contains('author-repeat')), [false, true, false])
+  assert.match(rows[2].getAttribute('style'), /--author-line: #[0-9a-f]{6}59/)
 })
 
 test('a locked entry says why in one sentence and never runs (#549)', async (t) => {

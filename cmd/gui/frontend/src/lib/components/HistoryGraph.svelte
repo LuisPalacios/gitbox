@@ -14,7 +14,7 @@
   import { caughtIssue, errorInfo } from '../explain';
   import type { ErrorActions, ErrorInfo } from '../explain';
   import {
-    ROW_HEIGHT, GIT_TERMS, authorTones, commitCount, lanes, laneWidth, nextStep, pageRows, pills, rowPaths, shortHash, visibleRange,
+    ROW_HEIGHT, GIT_TERMS, authorStarts, authorTones, commitCount, lanes, lanesInView, laneWidth, nextStep, pageRows, pills, rowPaths, shortHash, visibleRange,
   } from '../graph';
   import ErrorExplanation from './ErrorExplanation.svelte';
   import HistoryPanel from './HistoryPanel.svelte';
@@ -107,15 +107,26 @@
   $: shown = rows.slice(start, end);
 
   // ── Drawing ──
+  // The lane spacing follows every loaded row, so a lane never moves as I
+  // scroll. The gutter fits the lanes of the rows in view and glides as
+  // they widen or narrow, so the text never sits past an empty gap.
   $: laneCount = lanes(rows);
   $: lw = laneWidth(laneCount);
-  $: gutter = laneCount * lw + 6;
+  $: gutter = lanesInView(rows, scrollTop, viewHeight || 640) * lw + 6;
   $: dark = $themeStore !== 'light';
-  $: accent = dark ? '#67d4ec' : '#0e7490';
+  // You are here and its upstream copy: a mint green, lighter than the
+  // status green so the two never read as one.
+  $: accent = dark ? '#62e3b0' : '#0c8064';
   // Two author tones, Primer's display brown and indigo: apart from the
   // status colours and the accent.
   $: authorColors = dark ? ['#b69a6d', '#9899ec'] : ['#755f43', '#494edf'];
   $: tones = authorTones(rows);
+  // A change of person draws a hairline in the new author's tone across
+  // the text, and a commit by the same person as the one above it dims its
+  // name: the names that stand out are the changes.
+  $: starts = authorStarts(rows);
+  // The first commit starts a run too, with nothing above it to set apart.
+  $: commitIndex0 = rows.findIndex((r) => !r.unsaved);
   // A hex colour with a light alpha, for a tinted band or chip.
   const tint = (hex: string, alpha = '24') => `${hex}${alpha}`;
   $: sc = (s: string) => statusColor(s, $themeStore);
@@ -253,8 +264,9 @@
             {@const labels = pills(row.refs)}
             <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
             <div class="graph-row" role="listitem" class:head={row.head} class:unsaved={row.unsaved} class:incoming={row.incoming}
-              style="top: {index * ROW_HEIGHT}px; --here-band: {tint(accent, '1f')}" on:contextmenu={(e) => onRowMenu(e, row)}>
-              <svg class="gutter" width={gutter} height={ROW_HEIGHT} viewBox="0 0 {gutter} {ROW_HEIGHT}" aria-hidden="true">
+              class:author-start={starts[index] && index > commitIndex0} class:author-repeat={!row.unsaved && !starts[index]}
+              style="top: {index * ROW_HEIGHT}px; --here-band: {tint(accent, '1f')}; --author-line: {tint(authorColors[tones[index]], '59')}" on:contextmenu={(e) => onRowMenu(e, row)}>
+              <svg class="gutter" style="width: {gutter}px" height={ROW_HEIGHT} aria-hidden="true">
                 {#each rowPaths(row, lw, ROW_HEIGHT) as p}
                   <path d={p.d} class="lane" class:main={p.main} class:dashed={p.dashed} />
                 {/each}
@@ -370,7 +382,9 @@
   .graph-row:hover { background: var(--bg-row-hover); }
   /* You are here: a band in the accent's tint, under the solid chip. */
   .graph-row.head { background: var(--here-band); }
-  .gutter { flex: none; display: block; overflow: visible; }
+  /* No viewBox: one unit is one pixel, and a lane past the width still
+     draws, so the width can glide without scaling the lanes. */
+  .gutter { flex: none; display: block; overflow: visible; transition: width 220ms ease; }
   .lane { fill: none; stroke: var(--text-dim); stroke-width: 1.8; stroke-linecap: round; }
   .lane.main { stroke: var(--text-secondary); }
   .lane.dashed { stroke-dasharray: 3 3; }
@@ -383,6 +397,7 @@
   @keyframes halo-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 0.18; transform: scale(1); } }
   @keyframes halo-fade { from { opacity: 0; } to { opacity: 0.18; } }
   @media (prefers-reduced-motion: reduce) {
+    .gutter { transition: none; }
     .node { transition: opacity 120ms ease; }
     .halo { animation: halo-fade 120ms ease; }
   }
@@ -392,7 +407,9 @@
   .subject { font-size: 13.5px; font-weight: 500; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .incoming .subject { color: var(--text-secondary); }
   .row-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
-  .author { overflow: hidden; text-overflow: ellipsis; min-width: 0; font-weight: 500; }
+  .author { overflow: hidden; text-overflow: ellipsis; min-width: 0; font-weight: 600; }
+  .author-repeat .author { font-weight: 500; opacity: 0.5; }
+  .author-start .row-text { box-shadow: inset 0 1px 0 var(--author-line); }
   .incoming-chip {
     flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; line-height: 16px;
     padding: 0 7px; border-radius: 999px;

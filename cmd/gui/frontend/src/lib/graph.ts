@@ -43,6 +43,13 @@ export function lanes(rows: GraphRow[]): number {
   return width;
 }
 
+// lanesInView counts the lanes the rows on screen touch, so the gutter can
+// fit what shows instead of the widest row loaded.
+export function lanesInView(rows: GraphRow[], scrollTop: number, viewHeight: number): number {
+  const [from, to] = visibleRange(scrollTop, viewHeight, rows.length, 0);
+  return lanes(rows.slice(from, to));
+}
+
 // laneWidth shrinks the lanes when many of them would make the gutter wide.
 export function laneWidth(count: number): number {
   return Math.max(MIN_LANE_WIDTH, Math.min(LANE_WIDTH, Math.floor(MAX_GUTTER / Math.max(1, count))));
@@ -115,6 +122,19 @@ export function authorTones(rows: readonly { author?: string; unsaved?: boolean 
     out.push(tone);
   }
   return out;
+}
+
+// authorStarts marks the rows where a person's run of commits begins: the
+// first commit of the list and each commit whose author differs from the
+// commit above it. The unsaved row never starts a run.
+export function authorStarts(rows: readonly { author?: string; unsaved?: boolean }[]): boolean[] {
+  let prev: string | undefined;
+  return rows.map((r) => {
+    if (r.unsaved) return false;
+    const start = prev === undefined || r.author !== prev;
+    prev = r.author;
+    return start;
+  });
 }
 
 export type StepKey = 'upToDate' | 'unsaved' | 'unpublished' | 'incoming' | 'diverged' | 'detached' | 'noUpstream' | 'upstreamGone' | 'conflict';

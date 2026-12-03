@@ -718,7 +718,7 @@ test('a clone opens on its own page with every action of its row, and Back and E
   await finish()
 })
 
-test('↑ and ↓ open the clone above or below while a clone is open beside the list (#549)', async t => {
+test('↑ and ↓ open the clone above or below beside the list or under its row, not over it (#549)', async t => {
   const { hydrate, within, fireEvent, waitFor, window, finish } = await dashboard(t, { ...launchers, collapsed: { view: 'all' } }, {
     responses: { SetCloneLayout: async () => {} },
   })
@@ -756,6 +756,20 @@ test('↑ and ↓ open the clone above or below while a clone is open beside the
   await fireEvent.keyDown(radio, { key: 'ArrowDown' })
   await waitFor(() => assert.ok(doc.querySelector('.clone-page.cover')))
   assert.equal(open(), `${source}/${target}`)
+  // A page over the list keeps the keys: ↓ leaves the clone where it is.
+  await fireEvent.keyDown(window, { key: 'ArrowDown' })
+  assert.equal(open(), `${source}/${target}`)
+  // Under its row, ↓ and ↑ move the open clone again.
+  await fireEvent.click(within(doc.querySelector('.clone-page')).getByRole('radio', { name: 'Inline' }))
+  await waitFor(() => assert.ok(doc.querySelector('.clones-list .repo-detail') && !doc.querySelector('.clone-page')))
+  // Inline, the open clone is the row its details follow.
+  const inline = () => doc.querySelector('.clones-list .repo-detail')?.previousElementSibling?.dataset?.repoKey
+  assert.equal(inline(), `${source}/${target}`)
+  await fireEvent.keyDown(window, { key: 'ArrowDown' })
+  await waitFor(() => assert.equal(inline(), `${source}/${saved}`))
+  assert.equal(doc.activeElement, row(saved))
+  await fireEvent.keyDown(window, { key: 'ArrowUp' })
+  await waitFor(() => assert.equal(inline(), `${source}/${target}`))
   assert.ok(side)
   await finish()
 })
