@@ -143,7 +143,7 @@
               <span class="mark" class:added={file.kind === 'added' || file.untracked} class:deleted={file.kind === 'deleted'} aria-hidden="true">{kindMark(file.kind)}</span>
               <span class="path" translate="no">{file.path}</span>
               {#if file.origPath}<span class="was" translate="no">{$t('save.renamedFrom', { path: file.origPath })}</span>{/if}
-              {#if file.untracked}<span class="tag">{$t('save.new')}{#if $gitTerms}<span class="git-term" translate="no"> {SAVE_TERMS.untracked}</span>{/if}</span>{/if}
+              {#if file.untracked}<span class="tag">{$t('save.new')}{#if $gitTerms}<span class="git-term inline" translate="no">{SAVE_TERMS.untracked}</span>{/if}</span>{/if}
             </label>
           </li>
         {/each}
@@ -217,6 +217,7 @@
   .was { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
   .tag { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
   .git-term { font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 11px; font-weight: 500; color: var(--text-muted); }
+  .git-term.inline { margin-left: 5px; }
   .message { display: flex; flex-direction: column; gap: 4px; }
   textarea {
     font: inherit; font-size: 13px; resize: vertical; min-height: 2.6em; padding: 6px 8px; border-radius: 8px;

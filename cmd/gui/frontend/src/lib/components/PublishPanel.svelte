@@ -103,14 +103,14 @@
           <svg class="cloud" viewBox="0 0 16 11"><path d="M4.5 10h7.3a3.2 3.2 0 0 0 .4-6.4A4.3 4.3 0 0 0 4 4.4 2.8 2.8 0 0 0 4.5 10z" /></svg>
         </span>
         <span class="sub" translate="no">{$t('publish.to', { upstream })}</span>
-        {#if !compact && plan.ahead > 0}<span class="sub">{$t('publish.count', { n: plan.ahead })}{#if $gitTerms}<span class="git-term" translate="no"> {SAVE_TERMS.ahead}</span>{/if}</span>{/if}
+        {#if !compact && plan.ahead > 0}<span class="sub">{$t('publish.count', { n: plan.ahead })}{#if $gitTerms}<span class="git-term inline" translate="no">{SAVE_TERMS.ahead}</span>{/if}</span>{/if}
       {/if}
     </div>
 
     {#if confirming}
       <div class="confirm wide" role="group" aria-label={$t('publish.confirm', { branch: plan.branch })} in:enter>
         <strong translate="no">{$t('publish.confirm', { branch: plan.branch })}</strong>
-        <span class="sub">{$t('publish.confirmBody', { upstream })}{#if $gitTerms}<span class="git-term" translate="no"> {SAVE_TERMS.setUpstream}</span>{/if}</span>
+        <span class="sub">{$t('publish.confirmBody', { upstream })}{#if $gitTerms}<span class="git-term inline" translate="no">{SAVE_TERMS.setUpstream}</span>{/if}</span>
         <span class="confirm-actions">
           <button type="button" class="action" use:ro={'pushBranch'} on:click={() => publish(true)}>{$t('publish.confirmYes')}</button>
           <button type="button" class="quiet" on:click={() => { confirming = false; }}>{$t('publish.cancel')}</button>
@@ -160,6 +160,7 @@
   .quiet:hover { color: var(--text-primary); border-color: var(--border-hover); }
   .sub { font-size: 12px; color: var(--text-secondary); }
   .git-term { font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 11px; font-weight: 500; color: var(--text-muted); }
+  .git-term.inline { margin-left: 5px; }
 
   /* The ghost cloud: it shows where Publish sends the versions. Hovering
      the button draws it; a publish slides a version into it. */
