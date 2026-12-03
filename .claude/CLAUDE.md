@@ -81,6 +81,8 @@ Read `.claude/context/repository-layout.md` when locating components or changing
 | --- | --- |
 | Before building GitboxApp or running Go commands that require the embedded frontend. | `.claude/context/building.md` |
 | Before changing gitbox.json keys, versioning or migration, or code in `pkg/config`, `pkg/reconcile` or `pkg/workspace`. | `.claude/context/config-format.md` |
+| Before writing user docs or UI text that names a Git concept, or changing a catalog label this glossary quotes. | `.claude/context/docs-glossary.md` |
+| Before writing or changing `readme.md`, a doc under `docs/` or `docs/es/`, or a UI label the docs quote. | `.claude/context/docs-voice.md` |
 | Before changing how the AI harness is structured or rendered, or when Claude Code or Codex seems to miss an instruction, rule or skill. | `.claude/context/guideline_harness.md` |
 | Before writing or changing a JavaScript or TypeScript skill script. | `.claude/context/guideline_js.md` |
 | Before writing or changing a Python script under ai/scripts/ or ai/skills/. | `.claude/context/guideline_python.md` |
