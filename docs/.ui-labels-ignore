@@ -26,8 +26,6 @@ Windows
 Windows Terminal
 WezTerm
 Go
-Node.js
-Wails CLI
 Ed25519
 
 # Labels of other software: macOS, Windows, the provider token pages,
@@ -55,8 +53,7 @@ Use the SSH agent
 OpenSSH Authentication Agent
 
 # Run-in headings of lists, in English and Spanish:
-# architecture parts, session and SSH-host notes, test levels, gate lanes
-# and the columns of pkg/harness/tools-directory.md.
+# architecture parts, session and SSH-host notes and gate lanes.
 The work
 El trabajo
 The window
@@ -71,30 +68,6 @@ Protected folders
 Carpetas protegidas
 No Gatekeeper prompt
 Sin aviso de Gatekeeper
-Checker tools
-Herramientas de comprobación
-Tool Name
-Category
-Executable / CLI Command
-Well-known locations
-Config folder variable
-Package unit tests
-Pruebas unitarias de paquete
-GUI tests
-Pruebas de la GUI
-Frontend tests
-Pruebas del frontend
-Remote mode integration tests
-Pruebas de integración del modo remoto
-Scenario test
-Prueba de escenario
-Unit tests
-Pruebas unitarias
-The server build
-La compilación del servidor
-sshd integration
-Integración con sshd
-Real host
 mac
 linux
 win

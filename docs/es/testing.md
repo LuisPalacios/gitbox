@@ -2,38 +2,40 @@
 
 > Para contribuidores: qué pruebas existen, dónde viven, cómo las ejecuto de forma segura y las listas de comprobación que sigo antes de un PR y antes de una release.
 
-El [gate local](local-gate.md) ejecuta casi todo esto en cada commit y es el dueño de los hooks de git y de CI.
+Tres palabras vuelven en esta página. La comprobación de salud (health check) es `./scripts/health.sh`, que ejecuta todos los linters, analizadores y suites de pruebas rápidas. El gate local es `./scripts/gate.sh`, que ejecuta la comprobación de salud, las pruebas y la compilación en macOS, Linux y Windows para un commit. El fixture es `test-gitbox.json`, una configuración privada con tokens de prueba. La página del [gate local](local-gate.md) es la dueña del gate, los hooks de git y CI.
 
 ## Niveles de prueba
 
-- **Pruebas unitarias de paquete** bajo `pkg/`: sin preparación ni red, aisladas con `t.TempDir()` y `t.Setenv()`.
-- **Pruebas de la GUI** bajo `cmd/gui/`: llaman a métodos de `App` sin una ventana de Wails.
-- **Pruebas del frontend**: `npm test` ejecuta pruebas de Node y pruebas de componentes con jsdom, sin Wails ni credenciales.
-- **Pruebas de integración del modo remoto**: las etiquetas `sshd_integration` y `remote_host`; consulta [Pruebas del modo remoto](#pruebas-del-modo-remoto).
-- **Prueba de escenario**: `TestScenario_FullLifecycle` en `pkg/ops` ejecuta 11 pasos ordenados, desde añadir una cuenta hasta borrarlo todo, contra un proveedor real. Necesita el [fixture](#el-fixture-de-pruebas); `-short` la omite.
+- Las pruebas unitarias de paquete viven bajo `pkg/`. No necesitan preparación ni red, y `t.TempDir()` y `t.Setenv()` las aíslan.
+- Las pruebas de la GUI viven bajo `cmd/gui/`. Llaman a métodos de `App` sin una ventana de Wails.
+- Las pruebas del frontend se ejecutan con `npm test`: pruebas de Node y pruebas de componentes con jsdom, sin Wails ni credenciales.
+- Las pruebas de integración del modo remoto usan las etiquetas de compilación `sshd_integration` y `remote_host`. [Pruebas del modo remoto](#pruebas-del-modo-remoto) las explica.
+- La prueba de escenario, `TestScenario_FullLifecycle` en `pkg/ops`, ejecuta 11 pasos ordenados contra un proveedor real, desde añadir una cuenta hasta borrarlo todo. Necesita el [fixture](#el-fixture-de-pruebas), y `-short` la omite.
 
-Todo lo que está fuera de `pkg/` necesita `dist`, que `wails build` también crea:
+Todo lo que está fuera de `pkg/` incrusta el frontend compilado, así que necesita `cmd/gui/frontend/dist`. `wails build` lo crea, y esto también:
 
 ```bash
 (cd cmd/gui/frontend && npm ci && npm run build)
 ```
 
+Resultado esperado: existe `cmd/gui/frontend/dist/index.html`.
+
 ## Dónde viven las pruebas
 
-- `pkg/<package>/*_test.go`: una suite por paquete, más `fuzz_test.go` y sus semillas de `testdata/fuzz/` en seis paquetes. `pkg/ops` contiene el escenario y su cargador, `fixture_test.go`.
+- `pkg/<package>/*_test.go`: una suite por paquete. Seis paquetes tienen además `fuzz_test.go` y sus semillas de `testdata/fuzz/`. `pkg/ops` contiene el escenario y su cargador, `fixture_test.go`.
 - `pkg/remote`: un `ssh` falso (`fakessh_test.go`), las pruebas de sshd (`*integration_test.go`, con el harness `itdocker_test.go`) y el harness de equipo real `ithost_test.go`.
 - `cmd/gui/*_test.go`: métodos enlazados, el contrato del servidor, comprobaciones de solo lectura, el daemon y `remote_smoke_test.go`.
 - `cmd/gui/serverbin/`: comprueba cada `gitbox-server` incrustado contra su SHA-256 fijado.
-- `cmd/gui/frontend/src/lib/**/*.test.mjs`: lógica del frontend; `components/*.dom.test.mjs`: pruebas de componentes.
+- `cmd/gui/frontend/src/lib/**/*.test.mjs`: lógica del frontend. `components/*.dom.test.mjs`: pruebas de componentes.
 - `internal/secretcheck`: falla con cualquier campo de salida con nombre de token que no esté en la lista permitida.
 - `test/sshd`, `test/fakeforge`, `test/fleetbench`: la imagen de sshd, una forja Gitea falsa y el benchmark de refresco.
-- `scripts/test-*.sh`, `scripts/test_docs_parity.py`, `scripts/test_ui_labels.py`, `scripts/test_readability.py`, `ai/scripts/test_*.py`: las suites del instalador, el health check, los hooks de git, el alcance del gate, la paridad de la documentación, las etiquetas de la interfaz, la legibilidad y el harness de IA.
+- `scripts/test-*.sh`, `scripts/test_docs_parity.py`, `scripts/test_ui_labels.py`, `scripts/test_readability.py`, `ai/scripts/test_*.py`: las suites del instalador, la comprobación de salud, los hooks de git, el alcance del gate, las comprobaciones de la documentación y el harness de IA.
 
 `ai/context/testing-patterns.md` contiene la tabla de comandos por paquete, los helpers y las reglas de nombres.
 
 ## El fixture de pruebas
 
-El escenario y `--test-mode` leen `test-gitbox.json` en la raíz del repositorio: un `gitbox.json` cuyas cuentas pueden llevar un token `_test`.
+El escenario y `--test-mode` leen `test-gitbox.json` en la raíz del repositorio. Es un `gitbox.json` cuyas cuentas pueden llevar un token `_test`.
 
 ### Prepararlo
 
@@ -41,7 +43,9 @@ El escenario y `--test-mode` leen `test-gitbox.json` en la raíz del repositorio
 cp json/test-gitbox.json.example test-gitbox.json
 ```
 
-El archivo está en el gitignore porque contiene tokens reales. Nunca hagas commit de él. Cada cuenta a la que las pruebas pueden llamar recibe un token:
+Resultado esperado: existe `test-gitbox.json`, y `git status` no lo lista.
+
+Git ignora el archivo porque contiene tokens reales. Nunca hagas commit de él. Cada cuenta a la que las pruebas pueden llamar recibe un token:
 
 ```json
 "github-alexdev": {
@@ -50,11 +54,13 @@ El archivo está en el gitignore porque contiene tokens reales. Nunca hagas comm
 }
 ```
 
-Las cuentas sin `_test` no reciben llamadas a la API. El escenario usa la primera fuente, por orden de clave, que tenga repositorios y token, y ese token necesita los permisos de una [credencial de token](credentials.md#cómo-crear-un-pat). Para una prueba de primer arranque, el fixture no tiene cuentas ni fuentes, tiene un `global.roots` válido, `global.language` `en` o `es`, y un `"_test": {"firstRun": true}` en el nivel superior.
+Las cuentas sin `_test` no reciben llamadas a la API. El escenario usa la primera fuente, por orden de clave, que tenga repositorios y token. Ese token necesita los permisos de una [credencial de token](credentials.md#cómo-crear-un-pat).
+
+Para una prueba de primer arranque, el fixture no tiene cuentas ni fuentes. Tiene un `global.roots` válido, `global.language` con `en` o `es`, y un `"_test": {"firstRun": true}` en el nivel superior.
 
 ### Cuentas GCM
 
-GCM no tiene token que guardar. Dejo `_test` fuera de las cuentas GCM: el escenario las omite y quedan disponibles para comprobaciones manuales en `--test-mode`.
+GCM no guarda ningún token que yo pueda almacenar. Dejo `_test` fuera de las cuentas GCM. El escenario las omite, y quedan disponibles para comprobaciones manuales en `--test-mode`.
 
 ### Verificar los tokens y las claves SSH
 
@@ -62,15 +68,17 @@ GCM no tiene token que guardar. Dejo `_test` fuera de las cuentas GCM: el escena
 ./scripts/setup-credentials.sh
 ```
 
-Verifica cada token `_test` y prepara claves SSH por máquina en el `credential_ssh.ssh_folder` del fixture, nunca en `~/.ssh/config`, en esta máquina y en cada remoto de `.env`; [Multiplataforma](multiplatform.md#fixture-de-pruebas-y-credenciales) lista sus pasos. Cuando todas las líneas muestran un `ok` verde, el fixture está listo.
+Resultado esperado: todas las líneas terminan con un `ok` verde, y entonces el fixture está listo.
+
+El script verifica cada token `_test`. Prepara claves SSH por máquina en el `credential_ssh.ssh_folder` del fixture, nunca en `~/.ssh/config`, en esta máquina y en cada remoto de `.env`. [Multiplataforma](multiplatform.md#fixture-de-pruebas-y-credenciales) lista sus pasos.
 
 ### Seguridad
 
-- El harness y `--test-mode` sustituyen `global.roots` por un único directorio temporal, así que cada clon y cada archivo de configuración acaban ahí y se borran después.
+- El harness y `--test-mode` sustituyen `global.roots` por un único directorio temporal. Cada clon y cada archivo de configuración acaban ahí y se borran después.
 - `credential_ssh.ssh_folder` sale del fixture. Lo apunto a una carpeta aislada como `~/.gitbox-test/ssh`.
-- La ejecución se detiene de inmediato cuando `ssh_folder` es `~/.ssh` o una raíz es el directorio de configuración de gitbox (`~/.config/gitbox`).
+- La ejecución se detiene de inmediato cuando `ssh_folder` es `~/.ssh` o cuando una raíz es el directorio de configuración de gitbox (`~/.config/gitbox`).
 
-El cargador define `GITBOX_TOKEN_<KEY>` para cada token y apunta el SSH de git a la configuración del fixture mediante `GIT_SSH_COMMAND`.
+El cargador define `GITBOX_TOKEN_<KEY>` para cada token. Apunta el SSH de Git a la configuración del fixture mediante `GIT_SSH_COMMAND`.
 
 ## Ejecutar las pruebas
 
@@ -84,16 +92,18 @@ go test -v -p 1 -count=1 ./...                        # todo, sin caché
 GitboxApp --test-mode                                 # la aplicación contra el fixture
 ```
 
-`--test-mode` encuentra el fixture subiendo desde el directorio actual, escribe una configuración desechable con las mismas comprobaciones de seguridad e inyecta los tokens como variables de entorno. Mi configuración real y mis clones quedan intactos, y el directorio temporal desaparece al salir. Un arranque que recibe una ventana de prueba ya abierta solo le reenvía sus argumentos.
+Resultado esperado: cada paquete de Go imprime `ok` o `no test files`. `svelte-check` informa de 0 errores y 0 avisos, y cada ejecución de `node --test` termina con `# fail 0`. `--test-mode` abre la ventana con las cuentas del fixture.
 
-`npm run test:dom` ejecuta solo la suite de componentes. jsdom no renderiza, así que compruebo el renderizado y el foco en la aplicación empaquetada.
+`--test-mode` encuentra el fixture subiendo desde el directorio actual. Escribe una configuración desechable con las mismas comprobaciones de seguridad y pasa los tokens como variables de entorno. Mi configuración real y mis clones quedan intactos, y el directorio temporal desaparece al salir. Cuando ya hay una ventana de prueba abierta, un arranque nuevo solo le reenvía sus argumentos.
+
+`npm run test:dom` ejecuta solo la suite de componentes. jsdom no dibuja nada, así que compruebo el dibujo y el foco en la aplicación empaquetada.
 
 ### Ejecuciones de regresión focalizadas
 
-- `go test ./cmd/gui/ -run TestBoundSurface`: el conjunto de métodos enlazados frente a los bindings generados.
-- `go test -race -short ./cmd/gui/ ./pkg/config/ ./pkg/git/...`: coordinación del refresco, cancelación, guardados parciales y helpers de credenciales bloqueados.
+- `go test ./cmd/gui/ -run TestBoundSurface` comprueba los métodos enlazados frente a los bindings generados.
+- `go test -race -short ./cmd/gui/ ./pkg/config/ ./pkg/git/...` cubre la coordinación del refresco, la cancelación, los guardados parciales y los helpers de credenciales bloqueados.
 
-Las pruebas de concurrencia usan servidores de loopback y una configuración de git aislada. Un `wsl.exe` falso que escribe un centinela demuestra que la detección de WSL nunca lo ejecuta. Nunca ejecutes `wsl.exe` ni un `bash` a secas para sondear un equipo Windows: sin WSL piden instalarlo.
+Las pruebas de concurrencia usan servidores de loopback y una configuración de Git aislada. Un `wsl.exe` falso que escribe un archivo centinela demuestra que la detección de WSL nunca lo ejecuta. Nunca ejecutes `wsl.exe` ni un `bash` a secas para sondear un equipo Windows: sin WSL, los dos piden instalarlo.
 
 ## Comprobación de salud
 
@@ -103,42 +113,56 @@ Las pruebas de concurrencia usan servidores de loopback y una configuración de 
 ./scripts/health.sh -v           # todos los hallazgos en lugar de los 15 primeros
 ```
 
-Es de solo lectura, falla con cualquier hallazgo y sale con código 2 ante una comprobación desconocida o ante `fuzz` sin `HEALTH_FUZZ=1`. Cubre gofmt, vet, staticcheck, modernize, govulncheck, deadcode y `go test -short` (más una pasada con race en macOS y Linux); `npm test`, `svelte-check`, los avisos de compilación, el embudo del navegador, los avisos de `npm ci` (npm 11.19 o posterior) y `npm audit`; shellcheck, actionlint, markdownlint, `docs-parity` y las pruebas de su propio comprobador (excepciones en `docs/.parity-ignore`), `ui-labels` y sus pruebas, que comprueban cada etiqueta de la interfaz en negrita de `readme.md` y de la documentación contra el catálogo del idioma de la página (excepciones en `docs/.ui-labels-ignore`), la comprobación de desvío del harness, los fixtures del instalador y su propio `selftest`.
+Resultado esperado: una línea por comprobación y después `ok    all checks clean`. Un fallo imprime sus primeros hallazgos y termina con `FAIL  N check(s) with findings: <names>`.
+
+La comprobación de salud es de solo lectura y falla con cualquier hallazgo. Sale con código 2 ante un nombre de comprobación desconocido, o ante `fuzz` sin `HEALTH_FUZZ=1`. Cubre:
+
+- Go: gofmt, vet, staticcheck, modernize, govulncheck, deadcode y `go test -short`, más una pasada con race en macOS y Linux.
+- Frontend: `npm test`, `svelte-check`, los avisos de compilación, el embudo del navegador, los avisos de `npm ci` (npm 11.19 o posterior) y `npm audit`.
+- Scripts y workflows: shellcheck, actionlint, los fixtures del instalador y el propio `selftest` de la comprobación de salud.
+- Documentación: markdownlint, `docs-parity` y `ui-labels`, cada una con las pruebas de su propio comprobador.
+- La comprobación de desvío del harness, que falla cuando un archivo renderizado del harness difiere de su master en `ai/`.
+
+`docs-parity` compara cada página en inglés bajo `docs/` con su copia en español: encabezados, lenguajes de los bloques de código, imágenes y enlaces. Sus excepciones viven en `docs/.parity-ignore`. `ui-labels` comprueba que cada etiqueta en negrita de `readme.md` y de la documentación existe en el catálogo de `i18n.ts` del idioma de la página. `docs/.ui-labels-ignore` lista el texto en negrita que no es una etiqueta de Gitbox, y una entrada obsoleta hace fallar la comprobación. `docs-parity` también ejecuta las pruebas de `scripts/readability.py`.
 
 Los analizadores de Go se instalan en versiones fijadas. Mantengo shellcheck 0.11.0, actionlint 1.7.12, pnpm 12.9.1, uv y Node en el `PATH`, como hace CI.
 
 ## Pruebas de fuzzing
 
-Un `go test` normal ejecuta los corpus de semillas:
+El fuzzing da a una función entradas aleatorias, creadas a partir de un conjunto de semillas, para encontrar un fallo. Un `go test` normal ejecuta solo las semillas:
 
 ```bash
 go test ./pkg/config/ ./pkg/workspace/ ./pkg/status/ ./pkg/rpc/ ./pkg/git/ ./pkg/provider/
 ```
 
-`HEALTH_FUZZ=1 ./scripts/health.sh fuzz` añade pasadas de mutación para diez objetivos a la vez, cada uno con un número fijo de ejecuciones (unos 10 segundos); el carril de mac y el job de PR de Linux activan la variable. Cubren los viajes de ida y vuelta de la configuración, la eliminación de comentarios JSONC, la contención de las rutas de los clones, el lector de tramas del servidor, `packed-refs`, las cabezas de rama de GraphQL, `ls-remote --symref`, `for-each-ref`, los registros de `git status` y la disposición de carriles del grafo de Historial. Para una ejecución más larga elijo un objetivo:
+Resultado esperado: `ok` en cada uno de los seis paquetes.
+
+`HEALTH_FUZZ=1 ./scripts/health.sh fuzz` añade pasadas de mutación para diez objetivos a la vez. Cada uno ejecuta un número fijo de ejecuciones, unos 10 segundos. El carril de mac y el job de PR de Linux activan la variable. Los objetivos cubren los viajes de ida y vuelta de la configuración, la eliminación de comentarios JSONC, la contención de las rutas de los clones, el lector de tramas del servidor, `packed-refs`, las cabezas de rama de GraphQL, `ls-remote --symref`, `for-each-ref`, los registros de `git status` y la disposición de carriles del grafo de Historial. Para una ejecución más larga elijo un objetivo:
 
 ```bash
 go test ./pkg/config/ -run='^$' -fuzz='^FuzzDecodeRoundTrip$' -fuzztime=1m -parallel=2
 ```
 
-Antes de Go 1.26.12 y 1.27.5, una ejecución temporizada que no encontró nada puede fallar con un simple `context deadline exceeded`, así que el health check usa números de ejecuciones. Guardo una entrada fallida minimizada en `testdata/fuzz/` como semilla de regresión y nunca hago commit de la caché de fuzzing.
+Resultado esperado: la ejecución imprime su progreso cada pocos segundos y termina con `PASS` y `ok`.
+
+Antes de Go 1.26.12 y 1.27.5, una ejecución temporizada que no encontró nada puede fallar con un simple `context deadline exceeded`. Por eso la comprobación de salud usa números de ejecuciones. Guardo una entrada fallida minimizada en `testdata/fuzz/` como semilla de regresión, y nunca hago commit de la caché de fuzzing.
 
 ## Benchmarks
 
-`scripts/demo-fleet/benchmark.sh <size> <dir>` construye una flota de loopback de 50, 200 o 500 clones. Lanzo la compilación contra ella, aislada mediante `HOME`, `XDG_CONFIG_HOME` y `GIT_CONFIG_GLOBAL`, con `--print-timing`, y me quedo con la mediana de tres ejecuciones por fase. SSH no puede mostrar el pintado de WebView2, así que mido Windows en su escritorio.
+`scripts/demo-fleet/benchmark.sh <size> <dir>` construye una flota de loopback de 50, 200 o 500 clones. Lanzo la compilación contra ella con `--print-timing`, aislada mediante `HOME`, `XDG_CONFIG_HOME` y `GIT_CONFIG_GLOBAL`. Me quedo con la mediana de tres ejecuciones por fase. SSH no puede mostrar el pintado de WebView2, así que mido Windows en su propio escritorio.
 
-`scripts/demo-fleet/refresh-bench.sh 50 <dir> -json <dir>/report.json` (macOS o Linux) maneja una sesión real de `gitbox-server` contra proveedores falsos y un equipo SSH en loopback. Cuenta el tiempo real, los procesos de git, los fetch, las peticiones a proveedores y las conexiones SSH por fase, y falla cuando dos ejecuciones no coinciden. `GITBOX_SERVER=<path>` compara otra compilación.
+`scripts/demo-fleet/refresh-bench.sh 50 <dir> -json <dir>/report.json`, en macOS o Linux, maneja una sesión real de `gitbox-server` contra proveedores falsos y un equipo SSH en loopback. Cuenta el tiempo real, los procesos de Git, los fetch, las peticiones a proveedores y las conexiones SSH por fase. Falla cuando dos ejecuciones no coinciden. `GITBOX_SERVER=<path>` compara otra compilación.
 
 ## Pruebas del modo remoto
 
-El [modo remoto](remote-mode.md) tiene cuatro capas:
+El [modo remoto](remote-mode.md) tiene cuatro capas de pruebas:
 
-- **Pruebas unitarias** en `pkg/remote` y `cmd/gui`, parte de `go test -short`. Un `ssh` falso ejecuta los scripts remotos reales con el `sh` local (Windows las omite). `cmd/gui` añade las comprobaciones del contrato, del servidor hostil, de solo lectura, del canario de tokens y de las claves privadas.
-- **La compilación del servidor**: `go test -race -short -tags gitboxserver ./cmd/gui/`.
-- **Integración con sshd** mediante `scripts/remote-it.sh`, solo en Linux con Docker. Cada prueba recibe un contenedor nuevo en una red `--internal` sin ruta al exterior, y un servidor compilado con la etiqueta `e2e_sentinel` que registra cada arranque, para que una prueba pueda demostrar que un binario nunca se ejecutó. `GITBOX_SHARDS` fija los procesos en paralelo (3 por defecto) y `GITBOX_IT_RUN` selecciona las pruebas.
-- **Equipo real** mediante `scripts/remote-host-it.sh [alias]`, por defecto `SSH_REMOTE_MAC_HOST`. El gate no lo ejecuta; lo ejecuto yo cuando un cambio toca el lado del equipo.
+- Las pruebas unitarias de `pkg/remote` y `cmd/gui` forman parte de `go test -short`. Un `ssh` falso ejecuta los scripts remotos reales con el `sh` local, así que Windows las omite. `cmd/gui` añade las comprobaciones del contrato, del servidor hostil, de solo lectura, del canario de tokens y de las claves privadas.
+- La compilación del servidor se prueba con `go test -race -short -tags gitboxserver ./cmd/gui/`.
+- Las pruebas de integración con sshd se ejecutan mediante `scripts/remote-it.sh`, solo en Linux con Docker. Cada prueba recibe un contenedor nuevo en una red `--internal` sin ruta al exterior. El servidor se compila con la etiqueta `e2e_sentinel`, que registra cada arranque, para que una prueba pueda demostrar que un binario nunca se ejecutó. `GITBOX_SHARDS` fija los procesos en paralelo (3 por defecto) y `GITBOX_IT_RUN` selecciona las pruebas.
+- Las pruebas de equipo real se ejecutan mediante `scripts/remote-host-it.sh [alias]`, contra `SSH_REMOTE_MAC_HOST` por defecto. El gate no las ejecuta; las ejecuto yo cuando un cambio toca el lado del equipo.
 
-Los canarios demuestran que un token aparece solo en su única petición y en su archivo de credenciales `0600`, y que ninguna línea de clave privada cruza la conexión ni llega a un log. El `TestMain` de `cmd/gui` y las pruebas con ssh falso usan su propio home, así que la preparación de SSH nunca escribe en el `~/.ssh` real.
+Un canario es un secreto falso que una prueba planta y después busca. Los canarios demuestran que un token aparece solo en su única petición y en su archivo de credenciales `0600`. También demuestran que ninguna línea de clave privada cruza la conexión ni llega a un log. El `TestMain` de `cmd/gui` y las pruebas con ssh falso usan su propio home, así que la preparación de SSH nunca escribe en el `~/.ssh` real.
 
 Las pruebas de equipo real escriben y borran archivos en el home de la cuenta remota, así que debe ser una cuenta desechable. El harness se niega a arrancar sin el marcador `~/.gitbox-it-host` allí, o cuando el alias llega a la cuenta que ejecuta las pruebas. Solo lee la clave del alias y `GITBOX_REMOTE_TEST_KNOWN_HOSTS` (de `SSH_REMOTE_MAC_KNOWN_HOSTS`), con `IdentityAgent none`. En un Mac preparo la cuenta una vez:
 
@@ -152,7 +176,9 @@ printf 'localhost %s\n' "$(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)" >
 sudo -H -u gitbox-it sh -c 'umask 077; mkdir -p ~/.ssh; cat > ~/.ssh/authorized_keys; touch ~/.gitbox-it-host' < ~/.cache/gitbox-it/id_ed25519.pub
 ```
 
-Después, un alias `Host` en `~/.ssh/config` antes de cualquier bloque `Host *`, con su nombre en `.env`:
+Resultado esperado: `ssh -i ~/.cache/gitbox-it/id_ed25519 gitbox-it@localhost true` sale con 0 sin pedir contraseña.
+
+Después añado un alias `Host` en `~/.ssh/config`, antes de cualquier bloque `Host *`, y pongo su nombre en `.env`:
 
 ```text
 Host gitbox-it-mac
@@ -162,19 +188,17 @@ Host gitbox-it-mac
   IdentityAgent none
 ```
 
-`./scripts/smoke.sh remote-mac` maneja entonces añadir, conectar, log, doctor, desconectar y desinstalar con un `server_dir` temporal.
+`./scripts/smoke.sh remote-mac` maneja entonces añadir, conectar, log, doctor, desconectar y desinstalar con un `server_dir` temporal. Resultado esperado: la línea `remote mode (mac)` termina con `ok`.
 
 ## Comprobaciones del harness y de los workflows
 
-Para cambios limitados a `ai/`, ejecuto `./scripts/health.sh harness markdown shellcheck actionlint` (las suites del harness y la comprobación de desvío) y omito las pruebas de Go y las compilaciones de la GUI. Antes de un PR sigo ejecutando el health check completo y pruebo las skills de work units en una sesión nueva de Claude Code y de Codex, en solo lectura.
+Para cambios limitados a `ai/`, ejecuto `./scripts/health.sh harness markdown shellcheck actionlint`, que cubre las suites del harness y la comprobación de desvío. Omito las pruebas de Go y las compilaciones de la GUI. Antes de un PR sigo ejecutando la comprobación de salud completa, y pruebo las skills de work units en solo lectura en una sesión nueva de Claude Code y en una sesión nueva de Codex.
 
 ## Comprobaciones manuales
 
-**Auditoría de permisos de credenciales.** Con un `XDG_CONFIG_HOME` temporal, un archivo ficticio con modo `0644` (o una ACL amplia en Windows) muestra un aviso en la barra de estado que abre **Comprobación del sistema**; **Volver a comprobar** lo quita tras la corrección. Nunca relajo los permisos de las credenciales de producción, ni copio archivos de credenciales reales en un fixture, ni imprimo un token real.
-
-**Prueba de identidad de clones.** `scripts/demo-fleet/identity-proof.sh` (macOS o Linux) imprime un fixture de diez clones, que abro con `--test-mode` y sus propios `home`, `xdg` y `global.gitconfig`. En **Configuración git**, `wrong-host`, `include-helper` y `scoped-helper` ofrecen **Reparar**; el panel nunca cambia una configuración ni muestra secretos.
-
-**Capturas de la documentación.** Después de un cambio de interfaz, `./scripts/demo-fleet/shots.sh --only <id>` genera las imágenes afectadas desde la flota de demostración y `./scripts/demo-fleet/shots.sh --verify` demuestra que el conjunto es reproducible: dos construcciones de la flota con los mismos SHA de commit y dos generaciones con los mismos píxeles. Consulta [Capturas de la documentación](developer-guide.md#capturas-de-la-documentación).
+- Auditoría de permisos de credenciales. Con un `XDG_CONFIG_HOME` temporal, un archivo de credenciales ficticio con modo `0644`, o una ACL amplia en Windows, muestra un aviso en la barra de estado que abre **Comprobación del sistema**. Tras la corrección, **Volver a comprobar** lo quita. Nunca relajo los permisos de las credenciales de producción, ni copio archivos de credenciales reales en un fixture, ni imprimo un token real.
+- Prueba de identidad de clones. `scripts/demo-fleet/identity-proof.sh`, en macOS o Linux, imprime un fixture de diez clones. Lo abro con `--test-mode` y sus propios `home`, `xdg` y `global.gitconfig`. En **Configuración git**, `wrong-host`, `include-helper` y `scoped-helper` ofrecen **Reparar**. El panel nunca cambia una configuración ni muestra secretos.
+- Capturas de la documentación. Después de un cambio de interfaz, `./scripts/demo-fleet/shots.sh --only <id>` genera las imágenes afectadas desde la flota de demostración. `./scripts/demo-fleet/shots.sh --verify` demuestra que el conjunto es reproducible: dos construcciones de la flota dan los mismos SHA de commit, y dos generaciones dan los mismos píxeles. Termina con `verify: passed`. Consulta [Capturas de la documentación](developer-guide.md#capturas-de-la-documentación).
 
 ## Lista de comprobación previa al PR
 
@@ -187,7 +211,9 @@ Ejecuto esto antes de cada push o PR. `/test-plan` en Claude Code o `$test-plan`
 - [ ] `cmd/gui/build/bin/GitboxApp --version` imprime `GitboxApp <version> (<sha>)`
 - [ ] `./scripts/ship.sh` y `./scripts/smoke.sh` pasan en cada remoto de `.env` (se omite cuando no tiene ninguno)
 
-Para la documentación también ejecuto `./scripts/health.sh docs-parity ui-labels`, y `uv run scripts/readability.py` para comparar la puntuación de cada página con la anterior; ese informe nunca falla. Cuando el cambio toca una de estas áreas, la compruebo en la máquina de desarrollo:
+Para la documentación también ejecuto `./scripts/health.sh docs-parity ui-labels`. Después, `uv run scripts/readability.py` imprime una tabla con las palabras, las palabras por frase y la puntuación de cada página: Flesch en inglés, Fernández-Huerta en español. Una puntuación más alta se lee con más facilidad. Comparo la puntuación de cada página con la anterior. Ese informe nunca falla.
+
+Cuando el cambio toca una de estas áreas, la compruebo en la máquina de desarrollo:
 
 - [ ] Configuración: carga, y el cambio sobrevive a un reinicio
 - [ ] Credenciales: las palabras de salud de la cuenta coinciden con el estado real de la credencial
@@ -222,8 +248,8 @@ Lanzo con los comandos que imprimen `./scripts/run-commands.sh` (configuración 
 - [ ] **Buscar proyectos**, con cuentas sintéticas lejos de las credenciales de producción, mantiene **Seleccionar todo** y sus botones accesibles en listas largas; **Añadir y Pull** clona
 - [ ] **Pull de todo** y **Fetch de todo** actualizan los puntos y la barra de estado
 - [ ] Un clon con un archivo sin seguimiento muestra **1 cambio local · protegido**, en inglés y en español
-- [ ] El panel de detalle lista los commits entrantes sin hacer fetch
-- [ ] En un clon de prueba con un remoto bare local, **Guardar versión** en la línea del Historial hace commit de los archivos elegidos como la cuenta, y **Publicar** los sube; un hook pre-commit que falla y un push rechazado se explican sin salida de git
+- [ ] La página del clon lista las versiones entrantes sin hacer fetch
+- [ ] En un clon de prueba con un remoto bare local, **Guardar versión** en la pestaña **Cambios** guarda los archivos elegidos como la cuenta, y **Publicar** los envía; un hook pre-commit que falla y un push rechazado se explican sin salida de Git
 - [ ] **Mostrar plan antes de Pull de todo** lista cada acción y cancela limpiamente
 - [ ] **Preferencias** → **Este ordenador** → **Clones**: añadir, hacer predeterminada, quitar; con dos raíces **Clonar** pregunta cuál
 - [ ] **Clones sin ubicar**: **Adoptar**, **Ignorar**, **Mostrar ignorados**, **Dejar de ignorar**; una raíz desconectada muestra **Raíz no disponible**
@@ -249,7 +275,7 @@ Lanzo con los comandos que imprimen `./scripts/run-commands.sh` (configuración 
 - [ ] La píldora de la AppImage de Linux abre la página de la release en lugar de actualizar
 - [ ] Una instalación v1 pasa a v2 y mantiene su `gitbox.json`
 
-Las pruebas de `pkg/update` cubren las rutas que fallan de forma segura (firma ausente o no válida, checksum ausente).
+Las pruebas de `pkg/update` cubren las rutas que fallan de forma segura: una firma ausente o no válida, y un checksum ausente.
 
 ### Notas por plataforma
 
@@ -266,4 +292,4 @@ Las pruebas de `pkg/update` cubren las rutas que fallan de forma segura (firma a
 
 ## Añadir comprobaciones nuevas
 
-Para una función nueva añado su prueba automatizada junto al código, un paso manual en la lista de comprobación correspondiente y una fila en la tabla de plataformas cuando se comporta de forma distinta según el sistema operativo.
+Para una función nueva añado su prueba automatizada junto al código y un paso manual en la lista de comprobación correspondiente. Cuando se comporta de forma distinta según el sistema operativo, añado una fila a la tabla de plataformas.
