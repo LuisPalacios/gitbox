@@ -483,9 +483,12 @@ run_markdown() {
 }
 
 run_docs_parity() {
-    # The checker's own tests first, then the docs it checks.
+    # The checkers' own tests first, then the docs they check. The
+    # readability report never fails, but its tests do.
     uv run -q scripts/test_docs_parity.py >"$tmp/docs-parity-test.full" 2>&1 \
         || { cat "$tmp/docs-parity-test.full"; return 1; }
+    uv run -q scripts/test_readability.py >"$tmp/readability-test.full" 2>&1 \
+        || { cat "$tmp/readability-test.full"; return 1; }
     uv run -q scripts/docs_parity.py
 }
 
