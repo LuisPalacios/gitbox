@@ -423,6 +423,13 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     }
   }
 
+  const pullSkipKey: Record<PullSkipReason, string> = {
+    dirty: 'pull.skipDirty',
+    conflict: 'pull.skipConflict',
+    inProgress: 'pull.skipInProgress',
+    settingsChanged: 'pull.skipSettingsChanged',
+  };
+
   function failPullAll(error: string) {
     syncing.set(false);
     pullRunID = null;
@@ -633,6 +640,9 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
       updateRepairWarning(data.source, data.repo, data.repairWarnings);
       if (skipped === true) { notAttempted(key, data, 'pull'); return; }
       const reason = skipped ? skipped as PullSkipReason : undefined;
+      // A pull I asked for on one clone says why it did not run; a run
+      // counts its skips in its own result.
+      if (reason && !data.run) pushNotice('warning', $t('notice.pullSkipped', { name: data.repo }), [$t(pullSkipKey[reason])]);
       repoStates.update((s) => {
         const row = s[key];
         if (!row) return s;

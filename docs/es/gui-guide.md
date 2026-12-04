@@ -81,7 +81,7 @@ Una insignia de rama marca un clon que no está en su rama predeterminada. Una i
 
 **Pull de todo** pone al día cada clon limpio que va por detrás, y después descarga los proyectos cuya carpeta falta. Ejecuta `git pull --ff-only --no-autostash --prune`, que solo hace avanzar una rama. **Pull** en la tarjeta de una cuenta hace lo mismo para una cuenta. El **Pull** de una fila, marcado **solo FF**, lo hace para un clon.
 
-Justo antes de cada pull, Gitbox vuelve a comprobar el clon. Omite un clon con cambios locales, conflictos o una operación en curso. Nunca aparta los cambios (stash). Si un editor escribe durante el pull y Git lo rechaza, la fila informa del nuevo trabajo local. Pasa el ratón por el estado para ver por qué Gitbox omitió un clon. Mientras se ejecuta un pull, los demás botones de pull están desactivados.
+Justo antes de cada pull, Gitbox vuelve a comprobar el clon. Omite un clon con cambios locales, conflictos o una operación en curso. Nunca aparta los cambios (stash). Si un editor escribe durante el pull y Git lo rechaza, la fila informa del nuevo trabajo local. Pasa el ratón por el estado para ver por qué Gitbox omitió un clon. El pull de un solo clon también lo dice en un aviso. Mientras se ejecuta un pull, los demás botones de pull están desactivados.
 
 Con **Mostrar plan antes de Pull de todo** activado (empieza desactivado), **Pull de todo** primero muestra cada proyecto y lo que hará. Avisa cuando la última comprobación puede estar desfasada. **Cancelar** cierra el plan. **Continuar** vuelve a comprobar cada actualización y la ejecuta. El resultado cuenta los proyectos omitidos desde que se abrió el plan.
 

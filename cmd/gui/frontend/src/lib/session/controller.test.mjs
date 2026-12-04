@@ -323,6 +323,22 @@ test('Pull all follows its own run and sums it up', async t => {
   assert.equal(card.kind, 'success')
 })
 
+test('a pull of one clone that is skipped says why in a notice', async t => {
+  const s = await session(t)
+  s.controller.listen()
+  s.emit('pull:start', 30, { source, repo: one })
+  s.emit('pull:done', 30, { source, repo: one, behindBefore: 8, skipped: 'inProgress', state: 'behind', behind: 8 })
+  assert.equal(s.value(s.repoStates)[keyOne].status, 'behind')
+  const [card, ...rest] = s.value(s.notices)
+  assert.equal(rest.length, 0)
+  assert.equal(card.kind, 'warning')
+  assert.equal(card.title, `Pull skipped: ${one}`)
+  assert.deepEqual(card.lines, ['Update skipped because another operation is in progress'])
+  s.emit('pull:start', 31, { source, repo: one })
+  s.emit('pull:done', 31, { run: 'r1', source, repo: one, skipped: 'dirty', state: 'dirty' })
+  assert.equal(s.value(s.notices).length, 1, 'a run reports its skips in its own result')
+})
+
 test('an expired pull plan ends the run with its error', async t => {
   const s = await session(t, { bridge: { pullAll: async () => {} } })
   s.controller.listen()

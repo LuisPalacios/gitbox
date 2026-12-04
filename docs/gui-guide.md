@@ -81,7 +81,7 @@ A branch badge marks a clone that is not on its default branch. A red `detached`
 
 **Pull all** brings every clean clone that is behind up to date, then downloads the projects whose folder is missing. It runs `git pull --ff-only --no-autostash --prune`, which only moves a branch forward. **Pull** on an account card does the same for one account. A row's **Pull**, marked **FF only**, does it for one clone.
 
-Just before each pull, Gitbox checks the clone again. It skips a clone with local changes, conflicts or an operation in progress. It never sets changes aside (stash). If an editor writes during the pull and Git refuses, the row reports the new local work. Hover the state to see why Gitbox skipped a clone. While a pull runs, the other pull buttons are disabled.
+Just before each pull, Gitbox checks the clone again. It skips a clone with local changes, conflicts or an operation in progress. It never sets changes aside (stash). If an editor writes during the pull and Git refuses, the row reports the new local work. Hover the state to see why Gitbox skipped a clone. A pull of a single clone also says why in a notice. While a pull runs, the other pull buttons are disabled.
 
 With **Show plan before Pull all** on (it starts off), **Pull all** first lists each project and what it will do. It warns when the last check may be out of date. **Cancel** closes the plan. **Go** checks each update again and runs it. The result counts the projects skipped since the plan opened.
 

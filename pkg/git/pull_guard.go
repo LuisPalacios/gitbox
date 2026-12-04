@@ -85,8 +85,11 @@ func StatusPullWorkReason(ctx context.Context, repoPath string, st RepoStatus) (
 	return PullWorkReason(st, inProgress), nil
 }
 
+// pullInProgress reports an operation Git itself considers unfinished. A
+// rebase counts by its state directories, as in git status: Git can leave
+// REBASE_HEAD behind after the rebase ends, so that file alone proves nothing.
 func pullInProgress(ctx context.Context, dir string) (bool, error) {
-	for _, marker := range [...]string{"MERGE_HEAD", "REBASE_HEAD", "rebase-apply", "rebase-merge", "CHERRY_PICK_HEAD", "sequencer", "BISECT_LOG"} {
+	for _, marker := range [...]string{"MERGE_HEAD", "rebase-apply", "rebase-merge", "CHERRY_PICK_HEAD", "sequencer", "BISECT_LOG"} {
 		if err := ctx.Err(); err != nil {
 			return false, err
 		}
