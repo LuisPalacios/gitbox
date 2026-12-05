@@ -2572,6 +2572,8 @@ export namespace main {
 	    error?: string;
 	    problem?: ProblemDTO;
 	    branch?: string;
+	    head?: string;
+	    noUpstream?: boolean;
 	    isDefault?: boolean;
 	    checkedAt?: string;
 	    worktrees?: WorktreeDTO[];
@@ -2596,6 +2598,8 @@ export namespace main {
 	        this.error = source["error"];
 	        this.problem = this.convertValues(source["problem"], ProblemDTO);
 	        this.branch = source["branch"];
+	        this.head = source["head"];
+	        this.noUpstream = source["noUpstream"];
 	        this.isDefault = source["isDefault"];
 	        this.checkedAt = source["checkedAt"];
 	        this.worktrees = this.convertValues(source["worktrees"], WorktreeDTO);
