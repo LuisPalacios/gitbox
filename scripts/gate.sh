@@ -15,6 +15,10 @@
 #   remote-it  the sshd integration tests of remote mode, on the linux
 #              lane's host, which needs Docker (scripts/remote-it.sh)
 #
+# Each lane works under ~/.cache/gitbox-gate on its host, or under
+# <root>/gitbox-gate when .env sets CACHE_ROOT_<PLATFORM> for the lane's
+# platform (CACHE_ROOT_WIN_INTEL, CACHE_ROOT_MAC_ARM, CACHE_ROOT_LINUX…).
+#
 # When every lane passes, gate.sh records a marker for the SHA in the git
 # common dir (shared by all worktrees). .githooks/pre-push refuses to update
 # main without it. Skipping a lane records a "partial" marker, which the hook
@@ -131,6 +135,11 @@ lane_platform() {
     esac
 }
 
+# A malformed CACHE_ROOT_* stops the gate before any lane starts.
+for l in "${lanes[@]}"; do
+    cache_root_for "$(lane_platform "$l")" >/dev/null || exit 1
+done
+
 # ---------------------------------------------------------------------------
 # Preconditions: the gate tests HEAD, so tracked changes would go untested
 # ---------------------------------------------------------------------------
@@ -154,9 +163,13 @@ git bundle create -q "$bundle" HEAD --tags 2>/dev/null || die "git bundle failed
 # shellcheck disable=SC2029
 run_lane() {
     local lane="$1"
-    local p host in_dir="${2}" rc
+    local p host in_dir="${2}" rc root
     p="$(lane_platform "$lane")"
     host="$(ssh_host_for "$p")"
+    # The lane's work folder root on its host (CACHE_ROOT_* in .env); empty
+    # means ~/.cache. The bundle and the script still go to the home inbox.
+    root="$(cache_root_for "$p")" || return 1
+    [[ -z "$root" ]] || echo "work root: $root"
     # Per lane: linux and remote-it share a host, and each lane deletes
     # its bundle once it has fetched it.
     local name_bundle="gate-$sha-$lane.bundle" name_script="gate-lane-$sha-$lane.sh"
@@ -166,7 +179,7 @@ run_lane() {
         mkdir -p "$HOME/$in_dir"
         cp "$bundle" "$HOME/$in_dir/$name_bundle"
         cp "$REPO_ROOT/scripts/gate-lane.sh" "$HOME/$in_dir/$name_script"
-        (cd "$HOME" && bash "$in_dir/$name_script" "$lane" "$sha" "$in_dir/$name_bundle")
+        (cd "$HOME" && GITBOX_CACHE_ROOT="$root" bash "$in_dir/$name_script" "$lane" "$sha" "$in_dir/$name_bundle")
         return
     fi
 
@@ -185,7 +198,7 @@ run_lane() {
         echo "could not copy the bundle to $host"
         return 1
     fi
-    run_on "$p" "bash $in_dir/$name_script $lane $sha $in_dir/$name_bundle"
+    run_on "$p" "GITBOX_CACHE_ROOT=$root bash $in_dir/$name_script $lane $sha $in_dir/$name_bundle"
     rc=$?
     return $rc
 }

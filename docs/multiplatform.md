@@ -31,7 +31,7 @@ The scripts detect the local OS, so I leave its variable empty and set the other
 | `SSH_MAC_INTEL_HOST` | `mac-intel` | macOS Intel |
 | `SSH_LINUX_HOST` | `linux` | Linux amd64 |
 
-An empty or missing variable skips that platform. `SSH_REMOTE_MAC_HOST` and `SSH_REMOTE_MAC_KNOWN_HOSTS` name the disposable macOS account of the remote mode tests. An older `.env` with a single `SSH_WIN_HOST` still works as `SSH_WIN_INTEL_HOST`. `docs/.env.example` lists more scenarios. A linked worktree uses the main clone's `.env`. I check each host first:
+An empty or missing variable skips that platform. `SSH_REMOTE_MAC_HOST` and `SSH_REMOTE_MAC_KNOWN_HOSTS` name the disposable macOS account of the remote mode tests. An older `.env` with a single `SSH_WIN_HOST` still works as `SSH_WIN_INTEL_HOST`. Each platform also takes an optional `CACHE_ROOT_*` key that moves the gate and release work folders to another disk on its host ([Local gate › Work folder on another disk](local-gate.md#work-folder-on-another-disk)). `docs/.env.example` lists more scenarios. A linked worktree uses the main clone's `.env`. I check each host first:
 
 ```bash
 ssh -o ConnectTimeout=5 user@mac-arm-host 'echo ok'

@@ -13,6 +13,10 @@
 #   linux  Linux       SSH_LINUX_HOST      scripts/release-lane.sh: zip and AppImage, in an
 #                                          ubuntu:22.04 container (glibc 2.35 at most)
 #
+# Each lane clones and builds under ~/.cache/gitbox-release on its machine,
+# or under <root>/gitbox-release when .env sets CACHE_ROOT_<PLATFORM> for the
+# lane's platform; the Linux lane builds inside its container either way.
+#
 # Every lane builds with Wails v2.16.0, Node 24 and the current stable Go.
 # Then the script collects the eight assets, writes one checksums.sha256,
 # creates the draft release (or completes its own unsigned draft from an
@@ -81,6 +85,9 @@ lane_platform() {
 }
 lane_is_local() { [[ "$(lane_platform "$1")" == "$LOCAL_OS" ]]; }
 lane_host() { ssh_host_for "$(lane_platform "$1")"; }
+# lane_root <lane>: the folder that replaces ~/.cache for the lane's clone
+# (CACHE_ROOT_* in .env), or nothing for the default.
+lane_root() { cache_root_for "$(lane_platform "$1")"; }
 lane_where() {
     if lane_is_local "$1"; then echo "this machine"; else echo "the $1 build host"; fi
 }
@@ -231,6 +238,7 @@ trap cleanup_lanes EXIT
 
 # ── Build machines: configured, reachable and ready ──
 for lane in "${LANES[@]}"; do
+    lane_root "$lane" >/dev/null || exit 1
     if ! lane_is_local "$lane"; then
         p="$(lane_platform "$lane")"
         [[ -n "$(lane_host "$lane")" ]] || die "no $(platform_label "$p") build host: set $(_ssh_var "$p") in .env"
@@ -265,9 +273,11 @@ rm -f "$work/release.bundle"
 
 # ── Build on the three machines at once ──
 build_lane() {
+    local root
+    root="$(lane_root "$1")" || return 1
     case "$1" in
-        mac) lane_run mac "GITBOX_GO_VERSION=$go_version bash $INBOX/release-macos-$tag.sh $tag --no-upload --bundle $INBOX/release-$tag.bundle" ;;
-        *) lane_run "$1" "bash $INBOX/release-lane-$tag.sh build $1 $tag $commit $INBOX/release-$tag.bundle $go_version" ;;
+        mac) lane_run mac "GITBOX_CACHE_ROOT=$root GITBOX_GO_VERSION=$go_version bash $INBOX/release-macos-$tag.sh $tag --no-upload --bundle $INBOX/release-$tag.bundle" ;;
+        *) lane_run "$1" "GITBOX_CACHE_ROOT=$root bash $INBOX/release-lane-$tag.sh build $1 $tag $commit $INBOX/release-$tag.bundle $go_version" ;;
     esac
 }
 lane_job() {

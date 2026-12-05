@@ -4,7 +4,8 @@
 #
 # gate.sh copies this script and a git bundle of the commit under test to
 # each host, then runs it there. The lane clones the bundled commit into a
-# clean directory under ~/.cache/gitbox-gate and runs that platform's checks,
+# clean directory under ~/.cache/gitbox-gate (or <root>/gitbox-gate, see
+# GITBOX_CACHE_ROOT below) and runs that platform's checks,
 # so it never touches a working checkout. It never runs from the repo itself.
 #
 # Usage:
@@ -26,6 +27,10 @@
 #
 # Environment:
 #   GATE_KEEP=1   keep the lane's clone after a pass (a failure always keeps it)
+#   GITBOX_CACHE_ROOT  folder that replaces ~/.cache for the lane's cache
+#                 repository, clone and temporary folder; gate.sh passes the
+#                 lane platform's CACHE_ROOT_* from .env. It must be a real
+#                 path: a link or junction on the way makes tests fail.
 
 set -euo pipefail
 
@@ -59,7 +64,29 @@ if [[ "$lane" == "win" ]]; then
     export GIT_CONFIG_KEY_1=core.longpaths GIT_CONFIG_VALUE_1=true
 fi
 
-cache="$HOME/.cache/gitbox-gate"
+# cache_root prints the folder that holds the lane's work: GITBOX_CACHE_ROOT
+# when set, after checking it, or ~/.cache.
+cache_root() {
+    local r="${GITBOX_CACHE_ROOT:-}" d re='^(/|[A-Za-z]:/)[A-Za-z0-9_./:-]*$'
+    if [[ -z "$r" ]]; then
+        echo "$HOME/.cache"
+        return
+    fi
+    [[ "$r" =~ $re ]] || { echo "GITBOX_CACHE_ROOT is not an absolute path of safe characters" >&2; return 1; }
+    if command -v cygpath >/dev/null 2>&1; then r="$(cygpath -u "$r")"; fi
+    [[ "$r" == "/" ]] || r="${r%/}"
+    # Tests compare the paths they build with the paths git and the OS
+    # report, which differ when a link or junction sits on the way.
+    d="$r"
+    while [[ "$d" != "/" && "$d" != "." ]]; do
+        [[ ! -L "$d" ]] || { echo "GITBOX_CACHE_ROOT crosses a link or junction at $d; name the real folder" >&2; return 1; }
+        d="$(dirname "$d")"
+    done
+    mkdir -p "$r" || return 1
+    echo "$r"
+}
+root="$(cache_root)" || exit 2
+cache="$root/gitbox-gate"
 # One cache repository per lane: lanes that share a host run at once, and a
 # shared repository makes them race on its config and refs.
 repo="$cache/repo-$lane.git"
