@@ -89,7 +89,7 @@ A few states need words beside the segment, or instead of it:
 
 Hovering the segment, a pull request badge or **Pull** shows a short help card after a brief pause, and so does focusing them with the keyboard. The segment's card says in plain words what differs from the server, why Gitbox skipped a pull, and what each symbol on the row means. When some rows need action, the others fade a little.
 
-When the list narrows, every row compacts its right block one step at a time, just as that block is about to touch a clone's name, so the names keep their text. First the gaps tighten. Then the pull request badges keep only their emoji, and **Pull** becomes an arrow. Then the segment drops the branch and keeps its symbols and counts. Then it keeps a single symbol in the state's colour. Last, the buttons squeeze closer and a little narrower. The five buttons that open the clone always stay, and the help cards still give the counts, the branch and the full state. Worktree rows tighten their buttons the same way. When nothing is left to compact, the longest name loses a few characters, and the list stops narrowing there.
+When the list narrows, every row compacts its right block one step at a time, just as that block is about to touch a clone's name, so the names keep their text. First the gaps tighten. Then the pull request badges keep only their emoji, and **Pull** becomes an arrow. Then the segment drops the branch and keeps its symbols and counts. Then it keeps a single symbol in the state's colour. Last, the buttons squeeze closer and a little narrower. The five buttons that open the clone always stay, and the help cards still give the counts, the branch and the full state. Worktree rows follow the same steps: first the words of their state go, keeping the counts, then the branch, and last their buttons squeeze. Their path stays on its own line under the name. Hovering the row still shows the full path, the branch and the state. When nothing is left to compact, the longest name loses a few characters, and the list stops narrowing there.
 
 ## Keep clones up to date
 
@@ -146,7 +146,7 @@ In a host's tab, the clone page shows that host's data.
 
 ### Where the clone opens
 
-**Preferences → Appearance → Opened clone** chooses where the page shows, and so does the layout switch.
+**Preferences → Appearance → Opened clone** chooses where the page shows, and so does the layout switch. **Preferences → Appearance → Version detail** places a version's detail beside or below the History graph, as [Open a version's detail](#open-a-versions-detail) explains.
 
 ![Split layout: the clone's page beside the list, with the History tab open](../assets/screenshot-clone-split.png)
 
@@ -163,6 +163,8 @@ In **Split**, I drag the divider between the list and the clone to give either s
 **Inline** opens the clone under its row, with the layout switch at the right of its tabs.
 
 In **Split** and **Inline**, **↑** and **↓** open the clone above or below, in the order the list shows. They stop at either end.
+
+In **Split** and **Inline**, **Tab** moves the keyboard from the clone list to the History, and from the History back to the list. **Shift+Tab** goes the other way. While the History has the keyboard, **↑** and **↓** move through its versions and the open clone stays. The open clone and the open version each keep a blue marker, solid in the panel that has the keyboard and soft in the other, so I always see which clone and which version I am on. Reaching the History with **Tab** and no version open opens **You are here**.
 
 ### The three tabs
 
@@ -210,6 +212,30 @@ When **You are here** lies in history not read yet, clicking the control reads o
 ![The end of a long history: the last versions loaded and the Load older history button below them](../assets/screenshot-load-older.png)
 
 The tab first reads the latest 200 versions. At the end of the graph, **Load older history** reads the next 200, up to the latest 10,000. Only the rows in view are drawn, so long histories scroll smoothly. The graph's width follows the branches of the rows in view.
+
+## Open a version's detail
+
+A click on a version in **History** opens its detail, and its row stays highlighted. A click on another row shows that version instead. A right-click still opens the version's menu, a branch label still opens the branch's menu, and a click on **Unsaved changes** opens the save form, not the detail. Like the graph, the detail only reads: it never changes the clone, never fetches and never downloads missing files.
+
+The detail shows, from top to bottom:
+
+- A top that stays in view while the detail scrolls. Its first line holds the version's state (**You are here**, **Unpublished**, **On the provider** or **Published**, plus **Merge** on a merge), its short id with **Copy**, **View on** the provider when the version is published, and **⋯**, which opens the version's menu. Its second line holds the version's title in bold.
+- The rest of the message.
+- **Who and when**: the author's name, email and exact date, and who saved it when someone else did, as a provider's web editor does. A version made with the clone's own identity shows a check with the account. A version by someone else reads **Another person of the project**. A version with my name but another email shows a warning that names both emails, with **Open Git configuration**. Gitbox never offers to rewrite it. A signature shows only when the version carries one, and Gitbox does not verify it.
+- **Where it is**: **Only on this computer**, **Only on the provider** or **On this computer and on the provider**; how far it sits from **You are here**; and the branches and tags that contain it.
+- **What changed**: each file with its kind of change and its added and removed lines, binary files marked, with totals and a bar per file. When the version is published, a click on a file opens the provider's page at that file. A merge lists what it brought into the branch it merged into. On a partial clone that lacks the files' contents, this block says the files are not available here, and the rest of the detail still shows.
+- **Comes from**: the version or versions it comes from. A click opens one of them in place. A merge names the two lines it joins.
+- **Switch to** a branch whose label sits on the version, with the same checks as the menu. When no branch points at the version, the detail says that switching to a single version stays in the terminal.
+
+A click on a row gives the History the keyboard. **↑** and **↓**, in the detail's header or on the keyboard, move to the newer or older loaded version. With no version open, they open **You are here**. **Esc** or **×** closes the detail, and the graph takes its whole size again. With **Git terms** on, each block shows its Git term: `commit`, `author`, `committer`, `branch --contains`, `diff --stat` and `parent`.
+
+### Place the detail beside or below the graph
+
+The detail opens to the right of the graph or below it. A two-icon switch in the detail's header moves it between both places at once, and **Preferences → Appearance → Version detail** offers the same choice. Both stay in step, and Gitbox keeps the choice after a restart. In **Split**, the right side makes three columns: the list, the History and the detail.
+
+Every divider moves. Beside the graph, I drag the divider between the History and the detail: the History keeps at least 300 px and the detail at least 300 px, and the detail can take the rest. Below the graph, I drag the divider between the graph and the detail: the graph keeps at least 120 px and the detail 200 px. Gitbox keeps the sizes when the window changes size and after a restart. A double-click returns a divider to its default, 380 px beside and 232 px below. With the keyboard, I focus a divider with **Tab** and move it with the arrow keys.
+
+When the window is too narrow for the detail beside the History, the detail opens below it, while the switch still shows the right side. Widening the window brings it back to the right.
 
 ## Switch to another branch
 
@@ -278,7 +304,7 @@ When the server has new versions and my clone has nothing to publish, **Pull** t
 
 A linked worktree is another folder of the same clone, with its own branch open. Gitbox shows each one on its own row below its clone, in **All repos** and in the account's view, sorted by folder name.
 
-The row shows the folder name and path, and the branch or **detached HEAD**. A **locked** tag means `git worktree lock` protects it. **local changes** shows the changed, new and conflicted counts, and **no local changes** means a clean folder. **changes not checked** means Gitbox ran out of time reading it; the next check fills it in.
+The row shows the folder name with its path below it, from `~/` inside my home folder, and the branch or **detached HEAD**. A **locked** tag means `git worktree lock` protects it. **local changes** shows the changed, new and conflicted counts, and **no local changes** means a clean folder. **changes not checked** means Gitbox ran out of time reading it; the next check fills it in.
 
 The row has the clone's three launch buttons and a ⋯ menu with **Reveal in Finder** (or Explorer, or files) and **Open with**. They open the worktree's folder as the clone's account. A worktree whose folder is gone reads **folder missing** and shows only its path. Git keeps its record until it is pruned in a terminal. Past 32 worktrees, a line reads **and N more linked worktrees**.
 
@@ -286,7 +312,7 @@ Gitbox only lists worktrees. Creating, removing and pruning them stays in Git. A
 
 ## Pull request badges
 
-With **PR / reviews** on, rows show 📝 with the open pull requests the account authored, and 👀 with those waiting for its review. Hovering a badge says how many there are. Click it to step through them in the status bar. It offers **Next PR**, a link to each one, a link to all pull requests on the provider, and **Dismiss**. "This list may be incomplete." means the provider returned a partial list.
+With **PR / reviews** on, rows show 📝 with the open pull requests the account authored, and 👀 with those waiting for its review. Hovering a badge says how many there are. A click opens a small panel under the badge that lists them, with each title and its draft mark. A click on one opens it on the provider, and the panel's last line opens all pull requests on the provider. **Esc**, a click elsewhere or the badge again closes it. "This list may be incomplete." means the provider returned a partial list.
 
 ## Add another account
 

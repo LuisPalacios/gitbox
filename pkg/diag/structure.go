@@ -97,28 +97,29 @@ type RootInfo struct {
 // only the presence or count of those that hold paths, URLs, hostnames,
 // names or commands. An unexpected choice reads "other".
 type GlobalInfo struct {
-	Language             string           `json:"language,omitempty"`
-	Theme                string           `json:"theme"`
-	PeriodicSync         string           `json:"periodicSync,omitempty"`
-	ShowPullPlan         *bool            `json:"showPullPlan,omitempty"`
-	NestedScanDepth      int              `json:"nestedScanDepth"`
-	PRBadgesEnabled      bool             `json:"prBadgesEnabled"`
-	PRIncludeDrafts      bool             `json:"prIncludeDrafts"`
-	CheckGlobalGitignore bool             `json:"checkGlobalGitignore"`
-	SessionView          string           `json:"sessionView"`
-	CloneLayout          string           `json:"cloneLayout"`
-	CloneSplit           float64          `json:"cloneSplit"`
-	RemoteTint           string           `json:"remoteTint,omitempty"`
-	Local                *SessionPrefInfo `json:"local,omitempty"`
-	CredentialSSH        bool             `json:"credentialSsh"`
-	SSHFolderSet         bool             `json:"sshFolderSet,omitempty"`
-	CredentialGCM        bool             `json:"credentialGcm"`
-	GCMHelperSet         bool             `json:"gcmHelperSet,omitempty"`
-	GCMCredentialStore   string           `json:"gcmCredentialStore,omitempty"`
-	CredentialToken      bool             `json:"credentialToken"`
-	WindowSaved          bool             `json:"windowSaved"`
-	Counts               GlobalCounts     `json:"counts"`
-	Remotes              []RemoteInfo     `json:"remotes"`
+	Language             string               `json:"language,omitempty"`
+	Theme                string               `json:"theme"`
+	PeriodicSync         string               `json:"periodicSync,omitempty"`
+	ShowPullPlan         *bool                `json:"showPullPlan,omitempty"`
+	NestedScanDepth      int                  `json:"nestedScanDepth"`
+	PRBadgesEnabled      bool                 `json:"prBadgesEnabled"`
+	PRIncludeDrafts      bool                 `json:"prIncludeDrafts"`
+	CheckGlobalGitignore bool                 `json:"checkGlobalGitignore"`
+	SessionView          string               `json:"sessionView"`
+	CloneLayout          string               `json:"cloneLayout"`
+	CloneSplit           float64              `json:"cloneSplit"`
+	HistoryDetail        config.HistoryDetail `json:"historyDetail"`
+	RemoteTint           string               `json:"remoteTint,omitempty"`
+	Local                *SessionPrefInfo     `json:"local,omitempty"`
+	CredentialSSH        bool                 `json:"credentialSsh"`
+	SSHFolderSet         bool                 `json:"sshFolderSet,omitempty"`
+	CredentialGCM        bool                 `json:"credentialGcm"`
+	GCMHelperSet         bool                 `json:"gcmHelperSet,omitempty"`
+	GCMCredentialStore   string               `json:"gcmCredentialStore,omitempty"`
+	CredentialToken      bool                 `json:"credentialToken"`
+	WindowSaved          bool                 `json:"windowSaved"`
+	Counts               GlobalCounts         `json:"counts"`
+	Remotes              []RemoteInfo         `json:"remotes"`
 }
 
 type SessionPrefInfo struct {
@@ -368,6 +369,7 @@ func projectGlobal(g config.GlobalConfig) GlobalInfo {
 		SessionView:          config.SessionViewTabs,
 		CloneLayout:          config.CloneLayoutOf(g.CloneLayout),
 		CloneSplit:           config.CloneSplitOf(g.CloneSplit),
+		HistoryDetail:        config.HistoryDetailOf(g.HistoryDetail),
 		RemoteTint:           choice(g.RemoteTint, config.RemoteTintPresets),
 		Local:                sessionPrefs(g.Local),
 		CredentialSSH:        g.CredentialSSH != nil,

@@ -20,10 +20,10 @@ const STAGES = Array.from({ length: MAX_STAGE }, (_, i) => `c${i + 1}`);
 // The rows and, in each, the name that must keep its text and the block
 // that ends the row.
 const ROWS = '.repo-row, .worktree-row';
-const NAME = '.repo-name, .worktree-row > .name';
+// A worktree's path sits on its own line under the name, so it never
+// competes for the row's width.
+const NAME = '.repo-name, .worktree-row .name';
 const END = '.row-end, .worktree-row > .launch-group';
-// A worktree's path takes the room its name leaves, so it counts as room.
-const FILLER = '.worktree-row > .path';
 // The list's limits for --list-min, and what the longest name may lose at
 // the minimum: about three characters, in em of the name's font.
 export const LIST_MIN_FLOOR = 300;
@@ -49,7 +49,6 @@ export function pickStage(applyAndCheck: (stage: number) => boolean, max = MAX_S
 export interface RowFit {
   listWidth: number;
   nameClient: number;   // the name's box
-  filler: number;       // room other elements take only while it is free
   nameText: number;     // the width of the name's whole text
   nameMin: number;      // the name's min-width
   endOver: number;      // how far the end block overflows its box
@@ -57,11 +56,11 @@ export interface RowFit {
 }
 
 // rowNeed is the list width at which a row fits with its name short by at
-// most the allowance: what the list holds besides the name's box and the
-// free room, plus the name's text less the allowance (never below its
-// min-width), plus whatever the end block lacks.
+// most the allowance: what the list holds besides the name's box, plus the
+// name's text less the allowance (never below its min-width), plus whatever
+// the end block lacks.
 export function rowNeed(r: RowFit): number {
-  return r.listWidth - r.nameClient - r.filler + Math.max(r.nameText - r.allowance, r.nameMin) + Math.max(0, r.endOver);
+  return r.listWidth - r.nameClient + Math.max(r.nameText - r.allowance, r.nameMin) + Math.max(0, r.endOver);
 }
 
 // listMin is the narrowest list for the rows given, within the limits.
@@ -91,12 +90,10 @@ function fit(row: Element, listWidth: number): RowFit | null {
   const name = row.querySelector(NAME) as HTMLElement | null;
   if (!name) return null;
   const end = row.querySelector(END) as HTMLElement | null;
-  const filler = row.querySelector(FILLER) as HTMLElement | null;
   const style = getComputedStyle(name);
   return {
     listWidth,
     nameClient: name.clientWidth,
-    filler: filler?.clientWidth ?? 0,
     nameText: textWidth(name),
     nameMin: parseFloat(style.minWidth) || 0,
     endOver: end ? end.scrollWidth - end.clientWidth : 0,

@@ -81,6 +81,7 @@ Changing a source's root or the default root pins existing clones to their root,
 | `session_view` | `tabs` (default) or `pill`. The legacy `windows` opens tabs. |
 | `clone_layout` | Where an opened clone shows: `split` (default, beside the list), `page` (over the list) or `inline` (under its row). |
 | `clone_split` | The list's share of the width in the split layout, from `0.15` to `0.85`, saved when I move the divider. Absent means `0.42`; a value out of range reads as `0.42`. |
+| `history_detail` | Where the History shows a version's detail, and its sizes: `place` is `right` or `below`, `width` is the detail's width beside the graph (`300` to `4000` px), and `height` is the graph's height above the detail (`120` to `4000` px). Saved by the detail's switch, its dividers and Preferences. Absent values mean `right`, `380` and `232`; a value out of range reads as its default. |
 | `open_sessions.hosts`, `.active` | Host tabs the main window reopens at launch: aliases in tab order, and the one on screen (absent for **This computer**). Saved at quit; absent with no host open. |
 | `check_global_gitignore` | Check the global gitignore at startup. Default `true`. |
 | `pr_badges_enabled` | Show pull request badges. Default `true`. |

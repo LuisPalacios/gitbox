@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
-test('I show both PR counts and keep the selected PRs in the status strip', async (t) => {
+test('I show both PR counts and list the selected badge\'s PRs in its panel', async (t) => {
   // The credential component test starts a Vite server in another test process.
   const cacheDir = await mkdtemp(join(tmpdir(), 'gitbox-repo-row-vite-'));
   t.after(() => rm(cacheDir, { recursive: true, force: true }));
@@ -20,9 +20,9 @@ test('I show both PR counts and keep the selected PRs in the status strip', asyn
   });
   try {
     const { default: RepoRow } = await server.ssrLoadModule('/src/lib/components/RepoRow.svelte');
-    const { prStatus } = await server.ssrLoadModule('/src/lib/pr-status.ts');
+    const { prPanelOf } = await server.ssrLoadModule('/src/lib/pr-status.ts');
     const { render } = await server.ssrLoadModule('svelte/server');
-    const { languageStore, t: translator } = await server.ssrLoadModule('/src/lib/i18n.ts');
+    const { languageStore } = await server.ssrLoadModule('/src/lib/i18n.ts');
     // The row reads the active session's stores; the fixture writes to its bundle (#381).
     const { activeSession } = await server.ssrLoadModule('/src/lib/stores.ts');
     const { get } = await server.ssrLoadModule('svelte/store');
@@ -49,38 +49,27 @@ test('I show both PR counts and keep the selected PRs in the status strip', asyn
     assert.match(openReview, /aria-expanded="true" aria-controls="pr-status"/);
     assert.doesNotMatch(openReview, /(?:First review|Second review|Authored) fixture/);
 
+    // The badge's panel lists every pull request of its kind, the
+    // provider's page with all of them, and whether the list is partial.
     const selection = { key: repoKey + '|review', accountKey: 'account', repoName, kind: 'review' };
-    const opened = [];
-    let page = 0;
-    let dismissed = false;
-    const status = () => prStatus(selection, get(prsByAccount).account[repoName], { provider: 'github', url: '' }, page, get(translator), {
-      open: url => opened.push(url),
-      next: nextPage => { page = nextPage; },
-      close: () => { dismissed = true; },
+    const panel = () => prPanelOf(selection, get(prsByAccount).account[repoName], { provider: 'github', url: '' });
+    assert.deepEqual(panel(), {
+      kind: 'review', repoName,
+      items: [
+        { number: 2, title: 'First review fixture', url: 'https://github.com/owner/project/pull/2', draft: true },
+        { number: 3, title: 'Second review fixture', url: 'https://github.com/owner/project/pull/3', draft: false },
+      ],
+      providerURL: 'https://github.com/owner/project/pulls',
+      partial: false,
     });
-    languageStore.set('en');
-    const compact = status();
-    assert.match(compact.text, /Review requested 1\/2.+First review fixture \(draft\)/);
-    assert.doesNotMatch(compact.text, /Second review fixture|Authored fixture|This list may be incomplete/);
-    compact.actions.find(action => action.label === 'Next PR').run();
-    const second = status();
-    assert.match(second.text, /Review requested 2\/2.+Second review fixture/);
-    second.actions.find(action => action.label === '#3 ↗').run();
-    second.actions.find(action => action.label === 'Provider ↗').run();
-    assert.deepEqual(opened, ['https://github.com/owner/project/pull/3', 'https://github.com/owner/project/pulls']);
-    second.actions.find(action => action.label === 'Dismiss').run();
-    assert.equal(dismissed, true);
-    second.actions.find(action => action.label === 'Next PR').run();
-    assert.equal(page, 0);
+    assert.equal(prPanelOf(null, get(prsByAccount).account[repoName], undefined), null);
+    assert.equal(prPanelOf({ ...selection, kind: 'authored' }, { authored: [], reviewRequested }, undefined), null, 'a badge with nothing left has no panel');
+    assert.equal(prPanelOf({ ...selection, kind: 'authored' }, get(prsByAccount).account[repoName], { provider: 'gitlab', url: 'https://forge.example/' }).providerURL,
+      'https://forge.example/owner/project/-/merge_requests');
 
     applyPRUpdate({ accountKey: 'account', byRepo: { [repoName]: { authored, reviewRequested, partial: true } } });
     applyPRUpdate({ accountKey: 'account', byRepo: {}, error: 'Rate limited' });
-    for (const [language, note] of [['en', 'This list may be incomplete.'], ['es', 'La lista puede estar incompleta.']]) {
-      languageStore.set(language);
-      assert.match(status().text, /First review fixture/);
-      assert.ok(status().text.includes(note));
-    }
-
+    assert.equal(panel().partial, true, 'a partial list stays marked after a failed refresh');
 
     const both = render(RepoRow, { props }).body.replace(/<!--[\s\S]*?-->/g, '');
     assert.match(both, /class="[^"]*pr-badge-authored[^"]*"[^>]*>\s*📝<span class="pr-count[^"]*">1<\/span>\s*<\/button>/u);

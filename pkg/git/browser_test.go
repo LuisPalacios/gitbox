@@ -54,3 +54,19 @@ func TestAccountProfileURL(t *testing.T) {
 		})
 	}
 }
+
+func TestCommitWebURL(t *testing.T) {
+	const h = "0123456789abcdef0123456789abcdef01234567"
+	cases := map[string]string{
+		"github":    "https://example.test/org/repo/commit/" + h,
+		"gitlab":    "https://example.test/org/repo/-/commit/" + h,
+		"gitea":     "https://example.test/org/repo/commit/" + h,
+		"forgejo":   "https://example.test/org/repo/commit/" + h,
+		"bitbucket": "https://example.test/org/repo/commits/" + h,
+	}
+	for provider, want := range cases {
+		if got := CommitWebURL(provider, "https://example.test/org/repo/", h); got != want {
+			t.Errorf("%s: %q, want %q", provider, got, want)
+		}
+	}
+}

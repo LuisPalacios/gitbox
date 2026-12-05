@@ -121,6 +121,9 @@ type ClientPrefs struct {
 	// CloneSplit is global.clone_split, the list's share of the width in
 	// the split layout (#570); 0 means the default.
 	CloneSplit float64
+	// HistoryDetail is global.history_detail, the place and size of the
+	// History's version detail (#574); nil means the defaults.
+	HistoryDetail *HistoryDetail
 	// OpenSessions is global.open_sessions, the host sessions the main
 	// window had open when it last quit (#523); nil when it had none.
 	OpenSessions *OpenSessions
@@ -155,6 +158,7 @@ func ExtractPrefs(c *Config) ClientPrefs {
 		SessionView:      g.SessionView,
 		CloneLayout:      g.CloneLayout,
 		CloneSplit:       g.CloneSplit,
+		HistoryDetail:    g.HistoryDetail,
 		OpenSessions:     g.OpenSessions,
 	}
 	return p.clone()
@@ -181,6 +185,7 @@ func ApplyPrefs(c *Config, p ClientPrefs) {
 	g.SessionView = p.SessionView
 	g.CloneLayout = p.CloneLayout
 	g.CloneSplit = p.CloneSplit
+	g.HistoryDetail = p.HistoryDetail
 	g.OpenSessions = p.OpenSessions
 
 	switch {
@@ -403,6 +408,10 @@ func (p ClientPrefs) clone() ClientPrefs {
 		local := p.Local.clone()
 		p.Local = &local
 	}
+	if p.HistoryDetail != nil {
+		detail := *p.HistoryDetail
+		p.HistoryDetail = &detail
+	}
 	if p.OpenSessions != nil {
 		open := OpenSessions{Hosts: slices.Clone(p.OpenSessions.Hosts), Active: p.OpenSessions.Active}
 		p.OpenSessions = &open
@@ -507,6 +516,52 @@ func CloneSplitOf(saved float64) float64 {
 		return saved
 	}
 	return DefaultCloneSplit
+}
+
+// HistoryDetail is global.history_detail (#574): where the History shows a
+// version's detail and its size. Each zero value stands for its default, so
+// the file only holds what the user moved.
+type HistoryDetail struct {
+	// Place is "below" for the detail under the graph; empty means to the
+	// right of it.
+	Place string `json:"place,omitempty"`
+	// Width is the detail's width to the right of the graph, in pixels.
+	Width int `json:"width,omitempty"`
+	// Height is the graph's height with the detail below it, in pixels.
+	Height int `json:"height,omitempty"`
+}
+
+// The places of the History's version detail, the default sizes and the
+// range a saved size may hold (#574).
+const (
+	HistoryDetailRight         = "right"
+	HistoryDetailBelow         = "below"
+	DefaultHistoryDetailWidth  = 380
+	HistoryDetailWidthMin      = 300
+	HistoryDetailWidthMax      = 4000
+	DefaultHistoryDetailHeight = 232
+	HistoryDetailHeightMin     = 120
+	HistoryDetailHeightMax     = 4000
+)
+
+// HistoryDetailOf is the detail a saved global.history_detail stands for,
+// with every value filled in: an absent, unknown or out-of-range value
+// reads as its default, so a hand-edited file still loads.
+func HistoryDetailOf(saved *HistoryDetail) HistoryDetail {
+	out := HistoryDetail{Place: HistoryDetailRight, Width: DefaultHistoryDetailWidth, Height: DefaultHistoryDetailHeight}
+	if saved == nil {
+		return out
+	}
+	if strings.EqualFold(strings.TrimSpace(saved.Place), HistoryDetailBelow) {
+		out.Place = HistoryDetailBelow
+	}
+	if saved.Width >= HistoryDetailWidthMin && saved.Width <= HistoryDetailWidthMax {
+		out.Width = saved.Width
+	}
+	if saved.Height >= HistoryDetailHeightMin && saved.Height <= HistoryDetailHeightMax {
+		out.Height = saved.Height
+	}
+	return out
 }
 
 // ValidRemoteAlias reports whether alias may name a remote: 1 to 64 bytes of

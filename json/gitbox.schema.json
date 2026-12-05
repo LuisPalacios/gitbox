@@ -242,6 +242,30 @@
                     "maximum": 0.85,
                     "description": "The list's share of the width in the split layout, dragged with the divider between the list and the opened clone. Absent means 0.42; a value out of range reads as 0.42. A client preference."
                 },
+                "history_detail": {
+                    "type": "object",
+                    "description": "Where the History shows a version's detail and its size, set with the switch in the detail's header, in Preferences and by dragging its dividers. Absent means to the right, 380 px wide, with a 232 px graph when below. A client preference.",
+                    "additionalProperties": false,
+                    "properties": {
+                        "place": {
+                            "type": "string",
+                            "enum": ["right", "below"],
+                            "description": "below shows the detail under the graph; absent or right, beside it."
+                        },
+                        "width": {
+                            "type": "integer",
+                            "minimum": 300,
+                            "maximum": 4000,
+                            "description": "The detail's width beside the graph, in pixels. Absent means 380; a value out of range reads as 380."
+                        },
+                        "height": {
+                            "type": "integer",
+                            "minimum": 120,
+                            "maximum": 4000,
+                            "description": "The graph's height with the detail below it, in pixels. Absent means 232; a value out of range reads as 232."
+                        }
+                    }
+                },
                 "open_sessions": {
                     "type": "object",
                     "description": "The host sessions the main window had open when it last quit. The next launch opens This computer and reconnects them in the background, in the same order. Written on quit; absent when no host was open. A client preference.",

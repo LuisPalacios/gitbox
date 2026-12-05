@@ -72,7 +72,7 @@ test('every option reachable from the old panel has a home on the page', async (
   render(PreferencesPage, { props: prefsProps() })
   await settled(ui)
   const ids = [...ui.window.document.querySelectorAll('[data-option]')].map((el) => el.dataset.option)
-  assert.deepEqual(ids, ['language', 'theme', 'sessionView', 'cloneLayout', 'runAtStartup', 'configFile', 'fleetRecipe', 'roots',
+  assert.deepEqual(ids, ['language', 'theme', 'sessionView', 'cloneLayout', 'historyDetail', 'runAtStartup', 'configFile', 'fleetRecipe', 'roots',
     'quickCheck', 'maxFetchAge', 'idleSweep', 'pullPlan', 'prBadges', 'includeDrafts', 'globalGitignore',
     'terminals', 'systemCheck', 'version', 'author'])
   assert.ok(screen.getByRole('button', { name: 'Open in Editor' }))
@@ -305,4 +305,27 @@ test('the credential warning opens System check under Preferences', async (t) =>
   assert.ok(main.getByRole('heading', { level: 2, name: 'Preferences' }))
   await waitFor(() => assert.ok(native.calls.some((c) => c.name === 'DoctorRun')))
   assert.deepEqual(native.unexpected, [])
+})
+
+test('the version detail choice follows and changes the History detail preference (#574)', async (t) => {
+  const ui = await mount(t)
+  const { PreferencesPage, render, screen, fireEvent, waitFor, get, historyDetail, setHistoryDetailSaver } = ui
+  const saved = []
+  setHistoryDetailSaver((p) => saved.push(p))
+  t.after(() => setHistoryDetailSaver(null))
+  ui.fakeBridge(ui.window, backend())
+  historyDetail.set({ place: 'right', width: 420, height: 300 })
+  render(PreferencesPage, { props: prefsProps() })
+  await settled(ui)
+  const group = screen.getByRole('radiogroup', { name: 'Version detail' })
+  const right = ui.within(group).getByRole('radio', { name: 'Right' })
+  const below = ui.within(group).getByRole('radio', { name: 'Below' })
+  assert.equal(right.getAttribute('aria-checked'), 'true')
+  await fireEvent.click(below)
+  await waitFor(() => assert.equal(below.getAttribute('aria-checked'), 'true'))
+  assert.deepEqual(get(historyDetail), { place: 'below', width: 420, height: 300 })
+  assert.deepEqual(saved, [{ place: 'below', width: 420, height: 300 }])
+  // The detail's switch changes the same store: the page follows it.
+  historyDetail.set({ place: 'right', width: 420, height: 300 })
+  await waitFor(() => assert.equal(right.getAttribute('aria-checked'), 'true'))
 })

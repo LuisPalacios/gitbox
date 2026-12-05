@@ -39,6 +39,7 @@ export const PREF_SECTIONS: PrefSection[] = [
         option('theme', 'settings.theme', ['dark', 'light', 'oscuro', 'claro', 'color']),
         option('sessionView', 'settings.sessionView', ['tabs', 'pill', 'pestañas', 'píldora', 'remote']),
         option('cloneLayout', 'settings.cloneLayout', ['split', 'page', 'inline', 'layout', 'dividida', 'página', 'disposición', 'clon']),
+        option('historyDetail', 'settings.historyDetail', ['history', 'version', 'commit', 'right', 'below', 'historial', 'versión', 'derecha', 'debajo']),
       ] },
       { id: 'startup', title: 'prefs.group.startup', options: [
         option('runAtStartup', 'settings.runAtStartup', ['login', 'autostart', 'inicio']),

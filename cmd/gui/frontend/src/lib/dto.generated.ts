@@ -316,6 +316,7 @@ export interface SessionDTO {
 
 export interface WorktreeDTO {
   path: string;
+  shortPath?: string;
   branch?: string;
   detached?: boolean;
   missing?: boolean;

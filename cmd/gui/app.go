@@ -30,6 +30,7 @@ import (
 	"github.com/LuisPalacios/gitbox/pkg/i18n"
 	"github.com/LuisPalacios/gitbox/pkg/identity"
 	"github.com/LuisPalacios/gitbox/pkg/ops"
+	"github.com/LuisPalacios/gitbox/pkg/pathkey"
 	"github.com/LuisPalacios/gitbox/pkg/provider"
 	"github.com/LuisPalacios/gitbox/pkg/status"
 	"github.com/LuisPalacios/gitbox/pkg/terminals"
@@ -1600,6 +1601,38 @@ func (a *App) SetCloneSplit(ratio float64) error {
 	return a.clientPrefs().Update(func(p *config.ClientPrefs) { p.CloneSplit = ratio })
 }
 
+// SetHistoryDetail saves where the History shows a version's detail
+// (#574), "right" or "below", with the detail's width to the right and the
+// graph's height above it, in pixels. Defaults are left out of
+// global.history_detail, and the key goes when all of them are defaults;
+// a place or a size out of range is refused.
+func (a *App) SetHistoryDetail(place string, width, height int) error {
+	if place != config.HistoryDetailRight && place != config.HistoryDetailBelow {
+		return fmt.Errorf("invalid detail place")
+	}
+	if width < config.HistoryDetailWidthMin || width > config.HistoryDetailWidthMax ||
+		height < config.HistoryDetailHeightMin || height > config.HistoryDetailHeightMax {
+		return fmt.Errorf("invalid detail size")
+	}
+	saved := config.HistoryDetail{}
+	if place == config.HistoryDetailBelow {
+		saved.Place = place
+	}
+	if width != config.DefaultHistoryDetailWidth {
+		saved.Width = width
+	}
+	if height != config.DefaultHistoryDetailHeight {
+		saved.Height = height
+	}
+	return a.clientPrefs().Update(func(p *config.ClientPrefs) {
+		if saved == (config.HistoryDetail{}) {
+			p.HistoryDetail = nil
+		} else {
+			p.HistoryDetail = &saved
+		}
+	})
+}
+
 // GetLanguage returns the configured human-facing UI language.
 func (a *App) GetLanguage() string {
 	return i18n.Normalize(a.clientPrefs().Get().Language)
@@ -1696,8 +1729,11 @@ type StatusResult struct {
 
 // WorktreeDTO is one linked worktree of a clone. Its path and branch are
 // data for the row and its launchers, and never part of an error text.
+// ShortPath is the path as the row shows it, from ~ inside the home folder
+// of the machine that holds the clone.
 type WorktreeDTO struct {
 	Path         string `json:"path"`
+	ShortPath    string `json:"shortPath,omitempty"`
 	Branch       string `json:"branch,omitempty"`
 	Detached     bool   `json:"detached,omitempty"`
 	Missing      bool   `json:"missing,omitempty"`
@@ -1714,7 +1750,7 @@ func toWorktreeDTOs(list []status.WorktreeStatus) []WorktreeDTO {
 	}
 	out := make([]WorktreeDTO, len(list))
 	for i, w := range list {
-		out[i] = WorktreeDTO{Path: w.Path, Branch: w.Branch, Detached: w.Detached, Missing: w.Missing, Locked: w.Locked,
+		out[i] = WorktreeDTO{Path: w.Path, ShortPath: pathkey.ShortHome(w.Path), Branch: w.Branch, Detached: w.Detached, Missing: w.Missing, Locked: w.Locked,
 			ChangesKnown: w.ChangesKnown, Modified: w.Modified, Untracked: w.Untracked, Conflicts: w.Conflicts}
 	}
 	return out

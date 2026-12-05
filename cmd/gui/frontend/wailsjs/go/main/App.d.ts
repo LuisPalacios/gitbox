@@ -96,6 +96,8 @@ export function GetAutostart():Promise<boolean>;
 
 export function GetCheckGlobalGitignore():Promise<boolean>;
 
+export function GetCommitDetail(arg1:string,arg2:string,arg3:string):Promise<main.CommitDetailDTO>;
+
 export function GetCommitPlan(arg1:string,arg2:string):Promise<main.CommitPlanDTO>;
 
 export function GetConfig():Promise<main.ConfigDTO>;
@@ -289,6 +291,8 @@ export function SetCloneSplit(arg1:number):Promise<void>;
 export function SetCollapsed(arg1:config.CollapsedState):Promise<void>;
 
 export function SetDefaultRoot(arg1:string):Promise<void>;
+
+export function SetHistoryDetail(arg1:string,arg2:number,arg3:number):Promise<void>;
 
 export function SetIdleSweep(arg1:string):Promise<void>;
 

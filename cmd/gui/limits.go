@@ -144,6 +144,7 @@ var remoteWorkBounds = map[string]time.Duration{
 	"OpenRepoInBrowser":              healReadTimeout,
 	"GetRepoDetail":                  statusTimeout,
 	"GetRepoGraph":                   graphReadTimeout,
+	"GetCommitDetail":                graphReadTimeout,
 	"GetGraphActions":                statusTimeout,
 	"GetCommitPlan":                  statusTimeout + healReadTimeout,
 	"PreviewSweep":                   statusTimeout,

@@ -41,6 +41,7 @@ var globalKeyClass = map[string]string{
 	"session_view":           "client",
 	"clone_layout":           "client",
 	"clone_split":            "client",
+	"history_detail":         "client",
 	"open_sessions":          "client",
 }
 
@@ -65,10 +66,11 @@ func fullPrefs() ClientPrefs {
 		RemoteTint: "#8b5cf6",
 		Local: &SessionPrefs{PeriodicSync: "30m", ShowPullPlan: "auto", SidebarCollapsed: new(true),
 			Window: &WindowState{X: 3, Y: 4, Width: 1000, Height: 650}},
-		SessionView:  SessionViewPill,
-		CloneLayout:  CloneLayoutPage,
-		CloneSplit:   0.3,
-		OpenSessions: &OpenSessions{Hosts: []string{"my-server", "other"}, Active: "other"},
+		SessionView:   SessionViewPill,
+		CloneLayout:   CloneLayoutPage,
+		CloneSplit:    0.3,
+		HistoryDetail: &HistoryDetail{Place: HistoryDetailBelow, Width: 420, Height: 300},
+		OpenSessions:  &OpenSessions{Hosts: []string{"my-server", "other"}, Active: "other"},
 	}
 }
 
@@ -115,6 +117,63 @@ func TestCloneSplitOf(t *testing.T) {
 		if got := CloneSplitOf(saved); got != want {
 			t.Errorf("CloneSplitOf(%v) = %v, want %v", saved, got, want)
 		}
+	}
+}
+
+// The History's version detail reads its defaults when absent, unknown or
+// out of range (#574), and each value within range reads as itself.
+func TestHistoryDetailOf(t *testing.T) {
+	def := HistoryDetail{Place: "right", Width: 380, Height: 232}
+	for _, c := range []struct {
+		saved *HistoryDetail
+		want  HistoryDetail
+	}{
+		{nil, def},
+		{&HistoryDetail{}, def},
+		{&HistoryDetail{Place: "Below "}, HistoryDetail{Place: "below", Width: 380, Height: 232}},
+		{&HistoryDetail{Place: "left", Width: 299, Height: 119}, def},
+		{&HistoryDetail{Width: 4001, Height: 4001}, def},
+		{&HistoryDetail{Place: "right", Width: 300, Height: 120}, HistoryDetail{Place: "right", Width: 300, Height: 120}},
+		{&HistoryDetail{Place: "below", Width: 4000, Height: 4000}, HistoryDetail{Place: "below", Width: 4000, Height: 4000}},
+	} {
+		if got := HistoryDetailOf(c.saved); got != c.want {
+			t.Errorf("HistoryDetailOf(%+v) = %+v, want %+v", c.saved, got, c.want)
+		}
+	}
+}
+
+// global.history_detail is additive (#574): a saved detail loads and
+// saves back, a file without it saves without it, and a value of the wrong
+// shape out of range still loads.
+func TestHistoryDetailInTheFile(t *testing.T) {
+	cfg, err := Parse(configJSON(`,"history_detail":{"place":"below","height":300}`))
+	if err != nil {
+		t.Fatalf("a config with history_detail must load: %v", err)
+	}
+	if got := ExtractPrefs(cfg).HistoryDetail; got == nil || *got != (HistoryDetail{Place: "below", Height: 300}) {
+		t.Errorf("history_detail = %+v", got)
+	}
+	data, err := Marshal(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), `"history_detail": {`) || !strings.Contains(string(data), `"height": 300`) || strings.Contains(string(data), `"width"`) {
+		t.Errorf("the saved file lost history_detail or gained a default:\n%s", data)
+	}
+	if cfg, err = Parse(configJSON(``)); err != nil {
+		t.Fatal(err)
+	}
+	if data, err = Marshal(cfg); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), `"roots"`) || strings.Contains(string(data), "history_detail") {
+		t.Errorf("a file without history_detail must save without it:\n%s", data)
+	}
+	if cfg, err = Parse(configJSON(`,"history_detail":{"place":"top","width":9000}`)); err != nil {
+		t.Fatalf("a detail out of range must still load: %v", err)
+	}
+	if got := HistoryDetailOf(cfg.Global.HistoryDetail); got != (HistoryDetail{Place: "right", Width: 380, Height: 232}) {
+		t.Errorf("an out-of-range detail reads %+v", got)
 	}
 }
 

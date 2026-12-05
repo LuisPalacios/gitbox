@@ -782,6 +782,127 @@ test('↑ and ↓ open the clone above or below beside the list or under its row
   await finish()
 })
 
+test('a PR badge opens a panel under itself that lists its pull requests (#574)', async t => {
+  const opened = []
+  const { hydrate, fireEvent, waitFor, window, finish, defaultBundle } = await dashboard(t, launchers, {
+    responses: { OpenInBrowser: async (url) => { opened.push(url); return { needsConfirm: false } } },
+  })
+  await hydrate()
+  const doc = window.document
+  const pr = (number, title, isDraft = false) => ({ number, title, url: `https://example.invalid/demo/${target}/pull/${number}`, author: 'demo', updated: '', isDraft, repoFull: target })
+  defaultBundle.prSettings.set({ enabled: true, includeDrafts: true })
+  defaultBundle.applyPRUpdate({ accountKey: account, byRepo: { [target]: { authored: [pr(4, 'First fixture change'), pr(5, 'Second fixture change', true)], reviewRequested: [] } } })
+  const badge = await waitFor(() => {
+    const found = doc.querySelector(`.repo-row[data-repo-key="${source}/${target}"] .pr-badge-authored`)
+    assert.ok(found)
+    return found
+  })
+  // Positive control: no panel before the click, and nothing in the status bar after it.
+  assert.equal(doc.querySelector('.pr-panel'), null)
+  await fireEvent.click(badge)
+  const panel = await waitFor(() => {
+    const found = doc.querySelector('.pr-panel')
+    assert.ok(found)
+    return found
+  })
+  assert.equal(panel.id, 'pr-status')
+  assert.equal(badge.getAttribute('aria-expanded'), 'true')
+  assert.equal(badge.getAttribute('aria-controls'), 'pr-status')
+  assert.doesNotMatch(doc.querySelector('footer.status-footer').textContent, /fixture change/)
+  // Both pull requests at once, the draft marked, and the provider's list last.
+  const items = [...panel.querySelectorAll('.pr-item')].map((b) => b.textContent.replace(/\s+/g, ' ').trim())
+  assert.deepEqual(items, ['#4 First fixture change ↗', '#5 Second fixture change draft ↗'])
+  assert.match(panel.querySelector('.pr-all').textContent, /Open all PRs on provider/)
+
+  // A pull request opens on the provider and the panel closes, the badge
+  // keeping the focus.
+  await fireEvent.click(panel.querySelectorAll('.pr-item')[1])
+  await waitFor(() => assert.deepEqual(opened, [`https://example.invalid/demo/${target}/pull/5`]))
+  await waitFor(() => assert.equal(doc.querySelector('.pr-panel'), null))
+  assert.equal(doc.activeElement, badge)
+
+  // Esc and a click elsewhere close it too; the badge again toggles it.
+  await fireEvent.click(badge)
+  await waitFor(() => assert.ok(doc.querySelector('.pr-panel')))
+  await fireEvent.keyDown(window, { key: 'Escape' })
+  await waitFor(() => assert.equal(doc.querySelector('.pr-panel'), null))
+  await fireEvent.click(badge)
+  await waitFor(() => assert.ok(doc.querySelector('.pr-panel')))
+  await fireEvent.click(doc.querySelector('.status-footer'))
+  await waitFor(() => assert.equal(doc.querySelector('.pr-panel'), null))
+  await fireEvent.click(badge)
+  await waitFor(() => assert.ok(doc.querySelector('.pr-panel')))
+  await fireEvent.click(badge)
+  await waitFor(() => assert.equal(doc.querySelector('.pr-panel'), null))
+  // The provider's list opens from the panel's last line.
+  await fireEvent.click(badge)
+  await fireEvent.click(await waitFor(() => doc.querySelector('.pr-panel .pr-all')))
+  await waitFor(() => assert.equal(opened.at(-1), `https://example.invalid/${target}/pulls`))
+  await finish()
+})
+
+test('Tab and Shift+Tab hop between the clone list and History, round and round (#574)', async t => {
+  const { hydrate, fireEvent, waitFor, window, finish } = await dashboard(t, { ...launchers, collapsed: { view: 'all' } }, {
+    // ↓ in History opens You are here: its detail answers with a read error.
+    responses: { SetCloneLayout: async () => {}, GetCommitDetail: async () => ({ error: 'unreadable' }) },
+  })
+  await hydrate()
+  const doc = window.document
+  const row = repo => doc.querySelector(`.clones-list .repo-row[data-repo-key="${source}/${repo}"]`)
+  const open = () => doc.querySelector('.clones-list .repo-row[aria-current="true"]')?.dataset.repoKey
+  await waitFor(() => assert.ok(row(target) && row(saved)))
+  await fireEvent.click(row(target))
+  await waitFor(() => assert.ok(doc.querySelector('.clones.split .clone-page')))
+  const history = await waitFor(() => {
+    const found = doc.querySelector('.clone-page .graph-scroll')
+    assert.ok(found)
+    return found
+  })
+  // Positive control: before any key, the focus is on neither stop.
+  history.blur()
+  row(target).focus()
+  assert.equal(doc.activeElement, row(target))
+
+  const hop = async (shiftKey) => {
+    const from = doc.activeElement
+    const event = await fireEvent.keyDown(from, { key: 'Tab', shiftKey })
+    assert.equal(event, false, 'the hop takes the key')
+  }
+  await hop(false)
+  assert.equal(doc.activeElement, history)
+  // The keys bring the marker: You are here opens in History, and the open
+  // clone keeps its own marker in the list.
+  await waitFor(() => assert.ok(history.querySelector('.graph-row.head.selected')))
+  assert.ok(row(target).classList.contains('repo-row-open'))
+  await hop(false)
+  assert.equal(doc.activeElement, row(target))
+  assert.ok(history.querySelector('.graph-row.selected'), 'the open version keeps its marker too')
+  await hop(true)
+  assert.equal(doc.activeElement, history)
+  await hop(true)
+  assert.equal(doc.activeElement, row(target))
+  // From History, ↓ stays in it: the open clone does not change.
+  history.focus()
+  await fireEvent.keyDown(history, { key: 'ArrowDown' })
+  assert.equal(open(), `${source}/${target}`)
+  // Back in the list, ↓ opens the next clone, and Tab still hops to its History.
+  await hop(true)
+  await fireEvent.keyDown(row(target), { key: 'ArrowDown' })
+  await waitFor(() => assert.equal(open(), `${source}/${saved}`))
+  const next = await waitFor(() => {
+    const found = doc.querySelector('.clone-page .graph-scroll')
+    assert.ok(found && found !== history)
+    return found
+  })
+  await hop(false)
+  assert.equal(doc.activeElement, next)
+  // Tab from a control inside a row keeps its usual order.
+  const kebab = row(saved).querySelector('button')
+  kebab.focus()
+  assert.equal(await fireEvent.keyDown(kebab, { key: 'Tab' }), true)
+  await finish()
+})
+
 test('a clone opens beside the list by default, and Preferences or its mini switch moves it (#547)', async t => {
   const { hydrate, screen, within, fireEvent, waitFor, window, native, finish } = await dashboard(t, launchers, {
     responses: { SetCloneLayout: async () => {} },

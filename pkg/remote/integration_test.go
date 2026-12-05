@@ -692,6 +692,7 @@ var readOnlyCalls = []struct {
 	{"GetAllStatus", []any{}},
 	{"GetCheckGlobalGitignore", []any{}},
 	{"GetCollapsed", []any{}},
+	{"GetCommitDetail", []any{"acct", "org/repo", "0000000000000000000000000000000000000000"}},
 	{"GetCommitPlan", []any{"acct", "org/repo"}},
 	{"GetConfig", []any{}},
 	{"GetConfigLoadError", []any{}},

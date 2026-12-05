@@ -15,6 +15,7 @@
   import { unavailableOff } from '../../remotehost';
   import type { ConfigDTO, CredentialFinding } from '../../types';
   import { openExternal } from '../../external';
+  import { historyDetail, changeHistoryDetail } from '../../historydetail';
   import type { ThemeChoice } from '../../theme';
   import { PREF_SECTIONS, optionMatches } from '../../prefs';
   import type { PrefGroup, PrefSection } from '../../prefs';
@@ -112,6 +113,12 @@
     { value: 'split', label: 'settings.cloneLayoutSplit', art: 'cloneSplit' },
     { value: 'page', label: 'settings.cloneLayoutPage', art: 'clonePage' },
     { value: 'inline', label: 'settings.cloneLayoutInline', art: 'cloneInline' },
+  ];
+
+  // ── Where a version's detail shows in the History (#574) ──
+  const historyDetailChoices: ThumbChoice[] = [
+    { value: 'right', label: 'settings.historyDetailRight', art: 'detailRight' },
+    { value: 'below', label: 'settings.historyDetailBelow', art: 'detailBelow' },
   ];
 
   const themeChoices: ThumbChoice[] = [
@@ -241,6 +248,11 @@
                         <PrefOption option={opt}>
                           <ChoiceThumbs choices={cloneLayoutChoices} selected={cloneLayout} labelledBy="pref-cloneLayout-label"
                             onSelect={(v) => { if (v === 'split' || v === 'page' || v === 'inline') setCloneLayout(v); }} />
+                        </PrefOption>
+                      {:else if opt.id === 'historyDetail'}
+                        <PrefOption option={opt}>
+                          <ChoiceThumbs choices={historyDetailChoices} selected={$historyDetail.place} labelledBy="pref-historyDetail-label"
+                            onSelect={(v) => { if (v === 'right' || v === 'below') changeHistoryDetail({ place: v }); }} />
                         </PrefOption>
                       {:else if opt.id === 'runAtStartup'}
                         <PrefOption option={opt} group>

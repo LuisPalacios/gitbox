@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 )
 
@@ -33,6 +34,37 @@ func ExpandHome(p string) string {
 		}
 	}
 	return p
+}
+
+// ShortHome writes a path inside the current user's home folder from ~,
+// as a shell prompt does: /Users/me/src/app reads ~/src/app. The path keeps
+// its own separator, so C:/Users/me/src from git reads ~/src. Any other
+// path stays as it is. It is for display only.
+func ShortHome(p string) string {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return p
+	}
+	return shortHome(p, home, runtime.GOOS == "windows")
+}
+
+func shortHome(p, home string, fold bool) string {
+	slash := func(s string) string { return strings.ReplaceAll(s, `\`, "/") }
+	home = strings.TrimRight(slash(home), "/")
+	if home == "" || len(p) < len(home) {
+		return p
+	}
+	head, rest := slash(p[:len(home)]), p[len(home):]
+	if head != home && !(fold && strings.EqualFold(head, home)) {
+		return p
+	}
+	if rest == "" {
+		return "~"
+	}
+	if rest[0] != '/' && rest[0] != '\\' {
+		return p
+	}
+	return "~" + rest[:1] + strings.TrimLeft(rest, `/\`)
 }
 
 // Of resolves the existing prefix, including symbolic links. An absent suffix

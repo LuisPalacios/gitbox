@@ -89,7 +89,7 @@ Algunos estados necesitan palabras junto al segmento, o en su lugar:
 
 Al pasar el ratón por el segmento, una insignia de pull requests o **Pull**, aparece una breve tarjeta de ayuda tras una pequeña pausa, y lo mismo al enfocarlos con el teclado. La tarjeta del segmento dice con palabras sencillas qué difiere del servidor, por qué Gitbox omitió un pull y qué significa cada símbolo de la fila. Cuando algunas filas necesitan una acción, las demás se atenúan un poco.
 
-Cuando la lista se estrecha, cada fila compacta su bloque derecho paso a paso, justo cuando ese bloque está a punto de tocar el nombre de un clon, para que los nombres conserven su texto. Primero se reducen los espacios. Después las insignias de pull requests conservan solo su emoji, y **Pull** se convierte en una flecha. Después el segmento deja la rama y conserva sus símbolos y cuentas. Después conserva un único símbolo en el color del estado. Por último, los botones se juntan y se estrechan un poco. Los cinco botones que abren el clon se quedan siempre, y las tarjetas de ayuda siguen dando las cuentas, la rama y el estado completo. Las filas de worktree reducen sus botones del mismo modo. Cuando ya no queda nada que compactar, el nombre más largo pierde unos pocos caracteres, y la lista deja de estrecharse ahí.
+Cuando la lista se estrecha, cada fila compacta su bloque derecho paso a paso, justo cuando ese bloque está a punto de tocar el nombre de un clon, para que los nombres conserven su texto. Primero se reducen los espacios. Después las insignias de pull requests conservan solo su emoji, y **Pull** se convierte en una flecha. Después el segmento deja la rama y conserva sus símbolos y cuentas. Después conserva un único símbolo en el color del estado. Por último, los botones se juntan y se estrechan un poco. Los cinco botones que abren el clon se quedan siempre, y las tarjetas de ayuda siguen dando las cuentas, la rama y el estado completo. Las filas de worktree siguen los mismos pasos: primero desaparecen las palabras de su estado, que conservan las cuentas, después la rama, y por último sus botones se juntan. Su ruta se queda en su propia línea bajo el nombre. Al pasar sobre la fila se siguen viendo la ruta completa, la rama y el estado. Cuando ya no queda nada que compactar, el nombre más largo pierde unos pocos caracteres, y la lista deja de estrecharse ahí.
 
 ## Mantener los clones al día
 
@@ -146,7 +146,7 @@ En la pestaña de un host, la página del clon muestra los datos de ese host.
 
 ### Dónde se abre el clon
 
-**Preferencias → Apariencia → Clon abierto** elige dónde se muestra la página, y también el selector de disposición.
+**Preferencias → Apariencia → Clon abierto** elige dónde se muestra la página, y también el selector de disposición. **Preferencias → Apariencia → Detalle de versión** coloca el detalle de una versión junto al grafo del historial o debajo, como explica [Abrir el detalle de una versión](#abrir-el-detalle-de-una-versión).
 
 ![Disposición Dividida: la página del clon junto a la lista, con la pestaña Historial abierta](../../assets/es/screenshot-clone-split.png)
 
@@ -163,6 +163,8 @@ En **Dividida**, arrastro el divisor entre la lista y el clon para dar más espa
 **En línea** abre el clon bajo su fila, con el selector de disposición a la derecha de sus pestañas.
 
 En **Dividida** y **En línea**, **↑** y **↓** abren el clon de arriba o de abajo, en el orden que muestra la lista. Se detienen en cada extremo.
+
+En **Dividida** y **En línea**, **Tab** lleva el teclado de la lista de clones al historial, y del historial de vuelta a la lista. **Mayús+Tab** va en sentido contrario. Mientras el historial tiene el teclado, **↑** y **↓** recorren sus versiones y el clon abierto no cambia. El clon abierto y la versión abierta conservan cada uno un marcador azul, sólido en el panel que tiene el teclado y suave en el otro, así que siempre veo en qué clon y en qué versión estoy. Llegar al historial con **Tab** sin ninguna versión abierta abre **Estás aquí**.
 
 ### Las tres pestañas
 
@@ -210,6 +212,30 @@ Cuando **Estás aquí** está en historial aún no leído, al pulsar el control 
 ![El final de un historial largo: las últimas versiones cargadas y el botón Cargar historial anterior debajo](../../assets/es/screenshot-load-older.png)
 
 La pestaña lee primero las últimas 200 versiones. Al final del grafo, **Cargar historial anterior** lee las 200 siguientes, hasta las últimas 10.000. Solo se dibujan las filas visibles, así que los historiales largos se desplazan con fluidez. El ancho del grafo sigue a las ramas de las filas visibles.
+
+## Abrir el detalle de una versión
+
+Un clic en una versión de **Historial** abre su detalle, y su fila queda resaltada. Un clic en otra fila muestra esa versión. El clic derecho sigue abriendo el menú de la versión, la etiqueta de una rama sigue abriendo el menú de la rama, y un clic en **Cambios sin guardar** abre el formulario de guardar, no el detalle. Como el grafo, el detalle solo lee: nunca cambia el clon, nunca hace fetch y nunca descarga archivos que faltan.
+
+El detalle muestra, de arriba abajo:
+
+- Una parte superior que sigue a la vista mientras el detalle se desplaza. Su primera línea tiene el estado de la versión (**Estás aquí**, **Sin publicar**, **En el proveedor** o **Publicada**, más **Unión** en una unión), su identificador corto con **Copiar**, **Ver en** el proveedor cuando la versión está publicada, y **⋯**, que abre el menú de la versión. Su segunda línea tiene el título de la versión en negrita.
+- El resto del mensaje.
+- **Quién y cuándo**: el nombre, el correo y la fecha exacta del autor, y quién la guardó cuando lo hizo otra persona, como hace el editor web de un proveedor. Una versión hecha con la identidad del propio clon muestra una marca con la cuenta. Una versión de otra persona dice **Otra persona del proyecto**. Una versión con mi nombre pero otro correo muestra un aviso que nombra los dos correos, con **Abrir Configuración git**. Gitbox nunca ofrece reescribirla. La firma solo aparece cuando la versión lleva una, y Gitbox no la verifica.
+- **Dónde está**: **Solo en este ordenador**, **Solo en el proveedor** o **En este ordenador y en el proveedor**; a qué distancia está de **Estás aquí**; y las ramas y etiquetas que la contienen.
+- **Qué cambió**: cada archivo con su tipo de cambio y sus líneas añadidas y eliminadas, los archivos binarios marcados, con los totales y una barra por archivo. Cuando la versión está publicada, un clic en un archivo abre la página del proveedor en ese archivo. Una unión lista lo que trajo a la rama en la que se unió. En un clon parcial al que le falta el contenido de los archivos, este bloque dice que los archivos no están disponibles aquí, y el resto del detalle se sigue mostrando.
+- **Viene de**: la versión o las versiones de las que viene. Un clic abre cualquiera de ellas en el mismo sitio. Una unión nombra las dos líneas que une.
+- **Cambiar a** una rama cuya etiqueta está en la versión, con las mismas comprobaciones que el menú. Cuando ninguna rama apunta a la versión, el detalle dice que cambiar a una versión suelta se queda en la terminal.
+
+Un clic en una fila da el teclado al historial. **↑** y **↓**, en la cabecera del detalle o con el teclado, pasan a la versión cargada más reciente o anterior. Sin ninguna versión abierta, abren **Estás aquí**. **Esc** o **×** cierran el detalle, y el grafo vuelve a ocupar todo su tamaño. Con **Términos git** activado, cada bloque muestra su término de Git: `commit`, `author`, `committer`, `branch --contains`, `diff --stat` y `parent`.
+
+### Colocar el detalle junto al grafo o debajo
+
+El detalle se abre a la derecha del grafo o debajo. Un selector de dos iconos en la cabecera del detalle lo mueve de un sitio a otro al instante, y **Preferencias → Apariencia → Detalle de versión** ofrece la misma elección. Los dos van a la par, y Gitbox conserva la elección tras reiniciar. En **Dividida**, el lado derecho forma tres columnas: la lista, el historial y el detalle.
+
+Todos los divisores se mueven. Junto al grafo, arrastro el divisor entre el historial y el detalle: el historial conserva al menos 300 px y el detalle al menos 300 px, y el detalle puede ocupar el resto. Debajo del grafo, arrastro el divisor entre el grafo y el detalle: el grafo conserva al menos 120 px y el detalle 200 px. Gitbox mantiene los tamaños cuando la ventana cambia de tamaño y tras reiniciar. Un doble clic devuelve un divisor a su valor predeterminado, 380 px al lado y 232 px debajo. Con el teclado, enfoco un divisor con **Tab** y lo muevo con las flechas.
+
+Cuando la ventana es demasiado estrecha para el detalle junto al historial, el detalle se abre debajo, mientras el selector sigue mostrando el lado derecho. Al ensanchar la ventana, vuelve a la derecha.
 
 ## Cambiar a otra rama
 
@@ -278,7 +304,7 @@ Cuando el servidor tiene versiones nuevas y mi clon no tiene nada que publicar, 
 
 Un worktree enlazado es otra carpeta del mismo clon, con su propia rama abierta. Gitbox muestra cada uno en su propia fila bajo su clon, en **Todos los repos** y en la vista de la cuenta, ordenados por nombre de carpeta.
 
-La fila muestra el nombre y la ruta de la carpeta, y la rama o **HEAD desacoplado**. Una etiqueta **bloqueado** indica que `git worktree lock` lo protege. **cambios locales** muestra los recuentos de cambiados, nuevos y en conflicto, y **sin cambios locales** indica una carpeta limpia. **cambios sin comprobar** significa que Gitbox se quedó sin tiempo al leerlo; la próxima comprobación lo completa.
+La fila muestra el nombre de la carpeta con su ruta debajo, desde `~/` dentro de mi carpeta personal, y la rama o **HEAD desacoplado**. Una etiqueta **bloqueado** indica que `git worktree lock` lo protege. **cambios locales** muestra los recuentos de cambiados, nuevos y en conflicto, y **sin cambios locales** indica una carpeta limpia. **cambios sin comprobar** significa que Gitbox se quedó sin tiempo al leerlo; la próxima comprobación lo completa.
 
 La fila tiene los tres botones de lanzamiento del clon y un menú ⋯ con **Mostrar en Finder** (o en el Explorador, o en el gestor de archivos) y **Abrir con**. Abren la carpeta del worktree como la cuenta del clon. Un worktree cuya carpeta ya no existe muestra **falta la carpeta** y solo su ruta. Git guarda su registro hasta que se poda en un terminal. Por encima de 32 worktrees, una línea indica **y N worktrees enlazados más**.
 
@@ -286,7 +312,7 @@ Gitbox solo enumera los worktrees. Crearlos, quitarlos y podarlos sigue siendo c
 
 ## Insignias de pull requests
 
-Con **PR / revisiones** activado, las filas muestran 📝 con las pull requests abiertas de las que la cuenta es autora, y 👀 con las que esperan su revisión. Al pasar el ratón por una insignia se ve cuántas hay. Haz clic en ella para recorrerlas en la barra de estado. Ofrece **Siguiente PR**, un enlace a cada una, un enlace a todas las pull requests en el proveedor y **Cerrar**. "La lista puede estar incompleta." significa que el proveedor devolvió una lista parcial.
+Con **PR / revisiones** activado, las filas muestran 📝 con las pull requests abiertas de las que la cuenta es autora, y 👀 con las que esperan su revisión. Al pasar el ratón por una insignia se ve cuántas hay. Un clic abre un pequeño panel bajo la insignia que las lista, con cada título y su marca de borrador. Un clic en una la abre en el proveedor, y la última línea del panel abre todas las pull requests en el proveedor. **Esc**, un clic en otro sitio o la propia insignia lo cierran. "La lista puede estar incompleta." significa que el proveedor devolvió una lista parcial.
 
 ## Añadir otra cuenta
 

@@ -63,3 +63,39 @@ func TestPathIdentity(t *testing.T) {
 		}
 	})
 }
+
+func TestShortHome(t *testing.T) {
+	for _, c := range []struct {
+		path, home string
+		fold       bool
+		want       string
+	}{
+		{"/Users/me/src/app", "/Users/me", false, "~/src/app"},
+		{"/Users/me/src/app", "/Users/me/", false, "~/src/app"},
+		{"/Users/me", "/Users/me", false, "~"},
+		{"/Users/me/", "/Users/me", false, "~/"},
+		// A sibling that shares the prefix is not inside the home folder.
+		{"/Users/meadow/src", "/Users/me", false, "/Users/meadow/src"},
+		{"/srv/app", "/Users/me", false, "/srv/app"},
+		{"/Users", "/Users/me", false, "/Users"},
+		{"/Users/ME/src", "/Users/me", false, "/Users/ME/src"},
+		// Windows: git writes forward slashes, the home folder backslashes,
+		// and the comparison folds case; the path keeps its separator.
+		{"C:/Users/Me/src/app", `C:\Users\me`, true, "~/src/app"},
+		{`C:\Users\me\src`, `C:\Users\me`, true, `~\src`},
+		{"D:/Users/me/src", `C:\Users\me`, true, "D:/Users/me/src"},
+		{"/anything", "", false, "/anything"},
+		{"/anything", "/", false, "/anything"},
+	} {
+		if got := shortHome(c.path, c.home, c.fold); got != c.want {
+			t.Errorf("shortHome(%q, %q, %v) = %q, want %q", c.path, c.home, c.fold, got, c.want)
+		}
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		t.Skip("no home folder")
+	}
+	if got := ShortHome(filepath.Join(home, "src", "app")); got != "~"+string(filepath.Separator)+filepath.Join("src", "app") {
+		t.Errorf("ShortHome under the home folder = %q", got)
+	}
+}

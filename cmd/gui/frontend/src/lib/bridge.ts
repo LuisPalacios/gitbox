@@ -134,6 +134,9 @@ const callsOf = (app: Bindings) => ({
   // One page of the History graph (#548): the rows past the first skip commits.
   getRepoGraph: (sourceKey: string, repoKey: string, skip: number, unsaved: boolean) =>
     app.GetRepoGraph(sourceKey, repoKey, skip, unsaved) as Promise<import('./types').RepoGraph>,
+  // One version's detail (#574), read locally and without writing.
+  getCommitDetail: (sourceKey: string, repoKey: string, hash: string) =>
+    app.GetCommitDetail(sourceKey, repoKey, hash) as Promise<import('./types').CommitDetailAnswer>,
   // The History menu (#549): a node's actions with why each cannot run,
   // and the branch switch.
   getGraphActions: (sourceKey: string, repoKey: string, kind: string, name: string, hash: string) =>
@@ -161,6 +164,7 @@ const callsOf = (app: Bindings) => ({
   setTheme: (choice: string): Promise<void> => app.SetTheme(choice),
   setCloneLayout: (layout: CloneLayout): Promise<void> => app.SetCloneLayout(layout),
   setCloneSplit: (ratio: number): Promise<void> => app.SetCloneSplit(ratio),
+  setHistoryDetail: (place: string, width: number, height: number): Promise<void> => app.SetHistoryDetail(place, width, height),
   showWindow: (): Promise<void> => app.ShowWindow(),
   checkGlobalIdentity: (): Promise<any> => app.CheckGlobalIdentity(),
   removeGlobalIdentity: (): Promise<void> => app.RemoveGlobalIdentity(),

@@ -13,6 +13,7 @@ import (
 
 	"github.com/LuisPalacios/gitbox/pkg/git"
 	"github.com/LuisPalacios/gitbox/pkg/launch"
+	"github.com/LuisPalacios/gitbox/pkg/pathkey"
 	"github.com/LuisPalacios/gitbox/pkg/rpc"
 	"github.com/LuisPalacios/gitbox/pkg/status"
 	"github.com/LuisPalacios/gitbox/pkg/terminals"
@@ -86,6 +87,10 @@ func TestWorktreeRowsLaunchInWorktreeFolder(t *testing.T) {
 	}
 	if missing.Branch != "gone" || !missing.Missing || missing.ChangesKnown {
 		t.Errorf("missing worktree = %+v", missing)
+	}
+	// The row shows each path from ~ inside the home folder (#574).
+	if live.ShortPath == "" || live.ShortPath != pathkey.ShortHome(live.Path) {
+		t.Errorf("present worktree short path = %q for %q", live.ShortPath, live.Path)
 	}
 
 	var folders []string

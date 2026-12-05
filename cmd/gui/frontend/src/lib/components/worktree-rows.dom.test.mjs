@@ -11,7 +11,7 @@ const harnesses = [{ name: 'Claude Code', command: 'claude', args: [] }, { name:
 const editors = [{ name: 'VS Code', command: 'code' }]
 const profiles = [{ id: 'wez', name: 'WezTerm', terminal: 'WezTerm', shell: 'zsh', default: true }]
 const worktrees = [
-  { path: '/clones/app-feature', branch: 'feature/login', changesKnown: true, modified: 2, untracked: 1 },
+  { path: '/clones/app-feature', shortPath: '~/app-feature', branch: 'feature/login', changesKnown: true, modified: 2, untracked: 1 },
   { path: '/clones/app-review', detached: true, changesKnown: true, locked: true },
   { path: '/clones/app-gone', branch: 'old', missing: true },
   { path: '/clones/app-slow', branch: 'slow\u001b[31m\r\nbranch' },
@@ -54,7 +54,10 @@ test('each linked worktree shows its folder, branch and local changes under its 
   const names = [...ui.window.document.querySelectorAll('.worktree-row .name')].map((el) => el.textContent)
   assert.deepEqual(names, ['app-feature', 'app-gone', 'app-review', 'app-slow'])
   const feature = rowOf(ui, 'app-feature')
-  assert.ok(feature.q.getByText('/clones/app-feature'))
+  // The path shows from ~ under the name; the hover text keeps it whole.
+  assert.ok(feature.q.getByText('~/app-feature', { selector: '.names > .path' }))
+  assert.match(feature.el.title, /\/clones\/app-feature/)
+  assert.ok(rowOf(ui, 'app-review').q.getByText('/clones/app-review', { selector: '.names > .path' }), 'a path outside the home folder stays whole')
   assert.ok(feature.q.getByText('feature/login'))
   assert.ok(feature.q.getByText('local changes'))
   assert.ok(feature.q.getByText('✎2'))
@@ -156,4 +159,41 @@ test('worktrees stay at full strength when nothing in the view needs me', async 
   const { ui } = await show(t)
   assert.equal(ui.window.document.querySelectorAll('.repo-row.calm').length, 0)
   assert.equal(ui.window.document.querySelectorAll('.worktree-row.calm').length, 0)
+})
+
+test('a worktree compacts with the clone rows, stage by stage, and its hover help keeps the rest (#574)', async (t) => {
+  const { ui } = await show(t)
+  const doc = ui.window.document
+  const shown = (el) => ui.window.getComputedStyle(el).display !== 'none'
+  const feature = rowOf(ui, 'app-feature').el
+  const review = rowOf(ui, 'app-review').el
+  const part = (row, sel) => row.querySelector(sel)
+  const stage = (n) => {
+    doc.body.classList.add('compact-rows')
+    for (let i = 1; i <= 5; i++) doc.body.classList.toggle(`c${i}`, i <= n)
+  }
+  // Positive control: at stage 0 everything shows.
+  stage(0)
+  assert.ok(shown(part(feature, '.path')) && shown(part(feature, '.words')) && shown(part(feature, '.branch-badge')))
+  assert.ok(!shown(part(review, '.branch-badge .short')))
+  // Stage 1: the launchers tighten; the path stays on its own line at
+  // every stage.
+  stage(1)
+  assert.ok(shown(part(feature, '.words')))
+  // Stage 2: the words go, the counts stay; a gone worktree keeps its word.
+  stage(2)
+  assert.ok(!shown(part(feature, '.words')) && !shown(part(review, '.words')))
+  assert.ok(shown(part(feature, '.sbadge')))
+  assert.ok(shown(part(rowOf(ui, 'app-gone').el, '.words')))
+  assert.ok(shown(part(feature, '.branch-badge')))
+  // Stage 3: the branch and the locked tag go; a detached HEAD keeps a short mark.
+  stage(3)
+  assert.ok(!shown(part(feature, '.branch-badge')))
+  assert.ok(!shown(part(review, '.tag')))
+  assert.ok(shown(part(review, '.branch-badge')) && shown(part(review, '.branch-badge .short')) && !shown(part(review, '.branch-badge .long')))
+  stage(5)
+  assert.ok(shown(part(feature, '.path')) && shown(part(review, '.path')))
+  // The hover help holds the folder, the branch, the lock and the state.
+  assert.equal(feature.title, 'Linked worktree of this clone at /clones/app-feature · feature/login · local changes')
+  assert.equal(review.title, 'Linked worktree of this clone at /clones/app-review · detached HEAD · locked · no local changes')
 })

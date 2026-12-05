@@ -20,10 +20,16 @@
   import ErrorExplanation from './ErrorExplanation.svelte';
   import HistoryPanel from './HistoryPanel.svelte';
   import GraphMenu from './GraphMenu.svelte';
-  import { graphActionDef } from '../graphActions';
+  import VersionDetail from './VersionDetail.svelte';
+  import PaneDivider from './PaneDivider.svelte';
+  import { graphActionDef, reasonText } from '../graphActions';
   import type { MenuEntry, Outcome } from '../graphActions';
   import type { Pill } from '../graph';
-  import type { GraphNode, GraphRow, RepoGraph, RepoState } from '../types';
+  import { historyDetail, changeHistoryDetail } from '../historydetail';
+  import { DETAIL_WIDTH_DEFAULT, GRAPH_HEIGHT_DEFAULT, clampHeight, clampWidth, neighbour, placeIn } from '../versiondetail';
+  import type { DetailPlace } from '../versiondetail';
+  import { openExternal } from '../external';
+  import type { CommitDetailAnswer, GraphNode, GraphRow, RepoGraph, RepoState } from '../types';
 
   export let source: string;
   export let repo: string;
@@ -35,6 +41,9 @@
   // clone is open. A new read refreshes the graph too: a refresh can change
   // branches without changing the status (a branch deleted in a terminal).
   export let detail: unknown = null;
+  // Opens the clone's Git configuration tab, from the identity warning of
+  // a version's detail (#574).
+  export let onIdentity: (() => void) | undefined = undefined;
 
   // The graph belongs to the session that opened it: a read that ends after
   // the window shows another tab still lands here.
@@ -109,6 +118,8 @@
     graph = page;
     rows = problem ? before : [...before, ...pageRows(page)];
     if (glideFrom && !problem && before.length === 0) startGlide(glideFrom);
+    // The open version's place may have moved (a publish, a switch).
+    if (openHash && !problem) void readVersion(openHash, true);
   }
 
   // ── Virtual list ──
@@ -284,6 +295,164 @@
     openMenu(event, { kind: 'commit', name: '', hash: row.hash }, $t('history.menuCommit'));
   }
 
+  // ── The version detail (#574) ──
+  // A left click on a version opens its detail to the right of the graph
+  // or below it, as global.history_detail says; a History too narrow for
+  // the detail beside it shows it below without changing the preference.
+  let panel: HistoryPanel | undefined;
+  let body: HTMLElement | undefined;
+  let bodyWidth = 0;
+  let bodyHeight = 0;
+  let openHash = '';
+  let answer: CommitDetailAnswer | null = null;
+  let versionProblem: ErrorInfo | null = null;
+  let versionLoading = false;
+  let versionRequest = 0;
+  onDestroy(() => { versionRequest++; });
+
+  function watchBody(node: HTMLElement) {
+    const read = () => { bodyWidth = node.clientWidth; bodyHeight = node.clientHeight; };
+    read();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
+    observer?.observe(node);
+    return { destroy: () => observer?.disconnect() };
+  }
+
+  $: pref = $historyDetail;
+  $: shownPlace = placeIn(pref, bodyWidth);
+  // The dividers' live sizes: the preference until a drag moves them.
+  let detailWidth = get(historyDetail).width;
+  let graphHeight = get(historyDetail).height;
+  $: syncSizes(pref.width, pref.height);
+  function syncSizes(width: number, height: number) { detailWidth = width; graphHeight = height; }
+  const fitWidth = (value: number, size: number) => clampWidth(value, size);
+  $: fitHeight = (value: number, size: number) => clampHeight(value, variant === 'page' ? size : 0);
+  $: shownWidth = clampWidth(detailWidth, bodyWidth);
+  $: shownHeight = fitHeight(graphHeight, bodyHeight);
+
+  $: openIndex = openHash ? rows.findIndex((r) => r.hash === openHash) : -1;
+  $: openRow = openIndex >= 0 ? rows[openIndex] : undefined;
+  $: newer = openHash ? neighbour(rows, openHash, -1) : '';
+  $: older = openHash ? neighbour(rows, openHash, 1) : '';
+  $: switchPill = openRow ? switchTarget(openRow) : null;
+
+  async function readVersion(hash: string, quiet = false) {
+    const id = ++versionRequest;
+    if (!quiet) versionLoading = true;
+    try {
+      const next = await own.getCommitDetail(source, repo, hash);
+      if (id !== versionRequest) return;
+      if (quiet && (next.error || next.problem)) return;
+      answer = next;
+      versionProblem = next.error || next.problem ? errorInfo(next.problem, next.error) : null;
+    } catch (e) {
+      if (id === versionRequest && !quiet) { answer = null; versionProblem = caughtIssue(e); }
+    } finally {
+      if (id === versionRequest) versionLoading = false;
+    }
+  }
+  function openVersion(hash: string) {
+    if (!hash) return;
+    if (menu) closeMenu(false);
+    openHash = hash;
+    versionProblem = null;
+    void readVersion(hash);
+    revealRow(rows.findIndex((r) => r.hash === hash));
+  }
+  function closeVersion() {
+    versionRequest++;
+    openHash = '';
+    answer = null;
+    versionProblem = null;
+    versionLoading = false;
+  }
+  function moveVersion(step: -1 | 1) {
+    const next = step < 0 ? newer : older;
+    if (next) openVersion(next);
+  }
+  // revealRow scrolls a row into view when it lies outside it.
+  function revealRow(index: number) {
+    const el = scroller;
+    if (!el || index < 0) return;
+    const top = index * ROW_HEIGHT;
+    const height = el.clientHeight || viewHeight || 640;
+    if (top < el.scrollTop) el.scrollTop = top;
+    else if (top + ROW_HEIGHT > el.scrollTop + height) el.scrollTop = top + ROW_HEIGHT - height;
+    scrollTop = el.scrollTop;
+  }
+  // A left click on a row opens its version; the unsaved changes row opens
+  // the save panel instead. A branch label keeps its own menu.
+  function onRowClick(event: MouseEvent, row: GraphRow) {
+    if (event.button !== 0 || (event.target as HTMLElement | null)?.closest('button')) return;
+    if (row.unsaved) { panel?.openSave(); return; }
+    // The list keeps the keyboard from here: ↑ and ↓ move the open version.
+    pointerFocus = true;
+    scroller?.focus({ preventScroll: true });
+    pointerFocus = false;
+    if (row.hash === openHash) return;
+    openVersion(row.hash);
+  }
+  // The keyboard arriving in the list (Tab) brings the marker with it: with
+  // no version open, You are here opens. A click opens its own row instead.
+  let pointerFocus = false;
+  function markPointer() {
+    pointerFocus = true;
+    setTimeout(() => (pointerFocus = false));
+  }
+  function onListFocus() {
+    const byPointer = pointerFocus;
+    pointerFocus = false;
+    if (!byPointer && !openHash) openVersion(hereHash());
+  }
+  function hereHash(): string {
+    return rows.find((r) => r.head && r.hash)?.hash ?? rows.find((r) => r.hash)?.hash ?? '';
+  }
+  // While the list has the focus, ↑ and ↓ belong to it: they move the open
+  // version, or open You are here (or the newest version) when none is open,
+  // and never reach the window, where they would change the clone.
+  function onListKey(event: KeyboardEvent) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      if (!openHash) openVersion(hereHash());
+      else moveVersion(event.key === 'ArrowUp' ? -1 : 1);
+    }
+    if (event.key === 'Escape' && openHash) { event.preventDefault(); closeVersion(); }
+  }
+
+  // The switch action offers a local branch pointing at the version, other
+  // than the current one, or else a server branch with no local twin here.
+  function switchTarget(row: GraphRow): Pill | null {
+    const labels = pills(row.refs);
+    const local = labels.filter((p) => !p.remote && !p.current);
+    if (local.length) return local.find((p) => p.default) ?? local[0];
+    const names = new Set(labels.filter((p) => !p.remote).map((p) => p.name));
+    return labels.find((p) => p.remote && !names.has(p.name.slice(p.name.indexOf('/') + 1))) ?? null;
+  }
+  // The detail's switch asks Go first, as the menu does, so a refusal reads
+  // the same sentence.
+  async function switchFromDetail(pill: Pill) {
+    const node = pillNode(pill);
+    const tr = get(t);
+    try {
+      const found = await own.getGraphActions(source, repo, node.kind, node.name, '');
+      const state = found.actions?.find((a) => a.id === 'switch');
+      if (found.error || found.problem || !state) {
+        actionProblem = errorInfo(found.problem, found.error || tr('history.reason.unknown'));
+        return;
+      }
+      if (!state.available) { session.pushNotice('warning', repo, [reasonText(state, tr)]); return; }
+      const def = graphActionDef('switch');
+      if (def) void perform(() => def.run({ bridge: own, source, repo, node, state, t: tr }));
+    } catch (e) {
+      actionProblem = caughtIssue(e);
+    }
+  }
+  function moreFromDetail(event: MouseEvent) {
+    if (openHash) openMenu(event, { kind: 'commit', name: '', hash: openHash }, $t('history.menuCommit'));
+  }
+  function setPlace(place: DetailPlace) { changeHistoryDetail({ place }); }
+
   // ── Running an action; its result goes to the status bar ──
   // The notice goes to the session this graph belongs to, which is the
   // one the click came from even if another tab is in front later.
@@ -346,12 +515,14 @@
 
 <div class="history" class:page={variant === 'page'}>
   <div class="history-head">
-    <HistoryPanel {step} {source} {repo} {state} {actions} />
+    <HistoryPanel bind:this={panel} {step} {source} {repo} {state} {actions} />
     <label class="terms" title={$t('history.gitTermsTip')}>
       <input type="checkbox" role="switch" bind:checked={$gitTerms} />
       <span>{$t('history.gitTerms')}</span>
     </label>
   </div>
+  <div class="history-body" class:with-detail={!!openHash} class:right={!!openHash && shownPlace === 'right'} class:below={!!openHash && shownPlace === 'below'}
+    bind:this={body} use:watchBody style="--detail-width: {shownWidth}px; --graph-height: {shownHeight}px">
   <div class="history-main">
     {#if problem}
       <ErrorExplanation info={problem} {accountKey} {actions} />
@@ -366,17 +537,18 @@
     {/if}
     {#if rows.length > 0}
       <div class="graph-wrap" style="--here-accent: {accent}">
-      <div class="graph-scroll" role="list" aria-label={$t('history.list')} aria-busy={loading || loadingOlder}
-        bind:this={scroller} on:scroll={onScroll} use:measure>
+      <!-- svelte-ignore a11y_no_noninteractive_element_interactions a11y_no_noninteractive_tabindex (the list is a focus stop: the arrow keys move the open version.) -->
+      <div class="graph-scroll" role="list" tabindex="0" aria-label={$t('history.list')} aria-busy={loading || loadingOlder}
+        bind:this={scroller} on:scroll={onScroll} on:keydown={onListKey} on:pointerdown={markPointer} on:focus={onListFocus} use:measure>
         <div class="graph-space" style="height: {spaceHeight}px">
           {#each shown as row, i (row.hash || 'unsaved')}
             {@const index = start + i}
             {@const labels = pills(row.refs)}
             {@const mine = row.head ? labels.find((p) => p.current && !p.remote) : undefined}
-            <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
-            <div class="graph-row" role="listitem" class:head={row.head} class:flash={row.head && flash} class:unsaved={row.unsaved} class:incoming={row.incoming}
+            <!-- svelte-ignore a11y_no_noninteractive_element_interactions a11y_click_events_have_key_events (the keys move the open version from the list and the detail.) -->
+            <div class="graph-row" role="listitem" class:selected={!!row.hash && row.hash === openHash} aria-current={!!row.hash && row.hash === openHash ? 'true' : undefined} class:head={row.head} class:flash={row.head && flash} class:unsaved={row.unsaved} class:incoming={row.incoming}
               class:author-start={starts[index] && index > commitIndex0} class:author-repeat={!row.unsaved && !starts[index]}
-              style="top: {index * ROW_HEIGHT}px; --here-band: {tint(accent, '1f')}; --here-glow: {tint(accent, '4d')}; --author-line: {tint(authorColors[tones[index]], '59')}" on:contextmenu={(e) => onRowMenu(e, row)}>
+              style="top: {index * ROW_HEIGHT}px; --here-band: {tint(accent, '1f')}; --here-glow: {tint(accent, '4d')}; --author-line: {tint(authorColors[tones[index]], '59')}" on:contextmenu={(e) => onRowMenu(e, row)} on:click={(e) => onRowClick(e, row)}>
               <svg class="gutter" style="width: {gutter}px" height={ROW_HEIGHT} aria-hidden="true">
                 {#each rowPaths(row, lw, ROW_HEIGHT) as p}
                   <path d={p.d} class="lane" class:main={p.main} class:dashed={p.dashed} />
@@ -500,11 +672,26 @@
       </div>
     {/if}
   </div>
+  {#if openHash}
+    {#if shownPlace === 'right'}
+      <PaneDivider axis="x" container={body} bind:value={detailWidth} clamp={fitWidth} reset={DETAIL_WIDTH_DEFAULT}
+        label={$t('version.widthLabel')} onSave={(width) => changeHistoryDetail({ width })} />
+    {:else}
+      <PaneDivider axis="y" container={body} bind:value={graphHeight} clamp={fitHeight} reset={GRAPH_HEIGHT_DEFAULT}
+        label={$t('version.heightLabel')} onSave={(height) => changeHistoryDetail({ height })} />
+    {/if}
+    <VersionDetail hash={openHash} {answer} loading={versionLoading} problem={versionProblem} row={openRow} {accountKey} {actions}
+      place={pref.place} canNewer={!!newer} canOlder={!!older} {switchPill}
+      onClose={closeVersion} onMove={moveVersion} onOpen={openVersion} onPlace={setPlace} onSwitch={switchFromDetail}
+      onMore={moreFromDetail} {onIdentity} onView={(url) => void openExternal(url)} />
+  {/if}
+  </div>
 </div>
 {#if menu}
   <!-- Each node gets its own menu, which asks Go about that node. -->
   {#key menu}
-    <GraphMenu bridge={own} {source} {repo} node={menu.node} title={menu.title} x={menu.x} y={menu.y}
+    <!-- Optional reads: a close in the middle of another update (a version opening) may reach the props before the block goes. -->
+    <GraphMenu bridge={own} {source} {repo} node={menu?.node ?? { kind: 'commit', name: '', hash: '' }} title={menu?.title ?? ''} x={menu?.x ?? 0} y={menu?.y ?? 0}
       on:close={() => closeMenu()} on:choose={(e) => menu && runEntry(e.detail.entry, menu.node)} />
   {/key}
 {/if}
@@ -517,6 +704,28 @@
      put when the clone or the branch changes. */
   .history-head { display: flex; align-items: stretch; gap: 12px; min-width: 0; min-height: 56px; }
   .history-main { position: relative; min-width: 0; }
+  /* The version detail (#574): beside the graph, the History keeps 300 px
+     and the detail its chosen width; below it, the graph takes its chosen
+     height and the detail the rest. */
+  .history-body { display: flex; flex-direction: column; min-width: 0; }
+  .history-body.right { flex-direction: row; align-items: stretch; gap: 0; }
+  .history-body.right .history-main { flex: 1; min-width: 300px; padding-right: 8px; }
+  .history-body.right :global(.version-detail) { flex: none; width: var(--detail-width); margin-left: 8px; max-height: 480px; }
+  .history-body.below { gap: 8px; }
+  .history-body.below .graph-scroll { height: var(--graph-height); }
+  .history-body.below :global(.version-detail) { max-height: 520px; }
+  .page .history-body { flex: 1; min-height: 0; }
+  .page .history-body.right :global(.version-detail) { max-height: none; }
+  .page .history-body.below .history-main { flex: none; }
+  .page .history-body.below .graph-scroll { flex: none; height: var(--graph-height); min-height: 0; }
+  .page .history-body.below :global(.version-detail) { flex: 1; min-height: 200px; max-height: none; }
+  .graph-row { cursor: default; }
+  .graph-row:not(.unsaved) { cursor: pointer; }
+  /* The open version wears the same marker as the open clone: soft, and
+     solid while the list has the keyboard. */
+  .graph-row.selected { box-shadow: inset 0 0 0 2px var(--marker-soft); background: var(--bg-hover); }
+  .graph-row.head.selected { background: var(--here-band); }
+  .graph-scroll:focus .graph-row.selected { box-shadow: inset 0 0 0 2px var(--marker); }
   /* On the page the graph takes the height left under the next step, so
      its foot never hides under the status bar. */
   .history.page { flex: 1; min-height: 0; }
@@ -526,7 +735,7 @@
 
   .graph-wrap { position: relative; min-width: 0; }
   .page .graph-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  .graph-scroll { position: relative; overflow-y: auto; height: 320px; border-radius: 8px; }
+  .graph-scroll { position: relative; overflow-y: auto; height: 320px; border-radius: 8px; outline: none; }
   .page .graph-scroll { flex: 1; height: auto; min-height: 320px; }
   /* The jump control: a calm card at the foot of the list, in the tone of
      You are here. */

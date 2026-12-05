@@ -178,6 +178,10 @@ export function GetCheckGlobalGitignore() {
   return window['go']['main']['App']['GetCheckGlobalGitignore']();
 }
 
+export function GetCommitDetail(arg1, arg2, arg3) {
+  return window['go']['main']['App']['GetCommitDetail'](arg1, arg2, arg3);
+}
+
 export function GetCommitPlan(arg1, arg2) {
   return window['go']['main']['App']['GetCommitPlan'](arg1, arg2);
 }
@@ -564,6 +568,10 @@ export function SetCollapsed(arg1) {
 
 export function SetDefaultRoot(arg1) {
   return window['go']['main']['App']['SetDefaultRoot'](arg1);
+}
+
+export function SetHistoryDetail(arg1, arg2, arg3) {
+  return window['go']['main']['App']['SetHistoryDetail'](arg1, arg2, arg3);
 }
 
 export function SetIdleSweep(arg1) {

@@ -220,7 +220,10 @@
   async function showPRs(kind: PRSelection['kind'], event: MouseEvent) {
     const key = `${repoKey}|${kind}`;
     const opened = openPRPopover !== key;
-    togglePRPopover({ key, accountKey: rowAccountKey, repoName, kind });
+    // The panel opens under the badge clicked.
+    const r = (event.currentTarget as HTMLElement | null)?.getBoundingClientRect();
+    const anchor = r ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom } : undefined;
+    togglePRPopover({ key, accountKey: rowAccountKey, repoName, kind, anchor });
     if (opened && event.detail === 0) {
       await tick();
       document.querySelector<HTMLElement>('#pr-status button')?.focus();
@@ -632,7 +635,10 @@
   .repo-row-clickable:hover { background: var(--bg-row-hover); }
   /* After ↑ or ↓ the open row alone stands out until the mouse moves. */
   :global(.key-nav) .repo-row-clickable:not(.repo-row-open):hover { background: transparent; }
-  .repo-row-open, .repo-row-open:hover { background: var(--bg-hover); box-shadow: inset 3px 0 0 var(--accent, #4B95E9); }
+  /* The open clone keeps its marker while the keyboard is in another
+     panel; the row with the keyboard shows it solid. */
+  .repo-row-open, .repo-row-open:hover { background: var(--bg-hover); outline: 2px solid var(--marker-soft); outline-offset: -2px; }
+  .repo-row:focus { outline: 2px solid var(--marker); outline-offset: -2px; }
   /* ── Narrow lists ── */
   /* The notes repeat what the status and button tooltips say, and a healthy
      row's green dot already says "up to date". */

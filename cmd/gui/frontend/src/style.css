@@ -152,6 +152,9 @@ body {
   --text-repo: #e4e4e7; --text-workspace: #6ea8fe;
   --logo-dark: #4abdd4; --logo-light: #7cd9ec;
   --ring-bg: #27272a; --ring-accent: #61fd5f; --overlay: rgba(0,0,0,0.6);
+  /* The marker of the open clone and the open version: solid where the
+     keyboard is, soft in the other panel. */
+  --marker: #4b95e9; --marker-soft: rgba(75, 149, 233, 0.45);
   --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   --spin-color: #0AFFFF;
   --alert: #D81E5B;
@@ -175,6 +178,7 @@ body {
   --text-repo: #27272a; --text-workspace: #1d4ed8;
   --logo-dark: #1c5566; --logo-light: #2e9fc0;
   --ring-bg: #e4e4e7; --ring-accent: #166534; --overlay: rgba(0,0,0,0.3);
+  --marker: #2f7fe0; --marker-soft: rgba(47, 127, 224, 0.45);
   --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   --spin-color: #0000ff;
   --alert: #be123c;

@@ -16,6 +16,8 @@ export interface GlobalConfig {
   clone_layout?: string;
   // The list's share of the split layout (#570); absent means 0.42.
   clone_split?: number;
+  // Where the History shows a version's detail and its size (#574).
+  history_detail?: { place?: string; width?: number; height?: number };
   collapsed?: CollapsedState;
   editors?: EditorInfo[];
   // v2.1 Terminal Profile model (issue #69). SyncProfiles populates these
@@ -164,9 +166,11 @@ export interface StatusResult {
 }
 
 // One linked worktree of a clone (#521). A missing one's folder is gone;
-// changesKnown is false when its local changes were not read.
+// changesKnown is false when its local changes were not read. shortPath is
+// the path from ~ inside the home folder, for the row to show.
 export interface WorktreeInfo {
   path: string;
+  shortPath?: string;
   branch?: string;
   detached?: boolean;
   missing?: boolean;
@@ -250,6 +254,42 @@ export interface RepoGraph {
   branch?: string;
   detached?: boolean;
   upstream?: string;
+  error?: string;
+  problem?: ErrorInfo;
+}
+
+// One version's detail (#574), as GetCommitDetail returns it (mirror
+// pkg/git/commit_detail.go and cmd/gui/commit_detail.go).
+export interface CommitPerson { name: string; email: string; time: number }
+export interface CommitParent { hash: string; subject: string; branch?: string }
+export interface VersionFile { path: string; oldPath?: string; kind: string; added: number; removed: number; binary?: boolean }
+export interface CommitRef { name: string; remote?: boolean; tag?: boolean }
+export interface CommitDetail {
+  hash: string;
+  subject: string;
+  body?: string;
+  author: CommitPerson;
+  committer: CommitPerson;
+  parents: CommitParent[] | null;
+  signed?: boolean;
+  refs: CommitRef[] | null;
+  onHead?: boolean;
+  distance: number;
+  local?: boolean;
+  remote?: boolean;
+  files: VersionFile[] | null;
+  filesTotal: number;
+  added: number;
+  removed: number;
+  filesUnavailable?: boolean;
+}
+export interface CommitDetailAnswer {
+  detail?: CommitDetail;
+  identity?: '' | 'match' | 'mismatch' | 'other';
+  expectedName?: string;
+  expectedEmail?: string;
+  webURL?: string;
+  provider?: string;
   error?: string;
   problem?: ErrorInfo;
 }
