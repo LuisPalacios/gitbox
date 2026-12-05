@@ -164,7 +164,7 @@ In **Split**, I drag the divider between the list and the clone to give either s
 
 In **Split** and **Inline**, **↑** and **↓** open the clone above or below, in the order the list shows. They stop at either end.
 
-In **Split** and **Inline**, **Tab** moves the keyboard from the clone list to the History, and from the History back to the list. **Shift+Tab** goes the other way. While the History has the keyboard, **↑** and **↓** move through its versions and the open clone stays.
+In **Split** and **Inline**, **Tab** moves the keyboard from the clone list to the History, and from the History back to the list. **Shift+Tab** goes the other way. While the History has the keyboard, **↑** and **↓** move through its versions and the open clone stays. The open clone and the open version each keep a blue marker, solid in the panel that has the keyboard and soft in the other, so I always see which clone and which version I am on. Reaching the History with **Tab** and no version open opens **You are here**.
 
 ### The three tabs
 

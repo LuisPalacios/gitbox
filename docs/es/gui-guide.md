@@ -164,7 +164,7 @@ En **Dividida**, arrastro el divisor entre la lista y el clon para dar más espa
 
 En **Dividida** y **En línea**, **↑** y **↓** abren el clon de arriba o de abajo, en el orden que muestra la lista. Se detienen en cada extremo.
 
-En **Dividida** y **En línea**, **Tab** lleva el teclado de la lista de clones al historial, y del historial de vuelta a la lista. **Mayús+Tab** va en sentido contrario. Mientras el historial tiene el teclado, **↑** y **↓** recorren sus versiones y el clon abierto no cambia.
+En **Dividida** y **En línea**, **Tab** lleva el teclado de la lista de clones al historial, y del historial de vuelta a la lista. **Mayús+Tab** va en sentido contrario. Mientras el historial tiene el teclado, **↑** y **↓** recorren sus versiones y el clon abierto no cambia. El clon abierto y la versión abierta conservan cada uno un marcador azul, sólido en el panel que tiene el teclado y suave en el otro, así que siempre veo en qué clon y en qué versión estoy. Llegar al historial con **Tab** sin ninguna versión abierta abre **Estás aquí**.
 
 ### Las tres pestañas
 

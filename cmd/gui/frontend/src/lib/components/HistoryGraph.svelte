@@ -386,9 +386,26 @@
     if (event.button !== 0 || (event.target as HTMLElement | null)?.closest('button')) return;
     if (row.unsaved) { panel?.openSave(); return; }
     // The list keeps the keyboard from here: ↑ and ↓ move the open version.
+    pointerFocus = true;
     scroller?.focus({ preventScroll: true });
+    pointerFocus = false;
     if (row.hash === openHash) return;
     openVersion(row.hash);
+  }
+  // The keyboard arriving in the list (Tab) brings the marker with it: with
+  // no version open, You are here opens. A click opens its own row instead.
+  let pointerFocus = false;
+  function markPointer() {
+    pointerFocus = true;
+    setTimeout(() => (pointerFocus = false));
+  }
+  function onListFocus() {
+    const byPointer = pointerFocus;
+    pointerFocus = false;
+    if (!byPointer && !openHash) openVersion(hereHash());
+  }
+  function hereHash(): string {
+    return rows.find((r) => r.head && r.hash)?.hash ?? rows.find((r) => r.hash)?.hash ?? '';
   }
   // While the list has the focus, ↑ and ↓ belong to it: they move the open
   // version, or open You are here (or the newest version) when none is open,
@@ -397,7 +414,7 @@
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault();
-      if (!openHash) openVersion(rows.find((r) => r.head && r.hash)?.hash ?? rows.find((r) => r.hash)?.hash ?? '');
+      if (!openHash) openVersion(hereHash());
       else moveVersion(event.key === 'ArrowUp' ? -1 : 1);
     }
     if (event.key === 'Escape' && openHash) { event.preventDefault(); closeVersion(); }
@@ -522,7 +539,7 @@
       <div class="graph-wrap" style="--here-accent: {accent}">
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions a11y_no_noninteractive_tabindex (the list is a focus stop: the arrow keys move the open version.) -->
       <div class="graph-scroll" role="list" tabindex="0" aria-label={$t('history.list')} aria-busy={loading || loadingOlder}
-        bind:this={scroller} on:scroll={onScroll} on:keydown={onListKey} use:measure>
+        bind:this={scroller} on:scroll={onScroll} on:keydown={onListKey} on:pointerdown={markPointer} on:focus={onListFocus} use:measure>
         <div class="graph-space" style="height: {spaceHeight}px">
           {#each shown as row, i (row.hash || 'unsaved')}
             {@const index = start + i}
@@ -704,8 +721,11 @@
   .page .history-body.below :global(.version-detail) { flex: 1; min-height: 200px; max-height: none; }
   .graph-row { cursor: default; }
   .graph-row:not(.unsaved) { cursor: pointer; }
-  .graph-row.selected { box-shadow: inset 0 0 0 1.5px var(--border-hover); background: var(--bg-hover); }
-  .graph-row.head.selected { background: var(--here-band); box-shadow: inset 0 0 0 1.5px var(--here-accent); }
+  /* The open version wears the same marker as the open clone: soft, and
+     solid while the list has the keyboard. */
+  .graph-row.selected { box-shadow: inset 0 0 0 2px var(--marker-soft); background: var(--bg-hover); }
+  .graph-row.head.selected { background: var(--here-band); }
+  .graph-scroll:focus .graph-row.selected { box-shadow: inset 0 0 0 2px var(--marker); }
   /* On the page the graph takes the height left under the next step, so
      its foot never hides under the status bar. */
   .history.page { flex: 1; min-height: 0; }
@@ -716,7 +736,6 @@
   .graph-wrap { position: relative; min-width: 0; }
   .page .graph-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .graph-scroll { position: relative; overflow-y: auto; height: 320px; border-radius: 8px; outline: none; }
-  .graph-scroll:focus-visible { box-shadow: inset 0 0 0 2px var(--ring-accent); }
   .page .graph-scroll { flex: 1; height: auto; min-height: 320px; }
   /* The jump control: a calm card at the foot of the list, in the tone of
      You are here. */

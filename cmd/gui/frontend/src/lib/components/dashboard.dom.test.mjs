@@ -811,8 +811,13 @@ test('Tab and Shift+Tab hop between the clone list and History, round and round 
   }
   await hop(false)
   assert.equal(doc.activeElement, history)
+  // The keys bring the marker: You are here opens in History, and the open
+  // clone keeps its own marker in the list.
+  await waitFor(() => assert.ok(history.querySelector('.graph-row.head.selected')))
+  assert.ok(row(target).classList.contains('repo-row-open'))
   await hop(false)
   assert.equal(doc.activeElement, row(target))
+  assert.ok(history.querySelector('.graph-row.selected'), 'the open version keeps its marker too')
   await hop(true)
   assert.equal(doc.activeElement, history)
   await hop(true)

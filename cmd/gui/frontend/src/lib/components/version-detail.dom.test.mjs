@@ -201,6 +201,18 @@ test('a click gives the History list the keys: ↑ and ↓ move the version and 
   await fireEvent.keyDown(ui.list, { key: 'ArrowDown' })
   await waitFor(() => assert.match(subject(), /Version 0/))
   assert.ok(ui.rows()[1].classList.contains('selected'))
+
+  // The keyboard arriving in the list with no version open brings the
+  // marker: You are here opens. A pointer arriving does not.
+  await fireEvent.keyDown(ui.list, { key: 'Escape' })
+  ui.list.blur()
+  await fireEvent.pointerDown(ui.list)
+  ui.list.focus()
+  assert.equal(ui.detail(), null)
+  ui.list.blur()
+  await new Promise((resolve) => setTimeout(resolve))
+  ui.list.focus()
+  await waitFor(() => assert.match(subject(), /Version 0/))
 })
 
 test('the actions: switch through the menu checks, the provider page, copy and more (#574)', async (t) => {
