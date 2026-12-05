@@ -2,7 +2,8 @@
   // One version of the History, in detail (#574): its message and state,
   // who made it, where it lives, what it changed, where it comes from, and
   // the happy-path actions. HistoryGraph reads it (GetCommitDetail) and
-  // places it to the right of the graph or below it; this panel only shows
+  // places it to the right of the graph, below it or under the list and the
+  // History (#580); this panel only shows
   // what it is given and says what the user asked for.
   import { onDestroy } from 'svelte';
   import { t, languageStore } from '../i18n';
@@ -31,6 +32,8 @@
   // The saved place, which the switch shows even while a narrow window
   // shows the detail below.
   export let place: DetailPlace;
+  // The layout offers the place under the list and the History (#580).
+  export let canFull = false;
   export let canNewer = false;
   export let canOlder = false;
   // The branch label the switch action offers, if any.
@@ -92,12 +95,13 @@
 
   const kindMark = (kind: string) => (kind === 'A' ? '+' : kind === 'D' ? '−' : kind === 'R' || kind === 'C' ? '→' : '~');
   const parentLine = (branch: string | undefined) => branch || $t('version.lineUnknown');
-  const PLACES: DetailPlace[] = ['right', 'below'];
+  $: places = (canFull ? ['right', 'below', 'full'] : ['right', 'below']) as DetailPlace[];
+  const placeLabel: Record<DetailPlace, string> = { right: 'version.placeRight', below: 'version.placeBelow', full: 'version.placeFull' };
   function onPlaceKey(event: KeyboardEvent, index: number) {
     const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
     if (!step) return;
     event.preventDefault();
-    onPlace(PLACES[(index + step + PLACES.length) % PLACES.length]);
+    onPlace(places[(index + step + places.length) % places.length]);
   }
 </script>
 
@@ -127,16 +131,21 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
         </button>
         <span class="vd-place" role="radiogroup" aria-label={$t('version.place')}>
-          {#each PLACES as choice, i (choice)}
+          {#each places as choice, i (choice)}
             <button type="button" role="radio" aria-checked={place === choice} tabindex={place === choice ? 0 : -1}
-              title={$t(choice === 'right' ? 'version.placeRight' : 'version.placeBelow')}
-              aria-label={$t(choice === 'right' ? 'version.placeRight' : 'version.placeBelow')}
+              title={$t(placeLabel[choice])} aria-label={$t(placeLabel[choice])}
               on:click={() => onPlace(choice)} on:keydown={(e) => onPlaceKey(e, i)}>
               <svg viewBox="0 0 16 12" aria-hidden="true">
                 <rect class="frame" x="0.75" y="0.75" width="14.5" height="10.5" rx="1.5" />
                 {#if choice === 'right'}
                   <line class="ink" x1="9.5" y1="1" x2="9.5" y2="11" />
                   <rect class="fill" x="10.75" y="2.5" width="3" height="7" rx="0.6" />
+                {:else if choice === 'full'}
+                  <!-- The list and the History side by side, the detail
+                       across both. -->
+                  <line class="ink" x1="6" y1="1" x2="6" y2="6.5" />
+                  <line class="ink" x1="1" y1="6.5" x2="15" y2="6.5" />
+                  <rect class="fill" x="2" y="7.75" width="12" height="2.5" rx="0.6" />
                 {:else}
                   <line class="ink" x1="1" y1="6" x2="15" y2="6" />
                   <rect class="fill" x="2.5" y="7.25" width="11" height="2.75" rx="0.6" />

@@ -107,7 +107,7 @@
   @media (prefers-reduced-motion: reduce) { .pr-panel { animation: panel-fade 120ms ease; } }
   .pr-head { display: flex; align-items: baseline; gap: 8px; padding: 6px 10px 4px; min-width: 0; }
   .pr-title { flex: none; font-size: 12px; font-weight: 600; color: var(--text-muted); }
-  .pr-repo { min-width: 0; font-size: 11.5px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pr-repo { min-width: 0; font-size: 11.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pr-list { margin: 0; padding: 0; list-style: none; overflow-y: auto; min-height: 0; }
   .pr-item, .pr-all {
     display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; font: inherit; font-size: 13px;

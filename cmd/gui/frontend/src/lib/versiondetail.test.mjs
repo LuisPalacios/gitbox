@@ -18,22 +18,28 @@ test('the defaults and ranges match Go and the schema', async () => {
   assert.equal(vd.GRAPH_HEIGHT_DEFAULT, goValue('DefaultHistoryDetailHeight'));
   assert.equal(vd.GRAPH_HEIGHT_MIN, goValue('HistoryDetailHeightMin'));
   assert.equal(vd.GRAPH_HEIGHT_MAX, goValue('HistoryDetailHeightMax'));
+  assert.equal(vd.DOCK_HEIGHT_DEFAULT, goValue('DefaultHistoryDetailDock'));
+  assert.equal(vd.DOCK_HEIGHT_MIN, goValue('HistoryDetailDockMin'));
+  assert.equal(vd.DOCK_HEIGHT_MAX, goValue('HistoryDetailDockMax'));
   const schema = JSON.parse(await readFile(new URL('../../../../../json/gitbox.schema.json', import.meta.url), 'utf8'));
   const key = schema.properties.global.properties.history_detail.properties;
-  assert.deepEqual(key.place.enum, ['right', 'below']);
+  assert.deepEqual(key.place.enum, ['right', 'below', 'full']);
   assert.equal(key.width.minimum, vd.DETAIL_WIDTH_MIN);
   assert.equal(key.width.maximum, vd.DETAIL_WIDTH_MAX);
   assert.equal(key.height.minimum, vd.GRAPH_HEIGHT_MIN);
   assert.equal(key.height.maximum, vd.GRAPH_HEIGHT_MAX);
+  assert.equal(key.dock.minimum, vd.DOCK_HEIGHT_MIN);
+  assert.equal(key.dock.maximum, vd.DOCK_HEIGHT_MAX);
 });
 
 test('a saved detail reads its defaults when absent or out of range', () => {
-  const def = { place: 'right', width: 380, height: 232 };
-  for (const saved of [undefined, null, {}, { place: 'left', width: 299, height: 119 }, { width: 4001, height: 4001 }, { width: 400.5 }]) {
+  const def = { place: 'right', width: 380, height: 232, dock: 320 };
+  for (const saved of [undefined, null, {}, { place: 'left', width: 299, height: 119, dock: 199 }, { width: 4001, height: 4001, dock: 4001 }, { width: 400.5 }]) {
     assert.deepEqual(vd.historyDetailOf(saved), def, JSON.stringify(saved));
   }
-  assert.deepEqual(vd.historyDetailOf({ place: ' Below', width: 300, height: 120 }), { place: 'below', width: 300, height: 120 });
-  assert.deepEqual(vd.historyDetailOf({ place: 'right', width: 4000, height: 4000 }), { place: 'right', width: 4000, height: 4000 });
+  assert.deepEqual(vd.historyDetailOf({ place: ' Below', width: 300, height: 120 }), { place: 'below', width: 300, height: 120, dock: 320 });
+  assert.deepEqual(vd.historyDetailOf({ place: 'right', width: 4000, height: 4000, dock: 4000 }), { place: 'right', width: 4000, height: 4000, dock: 4000 });
+  assert.deepEqual(vd.historyDetailOf({ place: 'FULL ', dock: 200 }), { place: 'full', width: 380, height: 232, dock: 200 });
 });
 
 test('a History too narrow for the detail beside it shows it below', () => {
@@ -44,6 +50,22 @@ test('a History too narrow for the detail beside it shows it below', () => {
   assert.equal(vd.placeIn(right, 600), 'below');
   assert.equal(vd.placeIn(right, 0), 'right');
   assert.equal(vd.placeIn({ ...right, place: 'below' }, 1200), 'below');
+});
+
+test('the full-width detail needs the dock and room for both sides (#580)', () => {
+  const full = { place: 'full', width: 380, height: 232, dock: 320 };
+  // Positive control: a tall split layout keeps the preference.
+  assert.equal(vd.placeIn(full, 800, 900), 'full');
+  assert.equal(vd.placeIn(full, 800, 501), 'full');
+  assert.equal(vd.placeIn(full, 800, 0), 'full', 'an unknown height keeps it');
+  // Too short for the list and the History over the detail: below the graph.
+  assert.equal(vd.placeIn(full, 800, 500), 'below');
+  // No dock (the page and inline layouts): below the graph.
+  assert.equal(vd.placeIn(full, 800, null), 'below');
+  assert.equal(vd.placeIn(full, 800), 'below');
+  // The other places ignore the dock.
+  assert.equal(vd.placeIn({ ...full, place: 'right' }, 1200, 900), 'right');
+  assert.equal(vd.placeIn({ ...full, place: 'below' }, 1200, 900), 'below');
 });
 
 test('the dividers keep each side its minimum', () => {
@@ -60,6 +82,12 @@ test('the dividers keep each side its minimum', () => {
   // The detail keeps 200 px under the graph.
   assert.equal(vd.clampHeight(700, 800), 599);
   assert.equal(vd.clampHeight(5000, 0), 4000);
+  // The full-width detail leaves the list and the History 300 px (#580).
+  assert.equal(vd.clampDock(320, 900), 320);
+  assert.equal(vd.clampDock(100, 900), 200);
+  assert.equal(vd.clampDock(800, 900), 599);
+  assert.equal(vd.clampDock(5000, 0), 4000);
+  assert.equal(vd.clampDock(Number.NaN, 900), 320);
 });
 
 test('the state, place and distance words', () => {

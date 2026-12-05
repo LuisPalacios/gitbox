@@ -4,8 +4,10 @@
 // imports, so the Node tests load it; the store lives in historydetail.ts.
 import type { CommitDetail, GraphRow } from './types';
 
-export type DetailPlace = 'right' | 'below';
-export interface HistoryDetailPref { place: DetailPlace; width: number; height: number }
+// 'full' is under both the list and the History, in the split layout
+// (#580); elsewhere it shows below the graph.
+export type DetailPlace = 'right' | 'below' | 'full';
+export interface HistoryDetailPref { place: DetailPlace; width: number; height: number; dock: number }
 
 export const DETAIL_WIDTH_DEFAULT = 380;
 export const DETAIL_WIDTH_MIN = 300;
@@ -13,34 +15,62 @@ export const DETAIL_WIDTH_MAX = 4000;
 export const GRAPH_HEIGHT_DEFAULT = 232;
 export const GRAPH_HEIGHT_MIN = 120;
 export const GRAPH_HEIGHT_MAX = 4000;
+// The detail's height under the list and the History (#580).
+export const DOCK_HEIGHT_DEFAULT = 320;
+export const DOCK_HEIGHT_MIN = 200;
+export const DOCK_HEIGHT_MAX = 4000;
 // Beside the detail, the History keeps this much; under the graph, the
 // detail keeps this much.
 export const HISTORY_MIN_PX = 300;
 export const DETAIL_HEIGHT_MIN = 200;
+// Over the full-width detail, the list and the History keep this much.
+export const DOCK_ABOVE_MIN_PX = 300;
 // One arrow key moves a divider this far.
 export const DIVIDER_STEP_PX = 16;
 
-export const DETAIL_DEFAULTS: HistoryDetailPref = { place: 'right', width: DETAIL_WIDTH_DEFAULT, height: GRAPH_HEIGHT_DEFAULT };
+export const DETAIL_DEFAULTS: HistoryDetailPref = { place: 'right', width: DETAIL_WIDTH_DEFAULT, height: GRAPH_HEIGHT_DEFAULT, dock: DOCK_HEIGHT_DEFAULT };
 
 const inRange = (value: unknown, lo: number, hi: number): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= lo && value <= hi;
 
 // historyDetailOf is the detail a saved global.history_detail stands for,
 // every value filled in: absent, unknown or out of range reads as default.
-export function historyDetailOf(saved: { place?: string; width?: number; height?: number } | null | undefined): HistoryDetailPref {
+export function historyDetailOf(saved: { place?: string; width?: number; height?: number; dock?: number } | null | undefined): HistoryDetailPref {
+  const place = saved?.place?.trim().toLowerCase();
   return {
-    place: saved?.place?.trim().toLowerCase() === 'below' ? 'below' : 'right',
+    place: place === 'below' || place === 'full' ? place : 'right',
     width: inRange(saved?.width, DETAIL_WIDTH_MIN, DETAIL_WIDTH_MAX) ? saved.width : DETAIL_WIDTH_DEFAULT,
     height: inRange(saved?.height, GRAPH_HEIGHT_MIN, GRAPH_HEIGHT_MAX) ? saved.height : GRAPH_HEIGHT_DEFAULT,
+    dock: inRange(saved?.dock, DOCK_HEIGHT_MIN, DOCK_HEIGHT_MAX) ? saved.dock : DOCK_HEIGHT_DEFAULT,
   };
 }
 
 // placeIn is where the detail shows in a History this wide: to the right
 // only when the History keeps its minimum beside the detail. An unknown
-// width (0) keeps the preference.
-export function placeIn(pref: HistoryDetailPref, width: number): DetailPlace {
+// width (0) keeps the preference. Under the list and the History only
+// where the window offers that place (stage: the height the list, the
+// History and the detail share, 0 when unknown; null when the layout has
+// no such place) and both keep their minimums; else below the graph.
+export function placeIn(pref: HistoryDetailPref, width: number, stage: number | null = null): DetailPlace {
+  if (pref.place === 'full') return canDock(stage) ? 'full' : 'below';
   if (pref.place === 'right' && width > 0 && width < HISTORY_MIN_PX + 1 + DETAIL_WIDTH_MIN) return 'below';
   return pref.place;
+}
+
+// canDock reports whether a stage this tall (0: unknown; null: none) holds
+// the list and the History over the full-width detail.
+export function canDock(stage: number | null): boolean {
+  return stage !== null && !(stage > 0 && stage < DOCK_ABOVE_MIN_PX + 1 + DOCK_HEIGHT_MIN);
+}
+
+// clampDock keeps the full-width detail's height in range and leaves the
+// list and the History their minimum over it in a stage this tall (0:
+// unknown).
+export function clampDock(height: number, stage: number): number {
+  const room = stage > 0 ? stage - 1 - DOCK_ABOVE_MIN_PX : DOCK_HEIGHT_MAX;
+  const hi = Math.max(DOCK_HEIGHT_MIN, Math.min(DOCK_HEIGHT_MAX, room));
+  const value = Number.isFinite(height) ? Math.round(height) : DOCK_HEIGHT_DEFAULT;
+  return Math.min(hi, Math.max(DOCK_HEIGHT_MIN, value));
 }
 
 // clampWidth keeps the detail's width in range and leaves the History its

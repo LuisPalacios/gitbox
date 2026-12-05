@@ -46,7 +46,9 @@ function answer(h, over = {}) {
   }
 }
 
-async function history(t, { responses = {}, state = {}, pref } = {}) {
+// dock: a stage with the dashboard's dock in it (#580), as the split
+// layout provides; the dock store is returned so a test can take it away.
+async function history(t, { responses = {}, state = {}, pref, dock = false } = {}) {
   const ui = await mount(t)
   const saved = []
   ui.setHistoryDetailSaver((p) => saved.push(p))
@@ -60,12 +62,27 @@ async function history(t, { responses = {}, state = {}, pref } = {}) {
       files: [{ path: 'src/app.go', kind: 'modified' }], checks: [], publishBlocked: 'noUpstream' }),
     ...responses,
   })
+  let dockEl = null
+  let dockStore
+  const context = new Map()
+  if (dock) {
+    const stage = ui.window.document.createElement('div')
+    stage.className = 'clones-stage'
+    dockEl = ui.window.document.createElement('div')
+    dockEl.className = 'detail-dock'
+    stage.append(dockEl)
+    ui.window.document.body.append(stage)
+    t.after(() => stage.remove())
+    dockStore = ui.writable(dockEl)
+    context.set(ui.DETAIL_DOCK_KEY, dockStore)
+  }
   ui.render(ui.RepoDetail, {
     props: {
       state: { status: 'dirty', path: '/fixture/team/repo', ahead: 1, behind: 0, modified: 1, untracked: 0, branch: 'feature', ...state },
       repoDetail: null, detailLoading: false, actions: {}, issueActions: {}, source: 'account-a', repo: 'team/repo', accountKey: 'account-a',
       credentialStatus: undefined, onFixCredential: () => {}, variant: 'page',
     },
+    context,
   })
   const list = await ui.waitFor(() => {
     const found = ui.screen.getByRole('list', { name: 'Versions of this clone' })
@@ -79,7 +96,7 @@ async function history(t, { responses = {}, state = {}, pref } = {}) {
     await ui.fireEvent.click(rows()[index].querySelector('.subject'))
     await ui.waitFor(() => assert.match(detail()?.querySelector('.vd-subject')?.textContent ?? '', new RegExp(`Version ${index - 1}`)))
   }
-  return { ...ui, native, list, rows, detail, calls, open, saved }
+  return { ...ui, native, list, rows, detail, calls, open, saved, dockEl, dockStore }
 }
 
 test('a left click opens a version, another click shows that one, and the menus stay (#574)', async (t) => {
@@ -282,12 +299,12 @@ test('the switch moves the detail below and back, and the preference saves (#574
   await fireEvent.click(screen.getByRole('radio', { name: 'Below the graph' }))
   await waitFor(() => assert.ok(body.classList.contains('below')))
   assert.match(ui.detail().querySelector('.vd-subject').textContent, /Version 1/, 'the open version stays open')
-  assert.deepEqual(ui.saved.at(-1), { place: 'below', width: 380, height: 232 })
+  assert.deepEqual(ui.saved.at(-1), { place: 'below', width: 380, height: 232, dock: 320 })
   assert.equal(get(historyDetail).place, 'below')
   assert.ok(screen.getByRole('separator', { name: 'Height of the graph and the version detail' }))
   await fireEvent.keyDown(screen.getByRole('radio', { name: 'Below the graph' }), { key: 'ArrowLeft' })
   await waitFor(() => assert.ok(body.classList.contains('right')))
-  assert.deepEqual(ui.saved.at(-1), { place: 'right', width: 380, height: 232 })
+  assert.deepEqual(ui.saved.at(-1), { place: 'right', width: 380, height: 232, dock: 320 })
 })
 
 test('the dividers keep their limits, step with the keys and reset on double-click (#574)', async (t) => {
@@ -297,7 +314,7 @@ test('the dividers keep their limits, step with the keys and reset on double-cli
   const width = () => screen.getByRole('separator', { name: 'Width of the History and the version detail' })
   await fireEvent.keyDown(width(), { key: 'ArrowLeft' })
   assert.equal(width().getAttribute('aria-valuenow'), '396')
-  await waitFor(() => assert.deepEqual(ui.saved.at(-1), { place: 'right', width: 396, height: 232 }), { timeout: 2000 })
+  await waitFor(() => assert.deepEqual(ui.saved.at(-1), { place: 'right', width: 396, height: 232, dock: 320 }), { timeout: 2000 })
   for (let i = 0; i < 20; i++) await fireEvent.keyDown(width(), { key: 'ArrowRight' })
   assert.equal(width().getAttribute('aria-valuenow'), '300', 'the detail keeps 300 px')
   for (let i = 0; i < 20; i++) await fireEvent.keyDown(width(), { key: 'ArrowLeft' })
@@ -305,7 +322,7 @@ test('the dividers keep their limits, step with the keys and reset on double-cli
   await fireEvent.dblClick(width())
   await tick()
   assert.equal(width().getAttribute('aria-valuenow'), '380')
-  assert.deepEqual(ui.saved.at(-1), { place: 'right', width: 380, height: 232 })
+  assert.deepEqual(ui.saved.at(-1), { place: 'right', width: 380, height: 232, dock: 320 })
 
   await fireEvent.click(screen.getByRole('radio', { name: 'Below the graph' }))
   const height = await waitFor(() => screen.getByRole('separator', { name: 'Height of the graph and the version detail' }))
@@ -314,7 +331,7 @@ test('the dividers keep their limits, step with the keys and reset on double-cli
   await fireEvent.dblClick(height)
   await tick()
   assert.equal(height.getAttribute('aria-valuenow'), '232')
-  assert.deepEqual(ui.saved.at(-1), { place: 'below', width: 380, height: 232 })
+  assert.deepEqual(ui.saved.at(-1), { place: 'below', width: 380, height: 232, dock: 320 })
 })
 
 test('a saved place and size load, and a narrow History shows the detail below without changing the preference (#574)', async (t) => {
@@ -322,7 +339,7 @@ test('a saved place and size load, and a narrow History shows the detail below w
   globalThis.ResizeObserver = class { constructor(cb) { observers.push(cb) } observe() {} disconnect() {} }
   t.after(() => { delete globalThis.ResizeObserver })
   let bodyWidth = 1200
-  const ui = await history(t, { pref: { place: 'right', width: 420, height: 300 } })
+  const ui = await history(t, { pref: { place: 'right', width: 420, height: 300, dock: 320 } })
   Object.defineProperty(ui.window.HTMLElement.prototype, 'clientWidth', {
     configurable: true, get() { return this.classList?.contains('history-body') ? bodyWidth : 0 },
   })
@@ -356,4 +373,145 @@ test('a version the clone cannot read says why and its files block says when it 
   assert.match(ui.detail().textContent, /Only on this computer|On this computer and on the provider/)
   await ui.fireEvent.click(ui.rows()[3].querySelector('.subject'))
   await ui.waitFor(() => assert.ok(ui.detail().querySelector('.explanation, [class*="error"]'), 'the failure is explained'))
+})
+
+test('without the dock, the switch offers right and below, and a saved full width shows below (#580)', async (t) => {
+  const ui = await history(t, { pref: { place: 'full', width: 380, height: 232, dock: 320 } })
+  const { screen } = ui
+  await ui.open(2)
+  const body = ui.window.document.querySelector('.history-body')
+  assert.ok(body.classList.contains('below'), 'the page and inline layouts show it below the graph')
+  assert.equal(screen.queryByRole('radio', { name: 'Below the list and the History' }), null, 'no third place offered')
+  assert.equal(screen.getByRole('radio', { name: 'Below the graph' }).getAttribute('aria-checked'), 'true')
+  assert.ok(body.contains(ui.detail()), 'the detail stays in the History')
+  assert.equal(ui.saved.length, 0, 'the fallback saves nothing')
+})
+
+test('with the dock, the detail moves under the list and the History, resizes and saves (#580)', async (t) => {
+  const ui = await history(t, { dock: true })
+  const { fireEvent, waitFor, screen, tick, get, historyDetail } = ui
+  await ui.open(2)
+  const body = ui.window.document.querySelector('.history-body')
+  assert.ok(body.classList.contains('right'), 'positive control: the default place is beside the graph')
+  assert.ok(!ui.dockEl.contains(ui.detail()))
+  await fireEvent.click(screen.getByRole('radio', { name: 'Below the list and the History' }))
+  await waitFor(() => assert.ok(ui.dockEl.contains(ui.detail()), 'the detail lives in the dock'))
+  assert.ok(!body.classList.contains('right') && !body.classList.contains('below'), 'the History keeps its whole column')
+  assert.match(ui.detail().querySelector('.vd-subject').textContent, /Version 1/, 'the open version stays open')
+  assert.deepEqual(ui.saved.at(-1), { place: 'full', width: 380, height: 232, dock: 320 })
+  assert.equal(get(historyDetail).place, 'full')
+  assert.equal(screen.getByRole('radio', { name: 'Below the list and the History' }).getAttribute('aria-checked'), 'true')
+  const pane = ui.dockEl.querySelector('.dock-pane')
+  assert.match(pane.getAttribute('style'), /--dock-height: 320px/)
+  // The divider counts the detail's height from the foot: up grows it.
+  const divider = screen.getByRole('separator', { name: 'Height of the version detail under the list and the History' })
+  await fireEvent.keyDown(divider, { key: 'ArrowUp' })
+  assert.equal(divider.getAttribute('aria-valuenow'), '336')
+  await waitFor(() => assert.deepEqual(ui.saved.at(-1), { place: 'full', width: 380, height: 232, dock: 336 }), { timeout: 2000 })
+  for (let i = 0; i < 20; i++) await fireEvent.keyDown(divider, { key: 'ArrowDown' })
+  assert.equal(divider.getAttribute('aria-valuenow'), '200', 'the detail keeps 200 px')
+  await fireEvent.dblClick(divider)
+  await tick()
+  assert.equal(divider.getAttribute('aria-valuenow'), '320')
+  // The arrows still move between versions, and Esc closes from the dock.
+  await fireEvent.keyDown(ui.detail(), { key: 'ArrowDown' })
+  await waitFor(() => assert.match(ui.detail().querySelector('.vd-subject').textContent, /Version 2/))
+  await fireEvent.keyDown(ui.detail(), { key: 'Escape' })
+  await waitFor(() => assert.equal(ui.detail(), null))
+  assert.equal(ui.dockEl.children.length, 0, 'closing leaves the dock empty')
+})
+
+test('the detail goes back below the graph when the dock goes or the window is too short (#580)', async (t) => {
+  const observers = []
+  globalThis.ResizeObserver = class { constructor(cb) { observers.push(cb) } observe() {} disconnect() {} }
+  t.after(() => { delete globalThis.ResizeObserver })
+  let stageHeight = 900
+  const ui = await history(t, { dock: true, pref: { place: 'full', width: 380, height: 232, dock: 320 } })
+  Object.defineProperty(ui.window.HTMLElement.prototype, 'clientHeight', {
+    configurable: true, get() { return this.classList?.contains('clones-stage') ? stageHeight : 0 },
+  })
+  const { waitFor } = ui
+  await ui.open(2)
+  observers.forEach((cb) => cb([]))
+  const body = ui.window.document.querySelector('.history-body')
+  await waitFor(() => assert.ok(ui.dockEl.contains(ui.detail())))
+  // Too short for the list and the History over a 200 px detail.
+  stageHeight = 500
+  observers.forEach((cb) => cb([]))
+  await waitFor(() => assert.ok(body.classList.contains('below') && body.contains(ui.detail())))
+  assert.equal(ui.dockEl.children.length, 0)
+  stageHeight = 900
+  observers.forEach((cb) => cb([]))
+  await waitFor(() => assert.ok(ui.dockEl.contains(ui.detail())))
+  // The layout takes the dock away (page or inline): below the graph.
+  ui.dockStore.set(null)
+  await waitFor(() => assert.ok(body.classList.contains('below') && body.contains(ui.detail())))
+  assert.equal(ui.dockEl.children.length, 0)
+  assert.equal(ui.saved.length, 0, 'the fallbacks save nothing')
+})
+
+// Changing clones while the detail is open keeps it open (#580): the next
+// clone shows its newest version, a clone I come back to shows the one I
+// left it on (read as deep as it was), and closing the detail lets the
+// next clone open without it.
+test('the detail stays open across clones and each clone keeps its version (#580)', async (t) => {
+  const ui = await mount(t)
+  // Two pages: versions 0 to 3, then 4 and 5 under Load older history.
+  const deep = (offset) => {
+    const base = page()
+    if (offset === 0) return { ...base, more: true }
+    return {
+      branch: 'feature', upstream: 'origin/feature', more: false,
+      rows: [4, 5].map((n) => ({
+        col: 0, in: [edge(0, { main: true })], through: null, out: n === 5 ? null : [edge(0, { main: true })], main: true,
+        hash: hash(n + 1), parents: n === 5 ? null : [hash(n + 2)], subject: `Version ${n}`, author: 'Fixture Person', time: 1700000000 - n * 60,
+      })),
+    }
+  }
+  ui.fakeBridge(ui.window, {
+    GetIdentityProof: async () => ({ settings: [] }),
+    GetRepoGraph: async (_s, _r, offset) => deep(offset),
+    GetCommitDetail: async (_s, _r, h) => answer(h),
+  })
+  const { screen, fireEvent, waitFor, tick } = ui
+  const subject = () => ui.window.document.querySelector('.version-detail .vd-subject')?.textContent ?? null
+  const show = async (repo) => {
+    const view = ui.render(ui.RepoDetail, {
+      props: {
+        state: { status: 'clean', path: `/fixture/${repo}`, ahead: 0, behind: 0, modified: 0, untracked: 0, branch: 'feature' },
+        repoDetail: null, detailLoading: false, actions: {}, issueActions: {}, source: 'account-a', repo, accountKey: 'account-a',
+        credentialStatus: undefined, onFixCredential: () => {}, variant: 'page',
+      },
+    })
+    await waitFor(() => assert.ok(screen.getByRole('list', { name: 'Versions of this clone' }).querySelector('.graph-row')))
+    return view
+  }
+  const settle = async () => { for (let i = 0; i < 5; i++) await tick() }
+
+  // Clone A opens with no detail: nothing was open before.
+  let view = await show('team/a')
+  await settle()
+  assert.equal(subject(), null, 'positive control: no detail until I open one')
+  await fireEvent.click(screen.getByRole('button', { name: 'Load older history' }))
+  await waitFor(() => assert.ok(screen.getByText('Version 4')))
+  await fireEvent.click(screen.getByText('Version 4'))
+  await waitFor(() => assert.equal(subject(), 'Version 4'))
+  view.unmount()
+
+  // Clone B keeps the detail open, on its newest version.
+  view = await show('team/b')
+  await waitFor(() => assert.equal(subject(), 'Version 0'))
+  view.unmount()
+
+  // Back on clone A: the version I left, after its older page loads again.
+  view = await show('team/a')
+  await waitFor(() => assert.equal(subject(), 'Version 4'))
+  // Closing the detail lets the next clone open without it.
+  await fireEvent.click(screen.getByRole('button', { name: 'Close the version detail' }))
+  await waitFor(() => assert.equal(subject(), null))
+  view.unmount()
+  view = await show('team/b')
+  await settle()
+  assert.equal(subject(), null)
+  view.unmount()
 })

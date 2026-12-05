@@ -202,6 +202,7 @@ export namespace config {
 	    place?: string;
 	    width?: number;
 	    height?: number;
+	    dock?: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new HistoryDetail(source);
@@ -212,6 +213,7 @@ export namespace config {
 	        this.place = source["place"];
 	        this.width = source["width"];
 	        this.height = source["height"];
+	        this.dock = source["dock"];
 	    }
 	}
 	export class SessionPrefs {

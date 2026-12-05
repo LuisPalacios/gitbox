@@ -87,7 +87,7 @@ A few states need words beside the segment, or instead of it:
 - **Not cloned** (grey): the project is not on this computer yet. **Clone**, at the right edge, downloads it.
 - **Root offline** (grey): the folder for clones is missing, for example on an unplugged drive.
 
-Hovering the segment, a pull request badge or **Pull** shows a short help card after a brief pause, and so does focusing them with the keyboard. The segment's card says in plain words what differs from the server, why Gitbox skipped a pull, and what each symbol on the row means. When some rows need action, the others fade a little.
+Hovering the segment, a pull request badge or **Pull** shows a short help card after a brief pause, and so does focusing them with the keyboard. The segment's card says in plain words what differs from the server, why Gitbox skipped a pull, and what each symbol on the row means. When some rows need action, the status and buttons of the others fade a little; every name stays at full strength.
 
 When the list narrows, every row compacts its right block one step at a time, just as that block is about to touch a clone's name, so the names keep their text. First the gaps tighten. Then the pull request badges keep only their emoji, and **Pull** becomes an arrow. Then the segment drops the branch and keeps its symbols and counts. Then it keeps a single symbol in the state's colour. Last, the buttons squeeze closer and a little narrower. The five buttons that open the clone always stay, and the help cards still give the counts, the branch and the full state. Worktree rows follow the same steps: first the words of their state go, keeping the counts, then the branch, and last their buttons squeeze. Their path stays on its own line under the name. Hovering the row still shows the full path, the branch and the state. When nothing is left to compact, the longest name loses a few characters, and the list stops narrowing there.
 
@@ -146,7 +146,7 @@ In a host's tab, the clone page shows that host's data.
 
 ### Where the clone opens
 
-**Preferences → Appearance → Opened clone** chooses where the page shows, and so does the layout switch. **Preferences → Appearance → Version detail** places a version's detail beside or below the History graph, as [Open a version's detail](#open-a-versions-detail) explains.
+**Preferences → Appearance → Opened clone** chooses where the page shows, and so does the layout switch. **Preferences → Appearance → Version detail** places a version's detail beside or below the History graph, or under the list and the History, as [Open a version's detail](#open-a-versions-detail) explains.
 
 ![Split layout: the clone's page beside the list, with the History tab open](../assets/screenshot-clone-split.png)
 
@@ -197,7 +197,9 @@ The numbers match the callouts in the image:
 
 Branch names are labels. My branch's copy on the server takes a softer tone of **You are here**. A house marks the default branch and its copy on the server. While I am on another branch, the default branch's label turns light blue and its copy on the server an even lighter blue, so I still spot them.
 
-Each author's name takes one of two colours, and the colour flips when the author changes from the row above. A change of person also draws a thin line in the new author's colour across the row. A name repeated from the row above is dimmed, so the names that stand out are the changes.
+Each author's name takes one of two colours, and the colour flips when the author changes from the row above. A change of person also draws a thin line in the new author's colour across the row. A name repeated from the row above reads in a lighter weight, so the names that stand out are the changes.
+
+Each row shows the version's date and time, in hours and minutes and in the app's language, so two versions of the same day read apart.
 
 Every refresh reads the history again and keeps the older versions already loaded. A branch created or deleted in a terminal shows after the next refresh. With reduced motion on in the system, every movement becomes a short fade.
 
@@ -229,13 +231,17 @@ The detail shows, from top to bottom:
 
 A click on a row gives the History the keyboard. **↑** and **↓**, in the detail's header or on the keyboard, move to the newer or older loaded version. With no version open, they open **You are here**. **Esc** or **×** closes the detail, and the graph takes its whole size again. With **Git terms** on, each block shows its Git term: `commit`, `author`, `committer`, `branch --contains`, `diff --stat` and `parent`.
 
-### Place the detail beside or below the graph
+While the detail is open, opening another clone keeps it open. That clone shows the version I last opened in it, or its newest version the first time. Gitbox remembers that version for each clone until it quits, so coming back to a clone shows where I left it. After I close the detail, the next clone opens without it.
 
-The detail opens to the right of the graph or below it. A two-icon switch in the detail's header moves it between both places at once, and **Preferences → Appearance → Version detail** offers the same choice. Both stay in step, and Gitbox keeps the choice after a restart. In **Split**, the right side makes three columns: the list, the History and the detail.
+### Place the detail beside the graph, below it or across the window
 
-Every divider moves. Beside the graph, I drag the divider between the History and the detail: the History keeps at least 300 px and the detail at least 300 px, and the detail can take the rest. Below the graph, I drag the divider between the graph and the detail: the graph keeps at least 120 px and the detail 200 px. Gitbox keeps the sizes when the window changes size and after a restart. A double-click returns a divider to its default, 380 px beside and 232 px below. With the keyboard, I focus a divider with **Tab** and move it with the arrow keys.
+The detail opens to the right of the graph or below it. A switch in the detail's header moves it between the places at once, and **Preferences → Appearance → Version detail** offers the same choice as **Right**, **Below** and **Full width**. Both stay in step, and Gitbox keeps the choice after a restart. In **Split**, the right side makes three columns: the list, the History and the detail.
 
-When the window is too narrow for the detail beside the History, the detail opens below it, while the switch still shows the right side. Widening the window brings it back to the right.
+In **Split**, the switch offers a third place, **Below the list and the History**: the list and the History share the top of the window, and the detail spans its whole width under both, below a horizontal divider. A tall window, such as a monitor in portrait orientation, gives it plenty of room. In **Page** and **Inline** there is no third place, and a saved **Full width** shows the detail below the graph.
+
+Every divider moves. Beside the graph, I drag the divider between the History and the detail: the History keeps at least 300 px and the detail at least 300 px, and the detail can take the rest. Below the graph, I drag the divider between the graph and the detail: the graph keeps at least 120 px and the detail 200 px. Gitbox keeps the sizes when the window changes size and after a restart. Under the list and the History, I drag the horizontal divider: the list and the History keep at least 300 px and the detail 200 px. A double-click returns a divider to its default, 380 px beside, 232 px below and 320 px across the window. With the keyboard, I focus a divider with **Tab** and move it with the arrow keys.
+
+When the window is too narrow for the detail beside the History, the detail opens below it, while the switch still shows the right side. Widening the window brings it back to the right. When the window is too short for the list and the History over the full-width detail, the detail opens below the graph the same way, and comes back as the window grows.
 
 ## Switch to another branch
 
@@ -306,7 +312,7 @@ A linked worktree is another folder of the same clone, with its own branch open.
 
 The row shows the folder name with its path below it, from `~/` inside my home folder, and the branch or **detached HEAD**. A **locked** tag means `git worktree lock` protects it. **local changes** shows the changed, new and conflicted counts, and **no local changes** means a clean folder. **changes not checked** means Gitbox ran out of time reading it; the next check fills it in.
 
-The row has the clone's three launch buttons and a ⋯ menu with **Reveal in Finder** (or Explorer, or files) and **Open with**. They open the worktree's folder as the clone's account. A worktree whose folder is gone reads **folder missing** and shows only its path. Git keeps its record until it is pruned in a terminal. Past 32 worktrees, a line reads **and N more linked worktrees**.
+The row has the clone's three launch buttons and a ⋯ menu with **Reveal in Finder** (or Explorer, or files), **Copy path** and **Open with**. They open or copy the worktree's folder as the clone's account. A worktree whose folder is gone reads **folder missing** and shows only its path. Git keeps its record until it is pruned in a terminal. Past 32 worktrees, a line reads **and N more linked worktrees**.
 
 Gitbox only lists worktrees. Creating, removing and pruning them stays in Git. A worktree folder found in a clone folder never joins an account as a clone.
 
@@ -385,7 +391,7 @@ If Gitbox cannot repair an adopted clone's settings, **Needs attention** says wh
 
 A cloned row has three launch buttons: the first AI harness, the first editor and the default terminal profile. Its ⋯ menu holds:
 
-1. **Open**: **Navigate to repo**, and **Reveal in Finder** (**Reveal in Explorer** on Windows, **Reveal in files** on Linux).
+1. **Open**: **Navigate to repo**, **Reveal in Finder** (**Reveal in Explorer** on Windows, **Reveal in files** on Linux) and **Copy path**, which puts the clone's full path on the clipboard and confirms it in the status bar. On a remote host it copies the path on that host. A row not cloned yet has no **Copy path**.
 2. **Open with**: every harness and editor, the default terminal profile and the preferred ones. The row button's tool carries a **default** tag. On a row not cloned yet, these entries say to clone first.
 3. **Maintenance**: **Sweep branches**, **Mark as multi-repo container** or **Unmark as multi-repo container**, **Choose workspace…** and **Re-scan for nested clones** ([Customizing Gitbox](customizing.md#vs-code-workspaces-and-multi-repo-containers)).
 4. **Stop showing this project** and **Delete clone folder…**.

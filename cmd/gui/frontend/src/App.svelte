@@ -40,7 +40,7 @@
   import { CLONE_MIN_PX, LIST_MIN_PX, SPLIT_DEFAULT, cloneSplitOf, listMinOf, splitTooNarrow } from './lib/split';
   import { historyDetailOf } from './lib/versiondetail';
   import type { HistoryDetailPref } from './lib/versiondetail';
-  import { historyDetail, setHistoryDetailSaver } from './lib/historydetail';
+  import { historyDetail, provideDetailDock, setHistoryDetailSaver } from './lib/historydetail';
   import Footer from './lib/components/Footer.svelte';
   import UpdatePill from './lib/components/UpdatePill.svelte';
   import { prPanelOf, type PRSelection } from './lib/pr-status';
@@ -764,9 +764,15 @@
   // global.history_detail, changed by the detail's switch, its dividers
   // and Preferences.
   function saveHistoryDetail(next: HistoryDetailPref) {
-    bridge.setHistoryDetail(next.place, next.width, next.height).catch((e) => settingsSaveFailed(e, () => saveHistoryDetail(next)));
+    bridge.setHistoryDetail(next.place, next.width, next.height, next.dock).catch((e) => settingsSaveFailed(e, () => saveHistoryDetail(next)));
   }
   setHistoryDetailSaver(saveHistoryDetail);
+  // The dock under the list and the opened clone (#580): it exists only
+  // while the split layout shows both, and the History inside places a
+  // version's detail there when global.history_detail says full.
+  const detailDockStore = provideDetailDock();
+  let detailDockEl: HTMLElement | null = null;
+  $: detailDockStore.set(clonePage && expandedRepo && !cloneCovers ? detailDockEl : null);
   // Too narrow for both panes at their minimums, the clone covers the list
   // as the page layout does, without touching the saved layout or share;
   // the split comes back as the window widens. The list's minimum is live:
@@ -1714,7 +1720,9 @@
         {openRoots} {setLanguage} {setTheme} {setFetchInterval} {toggleAutostart} {setPRBadgesEnabled}
         {setPRIncludeDrafts} {setCheckGitignorePref} {openTerminalsManagerWindow} />
     {:else}
-    <!-- ── CLONES: the list, and an opened clone's page over it or beside it (#547) ── -->
+    <!-- ── CLONES: the list, and an opened clone's page over it or beside it (#547);
+         under both, the dock of a version's full-width detail (#580) ── -->
+    <div class="clones-stage">
     <div class="clones" class:split={clonePage && !cloneCovers} style:--split={cloneSplit}
       style:--list-min-fallback="{LIST_MIN_PX}px" style:--clone-min="{CLONE_MIN_PX}px" bind:this={clonesEl} use:watchWidth>
     <!-- svelte-ignore a11y-no-static-element-interactions (the mouse only hands the hover back after ↑ or ↓.) -->
@@ -1741,6 +1749,10 @@
       {#key expandedRepo}
         <ClonePage repoKey={expandedRepo} {rowProps} cover={cloneCovers} onBack={closeClone} />
       {/key}
+    {/if}
+    </div>
+    {#if clonePage && expandedRepo && !cloneCovers}
+      <div class="detail-dock" bind:this={detailDockEl}></div>
     {/if}
     </div>
     {/if}
@@ -1845,7 +1857,11 @@
   :global(html[data-frame]) .content { padding-top: 10px; }
   /* The list and an opened clone (#547). The list stays mounted under a
      page that covers it, so it keeps its scroll; split shares the width. */
+  .clones-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .clones { flex: 1; min-height: 0; display: flex; position: relative; }
+  /* Empty until a version's detail moves in (#580); the pane inside sets
+     its height. */
+  .detail-dock { flex: none; display: flex; flex-direction: column; min-height: 0; }
   .clones-list { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; container: content / inline-size; }
   /* The divider (#570) sets the list's share; CSS keeps both minimums as
      the window narrows, and the share comes back as it widens. --list-min

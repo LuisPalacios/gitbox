@@ -25,8 +25,9 @@
   import { graphActionDef, reasonText } from '../graphActions';
   import type { MenuEntry, Outcome } from '../graphActions';
   import type { Pill } from '../graph';
-  import { historyDetail, changeHistoryDetail } from '../historydetail';
-  import { DETAIL_WIDTH_DEFAULT, GRAPH_HEIGHT_DEFAULT, clampHeight, clampWidth, neighbour, placeIn } from '../versiondetail';
+  import { historyDetail, changeHistoryDetail, detailDock, detailWasOpen, rememberVersion, rememberedVersion, setDetailOpen } from '../historydetail';
+  import { DETAIL_WIDTH_DEFAULT, DOCK_HEIGHT_DEFAULT, GRAPH_HEIGHT_DEFAULT, clampDock, clampHeight, clampWidth, neighbour, placeIn } from '../versiondetail';
+  import { portal } from '../portal';
   import type { DetailPlace } from '../versiondetail';
   import { openExternal } from '../external';
   import type { CommitDetailAnswer, GraphNode, GraphRow, RepoGraph, RepoState } from '../types';
@@ -120,6 +121,12 @@
     if (glideFrom && !problem && before.length === 0) startGlide(glideFrom);
     // The open version's place may have moved (a publish, a switch).
     if (openHash && !problem) void readVersion(openHash, true);
+    // The first rows of a clone opened while the detail was open bring the
+    // detail back (#580).
+    if (!restored && !problem && newestHash()) {
+      restored = true;
+      if (!openHash && detailWasOpen(session.id)) void restoreVersion();
+    }
   }
 
   // ── Virtual list ──
@@ -251,7 +258,8 @@
   const tint = (hex: string, alpha = '24') => `${hex}${alpha}`;
   $: sc = (s: string) => statusColor(s, $themeStore);
   $: step = nextStep(state, graph);
-  $: dateFormat = new Intl.DateTimeFormat($languageStore, { year: 'numeric', month: 'short', day: 'numeric' });
+  // The date and the time (#580): two versions of one day read apart.
+  $: dateFormat = new Intl.DateTimeFormat($languageStore, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
   function nodeTitle(row: GraphRow): string {
     if (row.unsaved) return $t('history.unsaved');
@@ -299,6 +307,9 @@
   // A left click on a version opens its detail to the right of the graph
   // or below it, as global.history_detail says; a History too narrow for
   // the detail beside it shows it below without changing the preference.
+  // In the split layout it can also sit under both the list and the
+  // History (#580), in the dock the dashboard provides; a layout without
+  // the dock, or a window too short for it, shows it below the graph.
   let panel: HistoryPanel | undefined;
   let body: HTMLElement | undefined;
   let bodyWidth = 0;
@@ -318,17 +329,41 @@
     return { destroy: () => observer?.disconnect() };
   }
 
+  const dock = detailDock();
+  // The height the list, the History and the full-width detail share.
+  let stageHeight = 0;
+  let stageObserver: ResizeObserver | null = null;
+  $: watchStage($dock);
+  function watchStage(el: HTMLElement | null) {
+    stageObserver?.disconnect();
+    stageObserver = null;
+    const stage = el?.parentElement;
+    if (!stage) { stageHeight = 0; return; }
+    const read = () => { stageHeight = stage.clientHeight; };
+    read();
+    if (typeof ResizeObserver !== 'undefined') {
+      stageObserver = new ResizeObserver(read);
+      stageObserver.observe(stage);
+    }
+  }
+  onDestroy(() => stageObserver?.disconnect());
+
   $: pref = $historyDetail;
-  $: shownPlace = placeIn(pref, bodyWidth);
+  $: shownPlace = placeIn(pref, bodyWidth, $dock ? stageHeight : null);
+  // The switch offers the full width only where the layout has the dock;
+  // elsewhere a saved full width reads as below, where it shows.
+  $: switchPlace = pref.place === 'full' && !$dock ? 'below' : pref.place;
   // The dividers' live sizes: the preference until a drag moves them.
   let detailWidth = get(historyDetail).width;
   let graphHeight = get(historyDetail).height;
-  $: syncSizes(pref.width, pref.height);
-  function syncSizes(width: number, height: number) { detailWidth = width; graphHeight = height; }
+  let dockHeight = get(historyDetail).dock;
+  $: syncSizes(pref.width, pref.height, pref.dock);
+  function syncSizes(width: number, height: number, docked: number) { detailWidth = width; graphHeight = height; dockHeight = docked; }
   const fitWidth = (value: number, size: number) => clampWidth(value, size);
   $: fitHeight = (value: number, size: number) => clampHeight(value, variant === 'page' ? size : 0);
   $: shownWidth = clampWidth(detailWidth, bodyWidth);
   $: shownHeight = fitHeight(graphHeight, bodyHeight);
+  $: shownDock = clampDock(dockHeight, stageHeight);
 
   $: openIndex = openHash ? rows.findIndex((r) => r.hash === openHash) : -1;
   $: openRow = openIndex >= 0 ? rows[openIndex] : undefined;
@@ -351,15 +386,39 @@
       if (id === versionRequest) versionLoading = false;
     }
   }
+  // ── The detail across clones (#580) ──
+  // Changing clones while the detail is open keeps it open: this clone
+  // shows the version it showed last, read as deep as it was, or its
+  // newest version when that one is gone or none was kept.
+  let restored = false;
+  const clone = `${source}/${repo}`;
+  const newestHash = () => rows.find((r) => r.hash && !r.unsaved)?.hash ?? '';
+  async function restoreVersion() {
+    const kept = rememberedVersion(session.id, clone);
+    const loaded = () => !!kept && rows.some((r) => r.hash === kept.hash);
+    while (kept && !loaded() && graph?.more && !problem && commitCount(rows) < kept.depth) {
+      const before = rows.length;
+      await loadOlder();
+      if (rows.length === before) break;
+    }
+    // A click while older pages arrived wins.
+    if (openHash) return;
+    const hash = loaded() ? kept!.hash : newestHash();
+    if (hash) openVersion(hash);
+  }
+
   function openVersion(hash: string) {
     if (!hash) return;
     if (menu) closeMenu(false);
+    setDetailOpen(session.id, true);
+    rememberVersion(session.id, clone, hash, newestHash(), commitCount(rows));
     openHash = hash;
     versionProblem = null;
     void readVersion(hash);
     revealRow(rows.findIndex((r) => r.hash === hash));
   }
   function closeVersion() {
+    setDetailOpen(session.id, false);
     versionRequest++;
     openHash = '';
     answer = null;
@@ -672,7 +731,7 @@
       </div>
     {/if}
   </div>
-  {#if openHash}
+  {#if openHash && shownPlace !== 'full'}
     {#if shownPlace === 'right'}
       <PaneDivider axis="x" container={body} bind:value={detailWidth} clamp={fitWidth} reset={DETAIL_WIDTH_DEFAULT}
         label={$t('version.widthLabel')} onSave={(width) => changeHistoryDetail({ width })} />
@@ -680,13 +739,26 @@
       <PaneDivider axis="y" container={body} bind:value={graphHeight} clamp={fitHeight} reset={GRAPH_HEIGHT_DEFAULT}
         label={$t('version.heightLabel')} onSave={(height) => changeHistoryDetail({ height })} />
     {/if}
-    <VersionDetail hash={openHash} {answer} loading={versionLoading} problem={versionProblem} row={openRow} {accountKey} {actions}
-      place={pref.place} canNewer={!!newer} canOlder={!!older} {switchPill}
-      onClose={closeVersion} onMove={moveVersion} onOpen={openVersion} onPlace={setPlace} onSwitch={switchFromDetail}
-      onMore={moreFromDetail} {onIdentity} onView={(url) => void openExternal(url)} />
+    {@render versionDetail()}
   {/if}
   </div>
 </div>
+<!-- Under the list and the History (#580): the pane lives in the
+     dashboard's dock, its divider counted from the window's foot. It is
+     the block's only node, so the portal can move it. -->
+{#if openHash && shownPlace === 'full' && $dock}
+  <div class="dock-pane" use:portal={$dock} style="--dock-height: {shownDock}px">
+    <PaneDivider axis="y" fromBottom container={$dock.parentElement ?? undefined} bind:value={dockHeight} clamp={clampDock} reset={DOCK_HEIGHT_DEFAULT}
+      label={$t('version.dockLabel')} onSave={(height) => changeHistoryDetail({ dock: height })} />
+    <div class="dock-body">{@render versionDetail()}</div>
+  </div>
+{/if}
+{#snippet versionDetail()}
+  <VersionDetail hash={openHash} {answer} loading={versionLoading} problem={versionProblem} row={openRow} {accountKey} {actions}
+    place={switchPlace} canFull={!!$dock} canNewer={!!newer} canOlder={!!older} {switchPill}
+    onClose={closeVersion} onMove={moveVersion} onOpen={openVersion} onPlace={setPlace} onSwitch={switchFromDetail}
+    onMore={moreFromDetail} {onIdentity} onView={(url) => void openExternal(url)} />
+{/snippet}
 {#if menu}
   <!-- Each node gets its own menu, which asks Go about that node. -->
   {#key menu}
@@ -719,6 +791,11 @@
   .page .history-body.below .history-main { flex: none; }
   .page .history-body.below .graph-scroll { flex: none; height: var(--graph-height); min-height: 0; }
   .page .history-body.below :global(.version-detail) { flex: 1; min-height: 200px; max-height: none; }
+  /* Under the list and the History (#580): the pane takes its chosen
+     height across the window; the detail fills it. */
+  .dock-pane { flex: none; display: flex; flex-direction: column; height: var(--dock-height); min-height: 0; }
+  .dock-body { flex: 1; min-height: 0; display: flex; padding: 8px 16px 10px; }
+  .dock-body :global(.version-detail) { flex: 1; max-height: none; }
   .graph-row { cursor: default; }
   .graph-row:not(.unsaved) { cursor: pointer; }
   /* The open version wears the same marker as the open clone: soft, and
@@ -800,7 +877,9 @@
   .incoming .subject { color: var(--text-secondary); }
   .row-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
   .author { overflow: hidden; text-overflow: ellipsis; min-width: 0; font-weight: 600; }
-  .author-repeat .author { font-weight: 500; opacity: 0.5; }
+  /* The same person again reads lighter, at full colour (#580): the names
+     that stand out are the changes, and every name stays crisp. */
+  .author-repeat .author { font-weight: 400; }
   .author-start .row-text { box-shadow: inset 0 1px 0 var(--author-line); }
   .incoming-chip {
     flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; line-height: 16px;
@@ -808,7 +887,7 @@
   }
   .arrow, svg.home { width: 11px; height: 11px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   .hash, .git-term, .pill { font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; }
-  .hash { font-size: 11px; color: var(--text-dim); }
+  .hash { font-size: 11px; color: var(--text-muted); }
   .git-term { font-size: 11px; color: var(--text-muted); }
   .git-term.inline { margin-left: 5px; }
   .pill {

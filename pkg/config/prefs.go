@@ -522,44 +522,56 @@ func CloneSplitOf(saved float64) float64 {
 // version's detail and its size. Each zero value stands for its default, so
 // the file only holds what the user moved.
 type HistoryDetail struct {
-	// Place is "below" for the detail under the graph; empty means to the
-	// right of it.
+	// Place is "below" for the detail under the graph, "full" for the
+	// detail under both the list and the History in the split layout
+	// (#580); empty means to the right of the graph.
 	Place string `json:"place,omitempty"`
 	// Width is the detail's width to the right of the graph, in pixels.
 	Width int `json:"width,omitempty"`
 	// Height is the graph's height with the detail below it, in pixels.
 	Height int `json:"height,omitempty"`
+	// Dock is the detail's height under the list and the History, in
+	// pixels (#580).
+	Dock int `json:"dock,omitempty"`
 }
 
 // The places of the History's version detail, the default sizes and the
-// range a saved size may hold (#574).
+// range a saved size may hold (#574, #580).
 const (
 	HistoryDetailRight         = "right"
 	HistoryDetailBelow         = "below"
+	HistoryDetailFull          = "full"
 	DefaultHistoryDetailWidth  = 380
 	HistoryDetailWidthMin      = 300
 	HistoryDetailWidthMax      = 4000
 	DefaultHistoryDetailHeight = 232
 	HistoryDetailHeightMin     = 120
 	HistoryDetailHeightMax     = 4000
+	DefaultHistoryDetailDock   = 320
+	HistoryDetailDockMin       = 200
+	HistoryDetailDockMax       = 4000
 )
 
 // HistoryDetailOf is the detail a saved global.history_detail stands for,
 // with every value filled in: an absent, unknown or out-of-range value
 // reads as its default, so a hand-edited file still loads.
 func HistoryDetailOf(saved *HistoryDetail) HistoryDetail {
-	out := HistoryDetail{Place: HistoryDetailRight, Width: DefaultHistoryDetailWidth, Height: DefaultHistoryDetailHeight}
+	out := HistoryDetail{Place: HistoryDetailRight, Width: DefaultHistoryDetailWidth, Height: DefaultHistoryDetailHeight, Dock: DefaultHistoryDetailDock}
 	if saved == nil {
 		return out
 	}
-	if strings.EqualFold(strings.TrimSpace(saved.Place), HistoryDetailBelow) {
-		out.Place = HistoryDetailBelow
+	switch place := strings.ToLower(strings.TrimSpace(saved.Place)); place {
+	case HistoryDetailBelow, HistoryDetailFull:
+		out.Place = place
 	}
 	if saved.Width >= HistoryDetailWidthMin && saved.Width <= HistoryDetailWidthMax {
 		out.Width = saved.Width
 	}
 	if saved.Height >= HistoryDetailHeightMin && saved.Height <= HistoryDetailHeightMax {
 		out.Height = saved.Height
+	}
+	if saved.Dock >= HistoryDetailDockMin && saved.Dock <= HistoryDetailDockMax {
+		out.Dock = saved.Dock
 	}
 	return out
 }

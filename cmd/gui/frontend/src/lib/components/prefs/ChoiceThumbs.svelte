@@ -1,5 +1,5 @@
 <script lang="ts" context="module">
-  export type ThumbArt = 'system' | 'light' | 'dark' | 'tabs' | 'pill' | 'cloneSplit' | 'clonePage' | 'cloneInline' | 'detailRight' | 'detailBelow';
+  export type ThumbArt = 'system' | 'light' | 'dark' | 'tabs' | 'pill' | 'cloneSplit' | 'clonePage' | 'cloneInline' | 'detailRight' | 'detailBelow' | 'detailFull';
   export interface ThumbChoice { value: string; label: string; art: ThumbArt }
 </script>
 
@@ -105,6 +105,17 @@
           <rect class="c-line" x="8" y="8" width="34" height="2.5" rx="1.2" />
           <rect class="c-mark" x="7" y="12.5" width="50" height="4" rx="1.5" />
           <rect class="c-panel" x="8" y="20" width="48" height="13" rx="1.5" />
+        {:else if choice.art === 'detailFull'}
+          <!-- The clone list and the History side by side, and the
+               version detail across both (#580). -->
+          <rect class="v-chrome" width="64" height="40" rx="4" />
+          <rect class="v-card" x="4" y="5" width="56" height="31" rx="2" />
+          <rect class="c-line" x="8" y="8" width="14" height="2.5" rx="1.2" />
+          <rect class="c-line" x="8" y="13" width="11" height="2.5" rx="1.2" />
+          <rect class="c-line" x="25" y="7" width="1" height="12" rx="0.5" />
+          <rect class="c-line" x="29" y="8" width="24" height="2.5" rx="1.2" />
+          <rect class="c-mark" x="28" y="12.5" width="29" height="4" rx="1.5" />
+          <rect class="c-panel" x="7" y="22" width="50" height="11" rx="1.5" />
         {:else if choice.art === 'pill'}
           <rect class="v-chrome" width="64" height="40" rx="4" />
           <rect class="v-pill" x="6" y="4" width="20" height="6" rx="3" />

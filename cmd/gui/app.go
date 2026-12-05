@@ -1602,20 +1602,22 @@ func (a *App) SetCloneSplit(ratio float64) error {
 }
 
 // SetHistoryDetail saves where the History shows a version's detail
-// (#574), "right" or "below", with the detail's width to the right and the
-// graph's height above it, in pixels. Defaults are left out of
-// global.history_detail, and the key goes when all of them are defaults;
-// a place or a size out of range is refused.
-func (a *App) SetHistoryDetail(place string, width, height int) error {
-	if place != config.HistoryDetailRight && place != config.HistoryDetailBelow {
+// (#574), "right", "below" or "full" (under the list and the History,
+// #580), with the detail's width to the right, the graph's height above it
+// and the detail's height under both columns, in pixels. Defaults are left
+// out of global.history_detail, and the key goes when all of them are
+// defaults; a place or a size out of range is refused.
+func (a *App) SetHistoryDetail(place string, width, height, dock int) error {
+	if place != config.HistoryDetailRight && place != config.HistoryDetailBelow && place != config.HistoryDetailFull {
 		return fmt.Errorf("invalid detail place")
 	}
 	if width < config.HistoryDetailWidthMin || width > config.HistoryDetailWidthMax ||
-		height < config.HistoryDetailHeightMin || height > config.HistoryDetailHeightMax {
+		height < config.HistoryDetailHeightMin || height > config.HistoryDetailHeightMax ||
+		dock < config.HistoryDetailDockMin || dock > config.HistoryDetailDockMax {
 		return fmt.Errorf("invalid detail size")
 	}
 	saved := config.HistoryDetail{}
-	if place == config.HistoryDetailBelow {
+	if place != config.HistoryDetailRight {
 		saved.Place = place
 	}
 	if width != config.DefaultHistoryDetailWidth {
@@ -1623,6 +1625,9 @@ func (a *App) SetHistoryDetail(place string, width, height int) error {
 	}
 	if height != config.DefaultHistoryDetailHeight {
 		saved.Height = height
+	}
+	if dock != config.DefaultHistoryDetailDock {
+		saved.Dock = dock
 	}
 	return a.clientPrefs().Update(func(p *config.ClientPrefs) {
 		if saved == (config.HistoryDetail{}) {

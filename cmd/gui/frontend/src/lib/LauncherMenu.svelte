@@ -40,6 +40,9 @@
   // no provider page of its own; the item then does not show.
   export let onOpenBrowser: (() => void) | null = null;
   export let onOpenFolder: (() => void) | null;
+  // onCopyPath copies the folder's full path (#580); shown only when
+  // provided, which the rows do while the folder is on disk.
+  export let onCopyPath: (() => void) | null = null;
   export let onOpenApp: (command: string) => void;
   // onOpenProfile is the v2.1 launch handler — receives the Profile id and
   // routes through bridge.openProfile / bridge.openAccountProfile in the
@@ -150,7 +153,7 @@
 </script>
 
 <div class="action-dropdown launcher-menu" role="menu" bind:this={rootEl}>
-  {#if onOpenBrowser || onOpenFolder}<div class="lm-sec">{$t('menu.open')}</div>{/if}
+  {#if onOpenBrowser || onOpenFolder || onCopyPath}<div class="lm-sec">{$t('menu.open')}</div>{/if}
   {#if onOpenBrowser}
     <button class="action-item" role="menuitem" on:click|stopPropagation={onOpenBrowser} title={browserLabel}>
       <span class="lm-icon">&#8599;</span> {browserLabel}
@@ -159,6 +162,11 @@
   {#if onOpenFolder}
     <button use:remoteOff={unavailableOff($remoteHost)} class="action-item" role="menuitem" on:click|stopPropagation={onOpenFolder} title={revealText}>
       <span class="lm-icon">&#9636;</span> {revealText}
+    </button>
+  {/if}
+  {#if onCopyPath}
+    <button class="action-item" role="menuitem" on:click|stopPropagation={onCopyPath} title={$t('launcher.copyPathTip')}>
+      <span class="lm-icon">&#10697;</span> {$t('launcher.copyPath')}
     </button>
   {/if}
 
@@ -275,7 +283,7 @@
     font-size: 10px;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: var(--text-dim);
+    color: var(--text-muted);
     padding: 7px 9px 3px;
   }
 
@@ -313,7 +321,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: var(--text-dim);
+    color: var(--text-muted);
     font-size: 13px;
     flex: 0 0 auto;
   }
@@ -329,7 +337,7 @@
     margin-left: auto;
     padding-left: 12px;
     font-size: 10px;
-    color: var(--text-dim);
+    color: var(--text-muted);
   }
 
   .lm-danger,

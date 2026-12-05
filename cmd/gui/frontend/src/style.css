@@ -11,7 +11,6 @@ body {
   background: var(--bg-base, #09090b);
   font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;
   color: var(--text-primary, #fafafa);
-  -webkit-font-smoothing: antialiased;
   transition: background 0.2s, color 0.2s;
 }
 
@@ -122,7 +121,7 @@ body {
 .acct-group-h {
   position: relative; display: flex; align-items: center; gap: 4px; min-height: 28px;
   padding: 4px 6px; cursor: pointer; user-select: none;
-  font-size: 11px; font-weight: 600; color: var(--text-dim);
+  font-size: 11px; font-weight: 600; color: var(--text-muted);
   text-transform: uppercase; letter-spacing: 0.8px;
 }
 .acct-caret {
@@ -148,8 +147,11 @@ body {
   --bg-base: #09090b; --bg-card: #18181b; --bg-hover: #27272a;
   --bg-row-hover: #3f3f46;
   --border: #27272a; --border-hover: #3f3f46;
-  --text-primary: #fafafa; --text-secondary: #b4b4bd; --text-muted: #8e8e99; --text-dim: #71717a;
-  --text-repo: #e4e4e7; --text-workspace: #6ea8fe;
+  /* Text reads crisp (#580): primary text at 7:1 or more on the base,
+     card and hover backgrounds, secondary and muted at 4.5:1 or more
+     (lib/contrast.test.mjs). Dim is for lines, glyphs and disabled text. */
+  --text-primary: #fafafa; --text-secondary: #b4b4bd; --text-muted: #9a9aa5; --text-dim: #71717a;
+  --text-repo: #f4f4f5; --text-workspace: #6ea8fe;
   --logo-dark: #4abdd4; --logo-light: #7cd9ec;
   --ring-bg: #27272a; --ring-accent: #61fd5f; --overlay: rgba(0,0,0,0.6);
   /* The marker of the open clone and the open version: solid where the
@@ -174,8 +176,8 @@ body {
   --bg-base: #fafafa; --bg-card: #ffffff; --bg-hover: #f4f4f5;
   --bg-row-hover: #d4d4d8;
   --border: #e4e4e7; --border-hover: #d4d4d8;
-  --text-primary: #18181b; --text-secondary: #52525b; --text-muted: #71717a; --text-dim: #a1a1aa;
-  --text-repo: #27272a; --text-workspace: #1d4ed8;
+  --text-primary: #18181b; --text-secondary: #52525b; --text-muted: #63636b; --text-dim: #a1a1aa;
+  --text-repo: #18181b; --text-workspace: #1d4ed8;
   --logo-dark: #1c5566; --logo-light: #2e9fc0;
   --ring-bg: #e4e4e7; --ring-accent: #166534; --overlay: rgba(0,0,0,0.3);
   --marker: #2f7fe0; --marker-soft: rgba(47, 127, 224, 0.45);
@@ -232,7 +234,9 @@ html:has(.app:not(.inactive) .overlay) .frame-head .topbar :is(button.logo-btn, 
 body {
   margin: 0; background: var(--bg-base);
   font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;
-  color: var(--text-primary); -webkit-font-smoothing: antialiased;
+  /* No forced grayscale smoothing (#580): macOS then thins every glyph,
+     and the text reads faded. The platform's own rendering keeps it crisp. */
+  color: var(--text-primary);
   transition: background 0.2s, color 0.2s;
   /* GUI chrome is not for copy-paste — drag-select on cards / labels /
      repo rows is noise, and Ctrl-A nukes the whole window. Inputs and

@@ -292,7 +292,7 @@ export function SetCollapsed(arg1:config.CollapsedState):Promise<void>;
 
 export function SetDefaultRoot(arg1:string):Promise<void>;
 
-export function SetHistoryDetail(arg1:string,arg2:number,arg3:number):Promise<void>;
+export function SetHistoryDetail(arg1:string,arg2:number,arg3:number,arg4:number):Promise<void>;
 
 export function SetIdleSweep(arg1:string):Promise<void>;
 

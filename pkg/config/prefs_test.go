@@ -69,7 +69,7 @@ func fullPrefs() ClientPrefs {
 		SessionView:   SessionViewPill,
 		CloneLayout:   CloneLayoutPage,
 		CloneSplit:    0.3,
-		HistoryDetail: &HistoryDetail{Place: HistoryDetailBelow, Width: 420, Height: 300},
+		HistoryDetail: &HistoryDetail{Place: HistoryDetailFull, Width: 420, Height: 300, Dock: 480},
 		OpenSessions:  &OpenSessions{Hosts: []string{"my-server", "other"}, Active: "other"},
 	}
 }
@@ -121,20 +121,21 @@ func TestCloneSplitOf(t *testing.T) {
 }
 
 // The History's version detail reads its defaults when absent, unknown or
-// out of range (#574), and each value within range reads as itself.
+// out of range (#574, #580), and each value within range reads as itself.
 func TestHistoryDetailOf(t *testing.T) {
-	def := HistoryDetail{Place: "right", Width: 380, Height: 232}
+	def := HistoryDetail{Place: "right", Width: 380, Height: 232, Dock: 320}
 	for _, c := range []struct {
 		saved *HistoryDetail
 		want  HistoryDetail
 	}{
 		{nil, def},
 		{&HistoryDetail{}, def},
-		{&HistoryDetail{Place: "Below "}, HistoryDetail{Place: "below", Width: 380, Height: 232}},
-		{&HistoryDetail{Place: "left", Width: 299, Height: 119}, def},
-		{&HistoryDetail{Width: 4001, Height: 4001}, def},
-		{&HistoryDetail{Place: "right", Width: 300, Height: 120}, HistoryDetail{Place: "right", Width: 300, Height: 120}},
-		{&HistoryDetail{Place: "below", Width: 4000, Height: 4000}, HistoryDetail{Place: "below", Width: 4000, Height: 4000}},
+		{&HistoryDetail{Place: "Below "}, HistoryDetail{Place: "below", Width: 380, Height: 232, Dock: 320}},
+		{&HistoryDetail{Place: " FULL"}, HistoryDetail{Place: "full", Width: 380, Height: 232, Dock: 320}},
+		{&HistoryDetail{Place: "left", Width: 299, Height: 119, Dock: 199}, def},
+		{&HistoryDetail{Width: 4001, Height: 4001, Dock: 4001}, def},
+		{&HistoryDetail{Place: "right", Width: 300, Height: 120, Dock: 200}, HistoryDetail{Place: "right", Width: 300, Height: 120, Dock: 200}},
+		{&HistoryDetail{Place: "below", Width: 4000, Height: 4000, Dock: 4000}, HistoryDetail{Place: "below", Width: 4000, Height: 4000, Dock: 4000}},
 	} {
 		if got := HistoryDetailOf(c.saved); got != c.want {
 			t.Errorf("HistoryDetailOf(%+v) = %+v, want %+v", c.saved, got, c.want)
@@ -169,10 +170,23 @@ func TestHistoryDetailInTheFile(t *testing.T) {
 	if !strings.Contains(string(data), `"roots"`) || strings.Contains(string(data), "history_detail") {
 		t.Errorf("a file without history_detail must save without it:\n%s", data)
 	}
+	// The full-width place and its height load and save back (#580).
+	if cfg, err = Parse(configJSON(`,"history_detail":{"place":"full","dock":480}`)); err != nil {
+		t.Fatalf("a full-width detail must load: %v", err)
+	}
+	if got := HistoryDetailOf(cfg.Global.HistoryDetail); got != (HistoryDetail{Place: "full", Width: 380, Height: 232, Dock: 480}) {
+		t.Errorf("a full-width detail reads %+v", got)
+	}
+	if data, err = Marshal(cfg); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), `"place": "full"`) || !strings.Contains(string(data), `"dock": 480`) {
+		t.Errorf("the saved file lost the full-width detail:\n%s", data)
+	}
 	if cfg, err = Parse(configJSON(`,"history_detail":{"place":"top","width":9000}`)); err != nil {
 		t.Fatalf("a detail out of range must still load: %v", err)
 	}
-	if got := HistoryDetailOf(cfg.Global.HistoryDetail); got != (HistoryDetail{Place: "right", Width: 380, Height: 232}) {
+	if got := HistoryDetailOf(cfg.Global.HistoryDetail); got != (HistoryDetail{Place: "right", Width: 380, Height: 232, Dock: 320}) {
 		t.Errorf("an out-of-range detail reads %+v", got)
 	}
 }

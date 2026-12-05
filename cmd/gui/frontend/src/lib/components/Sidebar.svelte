@@ -122,7 +122,7 @@
   /* A narrow window shows the expanded sidebar over the content. */
   .side-sec {
     font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
-    color: var(--text-dim); padding: 12px 8px 4px;
+    color: var(--text-muted); padding: 12px 8px 4px;
   }
   .nav {
     width: 100%; display: flex; align-items: center; gap: 8px; padding: 6px 8px;

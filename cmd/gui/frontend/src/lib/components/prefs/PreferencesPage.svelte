@@ -119,6 +119,8 @@
   const historyDetailChoices: ThumbChoice[] = [
     { value: 'right', label: 'settings.historyDetailRight', art: 'detailRight' },
     { value: 'below', label: 'settings.historyDetailBelow', art: 'detailBelow' },
+    // Under the list and the History in the split layout (#580).
+    { value: 'full', label: 'settings.historyDetailFull', art: 'detailFull' },
   ];
 
   const themeChoices: ThumbChoice[] = [
@@ -252,7 +254,7 @@
                       {:else if opt.id === 'historyDetail'}
                         <PrefOption option={opt}>
                           <ChoiceThumbs choices={historyDetailChoices} selected={$historyDetail.place} labelledBy="pref-historyDetail-label"
-                            onSelect={(v) => { if (v === 'right' || v === 'below') changeHistoryDetail({ place: v }); }} />
+                            onSelect={(v) => { if (v === 'right' || v === 'below' || v === 'full') changeHistoryDetail({ place: v }); }} />
                         </PrefOption>
                       {:else if opt.id === 'runAtStartup'}
                         <PrefOption option={opt} group>

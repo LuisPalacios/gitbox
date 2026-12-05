@@ -124,7 +124,7 @@
 <style>
   .group-h {
     display: flex; align-items: center; gap: 4px; padding: 10px 0 4px;
-    font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-dim);
+    font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted);
     border-bottom: 1px solid var(--border); margin-bottom: 2px;
   }
   .group-n { font-weight: 400; }

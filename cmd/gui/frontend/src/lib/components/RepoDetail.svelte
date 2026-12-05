@@ -226,7 +226,7 @@
   .detail-badge { font-weight: 600; font-size: 11px; }
   .detail-section-title {
     font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
-    color: var(--text-dim); margin: 6px 0 3px 0;
+    color: var(--text-muted); margin: 6px 0 3px 0;
   }
   .detail-file {
     display: flex; align-items: center; gap: 6px; padding: 1px 0;
@@ -240,7 +240,7 @@
   .kind-added { color: #61fd5f; }
   .kind-deleted { color: #D81E5B; }
   .kind-conflict { color: #D81E5B; }
-  .kind-untracked { color: var(--text-dim); }
+  .kind-untracked { color: var(--text-muted); }
   .detail-path { color: var(--text-repo); word-break: break-all; }
-  .detail-path-dim { color: var(--text-dim); }
+  .detail-path-dim { color: var(--text-muted); }
 </style>

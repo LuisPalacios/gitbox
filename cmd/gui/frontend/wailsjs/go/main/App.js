@@ -570,8 +570,8 @@ export function SetDefaultRoot(arg1) {
   return window['go']['main']['App']['SetDefaultRoot'](arg1);
 }
 
-export function SetHistoryDetail(arg1, arg2, arg3) {
-  return window['go']['main']['App']['SetHistoryDetail'](arg1, arg2, arg3);
+export function SetHistoryDetail(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['SetHistoryDetail'](arg1, arg2, arg3, arg4);
 }
 
 export function SetIdleSweep(arg1) {
