@@ -3,28 +3,34 @@
 # release-local.sh — Build every release asset of a tag on my own machines
 # and create the draft release.
 #
-# Runs on the arm64 Mac. It builds the macOS assets here with
-# scripts/release-macos.sh and the Windows and Linux assets on the build
-# hosts of the local gate (.env: SSH_WIN_INTEL_HOST, SSH_LINUX_HOST), all at
-# once, each from a clean clone of the tag. scripts/release-lane.sh does the
-# Windows and Linux work: Inno Setup on Windows, an ubuntu:22.04 container
-# (Docker or Podman) on Linux so the binaries need no glibc newer than 2.35.
-# Every machine builds with Wails v2.16.0, Node 24 and the current stable Go.
+# Runs on macOS, Linux or Windows (Git Bash). It builds the three platform
+# lanes at once, each from a clean clone of the tag: a lane runs on this
+# machine when it is that lane's platform, and otherwise over SSH on the
+# build host that .env names, as gate.sh does:
 #
-# Then it zips the binaries, writes one checksums.sha256 for the eight
-# assets, creates the draft release (or completes its own unsigned draft
-# from an earlier run) and uploads everything. scripts/sign-release.sh then
-# signs and publishes it. GitHub Actions only build a release when I start
-# the CI workflow by hand (docs/releasing.md, CI fallback).
+#   mac    arm64 Mac   SSH_MAC_ARM_HOST    scripts/release-macos.sh: zips and DMGs
+#   win    Windows     SSH_WIN_INTEL_HOST  scripts/release-lane.sh: zip and Inno Setup installer
+#   linux  Linux       SSH_LINUX_HOST      scripts/release-lane.sh: zip and AppImage, in an
+#                                          ubuntu:22.04 container (glibc 2.35 at most)
+#
+# Every lane builds with Wails v2.16.0, Node 24 and the current stable Go.
+# Then the script collects the eight assets, writes one checksums.sha256,
+# creates the draft release (or completes its own unsigned draft from an
+# earlier run) and uploads everything. scripts/sign-release.sh then signs
+# and publishes it. GitHub Actions only build a release when I start the CI
+# workflow by hand (docs/releasing.md, CI fallback).
 #
 # Usage:
 #   ./scripts/release-local.sh v2.19.0             # build, create the draft, upload
 #   ./scripts/release-local.sh v2.19.0 --no-upload # build only; the tag may be local
 #   ./scripts/release-local.sh -h                  # help
 #
-# The tag's commit must have a full pass of ./scripts/gate.sh, because a tag
-# push no longer runs tests. RELEASE_ALLOW_UNGATED=1 lifts that for
-# --no-upload only.
+# The tag's commit must have passed ./scripts/gate.sh, because a tag push
+# no longer runs tests: a pass marker in this clone for that commit or for
+# one with the same tree (a squash merge lands its PR head's tree), or a
+# passing local-gate status on GitHub. RELEASE_ALLOW_UNGATED=1 lifts that
+# for --no-upload only. APPLE_IDENTITY and NOTARY_PROFILE reach
+# release-macos.sh only when the mac lane runs on this machine.
 #
 # Output: ~/.cache/gitbox-release/<tag>-assets/ (dist/ and one log per lane).
 
@@ -42,7 +48,8 @@ ASSETS=(
     gitbox-x86_64.AppImage
 )
 LANES=(mac win linux)
-INBOX=".cache/gitbox-release/in" # relative to the SSH home, as in gate.sh
+CACHE=".cache/gitbox-release" # relative to the home folder of each machine
+INBOX="$CACHE/in"
 
 usage() {
     sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'
@@ -59,11 +66,67 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "usage: release-local.sh <vX.Y.Z> [--no-upload]"
-[[ "$LOCAL_OS" == "mac-arm" ]] || die "run this on an arm64 Mac: it builds the macOS assets itself"
-for t in git zip shasum curl ssh scp; do
+for t in git curl ssh scp; do
     command -v "$t" >/dev/null || die "$t not found"
 done
 $upload && { command -v gh >/dev/null || die "gh not found"; }
+
+# ── Lanes: on this machine, or over SSH on the host from .env ──
+lane_platform() {
+    case "$1" in
+        mac) echo "mac-arm" ;;
+        win) echo "win-intel" ;;
+        linux) echo "linux" ;;
+    esac
+}
+lane_is_local() { [[ "$(lane_platform "$1")" == "$LOCAL_OS" ]]; }
+lane_host() { ssh_host_for "$(lane_platform "$1")"; }
+lane_where() {
+    if lane_is_local "$1"; then echo "this machine"; else echo "the $1 build host"; fi
+}
+# lane_run <lane> <command>: run a command in the lane machine's home folder.
+lane_run() {
+    if lane_is_local "$1"; then
+        (cd "$HOME" && bash -c "$2")
+    else
+        run_on "$(lane_platform "$1")" "$2"
+    fi
+}
+# lane_put <lane> <file> <path>: copy a file to a path under the lane machine's home.
+lane_put() {
+    if lane_is_local "$1"; then
+        mkdir -p "$(dirname "$HOME/$3")" && cp "$2" "$HOME/$3"
+    else
+        scp -q "$2" "$(lane_host "$1"):$3"
+    fi
+}
+# lane_get <lane> <path> <dir>: copy a file under the lane machine's home here.
+lane_get() {
+    if lane_is_local "$1"; then
+        cp "$HOME/$2" "$3/"
+    else
+        scp -q "$(lane_host "$1"):$2" "$3/"
+    fi
+}
+# lane_out <lane>: where the lane leaves its assets, under its home.
+lane_out() {
+    case "$1" in
+        mac) echo "$CACHE/$tag/dist" ;;
+        *) echo "$CACHE/out-$tag-$1" ;;
+    esac
+}
+lane_assets() {
+    case "$1" in
+        mac) echo "gitbox-macos-arm64.zip gitbox-macos-amd64.zip gitbox-macos-arm64.dmg gitbox-macos-amd64.dmg" ;;
+        win) echo "gitbox-win-amd64.zip gitbox-win-amd64-setup.exe" ;;
+        linux) echo "gitbox-linux-amd64.zip gitbox-x86_64.AppImage" ;;
+    esac
+}
+
+sha256() {
+    # Git Bash's sha256sum marks binary files with "*"; ci.yml's lines have two spaces.
+    if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi | sed 's/ \*/  /'
+}
 
 cd "$REPO_ROOT" || exit 1
 origin_url="$(git config --get remote.origin.url)"
@@ -88,13 +151,48 @@ commit="$(git rev-parse "$tag^{commit}")"
 ok "tag $tag → ${commit:0:12}"
 
 # ── The commit passed the full local gate ──
-marker="$(git rev-parse --path-format=absolute --git-common-dir)/gitbox-gate/$commit"
-if [[ -f "$marker" && "$(sed -n 's/^status=//p' "$marker")" == "pass" ]]; then
-    ok "local gate passed for ${commit:0:12}"
+# gate_evidence prints where the pass comes from, or fails. A squash merge
+# writes a new commit with its PR head's tree, so a pass of any commit with
+# the same tree counts.
+gate_evidence() {
+    local tree dir f sha t st head
+    tree="$(git rev-parse "$commit^{tree}")"
+    dir="$(git rev-parse --path-format=absolute --git-common-dir)/gitbox-gate"
+    if [[ -d "$dir" ]]; then
+        local shas=()
+        for f in "$dir"/*; do
+            sha="${f##*/}"
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]] && grep -qx 'status=pass' "$f" && shas+=("$sha")
+        done
+        if [[ ${#shas[@]} -gt 0 ]]; then
+            while read -r sha t; do
+                [[ "$t" == "$tree" ]] && { echo "local gate marker of ${sha:0:12}"; return 0; }
+            done < <(paste -d ' ' <(printf '%s\n' "${shas[@]}") \
+                <(printf '%s^{tree}\n' "${shas[@]}" | git cat-file --batch-check='%(objectname)'))
+        fi
+    fi
+    command -v gh >/dev/null || return 1
+    # The latest local-gate status of a commit, as gate.sh --report posts it.
+    status_of() {
+        gh api "repos/$repo/commits/$1/statuses" \
+            -q '[.[] | select(.context == "local-gate")][0] | "\(.state) \(.description)"' 2>/dev/null
+    }
+    st="$(status_of "$commit")" || st=""
+    [[ "$st" == "success pass:"* ]] && { echo "local-gate status of ${commit:0:12} on GitHub"; return 0; }
+    for head in $(gh api "repos/$repo/commits/$commit/pulls" -q '.[].head.sha' 2>/dev/null || true); do
+        st="$(status_of "$head")" || continue
+        [[ "$st" == "success pass:"* ]] || continue
+        [[ "$(gh api "repos/$repo/git/commits/$head" -q .tree.sha 2>/dev/null)" == "$tree" ]] &&
+            { echo "local-gate status of its PR head ${head:0:12} on GitHub"; return 0; }
+    done
+    return 1
+}
+if evidence="$(gate_evidence)"; then
+    ok "local gate passed: $evidence"
 elif ! $upload && [[ "${RELEASE_ALLOW_UNGATED:-}" == "1" ]]; then
     warn "no full local-gate pass for ${commit:0:12}; building anyway (RELEASE_ALLOW_UNGATED=1, --no-upload)"
 else
-    die "commit ${commit:0:12} has no full local-gate pass: check it out and run ./scripts/gate.sh (a tag push no longer runs tests)"
+    die "commit ${commit:0:12} has no full local-gate pass: check it out and run ./scripts/gate.sh here (a tag push no longer runs tests)"
 fi
 
 # ── One Go release for every machine, the current stable one ──
@@ -118,56 +216,58 @@ if $upload; then
     fi
 fi
 
-# ── Build hosts: configured, reachable and ready ──
-lane_platform() {
-    case "$1" in
-        win) echo "win-intel" ;;
-        linux) echo "linux" ;;
-    esac
-}
-# Remove what this run put on the build hosts, however it ends.
+# Remove what this run put on the build machines, however it ends. The mac
+# lane's own folder stays until its assets are collected: it holds its logs.
 # shellcheck disable=SC2329 # called through the trap below
-cleanup_hosts() {
+cleanup_lanes() {
     local lane
-    for lane in win linux; do
-        run_on "$(lane_platform "$lane")" \
-            "rm -rf $INBOX/release-lane-$tag.sh $INBOX/release-$tag.bundle .cache/gitbox-release/out-$tag-$lane" \
+    for lane in "${LANES[@]}"; do
+        lane_is_local "$lane" || [[ -n "$(lane_host "$lane")" ]] || continue
+        lane_run "$lane" "rm -rf $INBOX/release-*-$tag.sh $INBOX/release-$tag.bundle $CACHE/out-$tag-$lane" \
             >/dev/null 2>&1 || true
     done
 }
-trap cleanup_hosts EXIT
-for lane in win linux; do
-    host="$(ssh_host_for "$(lane_platform "$lane")")"
-    [[ -n "$host" ]] || die "no $(platform_label "$(lane_platform "$lane")") build host: set $(_ssh_var "$(lane_platform "$lane")") in .env"
-    ssh -o BatchMode=yes -o ConnectTimeout=10 "$host" true >/dev/null 2>&1 ||
-        die "the $lane build host is unreachable over SSH"
-    # shellcheck disable=SC2029 # the inbox path expands on the host, on purpose
-    { ssh "$host" "mkdir -p $INBOX" &&
-        scp -q "$REPO_ROOT/scripts/release-lane.sh" "$host:$INBOX/release-lane-$tag.sh"; } ||
-        die "cannot copy release-lane.sh to the $lane build host"
-    report="$(run_on "$(lane_platform "$lane")" "bash $INBOX/release-lane-$tag.sh check $lane" 2>&1)" ||
-        die "${report:-the $lane build host check failed}"
-    ok "$report"
+trap cleanup_lanes EXIT
+
+# ── Build machines: configured, reachable and ready ──
+for lane in "${LANES[@]}"; do
+    if ! lane_is_local "$lane"; then
+        p="$(lane_platform "$lane")"
+        [[ -n "$(lane_host "$lane")" ]] || die "no $(platform_label "$p") build host: set $(_ssh_var "$p") in .env"
+        ssh -o BatchMode=yes -o ConnectTimeout=10 "$(lane_host "$lane")" true >/dev/null 2>&1 ||
+            die "the $lane build host is unreachable over SSH"
+        if [[ "$lane" == "mac" && -n "${APPLE_IDENTITY:-}${NOTARY_PROFILE:-}" ]]; then
+            die "Apple signing needs the mac lane on this machine: run release-local.sh on the Mac"
+        fi
+    fi
+    { lane_run "$lane" "mkdir -p $INBOX" && lane_put "$lane" "$REPO_ROOT/scripts/release-lane.sh" "$INBOX/release-lane-$tag.sh"; } ||
+        die "cannot copy release-lane.sh to $(lane_where "$lane")"
+    if [[ "$lane" == "mac" ]]; then
+        lane_put mac "$REPO_ROOT/scripts/release-macos.sh" "$INBOX/release-macos-$tag.sh" ||
+            die "cannot copy release-macos.sh to $(lane_where mac)"
+    fi
+    report="$(lane_run "$lane" "bash $INBOX/release-lane-$tag.sh check $lane" 2>&1)" ||
+        die "$(lane_where "$lane"): ${report:-the check failed}"
+    ok "$report ($(lane_where "$lane"))"
 done
 
-# ── The tag as a bundle, for clean clones on the hosts ──
-work="$HOME/.cache/gitbox-release/$tag-assets"
+# ── The tag as a bundle, for clean clones on every machine ──
+work="$HOME/$CACHE/$tag-assets"
 dist="$work/dist"
 rm -rf "$work"
 mkdir -p "$dist"
 git bundle create -q "$work/release.bundle" "refs/tags/$tag" 2>/dev/null || die "git bundle failed"
-for lane in win linux; do
-    scp -q "$work/release.bundle" "$(ssh_host_for "$(lane_platform "$lane")"):$INBOX/release-$tag.bundle" ||
-        die "cannot copy the bundle to the $lane build host"
+for lane in "${LANES[@]}"; do
+    lane_put "$lane" "$work/release.bundle" "$INBOX/release-$tag.bundle" ||
+        die "cannot copy the bundle to $(lane_where "$lane")"
 done
 rm -f "$work/release.bundle"
 
 # ── Build on the three machines at once ──
 build_lane() {
     case "$1" in
-        mac) GITBOX_GO_VERSION="$go_version" bash "$REPO_ROOT/scripts/release-macos.sh" "$tag" --no-upload ;;
-        *) run_on "$(lane_platform "$1")" \
-            "bash $INBOX/release-lane-$tag.sh build $1 $tag $commit $INBOX/release-$tag.bundle $go_version" ;;
+        mac) lane_run mac "GITBOX_GO_VERSION=$go_version bash $INBOX/release-macos-$tag.sh $tag --no-upload --bundle $INBOX/release-$tag.bundle" ;;
+        *) lane_run "$1" "bash $INBOX/release-lane-$tag.sh build $1 $tag $commit $INBOX/release-$tag.bundle $go_version" ;;
     esac
 }
 lane_job() {
@@ -185,7 +285,7 @@ header "Build"
 t_start=$SECONDS
 pids=()
 for lane in "${LANES[@]}"; do
-    info "$lane [log: $work/$lane.log]"
+    info "$lane on $(lane_where "$lane") [log: $work/$lane.log]"
     lane_job "$lane" &
     pids+=($!)
 done
@@ -206,31 +306,20 @@ done
 [[ $fails -eq 0 ]] || die "$fails lane(s) failed; nothing was uploaded"
 info "all lanes in $(fmt_secs $((SECONDS - t_start)))"
 
-# ── Bring the binaries back and pack the assets as ci.yml did ──
+# ── Collect the assets and write their checksums ──
 header "Assets"
-fetch() { # fetch <lane> <file> <dest-dir>
-    scp -q "$(ssh_host_for "$(lane_platform "$1")"):.cache/gitbox-release/out-$tag-$1/$2" "$3/" ||
-        die "cannot fetch $2 from the $1 build host"
-}
-mkdir -p "$work/win" "$work/linux"
-fetch win GitboxApp.exe "$work/win"
-fetch win gitbox-win-amd64-setup.exe "$dist"
-fetch linux GitboxApp "$work/linux"
-fetch linux gitbox-x86_64.AppImage "$dist"
-
-(cd "$work/win" && zip -q "$dist/gitbox-win-amd64.zip" GitboxApp.exe)
-# The Linux zip carries the registration script and the icon of the tag itself.
-git archive "$commit" scripts/register-gitbox.sh assets/appicon.png | tar -x -C "$work/linux"
-mv "$work/linux/scripts/register-gitbox.sh" "$work/linux/assets/appicon.png" "$work/linux/"
-chmod 755 "$work/linux/GitboxApp" "$dist/gitbox-x86_64.AppImage"
-(cd "$work/linux" && zip -q "$dist/gitbox-linux-amd64.zip" GitboxApp register-gitbox.sh appicon.png)
-cp "$HOME/.cache/gitbox-release/$tag/dist"/gitbox-macos-* "$dist/"
+for lane in "${LANES[@]}"; do
+    for a in $(lane_assets "$lane"); do
+        lane_get "$lane" "$(lane_out "$lane")/$a" "$dist" || die "cannot collect $a from $(lane_where "$lane")"
+    done
+done
+lane_run mac "rm -rf $CACHE/$tag" >/dev/null 2>&1 || true
 
 built="$(cd "$dist" && find . -maxdepth 1 -type f | sed 's|^\./||' | sort)"
 want="$(printf '%s\n' "${ASSETS[@]}" | sort)"
 [[ "$built" == "$want" ]] || die "the assets are not the expected eight:
 $(diff <(echo "$want") <(echo "$built") || true)"
-(cd "$dist" && shasum -a 256 "${ASSETS[@]}") | sort -k2 >"$work/checksums.sha256"
+(cd "$dist" && sha256 "${ASSETS[@]}") | sort -k2 >"$work/checksums.sha256"
 mv "$work/checksums.sha256" "$dist/checksums.sha256"
 ok "8 assets and checksums.sha256 in $dist"
 

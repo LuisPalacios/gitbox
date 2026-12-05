@@ -81,9 +81,9 @@ scripts/
   setup-credentials.sh     Run test-setup-credentials.sh locally or on remotes
   test-setup-credentials.sh  Provision test credentials from test-gitbox.json
   send-my-production-config.sh  Copy the local gitbox.json to one remote (with diff + confirm)
-  release-local.sh         Build all eight release assets of a tag on my machines (macOS here, Windows and Linux on the .env build hosts), write checksums.sha256 and create the draft (--no-upload)
-  release-lane.sh          One release lane, copied to the Windows or Linux build host: clean clone of the bundled tag, Inno Setup installer, or ubuntu:22.04 container build + AppImage + glibc 2.35 check
-  release-macos.sh         Build the macOS zips and DMGs from a clean clone of a tag; release-local.sh runs it with --no-upload, the CI fallback uploads them to the CI draft
+  release-local.sh         Build all eight release assets of a tag from any of my machines (each lane local when it is that platform, else over SSH on the .env build host), write checksums.sha256 and create the draft (--no-upload)
+  release-lane.sh          One release lane, copied to each build machine: tool check (mac, win, linux); clean clone of the bundled tag, zip + Inno Setup installer, or ubuntu:22.04 container build + zip + AppImage + glibc 2.35 check
+  release-macos.sh         Build the macOS zips and DMGs from a clean clone of a tag; release-local.sh runs it from a bundle (--no-upload --bundle), the CI fallback uploads them to the CI draft
   sign-release.sh          Sign a draft release's checksums through the local SSH agent and publish it (--check, --dry-run); standalone, no .env
   ui_labels.py             The ui-labels health check: every bold UI label in readme.md, docs/ and docs/es/ exists in the matching i18n.ts catalog; exceptions in docs/.ui-labels-ignore (+ test_ui_labels.py)
   readability.py           Report-only readability of readme.md, docs/ and docs/es/ (Flesch in English, Fernández-Huerta in Spanish, prose only); no check gates on it (+ test_readability.py, run by docs-parity)

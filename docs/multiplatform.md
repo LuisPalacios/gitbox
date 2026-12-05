@@ -13,7 +13,7 @@ Without remotes, the tests and the local build still run here. The GitHub PR che
 - Git Bash on Windows (it comes with Git for Windows).
 - `jq` and `curl` on every machine, for the credential setup.
 - A desktop session on each machine where I launch the GUI interactively.
-- For release builds, Inno Setup 6 and Node 24 on the Windows host and Docker or Podman on the Linux host ([build hosts](releasing.md#build-hosts)).
+- For release builds, `create-dmg` on the Mac, Inno Setup 6 and Node 24 on Windows, and Docker or Podman on Linux ([build hosts](releasing.md#build-hosts)).
 
 ## SSH hosts
 

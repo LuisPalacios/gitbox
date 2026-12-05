@@ -19,6 +19,9 @@
 #   ./scripts/release-macos.sh v2.7.4             # build and upload to the CI draft
 #   ./scripts/release-macos.sh v2.7.4 --no-upload # build only, keep the files;
 #                                                 # the tag may be local only
+#   release-macos.sh v2.7.4 --no-upload --bundle <file>
+#                     build the tag from a git bundle: how release-local.sh
+#                     runs it, here or on a Mac it reaches over SSH
 #
 # Apple signing (optional, off unless set):
 #   APPLE_IDENTITY  codesign identity from the login keychain, for example
@@ -44,11 +47,21 @@ die()    { printf '%berror:%b %s\n' "$R" "$N" "$*" >&2; exit 1; }
 WAILS_VERSION="v2.16.0" # same as ci.yml, gate-lane.sh and release-lane.sh
 NODE_MAJOR=24           # same as ci.yml and release-lane.sh
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Non-interactive SSH sessions skip the login profile; same prefixes as gate-lane.sh.
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/local/go/bin:$HOME/go/bin:$PATH"
 
 tag="${1:-}"
-upload=true
-[[ "${2:-}" == "--no-upload" ]] && upload=false
-[[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "usage: release-macos.sh <vX.Y.Z> [--no-upload]"
+[[ $# -gt 0 ]] && shift
+upload=true bundle=""
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --no-upload) upload=false; shift ;;
+        --bundle) [[ $# -ge 2 ]] || die "--bundle needs a file"; bundle="$2"; shift 2 ;;
+        *) die "usage: release-macos.sh <vX.Y.Z> [--no-upload] [--bundle <file>]" ;;
+    esac
+done
+[[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "usage: release-macos.sh <vX.Y.Z> [--no-upload] [--bundle <file>]"
+[[ -z "$bundle" ]] || ! $upload || die "--bundle builds only: add --no-upload"
 [[ "$(uname -s)" == "Darwin" && "$(uname -m)" == "arm64" ]] || die "run this on an arm64 Mac"
 [[ -z "${NOTARY_PROFILE:-}" || -n "${APPLE_IDENTITY:-}" ]] || die "NOTARY_PROFILE needs APPLE_IDENTITY"
 for t in git go npm zip create-dmg shasum curl; do
@@ -56,23 +69,31 @@ for t in git go npm zip create-dmg shasum curl; do
 done
 if $upload; then command -v gh >/dev/null || die "gh not found"; fi
 
-origin_url="$(git -C "$REPO_ROOT" config --get remote.origin.url)"
-repo="$(echo "$origin_url" | sed -E 's|.*[:/]([^/]+/[^/]+)$|\1|; s|\.git$||')"
-gh auth switch --user "${repo%%/*}" >/dev/null 2>&1 || true
-
-header "macOS release assets for $repo $tag"
-
-# ── The local tag must be the published tag (a dry run may use a local one) ──
-git -C "$REPO_ROOT" fetch -q origin "refs/tags/$tag:refs/tags/$tag" 2>/dev/null || true
-local_obj="$(git -C "$REPO_ROOT" rev-parse -q --verify "refs/tags/$tag")" || die "tag $tag not found"
-remote_obj="$(git -C "$REPO_ROOT" ls-remote origin "refs/tags/$tag" | awk '{print $1}')"
-if $upload || [[ -n "$remote_obj" ]]; then
-    [[ "$local_obj" == "$remote_obj" ]] || die "local tag $tag differs from origin's (or is not pushed)"
+if [[ -n "$bundle" ]]; then
+    # release-local.sh checked the tag and sends it as a bundle, so this
+    # Mac needs no clone of its own.
+    [[ -f "$bundle" ]] || die "no bundle at $bundle"
+    bundle="$(cd "$(dirname "$bundle")" && pwd)/$(basename "$bundle")"
+    header "macOS release assets for $tag"
 else
-    info "tag $tag is not on origin: building it locally only"
+    origin_url="$(git -C "$REPO_ROOT" config --get remote.origin.url)"
+    repo="$(echo "$origin_url" | sed -E 's|.*[:/]([^/]+/[^/]+)$|\1|; s|\.git$||')"
+    gh auth switch --user "${repo%%/*}" >/dev/null 2>&1 || true
+
+    header "macOS release assets for $repo $tag"
+
+    # ── The local tag must be the published tag (a dry run may use a local one) ──
+    git -C "$REPO_ROOT" fetch -q origin "refs/tags/$tag:refs/tags/$tag" 2>/dev/null || true
+    local_obj="$(git -C "$REPO_ROOT" rev-parse -q --verify "refs/tags/$tag")" || die "tag $tag not found"
+    remote_obj="$(git -C "$REPO_ROOT" ls-remote origin "refs/tags/$tag" | awk '{print $1}')"
+    if $upload || [[ -n "$remote_obj" ]]; then
+        [[ "$local_obj" == "$remote_obj" ]] || die "local tag $tag differs from origin's (or is not pushed)"
+    else
+        info "tag $tag is not on origin: building it locally only"
+    fi
+    commit="$(git -C "$REPO_ROOT" rev-parse "$tag^{commit}")"
+    ok "tag $tag → ${commit:0:12}"
 fi
-commit="$(git -C "$REPO_ROOT" rev-parse "$tag^{commit}")"
-ok "tag $tag → ${commit:0:12}"
 
 if $upload; then
     is_draft="$(gh release view "$tag" --repo "$repo" --json isDraft -q .isDraft 2>/dev/null)" \
@@ -110,7 +131,14 @@ out="$HOME/.cache/gitbox-release/$tag"
 src="$out/src"
 rm -rf "$out"
 mkdir -p "$out/dist" "$out/bin"
-git clone -q --no-hardlinks "$REPO_ROOT" "$src"
+if [[ -n "$bundle" ]]; then
+    git init -q "$src"
+    git -C "$src" fetch -q "$bundle" "refs/tags/$tag:refs/tags/$tag"
+    commit="$(git -C "$src" rev-parse "refs/tags/$tag^{commit}")"
+    ok "tag $tag → ${commit:0:12}"
+else
+    git clone -q --no-hardlinks "$REPO_ROOT" "$src"
+fi
 git -C "$src" -c advice.detachedHead=false checkout -q "$commit"
 GOBIN="$out/bin" go install "github.com/wailsapp/wails/v2/cmd/wails@$WAILS_VERSION"
 mkdir -p "$src/cmd/gui/build"

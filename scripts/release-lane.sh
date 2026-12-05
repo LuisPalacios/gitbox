@@ -3,19 +3,21 @@
 # release-lane.sh — The Windows or Linux part of a local release build.
 #
 # scripts/release-local.sh copies this script and a git bundle of the tag to
-# each build host and runs it there, the way gate.sh runs gate-lane.sh. The
-# lane clones the tag into a clean directory under ~/.cache/gitbox-release,
-# builds that platform's release files exactly as ci.yml did, and leaves
-# them in ~/.cache/gitbox-release/out-<tag>-<lane>/ for release-local.sh to
-# fetch. It never runs from the repository itself.
+# each build machine, over SSH or into this machine's own home folder, and
+# runs it there, the way gate.sh runs gate-lane.sh. The lane clones the tag
+# into a clean directory under ~/.cache/gitbox-release, builds that
+# platform's release assets exactly as ci.yml did, and leaves them in
+# ~/.cache/gitbox-release/out-<tag>-<lane>/ for release-local.sh to collect.
+# It never runs from the repository itself. The macOS assets come from
+# scripts/release-macos.sh; this script only checks that Mac's tools.
 #
 # Usage:
-#   bash release-lane.sh check <win|linux>
+#   bash release-lane.sh check <mac|win|linux>
 #       report every missing tool and exit 1 if there is one
 #   bash release-lane.sh build <win|linux> <tag> <sha> <bundle> <go-version>
-#       win:   GitboxApp.exe and gitbox-win-amd64-setup.exe (Inno Setup)
-#       linux: GitboxApp and gitbox-x86_64.AppImage, built inside an
-#              ubuntu:22.04 container (Docker or Podman) so they need no
+#       win:   gitbox-win-amd64.zip and gitbox-win-amd64-setup.exe (Inno Setup)
+#       linux: gitbox-linux-amd64.zip and gitbox-x86_64.AppImage, built inside
+#              an ubuntu:22.04 container (Docker or Podman) so they need no
 #              glibc newer than 2.35, whatever this host runs
 #   bash release-lane.sh container <tag> <sha> <bundle>
 #       the Linux build itself; `build linux` runs it inside the container
@@ -69,7 +71,14 @@ container_engine() {
 check() {
     local lane="$1" missing=() t
     case "$lane" in
+        mac)
+            [[ "$(uname -s)/$(uname -m)" == "Darwin/arm64" ]] || missing+=("an arm64 Mac (found $(uname -s)/$(uname -m))")
+            for t in git go npm zip create-dmg shasum curl; do
+                command -v "$t" >/dev/null 2>&1 || missing+=("$t")
+            done
+            ;;
         win)
+            command -v powershell.exe >/dev/null 2>&1 || missing+=("powershell.exe")
             for t in git go node npm; do
                 command -v "$t" >/dev/null 2>&1 || missing+=("$t")
             done
@@ -90,10 +99,10 @@ check() {
     if [[ ${#missing[@]} -gt 0 ]]; then
         local list
         list="$(printf '%s; ' "${missing[@]}")"
-        printf 'missing on the %s build host: %s\n' "$lane" "${list%; }"
+        printf 'missing on the %s build machine: %s\n' "$lane" "${list%; }"
         return 1
     fi
-    printf '%s build host ready\n' "$lane"
+    printf '%s build machine ready\n' "$lane"
 }
 
 # checkout <bundle> <tag> <sha> <dir>: a clean clone of exactly that tag.
@@ -171,7 +180,10 @@ build_win() {
     MSYS2_ARG_CONV_EXCL='*' "$iscc" /Q "$(cygpath -w "$work/scripts/installer.iss")"
     [[ -f release/gitbox-win-amd64-setup.exe ]] || die "Inno Setup wrote no gitbox-win-amd64-setup.exe"
 
-    cp cmd/gui/build/bin/GitboxApp.exe release/gitbox-win-amd64-setup.exe "$out/"
+    # Windows has no zip command; PowerShell's archiver writes the same zip.
+    powershell.exe -NoProfile -NonInteractive -Command \
+        "Compress-Archive -LiteralPath '$(cygpath -w "$work/tmp-win/GitboxApp.exe")' -DestinationPath '$(cygpath -w "$out/gitbox-win-amd64.zip")'"
+    cp release/gitbox-win-amd64-setup.exe "$out/"
     cd "$cache"
     rm -rf "$work"
     say "win lane done: $(cd "$out" && echo *)"
@@ -280,7 +292,14 @@ in_container() {
     say "AppImage: ${#elves[@]} ELF files"
     glibc_check "${elves[@]}"
     rm -rf "$x"
-    install -m 755 cmd/gui/build/bin/GitboxApp /out/GitboxApp
+
+    # The zip as ci.yml packed it: the app, its registration script and icon.
+    local stage
+    stage="$(mktemp -d)"
+    install -m 755 cmd/gui/build/bin/GitboxApp "$stage/GitboxApp"
+    cp scripts/register-gitbox.sh assets/appicon.png "$stage/"
+    (cd "$stage" && zip -q /out/gitbox-linux-amd64.zip GitboxApp register-gitbox.sh appicon.png)
+    rm -rf "$stage"
 }
 
 [[ $# -ge 1 ]] || die "usage: release-lane.sh check|build|container ... (see the header)"

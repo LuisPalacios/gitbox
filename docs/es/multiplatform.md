@@ -13,7 +13,7 @@ Sin remotos, las pruebas y el build local siguen ejecutándose aquí. El check d
 - Git Bash en Windows (viene con Git for Windows).
 - `jq` y `curl` en cada máquina, para la configuración de credenciales.
 - Una sesión de escritorio en cada máquina donde lanzo la GUI de forma interactiva.
-- Para las compilaciones de release, Inno Setup 6 y Node 24 en el host Windows y Docker o Podman en el host Linux ([hosts de compilación](releasing.md#hosts-de-compilación)).
+- Para las compilaciones de release, `create-dmg` en el Mac, Inno Setup 6 y Node 24 en Windows, y Docker o Podman en Linux ([hosts de compilación](releasing.md#hosts-de-compilación)).
 
 ## Hosts SSH
 

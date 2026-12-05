@@ -30,7 +30,7 @@ El actualizador de la GUI sigue la release que GitHub marca como la última, y `
    git push origin v2.2.0
    ```
 
-2. Compilo todos los assets en mis propias máquinas y creo el borrador. El script se ejecuta en mi Mac arm64. Compila allí los assets de macOS con `release-macos.sh`, y los de Windows y Linux en los hosts de compilación del [gate local](local-gate.md), los tres a la vez. Cada máquina compila desde un clon limpio de la etiqueta con Wails v2.16.0, Node 24 y el Go estable actual. Después el script comprime los binarios, escribe un único `checksums.sha256` para los ocho assets, crea una release en **borrador** con notas generadas por GitHub y lo sube todo. Un borrador es invisible para los usuarios y para el actualizador.
+2. Compilo todos los assets en mis propias máquinas y creo el borrador. El script se ejecuta en macOS, Linux o Windows (Git Bash). Compila los assets de macOS, Windows y Linux a la vez, cada uno en esta máquina cuando es esa plataforma y, si no, en el host de compilación del [gate local](local-gate.md) por SSH. Cada máquina compila desde un clon limpio de la etiqueta con Wails v2.16.0, Node 24 y el Go estable actual. Después el script reúne los ocho assets, escribe un único `checksums.sha256`, crea una release en **borrador** con notas generadas por GitHub y lo sube todo. Un borrador es invisible para los usuarios y para el actualizador.
 
    ```bash
    ./scripts/release-local.sh v2.2.0
@@ -44,7 +44,7 @@ El actualizador de la GUI sigue la release que GitHub marca como la última, y `
    ./scripts/sign-release.sh v2.2.0
    ```
 
-`release-local.sh` rechaza un commit sin un paso completo del gate local, porque un push de etiqueta ya no ejecuta los tests. También rechaza una etiqueta distinta de la de origin, una release ya publicada y un borrador ya firmado. Comprueba cada host de compilación antes de compilar y se detiene si falta una herramienta, antes de crear o cambiar un borrador. Una nueva ejecución completa su propio borrador sin firmar y elimina los assets obsoletos. `RELEASE_ALLOW_UNGATED=1` levanta la comprobación del gate solo con `--no-upload`.
+`release-local.sh` rechaza un commit sin un paso completo del gate local, porque un push de etiqueta ya no ejecuta los tests. Acepta una marca de paso en este clon para el commit o para uno con el mismo árbol, ya que un squash merge deja el árbol de la cabeza de su PR, o un estado `local-gate` correcto en GitHub. En una máquina sin ninguno de los dos, ejecuto antes `./scripts/gate.sh` sobre el commit de la etiqueta. También rechaza una etiqueta distinta de la de origin, una release ya publicada y un borrador ya firmado. Comprueba cada host de compilación antes de compilar y se detiene si falta una herramienta, antes de crear o cambiar un borrador. Una nueva ejecución completa su propio borrador sin firmar y elimina los assets obsoletos. `RELEASE_ALLOW_UNGATED=1` levanta la comprobación del gate solo con `--no-upload`.
 
 El firmador usa el repositorio de `remote.origin.url` y la cuenta de `gh` de su propietario. Rechaza una release que ya está publicada, que no tiene `checksums.sha256`, que ya tiene firma o cuyos checksums no enumeran exactamente sus assets. `--dry-run` firma y verifica, y se detiene antes de subir. Si algo falla, la release sigue siendo un borrador oculto hasta que lo arreglo y vuelvo a ejecutar el script.
 
@@ -52,11 +52,11 @@ Para un cambio que solo ejercita la vía de release, etiqueto en local un commit
 
 ### Hosts de compilación
 
-Los hosts de compilación son las máquinas Windows y Linux de `SSH_WIN_INTEL_HOST` y `SSH_LINUX_HOST` en `.env`, las mismas que usa el gate local ([multiplatform.md](multiplatform.md#hosts-ssh)).
+Un carril se ejecuta en la máquina que lanza el script cuando es la plataforma de ese carril. Si no, se ejecuta por SSH en el host de `SSH_MAC_ARM_HOST`, `SSH_WIN_INTEL_HOST` o `SSH_LINUX_HOST` en `.env`, los mismos que usa el gate local ([multiplatform.md](multiplatform.md#hosts-ssh)). La máquina que lanza el script necesita Git, `curl`, `ssh` y, para subir, `gh`.
 
-- El Mac necesita `create-dmg`, `zip` y `curl`. Cuando el Node del `PATH` no es Node 24, el script descarga Node 24 de nodejs.org y lo comprueba con su SHA-256 publicado.
-- El host Windows necesita Git Bash, Go, Node 24 e Inno Setup 6. El script encuentra `ISCC.exe` en la carpeta de instalación para toda la máquina o en la del usuario.
-- El host Linux necesita una CPU x86_64 y Docker o Podman. La compilación se ejecuta en una imagen `ubuntu:22.04` que el script construye y guarda en caché, con sus paquetes actualizados una vez al día. Por eso los binarios no necesitan una glibc más nueva que la 2.35, sea cual sea la del host, y el script falla si la app de Linux o una biblioteca dentro de la AppImage necesita una más nueva.
+- El Mac arm64 necesita Go, npm, `create-dmg`, `zip` y `curl`. Cuando el Node del `PATH` no es Node 24, el script descarga Node 24 de nodejs.org y lo comprueba con su SHA-256 publicado. Por SSH necesita una sesión de escritorio iniciada, porque `create-dmg` pide a Finder que coloque la ventana del DMG. La firma de Apple solo funciona cuando el script se ejecuta en el propio Mac, donde está el llavero.
+- La máquina Windows necesita Git Bash, Go, Node 24, PowerShell e Inno Setup 6. El script encuentra `ISCC.exe` en la carpeta de instalación para toda la máquina o en la del usuario.
+- La máquina Linux necesita una CPU x86_64 y Docker o Podman. La compilación se ejecuta en una imagen `ubuntu:22.04` que el script construye y guarda en caché, con sus paquetes actualizados una vez al día. Por eso los binarios no necesitan una glibc más nueva que la 2.35, sea cual sea la del host, y el script falla si la app de Linux o una biblioteca dentro de la AppImage necesita una más nueva.
 
 Cada máquina ejecuta el Go estable actual mediante `GOTOOLCHAIN`, así que basta con cualquier Go 1.21 o posterior instalado.
 
