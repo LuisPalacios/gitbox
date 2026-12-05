@@ -135,8 +135,8 @@ func TestStatus_ReadOnlyIndex(t *testing.T) {
 		{"Status", func(t *testing.T, dir string) {
 			t.Helper()
 			got, err := StatusContext(context.Background(), dir)
-			want := RepoStatus{Branch: "main", Modified: 1, Changed: 1, Untracked: 1}
-			if err != nil || got != want {
+			want := RepoStatus{Branch: "main", Head: got.Head, Modified: 1, Changed: 1, Untracked: 1}
+			if err != nil || got != want || !isObjectID(got.Head) {
 				t.Fatalf("Status = %+v, %v; want %+v", got, err, want)
 			}
 		}},
@@ -732,6 +732,26 @@ func TestParseStatus(t *testing.T) {
 	want := RepoStatus{Branch: "main", Upstream: "origin/main", Ahead: 2, Behind: 1, Modified: 1, Changed: 1, Untracked: 2, Conflicts: 1}
 	if got := parsed.summary(); got != want {
 		t.Errorf("summary = %+v, want %+v", got, want)
+	}
+}
+
+// The status header's commit id reaches Head only when it is a full id;
+// an unborn branch reports "(initial)".
+func TestParseStatusHead(t *testing.T) {
+	id := strings.Repeat("a1", 20)
+	for _, tc := range []struct{ oid, want string }{
+		{id, id},
+		{strings.Repeat("b2", 32), strings.Repeat("b2", 32)},
+		{"(initial)", ""},
+		{"abc123", ""},
+	} {
+		parsed, err := parseStatusZ("# branch.oid " + tc.oid + "\x00# branch.head (detached)\x00")
+		if err != nil {
+			t.Fatalf("%q: %v", tc.oid, err)
+		}
+		if got := parsed.summary().Head; got != tc.want {
+			t.Errorf("%q: Head = %q, want %q", tc.oid, got, tc.want)
+		}
 	}
 }
 

@@ -66,6 +66,7 @@
   import { repoTreeRows } from './lib/repo-tree';
   import { themeChoiceOf, accountPrefill } from './lib/theme';
   import { applyTint } from './lib/tint';
+  import { compactRows } from './lib/compact';
   import type { ThemeChoice } from './lib/theme';
 
   // ── The session this shell shows (#353, #387) ──
@@ -1681,7 +1682,7 @@
     <div class="clones" class:split={clonePage && !cloneCovers} style:--split={cloneSplit}
       style:--list-min-fallback="{LIST_MIN_PX}px" style:--clone-min="{CLONE_MIN_PX}px" bind:this={clonesEl} use:watchWidth>
     <!-- svelte-ignore a11y-no-static-element-interactions (the mouse only hands the hover back after ↑ or ↓.) -->
-    <div class="clones-list" class:key-nav={keyNav} bind:this={clonesList} inert={cloneCovers} aria-hidden={cloneCovers ? 'true' : undefined}
+    <div class="clones-list" use:compactRows class:key-nav={keyNav} bind:this={clonesList} inert={cloneCovers} aria-hidden={cloneCovers ? 'true' : undefined}
       on:mousemove={() => { if (keyNav) keyNav = false; }}>
     {#if currentView === 'attention'}
       <!-- ── NEEDS ATTENTION ── -->

@@ -49,6 +49,12 @@ function intrinsicWidth(window, element, inheritedFont = 16) {
     return Math.max(minimum, edges) + margin
   }
   const font = number(style.fontSize) || inheritedFont
+  // The branch inside the status segment ellipsizes by design as well, after
+  // the name (#569): budget at most its first four characters and the ellipsis.
+  if (element.matches('.seg-branch')) {
+    assert.equal(style.textOverflow, 'ellipsis')
+    return Math.min([...graphemes.segment(element.textContent)].length, 5) * font * 0.62 + margin
+  }
   const parts = [...element.childNodes].flatMap(node => {
     if (node.nodeType === window.Node.ELEMENT_NODE) {
       const visible = window.getComputedStyle(node).display !== 'none'
@@ -63,11 +69,16 @@ function intrinsicWidth(window, element, inheritedFont = 16) {
   return Math.max(size + edges, minimum) + margin
 }
 
+// Cloned rows carry their branch, so they show the status segment (#569);
+// the longest branch is shortened to 25 characters.
+const longBranch = { branch: 'feature/' + 'very-long-branch-name'.repeat(3) }
 const states = [
-  ['clean'], ['dirty', { modified: 1 }], ['dirty', { modified: 27 }],
-  ['ahead', { ahead: 4 }], ['behind', { behind: 2 }], ['diverged', { ahead: 1, behind: 2 }],
-  ['conflict'], ['error'], ['upstream gone'], ['not cloned'], ['root offline'],
-  ['no upstream', { isDefault: true }], ['no upstream', { isDefault: false }], ['no upstream'],
+  ['clean'], ['dirty', { modified: 1 }], ['dirty', { modified: 27, untracked: 13, ...longBranch }],
+  ['ahead', { ahead: 4 }], ['behind', { behind: 2 }], ['behind', { behind: 1234, ...longBranch }], ['diverged', { ahead: 1, behind: 2 }],
+  ['conflict', { ahead: 3, behind: 4, modified: 5, ...longBranch }], ['error'], ['error', { branch: undefined }], ['upstream gone'],
+  ['not cloned', { branch: undefined }], ['root offline', { branch: undefined }],
+  ['no upstream', { isDefault: true }], ['no upstream', { isDefault: false }], ['no upstream', { isDefault: undefined }],
+  ['no upstream', { branch: '(detached)', head: '1a2b3c4', isDefault: undefined }],
   ['unknown'], ['pending'], ['cloning', { progress: 68 }], ['syncing', { progress: 100 }],
 ]
 
@@ -92,14 +103,14 @@ for (const [lang, updateLabel, downloadLabel] of [
     assert.equal(availableWidth, 576)
 
     const checkedAt = new Date(Date.now() - 3 * 60_000).toISOString()
-    for (const [status, overrides] of states) {
+    for (const [status, overrides = {}] of states) {
       const fixture = render(RepoRow, {
         target: view,
         props: {
           sourceKey: 'fixture', rowSourceKey: 'fixture', rowAccountKey: 'demo-account',
           repoName: 'example/project-fixture', repoKey: 'fixture/example/project-fixture',
           depth: 0, childCount: 0, descendants: [], isContainer: false,
-          state: { status, checkedAt, modified: 0, untracked: 0, ahead: 0, behind: 0, progress: 0, ...overrides },
+          state: { status, checkedAt, branch: 'main', isDefault: true, modified: 0, untracked: 0, ahead: 0, behind: 0, progress: 0, ...overrides },
           showAccount: true, rowOpensDetail: false, deleteMode: false, fetchingRepos: {},
           collapsedRepos: new Set(), workspaceChoices: new Set(), revealLabel: '',
           configEditors: [{ id: 'code', name: 'Editor', command: 'code' }],
@@ -110,16 +121,16 @@ for (const [lang, updateLabel, downloadLabel] of [
       })
       const row = view.querySelector('.repo-row')
       assert.ok(row)
-      const label = row.querySelector('.status-text, .progress-pct, .status-pending')
+      const label = row.querySelector('.seg, .status-text, .progress-pct, .status-pending')
       assert.ok(label?.textContent.trim(), `missing ${lang} label for ${status}`)
       assert.notEqual(window.getComputedStyle(label).display, 'none')
-      if (status === 'behind') assert.equal(row.querySelector('.btn-action')?.firstChild?.textContent.trim(), updateLabel)
+      if (status === 'behind') assert.equal(row.querySelector('.btn-action')?.textContent.trim(), updateLabel)
       if (status === 'not cloned') assert.equal(row.querySelector('.btn-action')?.textContent.trim(), downloadLabel)
       const size = intrinsicWidth(window, row)
       assert.ok(size >= 100 && size <= availableWidth, `${lang} ${status} needs ${Math.ceil(size)}px of ${availableWidth}px`)
       // Negative control. A stretched translated label must fail the same
       // budget, even though jsdom would report zero-length DOM rectangles.
-      if (status === 'behind') {
+      if (status === 'behind' && overrides.behind === 2) {
         label.textContent = label.textContent.repeat(20)
         assert.ok(intrinsicWidth(window, row) > availableWidth)
       }

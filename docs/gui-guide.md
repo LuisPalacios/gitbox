@@ -60,28 +60,44 @@ Click an account's header in **All repos** or **Needs attention** to fold its cl
 
 ![Clone rows in the common states (behind, up to date, not cloned, local changes, local branch, ahead and diverged), with a callout on a branch badge](../assets/annotated-statuses.png)
 
-Each row says where its clone stands, in a word and a colour. The list uses the short Git words. The clone page, further down, uses plain words for the same states.
+Each row ends in one block at its right edge: pull request badges, a status segment, **Pull** or **Clone**, and the buttons that open the clone. The segment reads like a shell prompt, such as `(main ↓3)`, so one glance shows the branch and its state. The clone page, further down, uses plain words for the same states.
 
-- **Up to date** (green): the clone matches the server.
-- **N behind** (magenta): the server has N new versions (commits) for this clone. **Pull** brings them in.
-- **N local changes · protected** (orange): files changed since the last saved version. Gitbox never touches them.
-- **N ahead** (blue): N saved versions not published (pushed) yet.
-- **Diverged**, **Conflict**, **Upstream gone**, **Error** (red): something needs a closer look. Click the name for details.
-- **Not cloned** (grey): the project is not on this computer yet. **Clone** downloads it.
+The segment holds, in this order:
+
+- The provider's logo, when the branch follows a branch on the server (its upstream).
+- The branch the clone is on, the default branch included. A name longer than 25 characters ends in `…`. A single version instead of a branch (a detached HEAD) shows its short commit id, such as `1a2b3c4`.
+- `↑N` for saved versions not published (pushed) yet, `↓N` for new versions (commits) on the server, or `≡` when both sides match.
+- A pencil with `~N` changed files and `?N` new (untracked) files, when the clone has local changes. Gitbox never touches them.
+
+The whole segment takes one colour, from the first state that applies:
+
+- Orange: local changes.
+- Red: diverged, both sides have new versions.
+- Magenta: behind. **Pull** brings in the new versions.
+- Blue: ahead.
+- Green: up to date.
+- Grey: nothing on the server to compare with. Hovering the segment names the case:
+  - **Local branch**: a branch that exists only on this computer, which is normal for new work. A clone without `origin/HEAD`, `main` or `master` has no default branch Gitbox can name, so its branches show here too.
+  - **No upstream**: the default branch does not follow a branch on the server, and needs attention.
+  - **Detached HEAD**: the clone sits on a single version, not on a branch. It shows under **Local work**.
+
+A few states need words beside the segment, or instead of it:
+
+- **Conflict**, **Upstream gone**, **Error** (red): something needs a closer look. Click the name for details.
+- **Not cloned** (grey): the project is not on this computer yet. **Clone**, at the right edge, downloads it.
 - **Root offline** (grey): the folder for clones is missing, for example on an unplugged drive.
-- **Local branch** (green): a branch that exists only on this computer, which is normal for new work. A clone without `origin/HEAD`, `main` or `master` has no default branch Gitbox can name, so its branches show here too.
-- **No upstream** (grey): the default branch does not follow a branch on the server, and needs attention.
-- **Detached HEAD** (grey): the clone sits on a single version, not on a branch, so there is nothing to compare with the server. It shows under **Local work**.
 
-A branch badge marks a clone that is not on its default branch. A red `detached` badge marks a detached HEAD. When some rows need action, the others fade a little.
+Hovering the segment, a pull request badge or **Pull** shows a short help card after a brief pause, and so does focusing them with the keyboard. The segment's card says in plain words what differs from the server, why Gitbox skipped a pull, and what each symbol on the row means. When some rows need action, the others fade a little.
+
+When the list narrows, every row compacts its right block one step at a time, just as that block is about to touch a clone's name, so the names keep their text. First the gaps tighten. Then the pull request badges keep only their emoji, and **Pull** becomes an arrow. Then the segment drops the branch and keeps its symbols and counts. Then it keeps a single symbol in the state's colour. Last, the buttons squeeze closer and a little narrower. The five buttons that open the clone always stay, and the help cards still give the counts, the branch and the full state. Worktree rows tighten their buttons the same way. When nothing is left to compact, the longest name loses a few characters, and the list stops narrowing there.
 
 ## Keep clones up to date
 
 ### Pull all
 
-**Pull all** brings every clean clone that is behind up to date, then downloads the projects whose folder is missing. It runs `git pull --ff-only --no-autostash --prune`, which only moves a branch forward. **Pull** on an account card does the same for one account. A row's **Pull**, marked **FF only**, does it for one clone.
+**Pull all** brings every clean clone that is behind up to date, then downloads the projects whose folder is missing. It runs `git pull --ff-only --no-autostash --prune`, which only moves a branch forward. **Pull** on an account card does the same for one account. A row's **Pull** does it for one clone. Its help card explains the fast-forward and shows the `git pull --ff-only` it runs.
 
-Just before each pull, Gitbox checks the clone again. It skips a clone with local changes, conflicts or an operation in progress. It never sets changes aside (stash). If an editor writes during the pull and Git refuses, the row reports the new local work. Hover the state to see why Gitbox skipped a clone. A pull of a single clone also says why in a notice. While a pull runs, the other pull buttons are disabled.
+Just before each pull, Gitbox checks the clone again. It skips a clone with local changes, conflicts or an operation in progress. It never sets changes aside (stash). If an editor writes during the pull and Git refuses, the row reports the new local work. Hover the status segment to see why Gitbox skipped a clone. A pull of a single clone also says why in a notice. While a pull runs, the other pull buttons are disabled.
 
 With **Show plan before Pull all** on (it starts off), **Pull all** first lists each project and what it will do. It warns when the last check may be out of date. **Cancel** closes the plan. **Go** checks each update again and runs it. The result counts the projects skipped since the plan opened.
 
@@ -169,7 +185,7 @@ Open a clone to see its history. The **History** tab shows every version of the 
 
 The numbers match the callouts in the image:
 
-1. The next step line names the one thing to do now, such as **All up to date**, **Unsaved changes** or **Incoming**, and offers it as a button. **Save version…** opens the save form inside the line, **Publish** runs right there, and **Bring in updates** runs the row's **Pull**. The line always keeps room for two lines, so the graph stays in place when the clone or the branch changes.
+1. The next step line names the one thing to do now, such as **All up to date**, **Unsaved changes** or **Incoming**, and offers it as a button. **Save version…** opens the save form inside the line, **Publish** runs right there, and **Pull** runs the row's pull, with the same help card. The line always keeps room for two lines, so the graph stays in place when the clone or the branch changes.
 2. **Git terms**, on by default, shows the Git word next to each plain label (`HEAD`, `working tree`, `ahead`, `behind`) and each version's short hash. Turning it off hides them on every clone page.
 3. **Unsaved changes** (working tree) sits on top, on a dashed dot, when files changed since the last saved version.
 4. **You are here** (HEAD) marks the version the clone is on, with the branch name, such as `main`. A halo on its dot and a tinted band across its row make it easy to spot, in both themes.
@@ -252,9 +268,9 @@ A hook that refuses, a signing failure, a protected branch, a push the server re
 
 ### Bring in updates
 
-![The Changes tab of a clone 3 versions behind: Bring in updates with New versions on the server: 3, and the three incoming versions below](../assets/screenshot-bring-in.png)
+![The Changes tab of a clone 3 versions behind: Pull with New versions on the server: 3, and the three incoming versions below](../assets/screenshot-bring-in.png)
 
-When the server has new versions and my clone has nothing to publish, **Bring in updates** takes the place of **Publish**. It runs the row's **Pull**, which only moves the branch forward (fast-forward). The incoming versions show below it. The clone stays open during the pull and shows the result when it ends.
+When the server has new versions and my clone has nothing to publish, **Pull** takes the place of **Publish**. It runs the row's pull, which only moves the branch forward (fast-forward), and carries the same help card. The incoming versions show below it. The clone stays open during the pull and shows the result when it ends.
 
 ## Linked worktrees
 
@@ -270,7 +286,7 @@ Gitbox only lists worktrees. Creating, removing and pruning them stays in Git. A
 
 ## Pull request badges
 
-With **PR / reviews** on, rows show 📝 with the open pull requests the account authored, and 👀 with those waiting for its review. Click a badge to step through them in the status bar. It offers **Next PR**, a link to each one, a link to all pull requests on the provider, and **Dismiss**. "This list may be incomplete." means the provider returned a partial list.
+With **PR / reviews** on, rows show 📝 with the open pull requests the account authored, and 👀 with those waiting for its review. Hovering a badge says how many there are. Click it to step through them in the status bar. It offers **Next PR**, a link to each one, a link to all pull requests on the provider, and **Dismiss**. "This list may be incomplete." means the provider returned a partial list.
 
 ## Add another account
 

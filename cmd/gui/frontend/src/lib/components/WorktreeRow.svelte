@@ -111,27 +111,27 @@
         <button class="icon-btn btn-launch" title={$t('launcher.openWith', { name: pr.name })} aria-label={$t('launcher.openWith', { name: pr.name })}
           on:click|stopPropagation={() => openProfile(pr.id)}><BrandIcon name={terminalLogo(pr.terminal, pr.shell)} /></button>
       {/if}
+      <!-- The clone row's refresh column, kept empty so the launchers line up (#544). -->
+      <span class="fetch-slot" aria-hidden="true"></span>
+      <div class="action-menu-container">
+        <button class="icon-btn btn-kebab" on:click|stopPropagation={() => toggleActionMenu(menuKey)} title={$t('worktree.actions')} aria-label={$t('worktree.actions')} aria-haspopup="menu"><UIIcon name="dots" /></button>
+        {#if actionMenuRepo === menuKey}
+          <div transition:fade={{ duration: 80 }}>
+            <LauncherMenu
+              kind="repo"
+              editors={configEditors}
+              profiles={configProfiles}
+              aiHarnesses={configAIHarnesses}
+              {revealLabel}
+              onOpenFolder={openFolder}
+              onOpenApp={openApp}
+              onOpenProfile={openProfile}
+              onOpenAIHarness={openHarness}
+            />
+          </div>
+        {/if}
+      </div>
     </span>
-    <!-- The clone row's refresh column, kept empty so the launchers line up (#544). -->
-    <span class="fetch-slot" aria-hidden="true"></span>
-    <div class="action-menu-container">
-      <button class="icon-btn btn-kebab" on:click|stopPropagation={() => toggleActionMenu(menuKey)} title={$t('worktree.actions')} aria-label={$t('worktree.actions')} aria-haspopup="menu"><UIIcon name="dots" /></button>
-      {#if actionMenuRepo === menuKey}
-        <div transition:fade={{ duration: 80 }}>
-          <LauncherMenu
-            kind="repo"
-            editors={configEditors}
-            profiles={configProfiles}
-            aiHarnesses={configAIHarnesses}
-            {revealLabel}
-            onOpenFolder={openFolder}
-            onOpenApp={openApp}
-            onOpenProfile={openProfile}
-            onOpenAIHarness={openHarness}
-          />
-        </div>
-      {/if}
-    </div>
   {/if}
 </div>
 
@@ -157,7 +157,9 @@
   .words { font-size: 12px; font-weight: 600; white-space: nowrap; flex: none; }
   .words.muted { color: var(--text-muted); font-weight: 500; }
   .sbadge { font-size: 11px; font-weight: 600; white-space: nowrap; flex: none; }
-  .launch-group { display: inline-flex; align-items: center; gap: 1px; flex-shrink: 0; }
+  /* The clone row's launcher group (#569): AI, editor, terminal, the empty
+     refresh column and ⋯, evenly spaced. */
+  .launch-group { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; margin-left: auto; }
   .btn-launch { color: var(--text-secondary); }
   .fetch-slot { flex: none; width: var(--icon-btn); }
   .action-menu-container { position: relative; }
@@ -173,4 +175,12 @@
     .branch-badge, .tag, .words { min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
     .worktree-row.calm .words.muted { display: none; }
   }
+  /* The launchers follow the clone rows' stages (#569, lib/compact.ts):
+     tighter at stage 1, and at the squeeze (stage 5) the gaps close, the
+     icon buttons narrow to 24px and the indent tightens, so both rows stay
+     in line. */
+  :global(.compact-rows.c1) .launch-group { gap: 1px; }
+  :global(.compact-rows.c5) .worktree-row { gap: 3px; --indent: 8px; padding-right: 3px; }
+  :global(.compact-rows.c5) .launch-group { gap: 0; }
+  :global(.compact-rows.c5) .launch-group .icon-btn, :global(.compact-rows.c5) .fetch-slot { width: 24px; }
 </style>

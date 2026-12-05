@@ -3,8 +3,9 @@
   // the step that fits the clone's state, so the graph keeps the whole
   // width. Since #550 the line also offers the step itself: Save version
   // opens the save panel inside the strip, which pushes the graph down and
-  // never narrows it; Publish runs inline, toward its cloud; Bring in
-  // updates is the row's Pull. Closed, the strip stays one line.
+  // never narrows it; Publish runs inline, toward its cloud; Pull is the
+  // row's Pull, with the same label and hover help (#569). Closed, the
+  // strip stays one line.
   import { getContext, onDestroy } from 'svelte';
   import { get } from 'svelte/store';
   import { fade, fly } from 'svelte/transition';
@@ -13,6 +14,7 @@
   import { bridgeFor } from '../bridge';
   import { activeSession } from '../stores';
   import { ro } from '../ro';
+  import { hint, PULL_COMMAND } from '../hint';
   import { GIT_TERMS, prefersReducedMotion } from '../graph';
   import type { Step } from '../graph';
   import { SAVE_TERMS, stripAction } from '../save';
@@ -70,10 +72,8 @@
     {:else if action === 'publish'}
       <PublishPanel compact {source} {repo} plan={$plan.plan} {actions} {onPull} {reload} />
     {:else if action === 'bringIn' && onPull}
-      <button type="button" class="strip-action" use:ro={'pullRepo'} on:click={onPull}>
-        {$t('publish.bringIn')}
-        {#if $gitTerms}<span class="git-term" translate="no">{SAVE_TERMS.bringIn}</span>{/if}
-      </button>
+      <button type="button" class="strip-action" use:ro={'pullRepo'} use:hint={{ text: $t('repo.pullTip'), code: PULL_COMMAND }}
+        on:click={onPull}>{$t('repo.pull')}</button>
     {/if}
     {#if wanted && $plan.problem}
       <div class="wide"><ErrorExplanation info={$plan.problem} {actions} /></div>

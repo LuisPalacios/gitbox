@@ -153,6 +153,10 @@ export interface StatusResult {
   problem?: ErrorInfo;
   error?: string;
   branch?: string;
+  // Short commit id of a detached HEAD.
+  head?: string;
+  // The branch follows no branch on the server.
+  noUpstream?: boolean;
   isDefault?: boolean;
   checkedAt?: string;
   worktrees?: WorktreeInfo[];
@@ -206,6 +210,8 @@ export interface RepoState {
   ahead: number;
   error?: string;
   branch?: string;
+  head?: string;
+  noUpstream?: boolean;
   isDefault?: boolean;
   checkedAt?: string;
   pullSkipped?: PullSkipReason;

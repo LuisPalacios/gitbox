@@ -12,6 +12,7 @@
   import { t } from '../i18n';
   import { gitTerms } from '../gitterms';
   import { ro } from '../ro';
+  import { hint, PULL_COMMAND } from '../hint';
   import { caughtIssue, errorInfo } from '../explain';
   import type { ErrorActions, ErrorInfo } from '../explain';
   import { prefersReducedMotion } from '../graph';
@@ -25,7 +26,7 @@
   export let compact = false;
   export let actions: ErrorActions = {};
   export let accountKey: string | undefined = undefined;
-  // onPull brings in updates (the row's Pull, fast-forward only).
+  // onPull brings in updates: the row's Pull, fast-forward only.
   export let onPull: (() => void) | undefined = undefined;
   export let reload: () => void = () => {};
 
@@ -85,10 +86,9 @@
   {#if plan}
     <div class="publish-line">
       {#if mode === 'bringIn' && onPull}
-        <button type="button" class="action" use:ro={'pullRepo'} on:click={onPull} disabled={plan.readOnly}>
-          {$t('publish.bringIn')}
-          {#if $gitTerms}<span class="git-term" translate="no">{SAVE_TERMS.bringIn}</span>{/if}
-        </button>
+        <!-- The row's Pull, with its label and hover help (#569). -->
+        <button type="button" class="action" use:ro={'pullRepo'} use:hint={{ text: $t('repo.pullTip'), code: PULL_COMMAND }}
+          on:click={onPull} disabled={plan.readOnly}>{$t('repo.pull')}</button>
         {#if !compact}<span class="sub">{$t('publish.bringInBody', { n: plan.behind })}</span>{/if}
       {:else if mode !== 'bringIn'}
         <button type="button" class="action publish-button" class:sent use:ro={'pushBranch'} on:click={start}

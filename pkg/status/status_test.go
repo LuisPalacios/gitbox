@@ -122,6 +122,22 @@ func TestCheck_DetachedHead(t *testing.T) {
 	if rs.IsDefault {
 		t.Error("expected IsDefault = false for detached HEAD")
 	}
+	// The row names the version it sits on by its short commit id.
+	out, err := exec.Command("git", "-C", clone, "rev-parse", "--short=7", "HEAD").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := strings.TrimSpace(string(out))
+	if len(want) != 7 || rs.Head != want {
+		t.Errorf("head = %q, want %q", rs.Head, want)
+	}
+}
+
+func TestCheck_HeadOnlyWhenDetached(t *testing.T) {
+	clone, _ := initTestRepo(t)
+	if rs := CheckContext(t.Context(), clone); rs.Branch == "(detached)" || rs.Head != "" {
+		t.Errorf("branch %q carries head %q, want none on a branch", rs.Branch, rs.Head)
+	}
 }
 
 func TestCheckDirty(t *testing.T) {
@@ -133,6 +149,22 @@ func TestCheckDirty(t *testing.T) {
 	}
 	if rs.Modified == 0 {
 		t.Error("expected modified > 0")
+	}
+}
+
+// A dirty clone reports Dirty whether or not its branch follows one on the
+// server; NoUpstream tells the two apart, so the row never claims a local
+// branch is in sync with origin (#569).
+func TestCheckDirty_ReportsNoUpstream(t *testing.T) {
+	clone, _ := initTestRepo(t)
+	writeFile(t, filepath.Join(clone, "README.md"), "# changed\n")
+	if rs := CheckContext(t.Context(), clone); rs.State != Dirty || rs.NoUpstream {
+		t.Fatalf("tracked: state = %v, NoUpstream = %v, want Dirty following its upstream", rs.State, rs.NoUpstream)
+	}
+	runGit(t, clone, "checkout", "-q", "-b", "spike")
+	rs := CheckContext(t.Context(), clone)
+	if rs.State != Dirty || !rs.NoUpstream || rs.Branch != "spike" {
+		t.Fatalf("local: state = %v on %q, NoUpstream = %v, want Dirty without upstream", rs.State, rs.Branch, rs.NoUpstream)
 	}
 }
 

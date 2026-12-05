@@ -1681,6 +1681,8 @@ type StatusResult struct {
 	Error        string      `json:"error,omitempty"`
 	Problem      *ProblemDTO `json:"problem,omitempty"`
 	Branch       string      `json:"branch,omitempty"`
+	Head         string      `json:"head,omitempty"`
+	NoUpstream   bool        `json:"noUpstream,omitempty"`
 	IsDefault    *bool       `json:"isDefault,omitempty"`
 	CheckedAt    string      `json:"checkedAt,omitempty"`
 	sweepStarted time.Time
@@ -1737,6 +1739,8 @@ func toStatusResult(rs status.RepoStatus) StatusResult {
 		Error:        userText(rs.ErrorMsg),
 		Problem:      problem(rs.Failure),
 		Branch:       rs.Branch,
+		Head:         rs.Head,
+		NoUpstream:   rs.NoUpstream,
 		IsDefault:    isDefault,
 		pullEvidence: rs.Pull,
 

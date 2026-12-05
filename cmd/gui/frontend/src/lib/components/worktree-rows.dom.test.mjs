@@ -124,17 +124,22 @@ test('worktrees past the cap show as one line', async (t) => {
   assert.ok(ui.screen.getByText('and 5 more linked worktrees'))
 })
 
-// The columns after the launchers, by class: the clone's refresh button and
-// the worktree's empty slot take the same place before the ⋯ menu (#544).
-const tail = (el) => [...el.children].slice([...el.children].indexOf(el.querySelector(':scope > .launch-group')))
-  .map((c) => (c.classList.contains('launch-group') ? 'launchers' : c.classList.contains('action-menu-container') ? 'menu' : 'slot'))
+// The launcher group, by class: AI, editor and terminal, then the clone's
+// refresh button or the worktree's empty slot in the same place, then the
+// ⋯ menu, all in one evenly spaced group (#544, #569).
+const tail = (el) => [...el.querySelector('.launch-group').children]
+  .map((c) => (c.classList.contains('btn-launch') ? 'launcher' : c.classList.contains('action-menu-container') ? 'menu' : 'slot'))
 
 test("a worktree's launchers sit in the clone row's columns", async (t) => {
   const { ui } = await show(t)
   const clone = ui.window.document.querySelector('.repo-row')
   const feature = rowOf(ui, 'app-feature').el
-  assert.deepEqual(tail(clone), ['launchers', 'slot', 'menu'])
+  assert.deepEqual(tail(clone), ['launcher', 'launcher', 'launcher', 'slot', 'menu'])
   assert.deepEqual(tail(feature), tail(clone))
+  // The same logos, drawn the same way, in both rows.
+  const art = (el) => [...el.querySelectorAll('.launch-group .btn-launch')].map((b) => b.innerHTML)
+  assert.equal(art(clone).length, 3)
+  assert.deepEqual(art(feature), art(clone))
   const slot = feature.querySelector('.fetch-slot')
   assert.equal(slot.getAttribute('aria-hidden'), 'true')
   assert.equal(slot.children.length, 0)

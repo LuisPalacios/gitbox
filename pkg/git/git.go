@@ -114,6 +114,7 @@ type CloneOpts struct {
 // RepoStatus holds the parsed output of git status.
 type RepoStatus struct {
 	Branch    string // Current branch name
+	Head      string // Commit id of HEAD; empty on an unborn branch
 	Upstream  string // Upstream tracking branch
 	Ahead     int    // Commits ahead of upstream
 	Behind    int    // Commits behind upstream

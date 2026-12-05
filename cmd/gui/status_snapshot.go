@@ -62,8 +62,11 @@ type snapshotRow struct {
 	Untracked int    `json:"untracked"`
 	Conflicts int    `json:"conflicts"`
 	Branch    string `json:"branch,omitempty"`
-	IsDefault *bool  `json:"isDefault,omitempty"`
-	CheckedAt string `json:"checkedAt,omitempty"`
+	Head      string `json:"head,omitempty"`
+	// NoUpstream: the branch follows no branch on the server.
+	NoUpstream bool   `json:"noUpstream,omitempty"`
+	IsDefault  *bool  `json:"isDefault,omitempty"`
+	CheckedAt  string `json:"checkedAt,omitempty"`
 	// RefsAt is the last fetch that succeeded, ExistenceAt the last check
 	// that the upstream exists or is gone, and Gone that it is gone.
 	RefsAt      time.Time `json:"refsAt,omitzero"`
@@ -160,7 +163,7 @@ func (s *localSession) saveStatusSnapshot() {
 		key := statusRepoKey{row.Source, row.Repo}
 		out := snapshotRow{Source: row.Source, Repo: row.Repo, Account: row.Account, Path: row.Path, State: row.State,
 			Ahead: row.Ahead, Behind: row.Behind, Modified: row.Modified, Untracked: row.Untracked, Conflicts: row.Conflicts,
-			Branch: row.Branch, IsDefault: row.IsDefault, CheckedAt: row.CheckedAt, Gone: s.upstreamGone[row.Source+"/"+row.Repo]}
+			Branch: row.Branch, Head: row.Head, NoUpstream: row.NoUpstream, IsDefault: row.IsDefault, CheckedAt: row.CheckedAt, Gone: s.upstreamGone[row.Source+"/"+row.Repo]}
 		if check := s.statusNetwork[key]; check.identity.path == row.Path && check.identity.account == row.Account {
 			out.RefsAt, out.ExistenceAt = check.refs.UTC(), check.existence.UTC()
 		}
@@ -245,7 +248,7 @@ func (s *localSession) loadStatusSnapshot() {
 		}
 		resume.rows = append(resume.rows, StatusResult{Source: row.Source, Repo: row.Repo, Account: row.Account, Path: row.Path, State: row.State,
 			Ahead: row.Ahead, Behind: row.Behind, Modified: row.Modified, Untracked: row.Untracked, Conflicts: row.Conflicts,
-			Branch: row.Branch, IsDefault: row.IsDefault, CheckedAt: row.CheckedAt})
+			Branch: row.Branch, Head: row.Head, NoUpstream: row.NoUpstream, IsDefault: row.IsDefault, CheckedAt: row.CheckedAt})
 		check := s.networkChecksFor(key, identity)
 		if row.RefsAt.After(check.refs) {
 			check.refs = row.RefsAt
