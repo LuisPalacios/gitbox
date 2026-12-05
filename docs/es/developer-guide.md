@@ -10,7 +10,7 @@ Necesito estas herramientas en el `PATH`:
 
 - Go 1.26 o posterior ([instalación](https://go.dev/doc/install)).
 - Node.js 20.19, o 22.12 y posteriores, como exige Vite 8. CI compila con Node 24.
-- La CLI de Wails en la versión que fijan CI y el script de release. Wails es el framework que envuelve el frontend de Svelte en una ventana nativa.
+- La CLI de Wails en la versión que fijan CI y los scripts de release. Wails es el framework que envuelve el frontend de Svelte en una ventana nativa.
 - Las herramientas de plataforma: Git for Windows en Windows, las Xcode Command Line Tools en macOS (`xcode-select --install`), y `libwebkit2gtk-4.1-dev` y `libgtk-3-dev` en Linux.
 - Las herramientas de comprobación del health check: shellcheck, actionlint, uv y pnpm. Los analizadores de Go, markdownlint y Prettier no necesitan instalación.
 
@@ -22,7 +22,7 @@ go version && node --version && wails version
 
 Resultado esperado: `go version go1.26` o posterior, `v20.19` o `v22.12` o posterior, y `v2.16.0` entre las líneas que imprime Wails.
 
-[multiplatform.md](multiplatform.md) cubre la compilación y las pruebas en otras máquinas por SSH.
+[multiplatform.md](multiplatform.md) cubre la compilación y las pruebas en otras máquinas por SSH, y [releasing.md](releasing.md#hosts-de-compilación) lo que necesita cada máquina para compilar una release.
 
 ## Compilar desde el código fuente
 

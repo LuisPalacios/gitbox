@@ -91,7 +91,7 @@ func TestSentinelOnlyInTests(t *testing.T) {
 	root := filepath.Join("..", "..")
 	paths := []string{
 		"scripts/build-server.sh", "scripts/ship.sh", "scripts/release-macos.sh",
-		"scripts/gate-lane.sh", ".github/workflows/ci.yml", ".github/workflows/pr.yml",
+		"scripts/release-lane.sh", "scripts/gate-lane.sh", ".github/workflows/ci.yml", ".github/workflows/pr.yml",
 	}
 	gen, err := filepath.Glob(filepath.Join(root, "cmd/gui/serverbin/gen/*.go"))
 	if err != nil || len(gen) == 0 {

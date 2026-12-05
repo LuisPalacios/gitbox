@@ -1,17 +1,26 @@
 name: CI
 
+# Releases are built on the maintainer's own machines by
+# scripts/release-local.sh, so a tag push starts nothing here and never races
+# it for the draft. This workflow is the manual fallback:
+#
+#   gh workflow run ci.yml -f version=v0.0.0                     # dry run
+#   gh workflow run ci.yml --ref v2.2.0 -f version=v2.2.0 -f draft=true
+#
+# A dry run builds every Windows and Linux asset and installer without
+# publishing. With draft=true, started from the tag's own ref, the release
+# job also creates the draft; scripts/release-macos.sh then adds macOS.
 on:
-  push:
-    tags: ['v*']
-  # Dry run: builds every platform and every installer without publishing,
-  # so release-only changes can be checked before a tag. The version must
-  # be numeric (it lands in the Windows file metadata).
   workflow_dispatch:
     inputs:
       version:
-        description: Version to stamp into the dry-run build
+        # Numeric: it lands in the Windows file metadata.
+        description: Version to stamp into the build
         default: v0.0.0
-# Builds use inputs.version on a dry run and the tag otherwise.
+      draft:
+        description: Create the draft release (start the run from the tag's ref)
+        type: boolean
+        default: false
 
 jobs:
   # ── Go vet + unit tests (Linux and Windows) ──
@@ -29,7 +38,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           # Full history with tags: update.ResolveVersion (and its test)
-          # derive dev versions from `git describe --tags`. A tag push carries
+          # derive dev versions from `git describe --tags`. A run from a tag carries
           # its own tag; a dry run from a branch does not.
           fetch-depth: 0
       - uses: actions/setup-go@v7
@@ -65,7 +74,7 @@ jobs:
     env:
       # scripts/stamp.sh turns this into the one build identity that the GUI
       # and the gitbox-server binaries it embeds share.
-      GITBOX_VERSION: ${{ inputs.version || github.ref_name }}
+      GITBOX_VERSION: ${{ inputs.version }}
       GITBOX_SERVER_TARGETS: all
     steps:
       - uses: actions/checkout@v7
@@ -96,7 +105,7 @@ jobs:
       - name: Set version in wails.json
         shell: bash
         run: |
-          VER="${{ inputs.version || github.ref_name }}"
+          VER="${{ inputs.version }}"
           VER="${VER#v}"
           sed -i.bak "s/\"productVersion\": \"0.0.0\"/\"productVersion\": \"${VER}\"/" cmd/gui/wails.json && rm -f cmd/gui/wails.json.bak
       - name: Build the embedded gitbox-server binaries
@@ -124,7 +133,7 @@ jobs:
     env:
       # scripts/stamp.sh turns this into the one build identity that the GUI
       # and the gitbox-server binaries it embeds share.
-      GITBOX_VERSION: ${{ inputs.version || github.ref_name }}
+      GITBOX_VERSION: ${{ inputs.version }}
       GITBOX_SERVER_TARGETS: all
     steps:
       - uses: actions/checkout@v7
@@ -156,7 +165,7 @@ jobs:
           cp assets/appicon.png cmd/gui/build/appicon.png
       - name: Set version in wails.json
         run: |
-          VER="${{ inputs.version || github.ref_name }}"
+          VER="${{ inputs.version }}"
           VER="${VER#v}"
           sed -i.bak "s/\"productVersion\": \"0.0.0\"/\"productVersion\": \"${VER}\"/" cmd/gui/wails.json && rm -f cmd/gui/wails.json.bak
       - name: Build the embedded gitbox-server binaries
@@ -192,7 +201,7 @@ jobs:
       - name: Build installer
         shell: cmd
         env:
-          GITBOX_VERSION: ${{ inputs.version || github.ref_name }}
+          GITBOX_VERSION: ${{ inputs.version }}
         run: |
           "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" scripts\installer.iss
       - uses: actions/upload-artifact@v7
@@ -221,7 +230,7 @@ jobs:
         run: |
           scripts/appimage/build-appimage.sh \
             artifacts/gui-linux/GitboxApp \
-            "${{ inputs.version || github.ref_name }}" \
+            "${{ inputs.version }}" \
             release/gitbox-x86_64.AppImage
       - uses: actions/upload-artifact@v7
         with:
@@ -232,10 +241,19 @@ jobs:
   release:
     runs-on: ubuntu-latest
     needs: [gui-windows, gui-linux, installer-windows, appimage-linux]
-    if: always() && github.event_name == 'push' && needs.gui-windows.result == 'success' && needs.gui-linux.result == 'success'
+    if: always() && inputs.draft && needs.gui-windows.result == 'success' && needs.gui-linux.result == 'success'
     permissions:
       contents: write
     steps:
+      # The draft's assets must come from the tag they are published under.
+      - name: Check the run started from the tag
+        env:
+          TAG: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/tags/$TAG" ]; then
+            echo "::error::draft=true needs the run started from refs/tags/$TAG, not $GITHUB_REF"
+            exit 1
+          fi
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
@@ -280,7 +298,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          tag="${{ inputs.version || github.ref_name }}"
+          tag="${{ inputs.version }}"
           gh release create "$tag" \
             --repo "${{ github.repository }}" \
             --title "gitbox $tag" \

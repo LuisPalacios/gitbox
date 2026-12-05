@@ -231,7 +231,8 @@ I run this before tagging a release.
 - [ ] `go test ./...` passes with `test-gitbox.json`, including `TestScenario_FullLifecycle`
 - [ ] `./scripts/ship.sh` stages the GUI on every remote, and `./scripts/smoke.sh all` prints a version everywhere
 - [ ] `./scripts/sign-release.sh --check` passes, so the release key is in the SSH agent
-- [ ] `create-dmg` is installed on the Mac that runs `./scripts/release-macos.sh`
+- [ ] `create-dmg` is installed on the Mac that builds the macOS assets
+- [ ] `./scripts/release-local.sh <tag> --no-upload` on a local tag builds the eight assets and `checksums.sha256`
 
 ### GUI verification (interactive, all platforms)
 

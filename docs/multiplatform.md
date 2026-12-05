@@ -13,6 +13,7 @@ Without remotes, the tests and the local build still run here. The GitHub PR che
 - Git Bash on Windows (it comes with Git for Windows).
 - `jq` and `curl` on every machine, for the credential setup.
 - A desktop session on each machine where I launch the GUI interactively.
+- For release builds, `create-dmg` on the Mac, Inno Setup 6 and Node 24 on Windows, and Docker or Podman on Linux ([build hosts](releasing.md#build-hosts)).
 
 ## SSH hosts
 
@@ -104,6 +105,7 @@ It copies my `~/.config/gitbox/gitbox.json` to one remote and overwrites the rem
 | `ship.sh [short-name]` | Build the GUI on each remote and stage it |
 | `smoke.sh [target]` | `GitboxApp --version` everywhere, or `remote-mac` |
 | `gate.sh` | Verify `HEAD` on every lane ([Local gate](local-gate.md)) |
+| `release-local.sh <tag>` | Build every release asset and create the draft ([Releasing](releasing.md)) |
 | `remote-it.sh` | sshd integration tests of remote mode (Docker on Linux) |
 | `remote-host-it.sh [alias]` | Remote mode tests against a real macOS host |
 | `test-commands.sh [target]` | Print the test-mode launch commands |

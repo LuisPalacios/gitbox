@@ -10,7 +10,7 @@ I need these tools on `PATH`:
 
 - Go 1.26 or newer ([install](https://go.dev/doc/install)).
 - Node.js 20.19, or 22.12 and newer, as Vite 8 requires. CI builds on Node 24.
-- The Wails CLI at the version CI and the release script pin. Wails is the framework that wraps the Svelte frontend in a native window.
+- The Wails CLI at the version CI and the release scripts pin. Wails is the framework that wraps the Svelte frontend in a native window.
 - The platform tools: Git for Windows on Windows, the Xcode Command Line Tools on macOS (`xcode-select --install`), and `libwebkit2gtk-4.1-dev` and `libgtk-3-dev` on Linux.
 - The checker tools for the health check: shellcheck, actionlint, uv and pnpm. The Go analyzers, markdownlint and Prettier need no install.
 
@@ -22,7 +22,7 @@ go version && node --version && wails version
 
 Expected result: `go version go1.26` or newer, `v20.19` or `v22.12` or newer, and `v2.16.0` among the lines Wails prints.
 
-[multiplatform.md](multiplatform.md) covers building and testing on other machines over SSH.
+[multiplatform.md](multiplatform.md) covers building and testing on other machines over SSH, and [releasing.md](releasing.md#build-hosts) what each machine needs to build a release.
 
 ## Building from source
 
