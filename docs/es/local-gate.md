@@ -83,8 +83,10 @@ Nada en GitHub exige un check; el ruleset solo protege `main` contra el borrado 
 
 ## Qué queda en GitHub
 
-- `.github/workflows/pr.yml` ejecuta el trabajo `check` de Linux en los pull requests y en los push a `main`: `HEALTH_FUZZ=1 ./scripts/health.sh`, un build de la GUI para Linux y un smoke `--version` en un runner `ubuntu-22.04` limpio. Es informativo.
-- `.github/workflows/ci.yml` se ejecuta con los tags de versión. Su trabajo `test` ejecuta vet, las pruebas cortas y las tres suites de coordinación en Linux y Windows, y después compila sus assets de release en un release en borrador; mi Mac añade macOS ([Releases](releasing.md)). `gh workflow run ci.yml -f version=v0.0.0` es un ensayo que se salta el trabajo de release.
+Nada en GitHub arranca por sí solo: un pull request, un push a `main` o un push de tag no ejecutan ningún workflow. Dos workflows quedan como herramientas manuales:
+
+- `.github/workflows/pr.yml` ejecuta el trabajo `check` de Linux: `HEALTH_FUZZ=1 ./scripts/health.sh`, un build de la GUI para Linux y un smoke `--version` en un runner `ubuntu-22.04` limpio. Lo lanzo con `gh workflow run pr.yml --ref <branch>` cuando quiero una comprobación en una máquina que no es mía.
+- `.github/workflows/ci.yml` es la alternativa de release para cuando un host de compilación no está disponible. Su trabajo `test` ejecuta vet, las pruebas cortas y las tres suites de coordinación en Linux y Windows, y después compila sus assets de release; con `draft=true` también crea el release en borrador ([Releases](releasing.md#alternativa-en-ci)). `gh workflow run ci.yml -f version=v0.0.0` es un ensayo que se salta el trabajo de release.
 
 Ni el gate ni CI lanzan la GUI; eso lo compruebo a mano en cada escritorio.
 

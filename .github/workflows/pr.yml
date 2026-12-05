@@ -1,26 +1,26 @@
-name: PR checks
+name: Linux check
 
+# Nothing on GitHub runs on its own: the merge gate is scripts/gate.sh, which
+# verifies each commit on macOS, Linux and Windows hosts before it reaches
+# main (docs/local-gate.md). This Linux job is a clean-room check on a fresh
+# ubuntu-22.04 runner that I start by hand when I want one:
+#
+#   gh workflow run pr.yml --ref <branch>
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-# A new push to the same PR or branch cancels the run it supersedes.
+# A new run on the same ref cancels the one it supersedes.
 concurrency:
   group: pr-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# The merge gate is scripts/gate.sh, which verifies each commit on macOS,
-# Linux and Windows hosts before it reaches main (docs/local-gate.md). This
-# Linux job stays as an informational clean-room check; it is not required.
-# Native macOS and Windows tests run in the release workflow (ci.yml).
 jobs:
   # ── Frontend build, go vet, unit tests and a Linux GUI build smoke ──
   # Same base image and WebKitGTK packages as the gui-linux release job, so
-  # a green PR means the release build compiles too.
+  # a green run means the release build compiles too.
   check:
     runs-on: ubuntu-22.04
     steps:

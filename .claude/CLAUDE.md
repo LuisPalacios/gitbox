@@ -55,7 +55,7 @@ When translating documentation into any supported language, preserve the English
 - `docs/`: canonical English documentation; `docs/es/` mirrors it in Spanish.
 - `assets/`: icons, brand SVGs, and screenshots; `scripts/`: builds, checks, shipping, and release tooling.
 - `ai/`: the agent harness masters (entry instructions, rules, context, skills) and the engine that renders them into `.claude/`, `AGENTS.md`, `.codex/` and `.agents/skills/`.
-- `.github/workflows/`: release CI and an informational Linux PR check; `json/`: config schema and example.
+- `.github/workflows/`: manual-only workflows (the release fallback and a Linux clean-room check); `json/`: config schema and example.
 
 Read `.claude/context/repository-layout.md` when locating components or changing the repository structure. Keep that map up to date with structural changes.
 
@@ -145,7 +145,7 @@ Pick per task. Default to branch + PR when in doubt — the cost of a PR for a s
 
 Reference the issue in the commit with `Closes #N` — GitHub auto-closes on push.
 
-**Branch + PR** for everything else: multi-file features, anything touching `pkg/` public surface, refactors, UI changes, anything that benefits from seeing the full diff at once. The PR body is where I narrate the change; the local gate (`./scripts/gate.sh`) verifies the exact head commit, and GitHub runs an informational Linux check. As maintainer, I may merge my own PR after the gate passes; this does not authorize an agent to merge without my explicit go-ahead. Branch names follow `<type>/<issue>-<slug>`, e.g. `fix/31-ide-flash` or `feat/22-open-in-terminal`. Always use `gh pr create --body "Closes #N\n\n..."` so the issue closes on merge.
+**Branch + PR** for everything else: multi-file features, anything touching `pkg/` public surface, refactors, UI changes, anything that benefits from seeing the full diff at once. The PR body is where I narrate the change; the local gate (`./scripts/gate.sh`) verifies the exact head commit; GitHub runs no check on its own. As maintainer, I may merge my own PR after the gate passes; this does not authorize an agent to merge without my explicit go-ahead. Branch names follow `<type>/<issue>-<slug>`, e.g. `fix/31-ide-flash` or `feat/22-open-in-terminal`. Always use `gh pr create --body "Closes #N\n\n..."` so the issue closes on merge.
 
 **External contributions** (anyone who is not me): always come through PRs from forks — I review, the local gate must pass on the PR head, then merge.
 
@@ -205,7 +205,7 @@ After any code change, run the focused tests for the package that changed. Read 
 
 **Run `go vet ./...` before committing** — it catches issues the test suite doesn't.
 
-**Health check:** `./scripts/health.sh` runs every checker read-only (Go analyzers at pinned versions, svelte-check with unused-code errors, frontend build and npm ci warnings, npm audit, shellcheck, actionlint, markdownlint). The macOS lane of `./scripts/gate.sh` runs it with fuzzing and fails on any finding (including new govulncheck / npm audit advisories); `pr.yml` still runs it as an informational Linux check. The shared Markdown lint config is read-only by default; use `--fix` only for approved editable targets, never generated files.
+**Health check:** `./scripts/health.sh` runs every checker read-only (Go analyzers at pinned versions, svelte-check with unused-code errors, frontend build and npm ci warnings, npm audit, shellcheck, actionlint, markdownlint). The macOS lane of `./scripts/gate.sh` runs it with fuzzing and fails on any finding (including new govulncheck / npm audit advisories); `pr.yml` runs it on a GitHub Linux runner only when started by hand (`gh workflow run pr.yml --ref <branch>`). The shared Markdown lint config is read-only by default; use `--fix` only for approved editable targets, never generated files.
 
 **Local gate:** `./scripts/gate.sh` verifies the committed HEAD in parallel on macOS, Linux and Windows (this machine plus the SSH hosts in `.env`): health check, unit and coordination tests, Wails build and `--version` smoke, each in a clean clone. It replaces the GitHub PR checks as the merge gate. A pass records a per-SHA marker; `--report` posts it as an informational `local-gate` commit status after the push. `--only`/`--skip` record a partial marker. See `docs/local-gate.md`.
 
