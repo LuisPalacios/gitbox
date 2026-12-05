@@ -9,7 +9,6 @@ import type { CommitFile, CommitPlan } from './types';
 export const SAVE_TERMS = {
   save: 'commit',
   publish: 'push',
-  bringIn: 'pull --ff-only',
   ahead: 'ahead',
   behind: 'behind',
   upstream: 'upstream',

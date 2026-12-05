@@ -226,3 +226,28 @@ test('the strip brings in incoming versions with the row Pull, labelled and expl
   assert.equal(pulled, 1)
   assert.equal(ui.calls('GetCommitPlan').length, 0, 'bringing in needs no plan')
 })
+
+test('the Changes tab offers the row Pull in place of Publish when only the server moved (#569)', async (t) => {
+  let pulled = 0
+  const ui = await clone(t, {
+    tab: 'Changes',
+    state: { status: 'behind', ahead: 0, behind: 3, modified: 0, untracked: 0 },
+    plan: () => basePlan({ files: [], ahead: 0, behind: 3 }),
+    onPull: () => { pulled++ },
+  })
+  const { within, fireEvent, waitFor } = ui
+  const box = await waitFor(() => {
+    const found = ui.window.document.querySelector('.save-publish .publish')
+    assert.ok(found)
+    return found
+  })
+  const button = within(box).getByRole('button', { name: 'Pull' })
+  assert.equal(within(box).queryByRole('button', { name: /^Publish/ }), null)
+  assert.match(box.textContent, /New versions on the server: 3\. Bring them in first\./)
+  assert.equal(button.querySelector('.git-term'), null)
+  const help = ui.window.document.getElementById(button.getAttribute('aria-describedby'))
+  assert.equal(help.querySelector('.gitbox-hint-code').textContent, 'git pull --ff-only')
+  await fireEvent.click(button)
+  assert.equal(pulled, 1)
+  assert.equal(ui.calls('PushBranch').length, 0)
+})
