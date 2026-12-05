@@ -12,6 +12,10 @@
 
 export const HINT_DELAY_MS = 350;
 
+// The Git command behind every Pull button (the clone row's and the History
+// tab's), shown verbatim in their hover help.
+export const PULL_COMMAND = 'git pull --ff-only';
+
 export interface HintParam {
   text: string;
   // A dimmed monospace line under the text.

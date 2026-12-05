@@ -183,7 +183,7 @@ Abre un clon para ver su historial. La pestaña **Historial** muestra cada versi
 
 Los números coinciden con las llamadas de la imagen:
 
-1. La línea del siguiente paso nombra lo único que toca hacer ahora, como **Todo al día**, **Cambios sin guardar** o **Entrante**, y lo ofrece como botón. **Guardar versión…** abre el formulario de guardado dentro de la línea, **Publicar** se ejecuta allí mismo y **Traer actualizaciones** ejecuta el **Pull** de la fila. La línea siempre reserva sitio para dos líneas, así que el grafo no se mueve cuando cambian el clon o la rama.
+1. La línea del siguiente paso nombra lo único que toca hacer ahora, como **Todo al día**, **Cambios sin guardar** o **Entrante**, y lo ofrece como botón. **Guardar versión…** abre el formulario de guardado dentro de la línea, **Publicar** se ejecuta allí mismo y **Pull** ejecuta el pull de la fila, con la misma tarjeta de ayuda. La línea siempre reserva sitio para dos líneas, así que el grafo no se mueve cuando cambian el clon o la rama.
 2. **Términos git**, activado por defecto, muestra la palabra de Git junto a cada etiqueta sencilla (`HEAD`, `working tree`, `ahead`, `behind`) y el hash corto de cada versión. Al desactivarlo se ocultan en todas las páginas de clon.
 3. **Cambios sin guardar** (working tree) va arriba, sobre un punto discontinuo, cuando hay archivos cambiados desde la última versión guardada.
 4. **Estás aquí** (HEAD) marca la versión en la que está el clon, con el nombre de la rama, como `main`. Un halo en su punto y una franja teñida en su fila la hacen fácil de ver, en los dos temas.

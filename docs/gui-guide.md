@@ -183,7 +183,7 @@ Open a clone to see its history. The **History** tab shows every version of the 
 
 The numbers match the callouts in the image:
 
-1. The next step line names the one thing to do now, such as **All up to date**, **Unsaved changes** or **Incoming**, and offers it as a button. **Save version…** opens the save form inside the line, **Publish** runs right there, and **Bring in updates** runs the row's **Pull**. The line always keeps room for two lines, so the graph stays in place when the clone or the branch changes.
+1. The next step line names the one thing to do now, such as **All up to date**, **Unsaved changes** or **Incoming**, and offers it as a button. **Save version…** opens the save form inside the line, **Publish** runs right there, and **Pull** runs the row's pull, with the same help card. The line always keeps room for two lines, so the graph stays in place when the clone or the branch changes.
 2. **Git terms**, on by default, shows the Git word next to each plain label (`HEAD`, `working tree`, `ahead`, `behind`) and each version's short hash. Turning it off hides them on every clone page.
 3. **Unsaved changes** (working tree) sits on top, on a dashed dot, when files changed since the last saved version.
 4. **You are here** (HEAD) marks the version the clone is on, with the branch name, such as `main`. A halo on its dot and a tinted band across its row make it easy to spot, in both themes.

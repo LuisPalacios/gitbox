@@ -65,7 +65,7 @@
   import { repoStates, prSettings, prsByAccount, lookupPRSummary, sources, accounts, workspaceMembers, workspaceUnknown, workspaceDiagnostics, themeStore } from '../stores';
   import { statusColor, rowGlyph } from '../status';
   import { segmentOf, type Segment } from '../segment';
-  import { hint, type HintParam } from '../hint';
+  import { hint, PULL_COMMAND, type HintParam } from '../hint';
   import { derivePresentation, CALM_RANK } from '../presentation';
   import { t } from '../i18n';
   import { ro, remoteOff } from '../ro';
@@ -226,9 +226,6 @@
       document.querySelector<HTMLElement>('#pr-status button')?.focus();
     }
   }
-
-  // The Git command behind a row's Pull, shown verbatim in its hover help.
-  const PULL_COMMAND = 'git pull --ff-only';
 
   // Why the last pull skipped this clone, if it did.
   function skipTip(state: RepoState, tr: typeof $t): string {

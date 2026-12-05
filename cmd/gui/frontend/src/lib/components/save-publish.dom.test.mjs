@@ -209,15 +209,19 @@ test('a branch that moved on both sides gets a lock and the terminal, never a pu
   assert.equal(ui.calls('PushBranch').length, 0)
 })
 
-test('the strip brings in incoming versions with the row Pull (#550)', async (t) => {
+test('the strip brings in incoming versions with the row Pull, labelled and explained like it (#550, #569)', async (t) => {
   let pulled = 0
   const ui = await clone(t, {
     state: { status: 'behind', ahead: 0, behind: 3, modified: 0, untracked: 0 },
     onPull: () => { pulled++ },
   })
   const { within, fireEvent, waitFor } = ui
-  const button = await waitFor(() => within(strip(ui)).getByRole('button', { name: /Bring in updates/ }))
+  const button = await waitFor(() => within(strip(ui)).getByRole('button', { name: 'Pull' }))
   assert.match(strip(ui).textContent, /3 new versions on the server\./)
+  assert.equal(button.querySelector('.git-term'), null, 'no Git term tag beside it')
+  const help = ui.window.document.getElementById(button.getAttribute('aria-describedby'))
+  assert.match(help.textContent, /fast-forward/)
+  assert.equal(help.querySelector('.gitbox-hint-code').textContent, 'git pull --ff-only')
   await fireEvent.click(button)
   assert.equal(pulled, 1)
   assert.equal(ui.calls('GetCommitPlan').length, 0, 'bringing in needs no plan')
