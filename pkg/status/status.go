@@ -105,9 +105,10 @@ type RepoStatus struct {
 	Conflicts    int          `json:"conflicts,omitempty"`
 	ErrorMsg     string       `json:"error,omitempty"`
 	Failure      error        `json:"-"`
-	Branch       string       `json:"branch,omitempty"`     // Current branch name (or "(detached)")
-	Head         string       `json:"head,omitempty"`       // Short commit id of a detached HEAD
-	IsDefault    bool         `json:"is_default,omitempty"` // True when current branch is the repo's default branch
+	Branch       string       `json:"branch,omitempty"`      // Current branch name (or "(detached)")
+	Head         string       `json:"head,omitempty"`        // Short commit id of a detached HEAD
+	NoUpstream   bool         `json:"no_upstream,omitempty"` // The branch follows no branch on the server
+	IsDefault    bool         `json:"is_default,omitempty"`  // True when current branch is the repo's default branch
 	DefaultKnown bool         `json:"-"`
 	Pull         PullEvidence `json:"-"`
 	// Worktrees are the clone's linked worktrees (#521), at most
@@ -233,6 +234,7 @@ func checkContext(ctx context.Context, repoPath string, forPull bool) RepoStatus
 	rs.Untracked = st.Untracked
 	rs.Conflicts = st.Conflicts
 	rs.Branch = st.Branch
+	rs.NoUpstream = st.Upstream == ""
 	if st.Branch == "(detached)" {
 		rs.Head = ShortCommit(st.Head)
 	}

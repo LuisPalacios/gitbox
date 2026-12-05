@@ -50,6 +50,7 @@ test('the segment reads like a prompt, in one colour from the status palette of 
     [{ status: 'diverged', ahead: 1, behind: 2 }, '( main ↑1 ↓2 )', 'diverged'],
     [{ status: 'dirty', ahead: 1, behind: 2, modified: 2, untracked: 1 }, '( main ↑1 ↓2 ✎~2?1 )', 'dirty'],
     [{ status: 'no upstream', branch: 'spike', isDefault: false }, '( spike )', 'no upstream'],
+    [{ status: 'dirty', branch: 'spike', isDefault: false, noUpstream: true, modified: 2 }, '( spike ✎~2 )', 'dirty'],
     [{ status: 'no upstream', branch: '(detached)', head: '1a2b3c4', isDefault: undefined }, '( 1a2b3c4 )', 'no upstream'],
     [{ status: 'no upstream', branch: '(detached)', isDefault: undefined }, '( detached )', 'no upstream'],
     [{ status: 'clean', branch: 'feature/a-really-long-branch-name' }, '( feature/a-really-long-br… ≡ )', 'clean'],
@@ -74,6 +75,7 @@ test('the upstream mark is the provider logo, a cloud without one, and absent wi
   const { show } = await rowUI(t)
   assert.ok(show({ status: 'clean' }).querySelector('.seg-mark .brand-icon'), 'the provider logo')
   assert.equal(show({ status: 'no upstream', isDefault: false }).querySelector('.seg-mark'), null)
+  assert.equal(show({ status: 'dirty', branch: 'spike', isDefault: false, noUpstream: true, modified: 1 }).querySelector('.seg-mark'), null)
 })
 
 test('a provider without a logo gets a small cloud as its upstream mark', async (t) => {
@@ -206,4 +208,12 @@ test('the segment hint keeps the full branch and why a pull skipped the clone', 
   assert.equal(card.querySelector('.gitbox-hint-text').textContent,
     `${long} · up to date with origin · 2 changed files · 1 untracked file\nUpdate skipped because this clone has local changes`)
   assert.equal(card.querySelector('.gitbox-hint-code').textContent, '≡ up to date  ~ changed  ? untracked')
+})
+
+test('a dirty branch without upstream names the case in its hint, never "up to date"', async (t) => {
+  const { ui, show } = await rowUI(t)
+  const row = show({ status: 'dirty', branch: 'spike', isDefault: false, noUpstream: true, modified: 2 })
+  const card = ui.window.document.getElementById(row.querySelector('.seg').getAttribute('aria-describedby'))
+  assert.equal(card.querySelector('.gitbox-hint-text').textContent, 'spike · Local branch · 2 changed files')
+  assert.equal(card.querySelector('.gitbox-hint-code').textContent, '~ changed')
 })

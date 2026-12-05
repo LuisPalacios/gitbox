@@ -152,6 +152,22 @@ func TestCheckDirty(t *testing.T) {
 	}
 }
 
+// A dirty clone reports Dirty whether or not its branch follows one on the
+// server; NoUpstream tells the two apart, so the row never claims a local
+// branch is in sync with origin (#569).
+func TestCheckDirty_ReportsNoUpstream(t *testing.T) {
+	clone, _ := initTestRepo(t)
+	writeFile(t, filepath.Join(clone, "README.md"), "# changed\n")
+	if rs := CheckContext(t.Context(), clone); rs.State != Dirty || rs.NoUpstream {
+		t.Fatalf("tracked: state = %v, NoUpstream = %v, want Dirty following its upstream", rs.State, rs.NoUpstream)
+	}
+	runGit(t, clone, "checkout", "-q", "-b", "spike")
+	rs := CheckContext(t.Context(), clone)
+	if rs.State != Dirty || !rs.NoUpstream || rs.Branch != "spike" {
+		t.Fatalf("local: state = %v on %q, NoUpstream = %v, want Dirty without upstream", rs.State, rs.Branch, rs.NoUpstream)
+	}
+}
+
 func TestCheckNotCloned(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, ".git"), "gitdir: nonexistent-worktree-metadata\n")

@@ -341,6 +341,7 @@ export interface StatusResult {
   problem?: ProblemDTO;
   branch?: string;
   head?: string;
+  noUpstream?: boolean;
   isDefault?: boolean;
   checkedAt?: string;
   worktrees?: WorktreeDTO[];

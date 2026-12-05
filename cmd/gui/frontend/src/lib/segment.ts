@@ -7,6 +7,9 @@ export interface SegmentState {
   status: string;
   branch?: string;
   head?: string;
+  // The branch follows no branch on the server, whatever its status says:
+  // a dirty local branch reports "dirty", not "no upstream".
+  noUpstream?: boolean;
   isDefault?: boolean;
   ahead?: number;
   behind?: number;
@@ -71,14 +74,14 @@ export function segmentOf(state: SegmentState | undefined): Segment | null {
   const behind = state.behind ?? 0;
   const modified = state.modified ?? 0;
   const untracked = state.untracked ?? 0;
-  const upstream = COMPARED.has(status) && !detached;
+  const upstream = COMPARED.has(status) && !detached && !state.noUpstream;
   const sync = upstream && ahead === 0 && behind === 0;
   const name = detached ? (state.head ?? '') : state.branch;
 
   let colour: string;
   if (WORDED.has(status)) colour = status;
   else if (modified + untracked > 0) colour = 'dirty';
-  else if (detached || noUpstream) colour = 'no upstream';
+  else if (detached || noUpstream || state.noUpstream) colour = 'no upstream';
   else if (status === 'diverged' || (ahead > 0 && behind > 0)) colour = 'diverged';
   else if (behind > 0) colour = 'behind';
   else if (ahead > 0) colour = 'ahead';

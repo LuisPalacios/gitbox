@@ -32,6 +32,19 @@ test('a clone that follows origin carries the upstream mark; one without it does
   assert.equal(seg({ status: 'no upstream', isDefault: true }).upstream, false);
 });
 
+test('a dirty branch without upstream has no mark and no ≡, and stays orange', () => {
+  const dirty = seg({ status: 'dirty', branch: 'spike', isDefault: false, noUpstream: true, modified: 2, untracked: 1 });
+  assert.deepEqual([dirty.upstream, dirty.sync, dirty.colour], [false, false, 'dirty']);
+  assert.equal(s.segmentText(dirty, 'detached'), 'spike ~2 ?1');
+  assert.deepEqual(dirty.symbols, ['changed', 'untracked']);
+  // Positive control: the same clone following origin is in sync.
+  const tracked = seg({ status: 'dirty', branch: 'spike', isDefault: false, modified: 2, untracked: 1 });
+  assert.equal(s.segmentText(tracked, 'detached'), 'spike ≡ ~2 ?1');
+  // An absent field keeps today's meaning; a clean one marked so turns grey.
+  assert.equal(seg({ status: 'clean', noUpstream: false }).upstream, true);
+  assert.equal(seg({ status: 'clean', noUpstream: true }).colour, 'no upstream');
+});
+
 test('a detached HEAD shows its short commit id, or the word when it is unknown', () => {
   const known = seg({ status: 'no upstream', branch: '(detached)', head: 'abc1234', isDefault: undefined });
   assert.deepEqual([known.label, known.detached, known.upstream, known.sync], ['abc1234', true, false, false]);

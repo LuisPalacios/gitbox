@@ -251,6 +251,8 @@
     const parts = [seg.name || tr('repo.detached')];
     if (seg.detached) parts.push(tr('status.detached'));
     if (seg.word || (state.status === 'no upstream' && !seg.detached)) parts.push(tr(presentation.labelKey, presentation.vars));
+    // A dirty branch without upstream reports "dirty": still name the case.
+    else if (state.noUpstream && !seg.detached) parts.push(tr(state.isDefault === false ? 'repo.localBranch' : 'repo.noUpstream'));
     if (seg.behind > 0) parts.push(tr('row.seg.behind', { n: seg.behind }));
     if (seg.ahead > 0) parts.push(tr('row.seg.ahead', { n: seg.ahead }));
     if (seg.sync) parts.push(tr('row.seg.upToDate'));

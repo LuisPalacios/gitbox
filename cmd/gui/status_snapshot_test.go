@@ -184,7 +184,7 @@ func TestStatusSnapshot_FreshSnapshotShowsAtOnceAndThePlannerDecides(t *testing.
 			row.State, row.Behind = status.Behind, 2
 		}
 		if row.Repo == "org/repo-0" {
-			row.State, row.Branch, row.Head = status.NoUpstream, "(detached)", "1a2b3c4"
+			row.State, row.Branch, row.Head, row.NoUpstream = status.NoUpstream, "(detached)", "1a2b3c4", true
 		}
 	}
 	f.fullRefreshAndQuit()
@@ -205,8 +205,8 @@ func TestStatusSnapshot_FreshSnapshotShowsAtOnceAndThePlannerDecides(t *testing.
 	}
 	// A detached clone keeps the short commit id its segment shows (#569).
 	detached := snap.StatusResume.Rows[slices.IndexFunc(snap.StatusResume.Rows, func(r StatusResult) bool { return r.Repo == "org/repo-0" })]
-	if detached.Branch != "(detached)" || detached.Head != "1a2b3c4" {
-		t.Fatalf("the detached row lost its commit id: %+v", detached)
+	if detached.Branch != "(detached)" || detached.Head != "1a2b3c4" || !detached.NoUpstream || behind.NoUpstream {
+		t.Fatalf("the detached row lost its commit id or upstream: %+v", detached)
 	}
 	if err := a.fetchAllRepos(); err != nil {
 		t.Fatal(err)
