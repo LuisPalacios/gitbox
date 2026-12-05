@@ -90,3 +90,14 @@ test('who saved it, the bars and the neighbours', () => {
   assert.equal(vd.neighbour(rows, 'z', 1), '');
   assert.equal(vd.providerName('gitlab'), 'GitLab');
 });
+
+test('a file opens at its own diff on each provider', async () => {
+  // GitHub's anchor for this path, read from a real commit page of the repo.
+  assert.equal(await vd.fileAnchor('github', 'docs/release-notes.md'), '#diff-335380bcba1c52cf710d58b3799901d23af56212720c334ab4ef42786efc9a4f');
+  assert.equal(await vd.fileAnchor('gitlab', 'docs/release-notes.md'), '#5bcc1835c6683c398c160fcdd93358bfed8ff43d');
+  assert.equal(await vd.fileAnchor('gitea', 'docs/release-notes.md'), '#diff-5bcc1835c6683c398c160fcdd93358bfed8ff43d');
+  assert.equal(await vd.fileAnchor('forgejo', 'docs/release-notes.md'), '#diff-5bcc1835c6683c398c160fcdd93358bfed8ff43d');
+  assert.equal(await vd.fileAnchor('bitbucket', 'docs/a b.md'), '#chg-docs/a%20b.md');
+  assert.equal(await vd.fileAnchor('other', 'docs/release-notes.md'), '');
+  assert.equal(await vd.fileAnchor(undefined, 'x'), '');
+});

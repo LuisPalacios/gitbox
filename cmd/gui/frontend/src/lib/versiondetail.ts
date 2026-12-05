@@ -120,6 +120,27 @@ export const DETAIL_TERMS = {
 } as const;
 
 // providerName is the provider's display name for "View on <provider>".
+// fileAnchor is the fragment that opens one file of a version on the
+// provider's commit page, built from the file's path the way each provider
+// names its diffs: GitHub "diff-" and the path's SHA-256, GitLab the path's
+// SHA-1, Gitea and Forgejo "diff-" and the SHA-1, Bitbucket "chg-" and the
+// path. Another provider gets no fragment, so the page opens at its top.
+export async function fileAnchor(provider: string | undefined, path: string): Promise<string> {
+  switch (provider) {
+    case 'github': return `#diff-${await hexDigest('SHA-256', path)}`;
+    case 'gitlab': return `#${await hexDigest('SHA-1', path)}`;
+    case 'gitea':
+    case 'forgejo': return `#diff-${await hexDigest('SHA-1', path)}`;
+    case 'bitbucket': return `#chg-${encodeURI(path)}`;
+    default: return '';
+  }
+}
+
+async function hexDigest(algorithm: 'SHA-1' | 'SHA-256', text: string): Promise<string> {
+  const digest = await crypto.subtle.digest(algorithm, new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 export function providerName(provider: string | undefined): string {
   switch (provider) {
     case 'github': return 'GitHub';

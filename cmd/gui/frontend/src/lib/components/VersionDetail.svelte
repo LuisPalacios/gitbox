@@ -11,7 +11,7 @@
   import { shortHash } from '../graph';
   import type { Pill } from '../graph';
   import {
-    DETAIL_TERMS, distanceKey, fileBar, providerName, savedByOther, versionLocation, versionState,
+    DETAIL_TERMS, distanceKey, fileAnchor, fileBar, providerName, savedByOther, versionLocation, versionState,
   } from '../versiondetail';
   import type { DetailPlace } from '../versiondetail';
   import ErrorExplanation from './ErrorExplanation.svelte';
@@ -80,6 +80,14 @@
     if (event.key === 'Escape') { event.preventDefault(); onClose(); return; }
     if (event.key === 'ArrowUp' && canNewer) { event.preventDefault(); onMove(-1); }
     if (event.key === 'ArrowDown' && canOlder) { event.preventDefault(); onMove(1); }
+  }
+
+  // A published version's file opens the provider's commit page at that
+  // file; the page opens at its top when the provider has no anchor.
+  async function viewFile(path: string) {
+    const url = answer?.webURL;
+    if (!url) return;
+    onView(url + (await fileAnchor(answer?.provider, path)));
   }
 
   const kindMark = (kind: string) => (kind === 'A' ? '+' : kind === 'D' ? '−' : kind === 'R' || kind === 'C' ? '→' : '~');
@@ -203,7 +211,11 @@
             {@const bar = fileBar(f, largest)}
             <li class="vd-file">
               <span class="vd-kind k-{f.kind}" title={$t(`version.kind.${f.kind}`)} aria-label={$t(`version.kind.${f.kind}`)}>{kindMark(f.kind)}</span>
-              <span class="vd-path" translate="no" title={f.oldPath ? `${f.oldPath} → ${f.path}` : f.path}>{#if f.oldPath}<span class="old">{`${f.oldPath} → `}</span>{/if}{f.path}</span>
+              {#if answer?.webURL}
+                <button type="button" class="vd-path vd-path-link" translate="no" title={`${f.oldPath ? `${f.oldPath} → ${f.path}` : f.path}\n${$t('version.fileView', { provider: providerName(answer.provider) })}`} on:click={() => viewFile(f.path)}>{#if f.oldPath}<span class="old">{`${f.oldPath} → `}</span>{/if}{f.path}</button>
+              {:else}
+                <span class="vd-path" translate="no" title={f.oldPath ? `${f.oldPath} → ${f.path}` : f.path}>{#if f.oldPath}<span class="old">{`${f.oldPath} → `}</span>{/if}{f.path}</span>
+              {/if}
               {#if f.binary}
                 <span class="vd-bin">{$t('version.binary')}</span>
               {:else}
@@ -342,6 +354,8 @@
   .vd-kind.k-A { color: #2da44e; } .vd-kind.k-D { color: #cf222e; }
   .vd-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); font-size: 11.5px; direction: ltr; }
   .vd-path .old { color: var(--text-muted); }
+  .vd-path-link { min-width: 0; padding: 0; border: none; background: none; font-family: inherit; text-align: left; cursor: pointer; }
+  .vd-path-link:hover, .vd-path-link:focus-visible { color: var(--marker); text-decoration: underline; outline: none; }
   .vd-counts { font-size: 11px; white-space: nowrap; }
   .vd-bin { grid-column: 3 / 5; font-size: 11px; color: var(--text-muted); justify-self: end; }
   .vd-bar-track { display: flex; height: 6px; border-radius: 3px; background: var(--bg-hover); overflow: hidden; }

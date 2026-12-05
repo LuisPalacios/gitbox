@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { createHash } from 'node:crypto'
 import { mount } from '../testing/mount.mjs'
 
 // The History's version detail (#574): a left click opens a version beside
@@ -133,6 +134,7 @@ test('the blocks: state, identity, place, files and parents (#574)', async (t) =
   assert.equal(screen.queryByRole('button', { name: /Switch to/ }), null)
   assert.doesNotMatch(text, /stays in your terminal/)
   assert.equal(screen.queryByRole('button', { name: /View on/ }), null, 'an unpublished version has no provider page')
+  assert.equal(ui.detail().querySelector('.vd-path-link'), null, 'nor do its files')
 
   await ui.open(2)
   text = ui.detail().textContent
@@ -240,6 +242,13 @@ test('the actions: switch through the menu checks, the provider page, copy and m
 
   await fireEvent.click(screen.getByRole('button', { name: 'View on GitLab' }))
   await waitFor(() => assert.deepEqual(switched.at(-1), ['open', `https://forge.example/team/repo/-/commit/${hash(2)}`]))
+
+  // A file opens the same page at its own diff: GitLab names it by the
+  // path's SHA-1.
+  const anchor = createHash('sha1').update('src/app.go').digest('hex')
+  await fireEvent.click(ui.detail().querySelector('.vd-path-link'))
+  await waitFor(() => assert.deepEqual(switched.at(-1), ['open', `https://forge.example/team/repo/-/commit/${hash(2)}#${anchor}`]))
+  assert.match(ui.detail().querySelector('.vd-path-link').title, /src\/app\.go\nView this file on GitLab/)
 
   // Copy, the provider page and ⋯ sit in the top that stays in view, with
   // the title under them; the foot keeps only the switch.
