@@ -166,10 +166,6 @@
   /* Same fade as a calm clone row, so the launchers look alike. */
   .worktree-row.calm { opacity: 0.75; }
   .worktree-row.calm:hover, .worktree-row.calm:focus-within { opacity: 1; }
-  /* The launchers tighten with the clone rows' first stage (#569). */
-  @container content (max-width: 800px) {
-    .launch-group { gap: 1px; }
-  }
   @container content (max-width: 620px) {
     .worktree-row { gap: 4px; --indent: 12px; }
     .path { display: none; }
@@ -179,4 +175,12 @@
     .branch-badge, .tag, .words { min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
     .worktree-row.calm .words.muted { display: none; }
   }
+  /* The launchers follow the clone rows' stages (#569, lib/compact.ts):
+     tighter at stage 1, and at the squeeze (stage 5) the gaps close, the
+     icon buttons narrow to 24px and the indent tightens, so both rows stay
+     in line. */
+  :global(.compact-rows.c1) .launch-group { gap: 1px; }
+  :global(.compact-rows.c5) .worktree-row { gap: 3px; --indent: 8px; padding-right: 3px; }
+  :global(.compact-rows.c5) .launch-group { gap: 0; }
+  :global(.compact-rows.c5) .launch-group .icon-btn, :global(.compact-rows.c5) .fetch-slot { width: 24px; }
 </style>

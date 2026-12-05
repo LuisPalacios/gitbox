@@ -547,7 +547,7 @@
   /* The name takes the room left. The right block compacts in stages as
      the list narrows (below), so the name keeps its text; only the longest
      names lose a few characters, as a last resort. */
-  .repo-name { font-size: 13px; color: var(--text-repo); flex: 1 1 0; min-width: 7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .repo-name { font-size: 13px; color: var(--text-repo); flex: 1 1 0; min-width: 4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* The right block: badges, segment or words, Pull or Clone, launchers.
      Only the segment and the words may shrink. */
   .row-end { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; white-space: nowrap; }
@@ -586,7 +586,9 @@
     display: inline-flex; align-items: center; gap: 4px;
     padding: 3px 10px; background: transparent; border: 1px solid var(--border);
     color: var(--text-secondary); border-radius: 5px; cursor: pointer;
-    font-size: 11px; font-weight: 500; transition: all 0.15s; flex-shrink: 0;
+    font-size: 11px; font-weight: 500; flex-shrink: 0;
+    /* Colours only: a stage change must not animate the size it measures. */
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
   }
   .btn-action:hover { background: var(--bg-hover); color: var(--text-primary); border-color: var(--border-hover); }
   .btn-fetch:disabled { opacity: 1; }
@@ -631,25 +633,7 @@
   /* After ↑ or ↓ the open row alone stands out until the mouse moves. */
   :global(.key-nav) .repo-row-clickable:not(.repo-row-open):hover { background: transparent; }
   .repo-row-open, .repo-row-open:hover { background: var(--bg-hover); box-shadow: inset 3px 0 0 var(--accent, #4B95E9); }
-  /* ── Narrow lists: these come last so they win over the rules above. ── */
-  /* A narrow list (small window, sidebar open, or the split divider moved
-     left) compacts the right block in four stages, every row alike, so the
-     clone's name keeps its text. The five launcher icons always stay, and
-     every hover help keeps the full state. The widths are those of the
-     list (its content container). Stage 1 tightens the spacing. */
-  @container content (max-width: 800px) {
-    .row-end { gap: 4px; }
-    .launch-group { gap: 1px; }
-    .seg { padding: 1px 5px; }
-  }
-  /* Stage 2: the PR badges keep their emoji and Pull its arrow; the counts
-     and the word move into their hover help. */
-  @container content (max-width: 760px) {
-    .pr-count, .pull-text { display: none; }
-    .pr-badge { padding: 1px 4px; }
-    .pull-icon { display: inline-flex; }
-    .btn-pull { padding: 3px 5px; }
-  }
+  /* ── Narrow lists ── */
   /* The notes repeat what the status and button tooltips say, and a healthy
      row's green dot already says "up to date". */
   @container content (max-width: 620px) {
@@ -658,19 +642,41 @@
     .repo-row.calm .status-text { display: none; }
     .row-end > .status-text, .container-badge { min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
   }
+  /* Just-in-time compaction (lib/compact.ts): when the right block is about
+     to touch a clone's name, the list takes the next stage, c1 to c5, every
+     row alike. The classes add up, so a later stage keeps the earlier ones.
+     The five launchers always stay, and every hover help keeps the full
+     state. Stage 1 tightens the spacing. */
+  :global(.compact-rows.c1) .row-end { gap: 4px; }
+  :global(.compact-rows.c1) .launch-group { gap: 1px; }
+  :global(.compact-rows.c1) .seg { padding: 1px 5px; }
+  /* Stage 2: the PR badges keep their emoji and Pull its arrow; the counts
+     and the word move into their hover help. */
+  :global(.compact-rows.c2) .pr-count, :global(.compact-rows.c2) .pull-text { display: none; }
+  :global(.compact-rows.c2) .pr-badge { padding: 1px 4px; }
+  :global(.compact-rows.c2) .pull-icon { display: inline-flex; }
+  :global(.compact-rows.c2) .btn-pull { padding: 3px 5px; }
   /* Stage 3: the segment keeps its coloured symbols and counts; the branch
      and the mark stay in its hover help. A segment with no symbols keeps
      its state glyph. */
-  @container content (max-width: 720px) {
-    .seg-paren, .seg-mark, .seg-branch, .seg-tilde { display: none; }
-    .seg-bare .seg-glyph { display: inline; }
-  }
+  :global(.compact-rows.c3) .seg-paren, :global(.compact-rows.c3) .seg-mark,
+  :global(.compact-rows.c3) .seg-branch, :global(.compact-rows.c3) .seg-tilde { display: none; }
+  :global(.compact-rows.c3) .seg-bare .seg-glyph { display: inline; }
   /* Stage 4: one coloured glyph for the state. */
-  @container content (max-width: 560px) {
-    .seg > * { display: none; }
-    .seg > .seg-glyph { display: inline; }
-    .seg { padding: 1px 4px; }
-    .row-end > .seg { flex: none; }
-    .repo-name { min-width: 4rem; }
-  }
+  :global(.compact-rows.c4) .seg > * { display: none; }
+  :global(.compact-rows.c4) .seg > .seg-glyph { display: inline; }
+  :global(.compact-rows.c4) .seg { padding: 1px 4px; }
+  :global(.compact-rows.c4) .row-end > .seg { flex: none; }
+  /* Stage 5, the squeeze: the gaps close, the icon buttons narrow from 28
+     to 24px around the same 18px art, the indent tightens and the account
+     pill gives way. Past it the longest name loses a little text, and the
+     list stops narrowing at --list-min. */
+  :global(.compact-rows.c5) .repo-row { gap: 3px; --indent: 8px; padding-right: 3px; }
+  :global(.compact-rows.c5) .row-end { gap: 1px; }
+  :global(.compact-rows.c5) .launch-group { gap: 0; }
+  :global(.compact-rows.c5) .launch-group .icon-btn { width: 24px; }
+  :global(.compact-rows.c5) .pr-badge { padding: 1px 2px; }
+  :global(.compact-rows.c5) .btn-pull { padding: 3px 3px; }
+  :global(.compact-rows.c5) .seg { padding: 1px 3px; }
+  :global(.compact-rows.c5) .acct-pill { max-width: 6rem; overflow: hidden; text-overflow: ellipsis; }
 </style>

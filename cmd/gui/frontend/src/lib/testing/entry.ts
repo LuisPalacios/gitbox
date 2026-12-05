@@ -47,3 +47,5 @@ export { registerGraphAction } from '../graphActions'
 export { themeStore } from '../stores'
 export { statusColor } from '../status'
 export { HINT_DELAY_MS } from '../hint'
+// The clone list's just-in-time compaction (#569).
+export { compactRows } from '../compact'

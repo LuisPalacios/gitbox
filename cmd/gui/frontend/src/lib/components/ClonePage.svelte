@@ -11,6 +11,7 @@
   import type { RowProps } from './RepoRow.svelte';
   import RepoDetail from './RepoDetail.svelte';
   import CloneLayoutSwitch from './CloneLayoutSwitch.svelte';
+  import { compactRows } from '../compact';
 
   // "source/repo": the source key has no slash, the repo name may.
   export let repoKey: string;
@@ -39,7 +40,7 @@
   <header class="clone-head">
     <button bind:this={back} type="button" class="clone-back" title={$t('detail.backTip')} on:click={onBack}><span aria-hidden="true">←</span> {$t('detail.back')}</button>
     {#if cover}
-      <div class="clone-row">
+      <div class="clone-row" use:compactRows={{ publishMin: false }}>
         <RepoRow {...shared} activateRepoRow={() => {}} {sourceKey} rowSourceKey={sourceKey} {repoName} depth={0} childCount={0} descendants={[]}
           rowAccountKey={accountKey || sourceKey} {repoKey} isContainer={!!$sources[sourceKey]?.repos[repoName]?.container} {state}
           rowOpensDetail={false} showAccount />
