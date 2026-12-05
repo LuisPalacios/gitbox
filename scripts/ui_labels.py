@@ -12,7 +12,7 @@ never bold labels. Three kinds of span are not labels and are skipped:
 
 - a run-in heading, whose text ends in `:`, `.` or `?` inside the bold;
 - an icon, a span without letters (`✕`, `⋯`, `+`);
-- a key or chord, such as `Esc`, `Tab`, `Ctrl+B`, `⌘B` or `Shift+→`.
+- a key or chord, such as `Esc`, `Tab`, `Ctrl+B`, `⌘B`, `Shift+→` or `Mayús+Tab`.
 
 A span may quote a menu path (`A → B`, `A › B`) or a composed label
 (`N local changes · protected`): each part must then be a label. Catalog
@@ -48,7 +48,7 @@ WORDS = r"\S+(?: \S+){0,3}"
 PATH = re.compile(r" [→›] ")
 PARTS = re.compile(r" · ")
 KEY_NAMES = {
-    "esc", "enter", "intro", "tab", "space", "espacio", "home", "inicio", "end", "fin",
+    "esc", "enter", "intro", "tab", "space", "espacio", "home", "inicio", "end", "fin", "mayús",
     "ctrl", "shift", "alt", "option", "cmd", "⌘", "click", "clic", "←", "→", "↑", "↓",
 }
 

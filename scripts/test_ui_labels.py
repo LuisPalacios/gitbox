@@ -63,7 +63,7 @@ SPANISH = """# Guía
 
 **Pull de todo** y **Preferencias › Raíces de clonado**; una fila dice **N cambios locales · protegidos**.
 **Ocultar forks**, **Fusionadas**, **Preferido**, **Comprobando…**, **Permisos requeridos** y **No se alcanza**.
-Pulsa **Esc** o **Intro**, y **GitHub**.
+Pulsa **Esc**, **Intro** o **Mayús+Tab**, y **GitHub**.
 """
 IGNORE = """# Names the app shows verbatim.
 GitHub
