@@ -2,6 +2,13 @@ module github.com/LuisPalacios/gitbox
 
 go 1.26.1
 
+// Go 1.23 stopped treating Windows directory junctions as symbolic links:
+// filepath.EvalSymlinks fails on a path through one and Lstat reports it as
+// irregular. Git resolves junctions, and gitbox compares its paths with the
+// ones Git reports, so it keeps the earlier behaviour. The junction test in
+// pkg/pathkey fails on Windows if this setting stops taking effect.
+godebug winsymlink=0
+
 require (
 	github.com/wailsapp/wails/v2 v2.16.0
 	golang.org/x/crypto v0.56.0

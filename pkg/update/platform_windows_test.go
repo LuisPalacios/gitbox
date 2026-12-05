@@ -120,7 +120,13 @@ func TestWindowsExecutable_RunningUpdateAndStartupCleanup(t *testing.T) {
 }
 
 func TestInstallElevatedPayload_SecondTransactionCleansOnlyRecordedBackup(t *testing.T) {
-	exe := filepath.Join(t.TempDir(), windowsExecutableName)
+	// The elevated install refuses a path through a reparse point, so the
+	// test works in the resolved folder even when TEMP sits under a junction.
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	exe := filepath.Join(dir, windowsExecutableName)
 	writeFile(t, exe, "first version")
 	unrelated := exe + ".old"
 	writeFile(t, unrelated, "legacy backup")
