@@ -68,6 +68,7 @@ export function createStoreBundle(id = '') {
             failedOperation: existing?.failedOperation === 'fetch' && existing.path === r.path && status !== 'not cloned' ? 'fetch' : undefined,
             pullSkipped: status === 'dirty' && existing?.pullSkipped === 'dirty' ? 'dirty' : undefined,
             branch: r.branch,
+            head: r.head,
             isDefault: r.isDefault,
             checkedAt: r.checkedAt,
             repairWarnings: status !== 'not cloned' && (!existing?.path || existing.path === r.path) ? existing?.repairWarnings : undefined,

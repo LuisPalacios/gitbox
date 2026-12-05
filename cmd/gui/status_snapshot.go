@@ -62,6 +62,7 @@ type snapshotRow struct {
 	Untracked int    `json:"untracked"`
 	Conflicts int    `json:"conflicts"`
 	Branch    string `json:"branch,omitempty"`
+	Head      string `json:"head,omitempty"`
 	IsDefault *bool  `json:"isDefault,omitempty"`
 	CheckedAt string `json:"checkedAt,omitempty"`
 	// RefsAt is the last fetch that succeeded, ExistenceAt the last check
@@ -160,7 +161,7 @@ func (s *localSession) saveStatusSnapshot() {
 		key := statusRepoKey{row.Source, row.Repo}
 		out := snapshotRow{Source: row.Source, Repo: row.Repo, Account: row.Account, Path: row.Path, State: row.State,
 			Ahead: row.Ahead, Behind: row.Behind, Modified: row.Modified, Untracked: row.Untracked, Conflicts: row.Conflicts,
-			Branch: row.Branch, IsDefault: row.IsDefault, CheckedAt: row.CheckedAt, Gone: s.upstreamGone[row.Source+"/"+row.Repo]}
+			Branch: row.Branch, Head: row.Head, IsDefault: row.IsDefault, CheckedAt: row.CheckedAt, Gone: s.upstreamGone[row.Source+"/"+row.Repo]}
 		if check := s.statusNetwork[key]; check.identity.path == row.Path && check.identity.account == row.Account {
 			out.RefsAt, out.ExistenceAt = check.refs.UTC(), check.existence.UTC()
 		}
@@ -245,7 +246,7 @@ func (s *localSession) loadStatusSnapshot() {
 		}
 		resume.rows = append(resume.rows, StatusResult{Source: row.Source, Repo: row.Repo, Account: row.Account, Path: row.Path, State: row.State,
 			Ahead: row.Ahead, Behind: row.Behind, Modified: row.Modified, Untracked: row.Untracked, Conflicts: row.Conflicts,
-			Branch: row.Branch, IsDefault: row.IsDefault, CheckedAt: row.CheckedAt})
+			Branch: row.Branch, Head: row.Head, IsDefault: row.IsDefault, CheckedAt: row.CheckedAt})
 		check := s.networkChecksFor(key, identity)
 		if row.RefsAt.After(check.refs) {
 			check.refs = row.RefsAt

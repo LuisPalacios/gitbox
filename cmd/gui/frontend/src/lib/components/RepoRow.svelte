@@ -53,16 +53,19 @@
 </script>
 
 <script lang="ts">
-  // One clone of the repo list: status shape, PR badges, branch, its words,
-  // launchers, fetch and ⋯.
+  // One clone of the repo list: status shape and name on the left; on the
+  // right one block of PR badges, the status segment (or the state's
+  // words), Pull or Clone, and the launchers, fetch and ⋯ (#569).
   import { tick } from 'svelte';
   import { fade } from 'svelte/transition';
   import { bridge } from '../bridge';
   import { openRepoExternal } from '../external';
   import { launchWithGitHubCLICheck } from '../ghcheck';
   import { pushNotice, errorText } from '../notices';
-  import { repoStates, prSettings, prsByAccount, lookupPRSummary, sources, workspaceMembers, workspaceUnknown, workspaceDiagnostics, themeStore } from '../stores';
-  import { statusColor, rowGlyph, COUNT_BADGES } from '../status';
+  import { repoStates, prSettings, prsByAccount, lookupPRSummary, sources, accounts, workspaceMembers, workspaceUnknown, workspaceDiagnostics, themeStore } from '../stores';
+  import { statusColor, rowGlyph } from '../status';
+  import { segmentOf, type Segment } from '../segment';
+  import { hint, type HintParam } from '../hint';
   import { derivePresentation, CALM_RANK } from '../presentation';
   import { t } from '../i18n';
   import { ro, remoteOff } from '../ro';
@@ -70,7 +73,7 @@
   import { editorOff } from '../remotehost';
   import { onActivateKey } from '../keyboard';
   import LauncherMenu from '../LauncherMenu.svelte';
-  import BrandIcon, { terminalLogo, harnessLogo, editorLogo } from '../BrandIcon.svelte';
+  import BrandIcon, { terminalLogo, harnessLogo, editorLogo, providerLogo } from '../BrandIcon.svelte';
   import UIIcon from '../UIIcon.svelte';
 
   // The row's group, its own source (another account's for a nested clone
@@ -224,14 +227,45 @@
     }
   }
 
+  // The Git command behind a row's Pull, shown verbatim in its hover help.
+  const PULL_COMMAND = 'git pull --ff-only';
+
+  // Why the last pull skipped this clone, if it did.
+  function skipTip(state: RepoState, tr: typeof $t): string {
+    switch (state.pullSkipped) {
+      case 'dirty': return tr('pull.skipDirty');
+      case 'conflict': return tr('pull.skipConflict');
+      case 'inProgress': return tr('pull.skipInProgress');
+      case 'settingsChanged': return tr('pull.skipSettingsChanged');
+    }
+    return '';
+  }
+
+  // The status segment (#569) and its hover help: the branch, what differs
+  // from origin in plain words, why a pull skipped it, and a key of only
+  // the symbols it shows.
+  $: seg = segmentOf(state);
+  $: provider = providerLogo($accounts[rowAccountKey]?.provider || '');
+  $: segHint = seg ? segmentHint(seg, state, $t) : { text: '' };
+  function segmentHint(seg: Segment, state: RepoState, tr: typeof $t): HintParam {
+    const parts = [seg.name || tr('repo.detached')];
+    if (seg.detached) parts.push(tr('status.detached'));
+    if (seg.word || (state.status === 'no upstream' && !seg.detached)) parts.push(tr(presentation.labelKey, presentation.vars));
+    if (seg.behind > 0) parts.push(tr('row.seg.behind', { n: seg.behind }));
+    if (seg.ahead > 0) parts.push(tr('row.seg.ahead', { n: seg.ahead }));
+    if (seg.sync) parts.push(tr('row.seg.upToDate'));
+    if (seg.modified > 0) parts.push(tr('row.seg.changed', { n: seg.modified }));
+    if (seg.untracked > 0) parts.push(tr('row.seg.untracked', { n: seg.untracked }));
+    const skipped = skipTip(state, tr);
+    return {
+      text: parts.join(' · ') + (skipped ? '\n' + skipped : ''),
+      code: seg.symbols.map((s) => tr(`row.segKey.${s}`)).join('  '),
+    };
+  }
   // The words' tooltip splits local changes into changed and untracked files.
   function labelTip(state: RepoState): string {
-    switch (state.pullSkipped) {
-      case 'dirty': return $t('pull.skipDirty');
-      case 'conflict': return $t('pull.skipConflict');
-      case 'inProgress': return $t('pull.skipInProgress');
-      case 'settingsChanged': return $t('pull.skipSettingsChanged');
-    }
+    const skipped = skipTip(state, $t);
+    if (skipped) return skipped;
     if (state.status === 'dirty') return $t('status.changesTip', { m: state.modified || 0, u: state.untracked || 0 });
     return '';
   }
@@ -276,7 +310,9 @@
     on:keydown|stopPropagation><UIIcon name="chevron" /></button>
 {/snippet}
 
-{#snippet quickLaunch(repoKey: string)}
+<!-- The launchers, fetch and ⋯ as one evenly spaced group. Each launcher
+     shows its tool's logo, or a generic icon. -->
+{#snippet launchGroup(repoKey: string)}
   <span class="launch-group">
     {#if quickHarness}
       {@const h = quickHarness}
@@ -293,7 +329,53 @@
       <button class="icon-btn btn-launch" title={$t('launcher.openWith', { name: pr.name })} aria-label={$t('launcher.openWith', { name: pr.name })}
         on:click|stopPropagation={() => openRepoProfile(repoKey, pr.id)}><BrandIcon name={terminalLogo(pr.terminal, pr.shell)} /></button>
     {/if}
+    <button class="icon-btn btn-fetch" on:click|stopPropagation={() => fetchRepo(rowSourceKey, repoName)} title={$t('repo.fetchOrigin')} aria-label={$t('repo.fetchOrigin')} disabled={!!fetchingRepos[repoKey]}><span class="icon-spin" class:spinning={fetchingRepos[repoKey]}><UIIcon name="fetch" /></span></button>
+    <div class="action-menu-container">
+      <button class="icon-btn btn-kebab" on:click|stopPropagation={() => toggleActionMenu(repoKey)} title={$t('repo.actions')} aria-label={$t('repo.actions')} aria-haspopup="menu"><UIIcon name="dots" /></button>
+      {#if actionMenuRepo === repoKey}
+        <div transition:fade={{ duration: 80 }}>
+          <LauncherMenu
+            kind="repo"
+            editors={configEditors}
+            profiles={configProfiles}
+            aiHarnesses={configAIHarnesses}
+            {revealLabel}
+            onOpenBrowser={() => openRepoInBrowser(rowSourceKey, repoName)}
+            onOpenFolder={() => openRepoInExplorer(repoKey)}
+            onOpenApp={(cmd) => openRepoInApp(repoKey, cmd)}
+            onOpenProfile={(id) => openRepoProfile(repoKey, id)}
+            onOpenAIHarness={(h) => openRepoInAIHarness(repoKey, h)}
+            onSweep={() => sweepBranches(rowSourceKey, repoName)}
+            isContainer={isContainerRepo(rowSourceKey, repoName)}
+            onToggleContainer={wsFile || wsPending ? null : () => { closeActionMenu(); toggleContainer(rowSourceKey, repoName); }}
+            onRescanContainer={() => { closeActionMenu(); rescanContainer(); }}
+            onChooseWorkspace={wsFile || wsPending ? () => { closeActionMenu(); chooseWorkspace(rowSourceKey, repoName); } : null}
+            onDelete={() => { closeActionMenu(); askDelete(rowSourceKey, repoName, state.status); }}
+            onDeleteFolder={() => { closeActionMenu(); askDelete(rowSourceKey, repoName, state.status, true); }}
+          />
+        </div>
+      {/if}
+    </div>
   </span>
+{/snippet}
+
+<!-- The status segment, like a shell prompt: (mark branch ↑a ↓b ≡ ✎ ~m ?u),
+     in one colour. Clicking it opens the clone, as the row does. -->
+{#snippet segment(seg: Segment)}
+  <button type="button" class="seg" style="color: {sc(seg.colour)}" use:hint={segHint}>
+    <span class="seg-paren" aria-hidden="true">(</span>
+    {#if seg.upstream}
+      {#if provider}<span class="seg-mark"><BrandIcon name={provider} size={12} /></span>{:else}<span class="seg-mark" aria-hidden="true">☁&#xFE0E;</span>{/if}
+    {/if}
+    <span class="seg-branch" translate="no">{seg.label || $t('repo.detached')}</span>
+    {#if seg.ahead > 0}<span>↑{seg.ahead}</span>{/if}
+    {#if seg.behind > 0}<span>↓{seg.behind}</span>{/if}
+    {#if seg.sync}<span>≡</span>{/if}
+    {#if seg.modified + seg.untracked > 0}
+      <span class="seg-work"><span aria-hidden="true">✎</span>{#if seg.modified > 0}<span>~{seg.modified}</span>{/if}{#if seg.untracked > 0}<span>?{seg.untracked}</span>{/if}</span>
+    {/if}
+    <span class="seg-paren" aria-hidden="true">)</span>
+  </button>
 {/snippet}
 
 <!-- Both PR counts: authored and review requests. -->
@@ -306,7 +388,7 @@
           aria-expanded={openPRPopover === `${repoKey}|authored`}
           aria-controls={openPRPopover === `${repoKey}|authored` ? 'pr-status' : undefined}
           on:click|stopPropagation={(e) => showPRs('authored', e)}
-          title={$t(prSummary.authored.length === 1 ? 'row.prAuthoredOne' : 'row.prAuthored', { n: prSummary.authored.length })}>
+          use:hint={{ text: $t('row.prAuthored', { n: prSummary.authored.length }) }}>
           &#128221; {prSummary.authored.length}
         </button>
       </div>
@@ -317,7 +399,7 @@
           aria-expanded={openPRPopover === `${repoKey}|review`}
           aria-controls={openPRPopover === `${repoKey}|review` ? 'pr-status' : undefined}
           on:click|stopPropagation={(e) => showPRs('review', e)}
-          title={$t(prSummary.reviewRequested.length === 1 ? 'row.prReviewOne' : 'row.prReview', { n: prSummary.reviewRequested.length })}>
+          use:hint={{ text: $t('row.prReview', { n: prSummary.reviewRequested.length }) }}>
           &#128064; {prSummary.reviewRequested.length}
         </button>
       </div>
@@ -364,70 +446,36 @@
               title={$t('row.chooseWorkspaceTip')}>{$t('row.chooseWorkspace')}</button>
     {/if}
   {/if}
-  {#if state.branch === '(detached)'}
-    <span class="branch-badge detached">{$t('repo.detached')}</span>
-  {:else if state.branch && !state.isDefault}
-    <span class="branch-badge">{state.branch}</span>
-  {/if}
-
-  {#if state.status === 'syncing' || state.status === 'cloning'}
-    <div class="progress-track">
-      <div class="progress-fill" style="width:{state.progress}%; background:{sc(state.status)}"></div>
-    </div>
-    <span class="progress-pct" style="color:{sc(state.status)}">{state.progress}%</span>
-  {:else}
-    {#if state.status === 'unknown' || state.status === 'pending'}<span class="status-pending">{$t(presentation.labelKey)}</span>{/if}
-    {#if state.status !== 'unknown' && state.status !== 'pending'}
-    {@render prBadges()}
-    <span class="status-badges">
-      {@render words()}
-      {#if presentation.badges}
-        {#each COUNT_BADGES as b}
-          {#if state[b.field] > 0}<span class="sbadge" style="color:{sc(b.color)}" title="{state[b.field]} {$t(b.word)}">{b.glyph}{state[b.field]}</span>{/if}
-        {/each}
-      {/if}
-    </span>
-    {#if presentation.primaryAction === 'update'}
-      <button use:ro={'pullRepo'} class="btn-action" on:click|stopPropagation={() => syncRepo(rowSourceKey, repoName)} title={$t('repo.pullTip')}>{$t('repo.pull')} <span class="btn-tag">{$t('repo.ffOnly')}</span></button>
-    {:else if presentation.primaryAction === 'clone'}
-      <button use:ro={'cloneRepo'} class="btn-action" on:click|stopPropagation={() => cloneRepo(rowSourceKey, repoName)}>{$t('repo.clone')}</button>
-    {/if}
-    {/if}
-    {#if !deleteMode && state.status !== 'not cloned' && state.status !== 'root offline'}
-      {@render quickLaunch(repoKey)}
-      <button class="icon-btn btn-fetch" on:click|stopPropagation={() => fetchRepo(rowSourceKey, repoName)} title={$t('repo.fetchOrigin')} aria-label={$t('repo.fetchOrigin')} disabled={!!fetchingRepos[repoKey]}><span class="icon-spin" class:spinning={fetchingRepos[repoKey]}><UIIcon name="fetch" /></span></button>
-      <div class="action-menu-container">
-        <button class="icon-btn btn-kebab" on:click|stopPropagation={() => toggleActionMenu(repoKey)} title={$t('repo.actions')} aria-label={$t('repo.actions')} aria-haspopup="menu"><UIIcon name="dots" /></button>
-        {#if actionMenuRepo === repoKey}
-          <div transition:fade={{ duration: 80 }}>
-            <LauncherMenu
-              kind="repo"
-              editors={configEditors}
-              profiles={configProfiles}
-              aiHarnesses={configAIHarnesses}
-              {revealLabel}
-              onOpenBrowser={() => openRepoInBrowser(rowSourceKey, repoName)}
-              onOpenFolder={() => openRepoInExplorer(repoKey)}
-              onOpenApp={(cmd) => openRepoInApp(repoKey, cmd)}
-              onOpenProfile={(id) => openRepoProfile(repoKey, id)}
-              onOpenAIHarness={(h) => openRepoInAIHarness(repoKey, h)}
-              onSweep={() => sweepBranches(rowSourceKey, repoName)}
-              isContainer={isContainerRepo(rowSourceKey, repoName)}
-              onToggleContainer={wsFile || wsPending ? null : () => { closeActionMenu(); toggleContainer(rowSourceKey, repoName); }}
-              onRescanContainer={() => { closeActionMenu(); rescanContainer(); }}
-              onChooseWorkspace={wsFile || wsPending ? () => { closeActionMenu(); chooseWorkspace(rowSourceKey, repoName); } : null}
-              onDelete={() => { closeActionMenu(); askDelete(rowSourceKey, repoName, state.status); }}
-              onDeleteFolder={() => { closeActionMenu(); askDelete(rowSourceKey, repoName, state.status, true); }}
-            />
-          </div>
-        {/if}
+  <!-- Everything right of the name: one block at the right edge, with no
+       empty slots; the name gives way first when the list is narrow. -->
+  <div class="row-end">
+    {#if state.status === 'syncing' || state.status === 'cloning'}
+      <div class="progress-track">
+        <div class="progress-fill" style="width:{state.progress}%; background:{sc(state.status)}"></div>
       </div>
+      <span class="progress-pct" style="color:{sc(state.status)}">{state.progress}%</span>
+    {:else}
+      {#if state.status === 'unknown' || state.status === 'pending'}
+        <span class="status-pending">{$t(presentation.labelKey)}</span>
+      {:else}
+        {@render prBadges()}
+        {#if seg}{@render segment(seg)}{/if}
+        {#if !seg || seg.word}{@render words()}{/if}
+        {#if presentation.primaryAction === 'update'}
+          <button use:ro={'pullRepo'} use:hint={{ text: $t('repo.pullTip'), code: PULL_COMMAND }} class="btn-action" on:click|stopPropagation={() => syncRepo(rowSourceKey, repoName)}>{$t('repo.pull')}</button>
+        {:else if presentation.primaryAction === 'clone'}
+          <button use:ro={'cloneRepo'} class="btn-action" on:click|stopPropagation={() => cloneRepo(rowSourceKey, repoName)}>{$t('repo.clone')}</button>
+        {/if}
+      {/if}
+      {#if !deleteMode && state.status !== 'not cloned' && state.status !== 'root offline'}
+        {@render launchGroup(repoKey)}
+      {/if}
     {/if}
-  {/if}
-  <!-- Delete mode (#476): the same small ✕ ends every account and clone row. -->
-  {#if deleteMode}
-    <button use:ro={'stopTrackingRepo'} class="icon-btn icon-btn-danger btn-delete-x" on:click|stopPropagation={() => askDelete(rowSourceKey, repoName, state.status)} title={$t('row.stopTracking', { name: repoName })} aria-label={$t('row.stopTracking', { name: repoName })}><UIIcon name="x" /></button>
-  {/if}
+    <!-- Delete mode (#476): the same small ✕ ends every account and clone row. -->
+    {#if deleteMode}
+      <button use:ro={'stopTrackingRepo'} class="icon-btn icon-btn-danger btn-delete-x" on:click|stopPropagation={() => askDelete(rowSourceKey, repoName, state.status)} title={$t('row.stopTracking', { name: repoName })} aria-label={$t('row.stopTracking', { name: repoName })}><UIIcon name="x" /></button>
+    {/if}
+  </div>
 </div>
 {#if state.repairWarnings?.length}
   <div class="repair-warning" style:margin-left={depth * 16 + 20 + 'px'}>
@@ -492,7 +540,25 @@
   }
   .repo-row:hover { background: var(--bg-row-hover); }
   .dot { font-size: 14px; flex-shrink: 0; width: 18px; text-align: center; }
-  .repo-name { font-size: 13px; color: var(--text-repo); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* The name takes the room left and is the first to shorten. */
+  .repo-name { font-size: 13px; color: var(--text-repo); flex: 1 1 0; min-width: 3.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* The right block: badges, segment or words, Pull or Clone, launchers.
+     Only the segment and the words may shrink, after the name. */
+  .row-end { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; white-space: nowrap; }
+  .row-end > * { flex: none; }
+  .row-end > .seg { flex: 0 1 auto; }
+  /* The status segment, a monospace pill in one colour. */
+  .seg {
+    display: inline-flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden;
+    padding: 1px 7px; border: none; border-radius: 10px; background: var(--bg-hover);
+    font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 11px; font-weight: 600; line-height: 1.5; white-space: nowrap; cursor: inherit;
+  }
+  .seg > * { flex: none; }
+  .seg-paren { margin: 0 -2px; }
+  .seg-mark { display: inline-flex; align-items: center; }
+  .seg-branch { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .seg-work { display: inline-flex; align-items: center; gap: 3px; }
   .workspace-stale { opacity: 0.5; }
   .repo-name.ws-member { color: var(--text-workspace); font-weight: 500; }
   .progress-track { width: 110px; height: 4px; background: var(--ring-bg); border-radius: 2px; overflow: hidden; flex-shrink: 0; }
@@ -500,18 +566,17 @@
   .progress-pct { font-size: 11px; width: 32px; text-align: right; flex-shrink: 0; font-weight: 600; }
   .status-text { font-size: 12px; white-space: nowrap; font-weight: 600; display: inline-flex; align-items: center; }
   .safe-note { color: var(--text-muted); font-weight: 500; }
-  .btn-tag { font-size: 10px; color: var(--text-muted); border-left: 1px solid var(--border); padding-left: 6px; margin-left: 2px; }
   /* A narrow content area (small window with the sidebar open): text gives
      way before the actions, so the launchers and ⋯ never get pushed out.
      The notes repeat what the status and button tooltips say, and a healthy
      row's green dot already says "up to date". */
   @container content (max-width: 620px) {
-    .repo-row { gap: 4px; --indent: 12px; }
+    .repo-row, .row-end { gap: 4px; }
+    .repo-row { --indent: 12px; }
     .pr-badge { padding: 2px 5px; gap: 2px; }
-    .repo-name { min-width: 3.5rem; }
-    .safe-note, .btn-tag { display: none; }
+    .safe-note { display: none; }
     .repo-row.calm .status-text { display: none; }
-    .status-text, .container-badge, .branch-badge { min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
+    .row-end > .status-text, .container-badge { min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
   }
   .acct-pill {
     flex: none; padding: 0 6px; border: 1px solid var(--border); border-radius: 5px; background: none;
@@ -530,15 +595,11 @@
   .btn-action:hover { background: var(--bg-hover); color: var(--text-primary); border-color: var(--border-hover); }
   .btn-fetch:disabled { opacity: 1; }
   .icon-spin { display: inline-flex; align-items: center; }
-  /* Repo-row launchers (both modes): icon-only AI, editor and terminal buttons. */
-  .launch-group { display: inline-flex; align-items: center; gap: 1px; flex-shrink: 0; }
+  /* AI, editor, terminal, fetch and ⋯: one group, evenly spaced. */
+  .launch-group { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
   .btn-launch { color: var(--text-secondary); }
   .action-menu-container { position: relative; }
-  .status-badges { display: flex; align-items: center; gap: 6px; }
-  .sbadge { font-size: 11px; font-weight: 600; white-space: nowrap; }
   .status-pending { font-size: 12px; font-weight: 600; color: var(--text-dim); }
-  .branch-badge { font-size: 10px; padding: 1px 5px; border-radius: 3px; background: var(--bg-hover); color: var(--text-dim); white-space: nowrap; }
-  .branch-badge.detached { color: var(--status-error, #D81E5B); }
   /* PR indicators (issue #29) */
   .pr-badge-wrap { display: inline-flex; align-items: center; }
   .pr-badge {
@@ -557,7 +618,8 @@
     transition: background 0.1s, border-color 0.1s, color 0.1s;
   }
   .pr-badge:hover { background: var(--bg-row-hover); color: var(--text-primary); }
-  .pr-badge-authored { color: var(--text-secondary); }
+  /* The authored badge stands a little forward of the review one's tint. */
+  .pr-badge-authored { color: var(--text-primary); border-color: var(--border); }
   .pr-badge-review {
     color: var(--status-error, #D81E5B);
     border-color: rgba(216, 30, 91, 0.4);

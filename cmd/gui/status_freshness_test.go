@@ -180,6 +180,30 @@ func TestStatusResult_DistinguishesLocalBranchFromUnknownDefault(t *testing.T) {
 	}
 }
 
+// A detached clone's short commit id reaches the window as "head"; a
+// clone on a branch sends none (#569).
+func TestStatusResult_CarriesTheDetachedHead(t *testing.T) {
+	for _, tc := range []struct {
+		input status.RepoStatus
+		want  string
+	}{
+		{status.RepoStatus{Branch: "(detached)", Head: "1a2b3c4"}, `"1a2b3c4"`},
+		{status.RepoStatus{Branch: "main"}, ""},
+	} {
+		bytes, err := json.Marshal(toStatusResult(tc.input))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var fields map[string]json.RawMessage
+		if err := json.Unmarshal(bytes, &fields); err != nil {
+			t.Fatal(err)
+		}
+		if got := string(fields["head"]); got != tc.want {
+			t.Fatalf("%s: head = %q, want %q", tc.input.Branch, got, tc.want)
+		}
+	}
+}
+
 // A record never goes backwards: a quick check that began before a fetch
 // cannot undo what the fetch found, neither the upstream gone nor the time
 // of the check, while a newer one applies.

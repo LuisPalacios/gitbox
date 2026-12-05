@@ -60,28 +60,42 @@ Haz clic en la cabecera de una cuenta en **Todos los repos** o **Requiere atenci
 
 ![Filas de clones en los estados habituales (por detrás, al día, no clonado, cambios locales, rama local, por delante y divergido), con una anotación sobre una insignia de rama](../../assets/es/annotated-statuses.png)
 
-Cada fila dice cómo está su clon, con una palabra y un color. La lista usa las palabras cortas de Git. La página del clon, más abajo, usa palabras sencillas para los mismos estados.
+Cada fila termina en un bloque junto a su borde derecho: las insignias de pull requests, un segmento de estado, **Pull** o **Clonar**, y los botones que abren el clon. El segmento se lee como el prompt de una shell, por ejemplo `(main ↓3)`, así que un vistazo basta para ver la rama y su estado. La página del clon, más abajo, usa palabras sencillas para los mismos estados.
 
-- **Al día** (verde): el clon coincide con el servidor.
-- **N por detrás** (magenta): el servidor tiene N versiones nuevas (commits) para este clon. **Pull** las trae.
-- **N cambios locales · protegidos** (naranja): archivos cambiados desde la última versión guardada. Gitbox nunca los toca.
-- **N por delante** (azul): N versiones guardadas aún sin publicar (push).
-- **Divergido**, **Conflicto**, **Upstream eliminado**, **Error** (rojo): algo necesita una mirada más atenta. Haz clic en el nombre para ver los detalles.
-- **No clonado** (gris): el proyecto aún no está en este ordenador. **Clonar** lo descarga.
+El segmento contiene, en este orden:
+
+- El logo del proveedor, cuando la rama sigue a una rama del servidor (su upstream).
+- La rama en la que está el clon, incluida la predeterminada. Un nombre de más de 25 caracteres termina en `…`. Una sola versión en lugar de una rama (un HEAD desacoplado) muestra su id de commit corto, por ejemplo `1a2b3c4`.
+- `↑N` para las versiones guardadas aún sin publicar (push), `↓N` para las versiones nuevas (commits) del servidor, o `≡` cuando ambos lados coinciden.
+- Un lápiz con `~N` archivos cambiados y `?N` archivos nuevos (sin seguimiento), cuando el clon tiene cambios locales. Gitbox nunca los toca.
+
+Todo el segmento toma un solo color, del primer estado que se cumple:
+
+- Naranja: cambios locales.
+- Rojo: divergido, ambos lados tienen versiones nuevas.
+- Magenta: por detrás. **Pull** trae las versiones nuevas.
+- Azul: por delante.
+- Verde: al día.
+- Gris: nada en el servidor con lo que comparar. Al pasar el ratón por el segmento se nombra el caso:
+  - **Rama local**: una rama que solo existe en este ordenador, lo normal para un trabajo nuevo. Un clon sin `origin/HEAD`, `main` ni `master` no tiene una rama predeterminada que Gitbox pueda nombrar, así que sus ramas también aparecen aquí.
+  - **No upstream**: la rama predeterminada no sigue a ninguna rama del servidor y requiere atención.
+  - **HEAD desacoplado**: el clon está en una sola versión, no en una rama. Aparece en **Trabajo local**.
+
+Algunos estados necesitan palabras junto al segmento, o en su lugar:
+
+- **Conflicto**, **Upstream eliminado**, **Error** (rojo): algo necesita una mirada más atenta. Haz clic en el nombre para ver los detalles.
+- **No clonado** (gris): el proyecto aún no está en este ordenador. **Clonar**, en el borde derecho, lo descarga.
 - **Raíz no disponible** (gris): falta la carpeta de los clones, por ejemplo en una unidad desconectada.
-- **Rama local** (verde): una rama que solo existe en este ordenador, lo normal para un trabajo nuevo. Un clon sin `origin/HEAD`, `main` ni `master` no tiene una rama predeterminada que Gitbox pueda nombrar, así que sus ramas también aparecen aquí.
-- **No upstream** (gris): la rama predeterminada no sigue a ninguna rama del servidor y requiere atención.
-- **HEAD desacoplado** (gris): el clon está en una sola versión, no en una rama, así que no hay nada que comparar con el servidor. Aparece en **Trabajo local**.
 
-Una insignia de rama marca un clon que no está en su rama predeterminada. Una insignia roja `desacoplado` marca un HEAD desacoplado. Cuando algunas filas necesitan una acción, las demás se atenúan un poco.
+Al pasar el ratón por el segmento, una insignia de pull requests o **Pull**, aparece una breve tarjeta de ayuda tras una pequeña pausa, y lo mismo al enfocarlos con el teclado. La tarjeta del segmento dice con palabras sencillas qué difiere del servidor, por qué Gitbox omitió un pull y qué significa cada símbolo de la fila. Cuando la lista es estrecha, el nombre del clon se acorta primero. Cuando algunas filas necesitan una acción, las demás se atenúan un poco.
 
 ## Mantener los clones al día
 
 ### Pull de todo
 
-**Pull de todo** pone al día cada clon limpio que va por detrás, y después descarga los proyectos cuya carpeta falta. Ejecuta `git pull --ff-only --no-autostash --prune`, que solo hace avanzar una rama. **Pull** en la tarjeta de una cuenta hace lo mismo para una cuenta. El **Pull** de una fila, marcado **solo FF**, lo hace para un clon.
+**Pull de todo** pone al día cada clon limpio que va por detrás, y después descarga los proyectos cuya carpeta falta. Ejecuta `git pull --ff-only --no-autostash --prune`, que solo hace avanzar una rama. **Pull** en la tarjeta de una cuenta hace lo mismo para una cuenta. El **Pull** de una fila lo hace para un clon. Su tarjeta de ayuda explica el avance rápido (fast-forward) y muestra el `git pull --ff-only` que ejecuta.
 
-Justo antes de cada pull, Gitbox vuelve a comprobar el clon. Omite un clon con cambios locales, conflictos o una operación en curso. Nunca aparta los cambios (stash). Si un editor escribe durante el pull y Git lo rechaza, la fila informa del nuevo trabajo local. Pasa el ratón por el estado para ver por qué Gitbox omitió un clon. El pull de un solo clon también lo dice en un aviso. Mientras se ejecuta un pull, los demás botones de pull están desactivados.
+Justo antes de cada pull, Gitbox vuelve a comprobar el clon. Omite un clon con cambios locales, conflictos o una operación en curso. Nunca aparta los cambios (stash). Si un editor escribe durante el pull y Git lo rechaza, la fila informa del nuevo trabajo local. Pasa el ratón por el segmento de estado para ver por qué Gitbox omitió un clon. El pull de un solo clon también lo dice en un aviso. Mientras se ejecuta un pull, los demás botones de pull están desactivados.
 
 Con **Mostrar plan antes de Pull de todo** activado (empieza desactivado), **Pull de todo** primero muestra cada proyecto y lo que hará. Avisa cuando la última comprobación puede estar desfasada. **Cancelar** cierra el plan. **Continuar** vuelve a comprobar cada actualización y la ejecuta. El resultado cuenta los proyectos omitidos desde que se abrió el plan.
 
@@ -270,7 +284,7 @@ Gitbox solo enumera los worktrees. Crearlos, quitarlos y podarlos sigue siendo c
 
 ## Insignias de pull requests
 
-Con **PR / revisiones** activado, las filas muestran 📝 con las pull requests abiertas de las que la cuenta es autora, y 👀 con las que esperan su revisión. Haz clic en una insignia para recorrerlas en la barra de estado. Ofrece **Siguiente PR**, un enlace a cada una, un enlace a todas las pull requests en el proveedor y **Cerrar**. "La lista puede estar incompleta." significa que el proveedor devolvió una lista parcial.
+Con **PR / revisiones** activado, las filas muestran 📝 con las pull requests abiertas de las que la cuenta es autora, y 👀 con las que esperan su revisión. Al pasar el ratón por una insignia se ve cuántas hay. Haz clic en ella para recorrerlas en la barra de estado. Ofrece **Siguiente PR**, un enlace a cada una, un enlace a todas las pull requests en el proveedor y **Cerrar**. "La lista puede estar incompleta." significa que el proveedor devolvió una lista parcial.
 
 ## Añadir otra cuenta
 

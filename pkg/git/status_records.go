@@ -80,6 +80,11 @@ func parseStatusZ(out string) (statusSnapshot, error) {
 func readStatusHeader(branch *RepoStatus, line string) error {
 	key, value, _ := strings.Cut(line, " ")
 	switch key {
+	case "branch.oid":
+		// An unborn branch has no commit yet and reports "(initial)".
+		if isObjectID(value) {
+			branch.Head = value
+		}
 	case "branch.head", "branch.upstream":
 		if value == "" {
 			return errMalformedStatus

@@ -43,3 +43,7 @@ export { createEventRouter } from '../events'
 // The History graph's action registry (#549): a test adds an action to the
 // mounted module graph's registry.
 export { registerGraphAction } from '../graphActions'
+// The theme, the palette and the hover help delay of the clone row (#569).
+export { themeStore } from '../stores'
+export { statusColor } from '../status'
+export { HINT_DELAY_MS } from '../hint'

@@ -111,27 +111,27 @@
         <button class="icon-btn btn-launch" title={$t('launcher.openWith', { name: pr.name })} aria-label={$t('launcher.openWith', { name: pr.name })}
           on:click|stopPropagation={() => openProfile(pr.id)}><BrandIcon name={terminalLogo(pr.terminal, pr.shell)} /></button>
       {/if}
+      <!-- The clone row's refresh column, kept empty so the launchers line up (#544). -->
+      <span class="fetch-slot" aria-hidden="true"></span>
+      <div class="action-menu-container">
+        <button class="icon-btn btn-kebab" on:click|stopPropagation={() => toggleActionMenu(menuKey)} title={$t('worktree.actions')} aria-label={$t('worktree.actions')} aria-haspopup="menu"><UIIcon name="dots" /></button>
+        {#if actionMenuRepo === menuKey}
+          <div transition:fade={{ duration: 80 }}>
+            <LauncherMenu
+              kind="repo"
+              editors={configEditors}
+              profiles={configProfiles}
+              aiHarnesses={configAIHarnesses}
+              {revealLabel}
+              onOpenFolder={openFolder}
+              onOpenApp={openApp}
+              onOpenProfile={openProfile}
+              onOpenAIHarness={openHarness}
+            />
+          </div>
+        {/if}
+      </div>
     </span>
-    <!-- The clone row's refresh column, kept empty so the launchers line up (#544). -->
-    <span class="fetch-slot" aria-hidden="true"></span>
-    <div class="action-menu-container">
-      <button class="icon-btn btn-kebab" on:click|stopPropagation={() => toggleActionMenu(menuKey)} title={$t('worktree.actions')} aria-label={$t('worktree.actions')} aria-haspopup="menu"><UIIcon name="dots" /></button>
-      {#if actionMenuRepo === menuKey}
-        <div transition:fade={{ duration: 80 }}>
-          <LauncherMenu
-            kind="repo"
-            editors={configEditors}
-            profiles={configProfiles}
-            aiHarnesses={configAIHarnesses}
-            {revealLabel}
-            onOpenFolder={openFolder}
-            onOpenApp={openApp}
-            onOpenProfile={openProfile}
-            onOpenAIHarness={openHarness}
-          />
-        </div>
-      {/if}
-    </div>
   {/if}
 </div>
 
@@ -157,7 +157,9 @@
   .words { font-size: 12px; font-weight: 600; white-space: nowrap; flex: none; }
   .words.muted { color: var(--text-muted); font-weight: 500; }
   .sbadge { font-size: 11px; font-weight: 600; white-space: nowrap; flex: none; }
-  .launch-group { display: inline-flex; align-items: center; gap: 1px; flex-shrink: 0; }
+  /* The clone row's launcher group (#569): AI, editor, terminal, the empty
+     refresh column and ⋯, evenly spaced. */
+  .launch-group { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; margin-left: auto; }
   .btn-launch { color: var(--text-secondary); }
   .fetch-slot { flex: none; width: var(--icon-btn); }
   .action-menu-container { position: relative; }

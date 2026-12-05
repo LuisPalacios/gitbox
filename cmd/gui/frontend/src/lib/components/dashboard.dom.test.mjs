@@ -168,8 +168,9 @@ test('a clone on a detached HEAD leaves Checking and groups as local work (#528)
   const { emit, hydrate, screen, within, waitFor, finish } = await dashboard(t)
   await hydrate()
   const main = within(screen.getByRole('main'))
-  emit('status:updated', 16, '10', [{ ...status(target, 'no upstream'), branch: '(detached)' }, status(saved, 'clean')])
-  await waitFor(() => assert.ok(main.getByText('Detached HEAD')))
+  emit('status:updated', 16, '10', [{ ...status(target, 'no upstream'), branch: '(detached)', head: '1a2b3c4' }, status(saved, 'clean')])
+  // Its status segment names the version by its short commit id (#569).
+  await waitFor(() => assert.ok(main.getByText('1a2b3c4', { selector: '.seg-branch' })))
   assert.equal(main.queryByText('Checking…'), null)
   assert.match(main.getByText('Local work', { selector: '.group-h' }).textContent, /· 1$/)
   await finish()
@@ -376,7 +377,9 @@ test('a config with the retired ui_mode shows every control on first launch', as
   const page = within(main)
   assert.ok(page.getByText(target), 'the row shows the full repo name')
   assert.ok(page.getAllByRole('button', { name: 'Fetch' }).length > 0, 'the rows have no fetch button')
-  assert.ok(page.getByText('FF only'), 'the pull button is not the full one')
+  const rowPull = main.querySelector('.repo-row .btn-action')
+  assert.equal(rowPull?.textContent.trim(), 'Pull', 'the row offers its Pull')
+  assert.ok(rowPull.getAttribute('aria-describedby'), 'the row Pull carries its hover help')
   await fireEvent.click(screen.getByTitle('Preferences'))
   for (const label of ['Terminals', 'Config', 'Maximum fetch age', 'Idle sweep', 'PR / reviews', 'Global gitignore']) {
     assert.ok(screen.getByText(label, { exact: true, selector: 'span' }), `Preferences have no ${label} option`)
@@ -467,7 +470,9 @@ test("an account's Pull plans and runs only that account, names it, and hides in
       }),
     } })
   await hydrate()
-  const pull = screen.getByRole('button', { name: 'Pull' })
+  // The account's Pull, not a clone row's.
+  const accountPull = () => screen.queryAllByRole('button', { name: 'Pull' }).find(button => !button.closest('.repo-row'))
+  const pull = accountPull()
   assert.equal(pull.disabled, false)
   await fireEvent.click(pull)
   assert.deepEqual(completed('PreviewPullAll').args, [account])
@@ -477,7 +482,7 @@ test("an account's Pull plans and runs only that account, names it, and hides in
   assert.deepEqual([planID, scope], ['account-plan', account])
 
   // One pull at a time: neither Pull all nor the account's Pull starts another.
-  assert.equal(screen.getByRole('button', { name: 'Pull' }).disabled, true)
+  assert.equal(accountPull().disabled, true)
   emit('pull:allstart', 15, '9', { run, planID, account, pulls: [row], clones: [] })
   assert.ok((await screen.findByText(new RegExp(`^${account}: .+1`))).closest('footer.status-footer .activity'))
   emit('pull:done', 16, '10', { ...row, run, behindBefore: 2, state: 'clean' })
@@ -486,7 +491,7 @@ test("an account's Pull plans and runs only that account, names it, and hides in
   assert.equal(native.calls.filter(call => call.name === 'PullAll').length, 1)
 
   await fireEvent.click(screen.getByTitle('Delete mode'))
-  assert.equal(screen.queryByRole('button', { name: 'Pull' }), null)
+  assert.equal(accountPull(), undefined)
   await finish()
 })
 

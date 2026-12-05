@@ -122,6 +122,22 @@ func TestCheck_DetachedHead(t *testing.T) {
 	if rs.IsDefault {
 		t.Error("expected IsDefault = false for detached HEAD")
 	}
+	// The row names the version it sits on by its short commit id.
+	out, err := exec.Command("git", "-C", clone, "rev-parse", "--short=7", "HEAD").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := strings.TrimSpace(string(out))
+	if len(want) != 7 || rs.Head != want {
+		t.Errorf("head = %q, want %q", rs.Head, want)
+	}
+}
+
+func TestCheck_HeadOnlyWhenDetached(t *testing.T) {
+	clone, _ := initTestRepo(t)
+	if rs := CheckContext(t.Context(), clone); rs.Branch == "(detached)" || rs.Head != "" {
+		t.Errorf("branch %q carries head %q, want none on a branch", rs.Branch, rs.Head)
+	}
 }
 
 func TestCheckDirty(t *testing.T) {
