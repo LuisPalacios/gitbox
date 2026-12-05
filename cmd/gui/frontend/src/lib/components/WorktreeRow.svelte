@@ -35,6 +35,11 @@
   export let fadeHealthy = false;
 
   $: w = row.worktree;
+  // The hover help holds what a narrow list hides: the folder, the branch
+  // and the state in words.
+  $: branchWord = w.detached ? $t('worktree.detached') : w.branch || '';
+  $: stateWord = row.state === 'changes' ? $t('worktree.changes') : row.state === 'unknown' ? $t('worktree.unknown') : $t('worktree.clean');
+  $: tip = row.state === 'missing' ? $t('worktree.missingTip') : [$t('worktree.tip', { path: w.path }), branchWord, w.locked ? $t('worktree.locked') : '', stateWord].filter(Boolean).join(' · ');
   $: calm = fadeHealthy && row.state === 'clean';
   $: sc = (s: string) => statusColor(s, $themeStore);
   $: quickHarness = configAIHarnesses[0] || null;
@@ -72,18 +77,18 @@
 </script>
 
 <div class="worktree-row" class:missing={row.state === 'missing'} class:calm style="--depth: {depth}"
-  title={row.state === 'missing' ? $t('worktree.missingTip') : $t('worktree.tip', { path: w.path })}>
+  title={tip}>
   <span class="glyph" aria-hidden="true">⎇</span>
   <span class="name">{row.name}</span>
   <span class="path" translate="no">{w.path}</span>
   {#if w.detached}
-    <span class="branch-badge detached">{$t('worktree.detached')}</span>
+    <span class="branch-badge detached"><span class="long">{$t('worktree.detached')}</span><span class="short" translate="no">HEAD</span></span>
   {:else if w.branch}
     <span class="branch-badge" translate="no">{w.branch}</span>
   {/if}
   {#if w.locked}<span class="tag" title={$t('worktree.lockedTip')}>{$t('worktree.locked')}</span>{/if}
   {#if row.state === 'missing'}
-    <span class="words" style="color: {sc('error')}">{$t('worktree.missing')}</span>
+    <span class="words gone" style="color: {sc('error')}">{$t('worktree.missing')}</span>
   {:else if row.state === 'changes'}
     <span class="words" style="color: {sc('dirty')}" title={$t('status.changesTip', { m: w.modified || 0, u: w.untracked || 0 })}>{$t('worktree.changes')}</span>
     {#if w.modified}<span class="sbadge" style="color: {sc('dirty')}">✎{w.modified}</span>{/if}
@@ -148,11 +153,13 @@
     border-left: 2px solid var(--border); opacity: 0.6;
   }
   .glyph { flex: none; width: 18px; text-align: center; font-size: 13px; color: var(--text-muted); }
-  .name { font-size: 12.5px; color: var(--text-repo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 3rem; }
-  .path { flex: 1; min-width: 0; font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* The name keeps its text; the path only takes the room it leaves. */
+  .name { flex: 0 1 auto; font-size: 12.5px; color: var(--text-repo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 3rem; }
+  .path { flex: 1 1 0; min-width: 0; font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .missing .name { color: var(--text-muted); text-decoration: line-through; }
   .branch-badge { font-size: 10px; padding: 1px 5px; border-radius: 3px; background: var(--bg-hover); color: var(--text-dim); white-space: nowrap; flex: none; }
   .branch-badge.detached { color: var(--status-error, #D81E5B); }
+  .branch-badge .short { display: none; }
   .tag { font-size: 10px; color: var(--text-secondary); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; white-space: nowrap; flex: none; }
   .words { font-size: 12px; font-weight: 600; white-space: nowrap; flex: none; }
   .words.muted { color: var(--text-muted); font-weight: 500; }
@@ -175,11 +182,21 @@
     .branch-badge, .tag, .words { min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
     .worktree-row.calm .words.muted { display: none; }
   }
-  /* The launchers follow the clone rows' stages (#569, lib/compact.ts):
-     tighter at stage 1, and at the squeeze (stage 5) the gaps close, the
-     icon buttons narrow to 24px and the indent tightens, so both rows stay
-     in line. */
+  /* A worktree follows the clone rows' stages (#569, lib/compact.ts), step
+     for step, and its hover help keeps what each step hides. Stage 1: the
+     path goes and the launchers tighten. Stage 2: the state's words go and
+     the counts (✎ ? ⚡) stay. Stage 3: the branch goes, as the clone's
+     segment drops its own; a detached HEAD keeps a short mark. At the
+     squeeze (stage 5) the gaps close, the icon buttons narrow to 24px and
+     the indent tightens, so both rows stay in line. */
+  :global(.compact-rows.c1) .path { display: none; }
+  :global(.compact-rows.c1) .name { flex: 1 1 auto; }
   :global(.compact-rows.c1) .launch-group { gap: 1px; }
+  :global(.compact-rows.c2) .words:not(.gone) { display: none; }
+  :global(.compact-rows.c3) .branch-badge:not(.detached) { display: none; }
+  :global(.compact-rows.c3) .branch-badge .long { display: none; }
+  :global(.compact-rows.c3) .branch-badge .short { display: inline; }
+  :global(.compact-rows.c3) .tag { display: none; }
   :global(.compact-rows.c5) .worktree-row { gap: 3px; --indent: 8px; padding-right: 3px; }
   :global(.compact-rows.c5) .launch-group { gap: 0; }
   :global(.compact-rows.c5) .launch-group .icon-btn, :global(.compact-rows.c5) .fetch-slot { width: 24px; }
