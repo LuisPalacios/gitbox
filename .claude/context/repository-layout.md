@@ -81,7 +81,9 @@ scripts/
   setup-credentials.sh     Run test-setup-credentials.sh locally or on remotes
   test-setup-credentials.sh  Provision test credentials from test-gitbox.json
   send-my-production-config.sh  Copy the local gitbox.json to one remote (with diff + confirm)
-  release-macos.sh         Build the macOS zips and DMGs from a clean clone of a tag and add them to the draft release (--no-upload)
+  release-local.sh         Build all eight release assets of a tag on my machines (macOS here, Windows and Linux on the .env build hosts), write checksums.sha256 and create the draft (--no-upload)
+  release-lane.sh          One release lane, copied to the Windows or Linux build host: clean clone of the bundled tag, Inno Setup installer, or ubuntu:22.04 container build + AppImage + glibc 2.35 check
+  release-macos.sh         Build the macOS zips and DMGs from a clean clone of a tag; release-local.sh runs it with --no-upload, the CI fallback uploads them to the CI draft
   sign-release.sh          Sign a draft release's checksums through the local SSH agent and publish it (--check, --dry-run); standalone, no .env
   ui_labels.py             The ui-labels health check: every bold UI label in readme.md, docs/ and docs/es/ exists in the matching i18n.ts catalog; exceptions in docs/.ui-labels-ignore (+ test_ui_labels.py)
   readability.py           Report-only readability of readme.md, docs/ and docs/es/ (Flesch in English, Fernández-Huerta in Spanish, prose only); no check gates on it (+ test_readability.py, run by docs-parity)
@@ -125,7 +127,7 @@ ai/                       Agent harness masters: the only hand-edited agent guid
     skills-authoring.md   Skill creation guidelines
 .claude/CLAUDE.md, rules/, context/, skills/   Rendered from ai/ for Claude Code
 AGENTS.md, .codex/rules/, .codex/context/, .agents/skills/   Rendered from ai/ for Codex
-.github/workflows/ci.yml  Release CI on v* tags: Linux and Windows test, build, draft release (+ Windows installer, AppImage); scripts/release-macos.sh adds macOS; scripts/sign-release.sh signs and publishes it; workflow_dispatch = dry run without publishing
+.github/workflows/ci.yml  Manual release fallback (workflow_dispatch only; tag pushes start nothing, scripts/release-local.sh builds releases): Linux and Windows test, build, installer, AppImage; draft=true from the tag's ref creates the draft, then scripts/release-macos.sh adds macOS; otherwise a dry run
 .github/workflows/pr.yml  Informational PR + main check on Linux: frontend build, scripts/health.sh, Linux GUI build smoke (the merge gate is scripts/gate.sh)
 allowed_signers           Release public key for manual ssh-keygen -Y verify (must match pkg/update/release-signing-key.pub)
 json/

@@ -22,7 +22,8 @@ The GUI binary is `GitboxApp`. The v1 CLI/TUI binary was `gitbox` — a differen
 # Build-time version stamp: sets VERSION, COMMIT (the full SHA) and LDFLAGS.
 # Without -ldflags the GUI launched from Finder shows "dev-none" (runtime git
 # fallback can't find .git when the app's CWD is outside the repo). Every
-# build path (gate, ship.sh, release-macos.sh, CI) takes its stamp from here.
+# build path (gate, ship.sh, release-macos.sh, release-lane.sh, CI) takes its
+# stamp from here.
 eval "$(scripts/stamp.sh)"
 
 # cmd/gui embeds frontend/dist (go:embed), so `go build ./...`, `go vet ./...`
@@ -62,5 +63,5 @@ cmd/gui/build/bin/GitboxApp --list-server-targets
 - `build-server.sh` writes `cmd/gui/serverbin/*.gz` and `zz_generated.go`. Git ignores both; never commit them.
 - Without `-tags serverbin` the app has no server inside and needs none of those files. `go vet`, `go test` and `./scripts/health.sh` run without the tag; test the embedded build with `go test -tags serverbin ./cmd/gui/serverbin/` after `build-server.sh`.
 - `wails build` rewrites whitespace in `cmd/gui/frontend/wailsjs`, so the next development stamp says `-dirty`. Restore it with `git checkout -- cmd/gui/frontend/wailsjs`.
-- A new path that builds the GUI does the same four steps as the gate lanes, `ship.sh`, `release-macos.sh` and CI: `stamp.sh`, `build-server.sh`, `wails build -tags serverbin`, `scripts/check-gui-artifact.sh`.
+- A new path that builds the GUI does the same four steps as the gate lanes, `ship.sh`, `release-macos.sh`, `release-lane.sh` and CI: `stamp.sh`, `build-server.sh`, `wails build -tags serverbin`, `scripts/check-gui-artifact.sh`.
 - Raising a line of `scripts/size-ceilings.txt` is my decision, not a fix for a failing check.
