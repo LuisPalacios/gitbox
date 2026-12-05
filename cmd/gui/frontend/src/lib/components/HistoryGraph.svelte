@@ -385,14 +385,22 @@
   function onRowClick(event: MouseEvent, row: GraphRow) {
     if (event.button !== 0 || (event.target as HTMLElement | null)?.closest('button')) return;
     if (row.unsaved) { panel?.openSave(); return; }
+    // The list keeps the keyboard from here: ↑ and ↓ move the open version.
+    scroller?.focus({ preventScroll: true });
     if (row.hash === openHash) return;
     openVersion(row.hash);
   }
+  // While the list has the focus, ↑ and ↓ belong to it: they move the open
+  // version, or open You are here (or the newest version) when none is open,
+  // and never reach the window, where they would change the clone.
   function onListKey(event: KeyboardEvent) {
-    if (!openHash || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (event.key === 'ArrowUp' && newer) { event.preventDefault(); moveVersion(-1); }
-    if (event.key === 'ArrowDown' && older) { event.preventDefault(); moveVersion(1); }
-    if (event.key === 'Escape') { event.preventDefault(); closeVersion(); }
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      if (!openHash) openVersion(rows.find((r) => r.head && r.hash)?.hash ?? rows.find((r) => r.hash)?.hash ?? '');
+      else moveVersion(event.key === 'ArrowUp' ? -1 : 1);
+    }
+    if (event.key === 'Escape' && openHash) { event.preventDefault(); closeVersion(); }
   }
 
   // The switch action offers a local branch pointing at the version, other
@@ -512,8 +520,8 @@
     {/if}
     {#if rows.length > 0}
       <div class="graph-wrap" style="--here-accent: {accent}">
-      <!-- svelte-ignore a11y_no_noninteractive_element_interactions (with a version open, the arrow keys move it.) -->
-      <div class="graph-scroll" role="list" aria-label={$t('history.list')} aria-busy={loading || loadingOlder}
+      <!-- svelte-ignore a11y_no_noninteractive_element_interactions a11y_no_noninteractive_tabindex (the list is a focus stop: the arrow keys move the open version.) -->
+      <div class="graph-scroll" role="list" tabindex="0" aria-label={$t('history.list')} aria-busy={loading || loadingOlder}
         bind:this={scroller} on:scroll={onScroll} on:keydown={onListKey} use:measure>
         <div class="graph-space" style="height: {spaceHeight}px">
           {#each shown as row, i (row.hash || 'unsaved')}
@@ -707,7 +715,8 @@
 
   .graph-wrap { position: relative; min-width: 0; }
   .page .graph-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  .graph-scroll { position: relative; overflow-y: auto; height: 320px; border-radius: 8px; }
+  .graph-scroll { position: relative; overflow-y: auto; height: 320px; border-radius: 8px; outline: none; }
+  .graph-scroll:focus-visible { box-shadow: inset 0 0 0 2px var(--ring-accent); }
   .page .graph-scroll { flex: 1; height: auto; min-height: 320px; }
   /* The jump control: a calm card at the foot of the list, in the tone of
      You are here. */

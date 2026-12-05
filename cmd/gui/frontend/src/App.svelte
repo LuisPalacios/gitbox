@@ -819,6 +819,28 @@
     else void closeClone();
   }
 
+  // Tab and Shift+Tab hop between the panels of an open clone beside the
+  // list or under its row: the clone list (its open row) and the History
+  // list, round and round. The version detail joins the cycle later. Tab
+  // from any other control keeps its usual order.
+  function panelTab(e: KeyboardEvent) {
+    if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+    if (!active || page !== 'dashboard' || !expandedRepo || cloneCovers) return;
+    if (dialogOnScreen(document) || [...document.querySelectorAll('[role="menu"]')].some((el) => !el.closest('.inactive'))) return;
+    const rows = [...(clonesList?.querySelectorAll<HTMLElement>('.repo-row[data-repo-key]') ?? [])];
+    const openRow = rows.find((row) => row.dataset.repoKey === expandedRepo);
+    const history = clonesEl?.querySelector<HTMLElement>('.graph-scroll');
+    const stops = [openRow, history].filter((el): el is HTMLElement => !!el);
+    const target = e.target instanceof HTMLElement ? e.target : null;
+    // Any row of the list counts as the list's stop.
+    const at = target && rows.includes(target) ? 0 : stops.indexOf(target as HTMLElement);
+    if (stops.length < 2 || at < 0) return;
+    e.preventDefault();
+    const next = stops[(at + (e.shiftKey ? -1 : 1) + stops.length) % stops.length];
+    next.focus({ preventScroll: true });
+    if (next === openRow) next.scrollIntoView?.({ block: 'nearest' });
+  }
+
   // openNeighbour opens the nearest clone in that direction whose details
   // can open, in the order the list shows. It stops at either end.
   let keyNav = false;
@@ -1592,6 +1614,7 @@
   if (prSelection && !inPRPopover) closePRPopover();
 }} on:keydown={(e) => {
   sidebarKey(e);
+  panelTab(e);
   if (e.key === 'Escape' && prSelection && active) closePRAndFocusBadge();
   else clonePageKey(e);
 }} />

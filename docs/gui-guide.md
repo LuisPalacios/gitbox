@@ -164,6 +164,8 @@ In **Split**, I drag the divider between the list and the clone to give either s
 
 In **Split** and **Inline**, **↑** and **↓** open the clone above or below, in the order the list shows. They stop at either end.
 
+In **Split** and **Inline**, **Tab** moves the keyboard from the clone list to the History, and from the History back to the list. **Shift+Tab** goes the other way. While the History has the keyboard, **↑** and **↓** move through its versions and the open clone stays.
+
 ### The three tabs
 
 **Changes** shows the branch with its ahead and behind counts, the incoming versions, and the changed and new files, as of the last check. Opening it never fetches or pulls. Above them sit the full **Save version** form and **Publish**, described in [Save a version](#save-a-version) and [Publish a version](#publish-a-version).
@@ -224,7 +226,7 @@ The detail shows, from top to bottom:
 - **Comes from**: the version or versions it comes from. A click opens one of them in place. A merge names the two lines it joins.
 - The actions: **Switch to** a branch whose label sits on the version, with the same checks as the menu; **View on** the provider when the version is published; **Copy**; and **⋯**, which opens the version's menu. When no branch points at the version, the detail says that switching to a single version stays in the terminal.
 
-**↑** and **↓**, in the detail's header or on the keyboard, move to the newer or older loaded version. **Esc** or **×** closes the detail, and the graph takes its whole size again. With **Git terms** on, each block shows its Git term: `commit`, `author`, `committer`, `branch --contains`, `diff --stat` and `parent`.
+A click on a row gives the History the keyboard. **↑** and **↓**, in the detail's header or on the keyboard, move to the newer or older loaded version. With no version open, they open **You are here**. **Esc** or **×** closes the detail, and the graph takes its whole size again. With **Git terms** on, each block shows its Git term: `commit`, `author`, `committer`, `branch --contains`, `diff --stat` and `parent`.
 
 ### Place the detail beside or below the graph
 

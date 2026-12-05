@@ -164,6 +164,8 @@ En **Dividida**, arrastro el divisor entre la lista y el clon para dar más espa
 
 En **Dividida** y **En línea**, **↑** y **↓** abren el clon de arriba o de abajo, en el orden que muestra la lista. Se detienen en cada extremo.
 
+En **Dividida** y **En línea**, **Tab** lleva el teclado de la lista de clones al historial, y del historial de vuelta a la lista. **Mayús+Tab** va en sentido contrario. Mientras el historial tiene el teclado, **↑** y **↓** recorren sus versiones y el clon abierto no cambia.
+
 ### Las tres pestañas
 
 **Cambios** muestra la rama con sus recuentos por delante y por detrás, las versiones entrantes, y los archivos cambiados y nuevos, según la última comprobación. Abrirla nunca hace fetch ni pull. Encima están el formulario completo de **Guardar versión** y **Publicar**, descritos en [Guardar una versión](#guardar-una-versión) y [Publicar una versión](#publicar-una-versión).
@@ -224,7 +226,7 @@ El detalle muestra, de arriba abajo:
 - **Viene de**: la versión o las versiones de las que viene. Un clic abre cualquiera de ellas en el mismo sitio. Una unión nombra las dos líneas que une.
 - Las acciones: **Cambiar a** una rama cuya etiqueta está en la versión, con las mismas comprobaciones que el menú; **Ver en** el proveedor cuando la versión está publicada; **Copiar**; y **⋯**, que abre el menú de la versión. Cuando ninguna rama apunta a la versión, el detalle dice que cambiar a una versión suelta se queda en la terminal.
 
-**↑** y **↓**, en la cabecera del detalle o con el teclado, pasan a la versión cargada más reciente o anterior. **Esc** o **×** cierran el detalle, y el grafo vuelve a ocupar todo su tamaño. Con **Términos git** activado, cada bloque muestra su término de Git: `commit`, `author`, `committer`, `branch --contains`, `diff --stat` y `parent`.
+Un clic en una fila da el teclado al historial. **↑** y **↓**, en la cabecera del detalle o con el teclado, pasan a la versión cargada más reciente o anterior. Sin ninguna versión abierta, abren **Estás aquí**. **Esc** o **×** cierran el detalle, y el grafo vuelve a ocupar todo su tamaño. Con **Términos git** activado, cada bloque muestra su término de Git: `commit`, `author`, `committer`, `branch --contains`, `diff --stat` y `parent`.
 
 ### Colocar el detalle junto al grafo o debajo
 

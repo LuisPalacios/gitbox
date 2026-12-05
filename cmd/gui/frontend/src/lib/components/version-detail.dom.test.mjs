@@ -169,6 +169,40 @@ test('up, down, a parent and close move through the loaded versions (#574)', asy
   assert.ok(!ui.window.document.querySelector('.history-body').classList.contains('with-detail'))
 })
 
+test('a click gives the History list the keys: ↑ and ↓ move the version and stay in the list (#574)', async (t) => {
+  const ui = await history(t)
+  const { fireEvent, waitFor } = ui
+  const subject = () => ui.detail()?.querySelector('.vd-subject')?.textContent ?? ''
+  const outside = []
+  ui.window.addEventListener('keydown', (e) => { if (!e.defaultPrevented) outside.push(e.key) })
+  // Positive control: the list is a focus stop of its own.
+  assert.equal(ui.list.tabIndex, 0)
+
+  await ui.open(2)
+  assert.equal(ui.window.document.activeElement, ui.list)
+  await fireEvent.keyDown(ui.list, { key: 'ArrowDown' })
+  await waitFor(() => assert.match(subject(), /Version 2/))
+  await fireEvent.keyDown(ui.list, { key: 'ArrowUp' })
+  await fireEvent.keyDown(ui.list, { key: 'ArrowUp' })
+  await waitFor(() => assert.match(subject(), /Version 0/))
+  // At the top the key still stays in the list, so the window cannot use it
+  // to change the clone.
+  await fireEvent.keyDown(ui.list, { key: 'ArrowUp' })
+  assert.match(subject(), /Version 0/)
+  assert.deepEqual(outside, [])
+  // A modifier leaves the key alone.
+  await fireEvent.keyDown(ui.list, { key: 'ArrowDown', shiftKey: true })
+  assert.deepEqual(outside, ['ArrowDown'])
+  assert.match(subject(), /Version 0/)
+
+  // Esc closes the version; then ↓ opens You are here again.
+  await fireEvent.keyDown(ui.list, { key: 'Escape' })
+  assert.equal(ui.detail(), null)
+  await fireEvent.keyDown(ui.list, { key: 'ArrowDown' })
+  await waitFor(() => assert.match(subject(), /Version 0/))
+  assert.ok(ui.rows()[1].classList.contains('selected'))
+})
+
 test('the actions: switch through the menu checks, the provider page, copy and more (#574)', async (t) => {
   let blocked = true
   const switched = []
