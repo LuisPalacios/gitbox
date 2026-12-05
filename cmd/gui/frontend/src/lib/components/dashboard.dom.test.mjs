@@ -855,6 +855,9 @@ test('the split divider drags within both minimums, resets on double-click and s
   const divider = screen.getByRole('separator', { name: 'Width of the list and the opened clone' })
   assert.equal(divider.getAttribute('aria-orientation'), 'vertical')
   assert.equal(divider.tabIndex, 0)
+  // The highlight on hover is enough: no tooltip and no hint text.
+  assert.equal(divider.getAttribute('title'), null)
+  assert.equal(divider.textContent.trim(), '')
   assert.equal(divider.getAttribute('aria-valuenow'), '42')
   assert.equal(share(), '0.42')
   // It sits between the list and the clone.

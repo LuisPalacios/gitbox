@@ -136,7 +136,7 @@ En la pestaña de un host, la página del clon muestra los datos de ese host.
 
 **Dividida**, la predeterminada, muestra el clon junto a la lista. Su fila sigue en la lista con su estado y sus acciones, así que la cabecera de la página muestra solo **Volver** y el nombre.
 
-En **Dividida**, arrastro el divisor entre la lista y el clon para dar más espacio a cualquiera de los dos lados. La lista conserva el ancho que necesitan sus filas, nunca menos de 300 px, y el clon conserva 380 px. Cuando la ventana es demasiado estrecha para los dos, el clon cubre la lista como en **Página**, y la división vuelve cuando la ventana se ensancha de nuevo. Gitbox mantiene la proporción cuando la ventana cambia de tamaño y tras reiniciar. Al pasar por encima del divisor aparece **Arrastra · doble clic: 42 %**: un doble clic lo devuelve al 42 % predeterminado. Con el teclado, enfoco el divisor con **Tab** y lo muevo un 2 % cada vez con **←** y **→**.
+En **Dividida**, arrastro el divisor entre la lista y el clon para dar más espacio a cualquiera de los dos lados. La lista conserva el ancho que necesitan sus filas, nunca menos de 300 px, y el clon conserva 380 px. Cuando la ventana es demasiado estrecha para los dos, el clon cubre la lista como en **Página**, y la división vuelve cuando la ventana se ensancha de nuevo. Gitbox mantiene la proporción cuando la ventana cambia de tamaño y tras reiniciar. Al pasar por encima, el divisor se resalta, y un doble clic lo devuelve al 42 % predeterminado. Con el teclado, enfoco el divisor con **Tab** y lo muevo un 2 % cada vez con **←** y **→**.
 
 ![Disposición Página: la página del clon sobre la lista, con una cabecera que repite el estado y los botones de la fila](../../assets/es/screenshot-clone-page.png)
 

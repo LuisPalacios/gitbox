@@ -104,7 +104,6 @@
   on:lostpointercapture={endDrag} on:dblclick={reset} on:keydown={onKeyDown}>
   <span class="line" aria-hidden="true"></span>
   <span class="grip" aria-hidden="true"></span>
-  <span class="hint" aria-hidden="true">{$t('detail.splitHint')}</span>
 </div>
 
 <style>
@@ -126,16 +125,9 @@
     background-image: radial-gradient(circle, var(--bg-base) 1px, transparent 1.6px);
     background-size: 7px 6px; background-position: center 1px;
   }
-  .hint {
-    position: absolute; top: 50%; left: 10px; margin-top: 18px; padding: 2px 8px; border-radius: 999px;
-    font-size: 11px; line-height: 16px; white-space: nowrap; color: var(--text-secondary);
-    background: var(--bg-base); border: 1px solid var(--border); box-shadow: var(--card-shadow);
-    opacity: 0; transition: opacity 120ms ease; pointer-events: none;
-  }
   .split-divider:hover .line, .split-divider:focus-visible .line, .split-divider.dragging .line,
-  .split-divider:hover .grip, .split-divider:focus-visible .grip, .split-divider.dragging .grip,
-  .split-divider:hover .hint, .split-divider:focus-visible .hint, .split-divider.dragging .hint { opacity: 1; }
+  .split-divider:hover .grip, .split-divider:focus-visible .grip, .split-divider.dragging .grip { opacity: 1; }
   @media (prefers-reduced-motion: reduce) {
-    .line, .grip, .hint { transition: none; }
+    .line, .grip { transition: none; }
   }
 </style>
