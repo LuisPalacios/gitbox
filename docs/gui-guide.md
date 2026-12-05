@@ -146,7 +146,7 @@ In a host's tab, the clone page shows that host's data.
 
 ### Where the clone opens
 
-**Preferences → Appearance → Opened clone** chooses where the page shows, and so does the layout switch.
+**Preferences → Appearance → Opened clone** chooses where the page shows, and so does the layout switch. **Preferences → Appearance → Version detail** places a version's detail beside or below the History graph, as [Open a version's detail](#open-a-versions-detail) explains.
 
 ![Split layout: the clone's page beside the list, with the History tab open](../assets/screenshot-clone-split.png)
 
@@ -210,6 +210,29 @@ When **You are here** lies in history not read yet, clicking the control reads o
 ![The end of a long history: the last versions loaded and the Load older history button below them](../assets/screenshot-load-older.png)
 
 The tab first reads the latest 200 versions. At the end of the graph, **Load older history** reads the next 200, up to the latest 10,000. Only the rows in view are drawn, so long histories scroll smoothly. The graph's width follows the branches of the rows in view.
+
+## Open a version's detail
+
+A click on a version in **History** opens its detail, and its row stays highlighted. A click on another row shows that version instead. A right-click still opens the version's menu, a branch label still opens the branch's menu, and a click on **Unsaved changes** opens the save form, not the detail. Like the graph, the detail only reads: it never changes the clone, never fetches and never downloads missing files.
+
+The detail shows, from top to bottom:
+
+- The full message, the version's state (**You are here**, **Unpublished**, **On the provider** or **Published**, plus **Merge** on a merge) and its short id with **Copy**.
+- **Who and when**: the author's name, email and exact date, and who saved it when someone else did, as a provider's web editor does. A version made with the clone's own identity shows a check with the account. A version by someone else reads **Another person of the project**. A version with my name but another email shows a warning that names both emails, with **Open Git configuration**. Gitbox never offers to rewrite it. A signature shows only when the version carries one, and Gitbox does not verify it.
+- **Where it is**: **Only on this computer**, **Only on the provider** or **On this computer and on the provider**; how far it sits from **You are here**; and the branches and tags that contain it.
+- **What changed**: each file with its kind of change and its added and removed lines, binary files marked, with totals and a bar per file. A merge lists what it brought into the branch it merged into. On a partial clone that lacks the files' contents, this block says the files are not available here, and the rest of the detail still shows.
+- **Comes from**: the version or versions it comes from. A click opens one of them in place. A merge names the two lines it joins.
+- The actions: **Switch to** a branch whose label sits on the version, with the same checks as the menu; **View on** the provider when the version is published; **Copy**; and **⋯**, which opens the version's menu. When no branch points at the version, the detail says that switching to a single version stays in the terminal.
+
+**↑** and **↓**, in the detail's header or on the keyboard, move to the newer or older loaded version. **Esc** or **×** closes the detail, and the graph takes its whole size again. With **Git terms** on, each block shows its Git term: `commit`, `author`, `committer`, `branch --contains`, `diff --stat` and `parent`.
+
+### Place the detail beside or below the graph
+
+The detail opens to the right of the graph or below it. A two-icon switch in the detail's header moves it between both places at once, and **Preferences → Appearance → Version detail** offers the same choice. Both stay in step, and Gitbox keeps the choice after a restart. In **Split**, the right side makes three columns: the list, the History and the detail.
+
+Every divider moves. Beside the graph, I drag the divider between the History and the detail: the History keeps at least 300 px and the detail stays between 300 and 560 px. Below the graph, I drag the divider between the graph and the detail: the graph keeps at least 120 px and the detail 200 px. Gitbox keeps the sizes when the window changes size and after a restart. A double-click returns a divider to its default, 380 px beside and 232 px below. With the keyboard, I focus a divider with **Tab** and move it with the arrow keys.
+
+When the window is too narrow for the detail beside the History, the detail opens below it, while the switch still shows the right side. Widening the window brings it back to the right.
 
 ## Switch to another branch
 

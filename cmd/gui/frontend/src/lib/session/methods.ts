@@ -40,6 +40,7 @@ export const SESSION_METHODS = [
   'FixGlobalGCMConfig',
   'GetAllStatus',
   'GetCheckGlobalGitignore',
+  'GetCommitDetail',
   'GetCommitPlan',
   'GetConfig',
   'GetConfigLoadError',

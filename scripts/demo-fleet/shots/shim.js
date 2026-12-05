@@ -103,6 +103,7 @@
     SetTheme: nothing,
     SetCloneLayout: nothing,
     SetCloneSplit: nothing,
+    SetHistoryDetail: nothing,
     SetShowPullPlan: nothing,
     GetFreshness: async () => freshness,
     GetPeriodicSync: async () => 'off',

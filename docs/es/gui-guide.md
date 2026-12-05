@@ -146,7 +146,7 @@ En la pestaña de un host, la página del clon muestra los datos de ese host.
 
 ### Dónde se abre el clon
 
-**Preferencias → Apariencia → Clon abierto** elige dónde se muestra la página, y también el selector de disposición.
+**Preferencias → Apariencia → Clon abierto** elige dónde se muestra la página, y también el selector de disposición. **Preferencias → Apariencia → Detalle de versión** coloca el detalle de una versión junto al grafo del historial o debajo, como explica [Abrir el detalle de una versión](#abrir-el-detalle-de-una-versión).
 
 ![Disposición Dividida: la página del clon junto a la lista, con la pestaña Historial abierta](../../assets/es/screenshot-clone-split.png)
 
@@ -210,6 +210,29 @@ Cuando **Estás aquí** está en historial aún no leído, al pulsar el control 
 ![El final de un historial largo: las últimas versiones cargadas y el botón Cargar historial anterior debajo](../../assets/es/screenshot-load-older.png)
 
 La pestaña lee primero las últimas 200 versiones. Al final del grafo, **Cargar historial anterior** lee las 200 siguientes, hasta las últimas 10.000. Solo se dibujan las filas visibles, así que los historiales largos se desplazan con fluidez. El ancho del grafo sigue a las ramas de las filas visibles.
+
+## Abrir el detalle de una versión
+
+Un clic en una versión de **Historial** abre su detalle, y su fila queda resaltada. Un clic en otra fila muestra esa versión. El clic derecho sigue abriendo el menú de la versión, la etiqueta de una rama sigue abriendo el menú de la rama, y un clic en **Cambios sin guardar** abre el formulario de guardar, no el detalle. Como el grafo, el detalle solo lee: nunca cambia el clon, nunca hace fetch y nunca descarga archivos que faltan.
+
+El detalle muestra, de arriba abajo:
+
+- El mensaje completo, el estado de la versión (**Estás aquí**, **Sin publicar**, **En el proveedor** o **Publicada**, más **Unión** en una unión) y su identificador corto con **Copiar**.
+- **Quién y cuándo**: el nombre, el correo y la fecha exacta del autor, y quién la guardó cuando lo hizo otra persona, como hace el editor web de un proveedor. Una versión hecha con la identidad del propio clon muestra una marca con la cuenta. Una versión de otra persona dice **Otra persona del proyecto**. Una versión con mi nombre pero otro correo muestra un aviso que nombra los dos correos, con **Abrir Configuración git**. Gitbox nunca ofrece reescribirla. La firma solo aparece cuando la versión lleva una, y Gitbox no la verifica.
+- **Dónde está**: **Solo en este ordenador**, **Solo en el proveedor** o **En este ordenador y en el proveedor**; a qué distancia está de **Estás aquí**; y las ramas y etiquetas que la contienen.
+- **Qué cambió**: cada archivo con su tipo de cambio y sus líneas añadidas y eliminadas, los archivos binarios marcados, con los totales y una barra por archivo. Una unión lista lo que trajo a la rama en la que se unió. En un clon parcial al que le falta el contenido de los archivos, este bloque dice que los archivos no están disponibles aquí, y el resto del detalle se sigue mostrando.
+- **Viene de**: la versión o las versiones de las que viene. Un clic abre cualquiera de ellas en el mismo sitio. Una unión nombra las dos líneas que une.
+- Las acciones: **Cambiar a** una rama cuya etiqueta está en la versión, con las mismas comprobaciones que el menú; **Ver en** el proveedor cuando la versión está publicada; **Copiar**; y **⋯**, que abre el menú de la versión. Cuando ninguna rama apunta a la versión, el detalle dice que cambiar a una versión suelta se queda en la terminal.
+
+**↑** y **↓**, en la cabecera del detalle o con el teclado, pasan a la versión cargada más reciente o anterior. **Esc** o **×** cierran el detalle, y el grafo vuelve a ocupar todo su tamaño. Con **Términos git** activado, cada bloque muestra su término de Git: `commit`, `author`, `committer`, `branch --contains`, `diff --stat` y `parent`.
+
+### Colocar el detalle junto al grafo o debajo
+
+El detalle se abre a la derecha del grafo o debajo. Un selector de dos iconos en la cabecera del detalle lo mueve de un sitio a otro al instante, y **Preferencias → Apariencia → Detalle de versión** ofrece la misma elección. Los dos van a la par, y Gitbox conserva la elección tras reiniciar. En **Dividida**, el lado derecho forma tres columnas: la lista, el historial y el detalle.
+
+Todos los divisores se mueven. Junto al grafo, arrastro el divisor entre el historial y el detalle: el historial conserva al menos 300 px y el detalle se queda entre 300 y 560 px. Debajo del grafo, arrastro el divisor entre el grafo y el detalle: el grafo conserva al menos 120 px y el detalle 200 px. Gitbox mantiene los tamaños cuando la ventana cambia de tamaño y tras reiniciar. Un doble clic devuelve un divisor a su valor predeterminado, 380 px al lado y 232 px debajo. Con el teclado, enfoco un divisor con **Tab** y lo muevo con las flechas.
+
+Cuando la ventana es demasiado estrecha para el detalle junto al historial, el detalle se abre debajo, mientras el selector sigue mostrando el lado derecho. Al ensanchar la ventana, vuelve a la derecha.
 
 ## Cambiar a otra rama
 

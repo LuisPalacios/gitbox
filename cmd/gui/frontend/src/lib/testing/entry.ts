@@ -49,3 +49,5 @@ export { statusColor } from '../status'
 export { HINT_DELAY_MS } from '../hint'
 // The clone list's just-in-time compaction (#569).
 export { compactRows } from '../compact'
+// The History's version detail preference (#574).
+export { historyDetail, setHistoryDetailSaver } from '../historydetail'

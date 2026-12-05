@@ -1600,6 +1600,38 @@ func (a *App) SetCloneSplit(ratio float64) error {
 	return a.clientPrefs().Update(func(p *config.ClientPrefs) { p.CloneSplit = ratio })
 }
 
+// SetHistoryDetail saves where the History shows a version's detail
+// (#574), "right" or "below", with the detail's width to the right and the
+// graph's height above it, in pixels. Defaults are left out of
+// global.history_detail, and the key goes when all of them are defaults;
+// a place or a size out of range is refused.
+func (a *App) SetHistoryDetail(place string, width, height int) error {
+	if place != config.HistoryDetailRight && place != config.HistoryDetailBelow {
+		return fmt.Errorf("invalid detail place")
+	}
+	if width < config.HistoryDetailWidthMin || width > config.HistoryDetailWidthMax ||
+		height < config.HistoryDetailHeightMin || height > config.HistoryDetailHeightMax {
+		return fmt.Errorf("invalid detail size")
+	}
+	saved := config.HistoryDetail{}
+	if place == config.HistoryDetailBelow {
+		saved.Place = place
+	}
+	if width != config.DefaultHistoryDetailWidth {
+		saved.Width = width
+	}
+	if height != config.DefaultHistoryDetailHeight {
+		saved.Height = height
+	}
+	return a.clientPrefs().Update(func(p *config.ClientPrefs) {
+		if saved == (config.HistoryDetail{}) {
+			p.HistoryDetail = nil
+		} else {
+			p.HistoryDetail = &saved
+		}
+	})
+}
+
 // GetLanguage returns the configured human-facing UI language.
 func (a *App) GetLanguage() string {
 	return i18n.Normalize(a.clientPrefs().Get().Language)

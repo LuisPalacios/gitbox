@@ -123,6 +123,9 @@ type GlobalConfig struct {
 	// (#570); 0 means the default 42 %. CloneSplitOf resolves this client
 	// preference.
 	CloneSplit float64 `json:"clone_split,omitempty"`
+	// HistoryDetail is where the History shows a version's detail and how
+	// big it is (#574). HistoryDetailOf resolves this client preference.
+	HistoryDetail *HistoryDetail `json:"history_detail,omitempty"`
 	// OpenSessions are the host sessions the main window had open when it
 	// last quit (#523), which the next launch reopens. A client preference:
 	// see OpenSessions in prefs.go.

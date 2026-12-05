@@ -146,6 +146,10 @@ func (a *App) GetRepoGraph(sourceKey, repoKey string, skip int, unsaved bool) Re
 	return a.defaultAPI().GetRepoGraph(sourceKey, repoKey, skip, unsaved)
 }
 
+func (a *App) GetCommitDetail(sourceKey, repoKey, hash string) CommitDetailDTO {
+	return a.defaultAPI().GetCommitDetail(sourceKey, repoKey, hash)
+}
+
 func (a *App) GetGraphActions(sourceKey, repoKey, kind, name, hash string) GraphActionsDTO {
 	return a.defaultAPI().GetGraphActions(sourceKey, repoKey, kind, name, hash)
 }

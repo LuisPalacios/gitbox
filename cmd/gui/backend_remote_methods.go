@@ -154,6 +154,9 @@ func (r *RemoteBackend) GetRepoDetail(sourceKey, repoKey string) RepoDetail {
 func (r *RemoteBackend) GetRepoGraph(sourceKey, repoKey string, skip int, unsaved bool) RepoGraphDTO {
 	return remoteValue[RepoGraphDTO](r, "GetRepoGraph", sourceKey, repoKey, skip, unsaved)
 }
+func (r *RemoteBackend) GetCommitDetail(sourceKey, repoKey, hash string) CommitDetailDTO {
+	return remoteValue[CommitDetailDTO](r, "GetCommitDetail", sourceKey, repoKey, hash)
+}
 func (r *RemoteBackend) GetGraphActions(sourceKey, repoKey, kind, name, hash string) GraphActionsDTO {
 	return remoteValue[GraphActionsDTO](r, "GetGraphActions", sourceKey, repoKey, kind, name, hash)
 }

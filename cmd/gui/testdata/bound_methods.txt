@@ -19,6 +19,7 @@ SetShowPullPlan - Save whether Pull all opens its plan.
 SetTheme - Save the light, dark or system theme preference.
 SetCloneLayout - Save where an opened clone shows: beside the list, on its own page or under its row.
 SetCloneSplit - Save how much of the width the list takes beside an opened clone.
+SetHistoryDetail - Save where and how big the History shows a version's detail.
 SetWindowAway - Report whether the window is hidden, unfocused or without input.
 ShowWindow - Reveal the window after the renderer applies its layout.
 TitleBarDoubleClick - Zoom, fill, minimise or keep the window as the macOS title bar setting says.
@@ -91,6 +92,7 @@ GetAllStatus - Read the current fleet status results.
 GetGraphActions - List the History menu's actions for a commit or branch, each with why it cannot run.
 GetRepoDetail - Show a clone's branch, working tree and incoming history.
 GetRepoGraph - Show a page of a clone's history as a read-only graph.
+GetCommitDetail - Show one version of a clone's history in detail.
 GetCommitPlan - Show what Save version and Publish would start from.
 CommitChanges - Save the selected files of a clone as a new version (commit).
 PushBranch - Publish a clone's current branch to its upstream (push).

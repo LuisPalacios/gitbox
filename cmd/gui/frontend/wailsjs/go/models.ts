@@ -198,6 +198,22 @@ export namespace config {
 	        this.active = source["active"];
 	    }
 	}
+	export class HistoryDetail {
+	    place?: string;
+	    width?: number;
+	    height?: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new HistoryDetail(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.place = source["place"];
+	        this.width = source["width"];
+	        this.height = source["height"];
+	    }
+	}
 	export class SessionPrefs {
 	    periodic_sync?: string;
 	    show_pull_plan?: string;
@@ -443,6 +459,7 @@ export namespace config {
 	    session_view?: string;
 	    clone_layout?: string;
 	    clone_split?: number;
+	    history_detail?: HistoryDetail;
 	    open_sessions?: OpenSessions;
 	
 	    static createFrom(source: any = {}) {
@@ -478,6 +495,7 @@ export namespace config {
 	        this.session_view = source["session_view"];
 	        this.clone_layout = source["clone_layout"];
 	        this.clone_split = source["clone_split"];
+	        this.history_detail = this.convertValues(source["history_detail"], HistoryDetail);
 	        this.open_sessions = this.convertValues(source["open_sessions"], OpenSessions);
 	    }
 	
@@ -499,6 +517,7 @@ export namespace config {
 		    return a;
 		}
 	}
+	
 	
 	export class PathConflict {
 	    first: string;
@@ -604,6 +623,138 @@ export namespace credential {
 
 export namespace git {
 	
+	export class VersionFile {
+	    path: string;
+	    oldPath?: string;
+	    kind: string;
+	    added: number;
+	    removed: number;
+	    binary?: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new VersionFile(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.path = source["path"];
+	        this.oldPath = source["oldPath"];
+	        this.kind = source["kind"];
+	        this.added = source["added"];
+	        this.removed = source["removed"];
+	        this.binary = source["binary"];
+	    }
+	}
+	export class CommitRef {
+	    name: string;
+	    remote?: boolean;
+	    tag?: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new CommitRef(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.remote = source["remote"];
+	        this.tag = source["tag"];
+	    }
+	}
+	export class CommitParent {
+	    hash: string;
+	    subject: string;
+	    branch?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new CommitParent(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.hash = source["hash"];
+	        this.subject = source["subject"];
+	        this.branch = source["branch"];
+	    }
+	}
+	export class CommitPerson {
+	    name: string;
+	    email: string;
+	    time: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new CommitPerson(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.email = source["email"];
+	        this.time = source["time"];
+	    }
+	}
+	export class CommitDetail {
+	    hash: string;
+	    subject: string;
+	    body?: string;
+	    author: CommitPerson;
+	    committer: CommitPerson;
+	    parents: CommitParent[];
+	    signed?: boolean;
+	    refs: CommitRef[];
+	    onHead?: boolean;
+	    distance: number;
+	    local?: boolean;
+	    remote?: boolean;
+	    files: VersionFile[];
+	    filesTotal: number;
+	    added: number;
+	    removed: number;
+	    filesUnavailable?: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new CommitDetail(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.hash = source["hash"];
+	        this.subject = source["subject"];
+	        this.body = source["body"];
+	        this.author = this.convertValues(source["author"], CommitPerson);
+	        this.committer = this.convertValues(source["committer"], CommitPerson);
+	        this.parents = this.convertValues(source["parents"], CommitParent);
+	        this.signed = source["signed"];
+	        this.refs = this.convertValues(source["refs"], CommitRef);
+	        this.onHead = source["onHead"];
+	        this.distance = source["distance"];
+	        this.local = source["local"];
+	        this.remote = source["remote"];
+	        this.files = this.convertValues(source["files"], VersionFile);
+	        this.filesTotal = source["filesTotal"];
+	        this.added = source["added"];
+	        this.removed = source["removed"];
+	        this.filesUnavailable = source["filesUnavailable"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class CommitFile {
 	    path: string;
 	    origPath?: string;
@@ -624,6 +775,9 @@ export namespace git {
 	        this.staged = source["staged"];
 	    }
 	}
+	
+	
+	
 	export class FileChange {
 	    kind: string;
 	    path: string;
@@ -977,6 +1131,50 @@ export namespace main {
 	        this.detail = source["detail"];
 	        this.retryAt = source["retryAt"];
 	    }
+	}
+	export class CommitDetailDTO {
+	    detail?: git.CommitDetail;
+	    identity?: string;
+	    expectedName?: string;
+	    expectedEmail?: string;
+	    webURL?: string;
+	    provider?: string;
+	    error?: string;
+	    problem?: ProblemDTO;
+	
+	    static createFrom(source: any = {}) {
+	        return new CommitDetailDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.detail = this.convertValues(source["detail"], git.CommitDetail);
+	        this.identity = source["identity"];
+	        this.expectedName = source["expectedName"];
+	        this.expectedEmail = source["expectedEmail"];
+	        this.webURL = source["webURL"];
+	        this.provider = source["provider"];
+	        this.error = source["error"];
+	        this.problem = this.convertValues(source["problem"], ProblemDTO);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 	export class CommitPlanDTO {
 	    branch: string;

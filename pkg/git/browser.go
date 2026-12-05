@@ -34,3 +34,17 @@ func OpenInBrowser(url string) error {
 	}
 	return cmd.Start()
 }
+
+// CommitWebURL builds the provider page of one commit from the repo's web
+// URL (RepoWebURL). GitLab nests it under /-/, Bitbucket names it commits.
+func CommitWebURL(provider, repoURL, hash string) string {
+	base := strings.TrimRight(repoURL, "/")
+	switch provider {
+	case "gitlab":
+		return base + "/-/commit/" + hash
+	case "bitbucket":
+		return base + "/commits/" + hash
+	default: // github, gitea, forgejo
+		return base + "/commit/" + hash
+	}
+}

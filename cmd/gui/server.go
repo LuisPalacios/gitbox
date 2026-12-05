@@ -84,6 +84,7 @@ var servedMethods = []string{
 	"GetAllStatus",
 	"GetCheckGlobalGitignore",
 	"GetCollapsed",
+	"GetCommitDetail",
 	"GetCommitPlan",
 	"GetConfig",
 	"GetConfigLoadError",

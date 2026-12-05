@@ -555,6 +555,54 @@ func TestSetCloneSplit(t *testing.T) {
 	}
 }
 
+// SetHistoryDetail saves the place and size of the History's version
+// detail (#574): defaults stay out of the file, all of them drop the key,
+// and a place or size out of range is refused and keeps the saved one.
+func TestSetHistoryDetail(t *testing.T) {
+	path := seedConfig(t, "gitbox.json", nil)
+	a := newTestApp(withCfg(loadConfig(t, path)), withCfgPath(path), withCfgLoaded())
+	saved := func() *config.HistoryDetail { return loadConfig(t, path).Global.HistoryDetail }
+	for _, c := range []struct {
+		place         string
+		width, height int
+		disk          *config.HistoryDetail
+	}{
+		{"below", 380, 232, &config.HistoryDetail{Place: "below"}},
+		{"right", 420, 232, &config.HistoryDetail{Width: 420}},
+		{"below", 300, 120, &config.HistoryDetail{Place: "below", Width: 300, Height: 120}},
+		{"right", 380, 232, nil},
+	} {
+		if err := a.SetHistoryDetail(c.place, c.width, c.height); err != nil {
+			t.Fatalf("SetHistoryDetail(%s, %d, %d) = %v", c.place, c.width, c.height, err)
+		}
+		if got := saved(); (got == nil) != (c.disk == nil) || (got != nil && *got != *c.disk) {
+			t.Errorf("after SetHistoryDetail(%s, %d, %d) history_detail = %+v, want %+v", c.place, c.width, c.height, got, c.disk)
+		}
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), `"global"`) || strings.Contains(string(data), "history_detail") {
+		t.Errorf("the defaults must leave history_detail out of the file:\n%s", data)
+	}
+	if err := a.SetHistoryDetail("below", 400, 300); err != nil {
+		t.Fatal(err)
+	}
+	want := config.HistoryDetail{Place: "below", Width: 400, Height: 300}
+	for _, bad := range []struct {
+		place         string
+		width, height int
+	}{{"left", 400, 300}, {"", 400, 300}, {"below", 299, 300}, {"below", 561, 300}, {"below", 400, 119}, {"below", 400, 4001}} {
+		if err := a.SetHistoryDetail(bad.place, bad.width, bad.height); err == nil || saved() == nil || *saved() != want {
+			t.Errorf("SetHistoryDetail(%+v) = %v, saved %+v; want a refusal that keeps %+v", bad, err, saved(), want)
+		}
+	}
+	if got := config.HistoryDetailOf(a.clientPrefs().Get().HistoryDetail); got != want {
+		t.Errorf("the preference reads %+v, want %+v", got, want)
+	}
+}
+
 // SetCloneLayout saves where an opened clone shows (#547): split, the
 // default, leaves global.clone_layout out of the file, and an unknown
 // layout is refused and keeps the saved one.

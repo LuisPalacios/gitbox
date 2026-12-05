@@ -315,6 +315,17 @@ func contractRows(clone string, revision uint64) []contractRow {
 			concurrent: []string{"credentials:updated", "status:updated"}},
 		{name: "GetRepoDetail", call: func(b Backend) (any, error) { return b.GetRepoDetail("acct", "org/repo"), nil }},
 		{name: "GetRepoGraph", call: func(b Backend) (any, error) { return b.GetRepoGraph("acct", "org/repo", 0, true), nil }},
+		{name: "GetCommitDetail", call: func(b Backend) (any, error) {
+			head, err := exec.Command("git", "-C", clone, "rev-parse", "HEAD").Output()
+			if err != nil {
+				return nil, err
+			}
+			d := b.GetCommitDetail("acct", "org/repo", strings.TrimSpace(string(head)))
+			if d.Detail == nil {
+				return d, fmt.Errorf("no detail: %s", d.Error)
+			}
+			return d, nil
+		}},
 		{name: "GetGraphActions", call: func(b Backend) (any, error) { return b.GetGraphActions("acct", "org/repo", "local", "main", ""), nil }},
 		{name: "GetCommitPlan", call: func(b Backend) (any, error) { return b.GetCommitPlan("acct", "org/repo"), nil }},
 		{name: "CredentialVerify", call: func(b Backend) (any, error) { return b.CredentialVerify("acct"), nil }},

@@ -38,6 +38,9 @@
   import ClonePage from './lib/components/ClonePage.svelte';
   import SplitDivider from './lib/components/SplitDivider.svelte';
   import { CLONE_MIN_PX, LIST_MIN_PX, SPLIT_DEFAULT, cloneSplitOf, listMinOf, splitTooNarrow } from './lib/split';
+  import { historyDetailOf } from './lib/versiondetail';
+  import type { HistoryDetailPref } from './lib/versiondetail';
+  import { historyDetail, setHistoryDetailSaver } from './lib/historydetail';
   import Footer from './lib/components/Footer.svelte';
   import UpdatePill from './lib/components/UpdatePill.svelte';
   import { prStatus, type PRSelection } from './lib/pr-status';
@@ -756,6 +759,13 @@
   function saveCloneSplit(next: number) {
     bridge.setCloneSplit(next).catch((e) => settingsSaveFailed(e, () => saveCloneSplit(next)));
   }
+  // Where the History shows a version's detail and its sizes (#574):
+  // global.history_detail, changed by the detail's switch, its dividers
+  // and Preferences.
+  function saveHistoryDetail(next: HistoryDetailPref) {
+    bridge.setHistoryDetail(next.place, next.width, next.height).catch((e) => settingsSaveFailed(e, () => saveHistoryDetail(next)));
+  }
+  setHistoryDetailSaver(saveHistoryDetail);
   // Too narrow for both panes at their minimums, the clone covers the list
   // as the page layout does, without touching the saved layout or share;
   // the split comes back as the window widens. The list's minimum is live:
@@ -1386,6 +1396,7 @@
     applyTheme();
     cloneLayout = cloneLayoutOf(cfg.global?.clone_layout);
     cloneSplit = cloneSplitOf(cfg.global?.clone_split);
+    historyDetail.set(historyDetailOf(cfg.global?.history_detail));
     const collapsed = cfg.global?.collapsed;
     collapsedSources = new Set(collapsed?.sources || []);
     collapsedRepos = new Set(collapsed?.repos || []);

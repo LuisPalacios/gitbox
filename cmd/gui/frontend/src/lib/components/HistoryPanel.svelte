@@ -48,6 +48,8 @@
   $: if (action !== 'save') saveOpen = false;
 
   async function reloadFor(_signature: string) { await plan.load(); }
+  // The History's unsaved changes row opens the save panel (#574).
+  export function openSave() { if (action === 'save') saveOpen = true; }
   const reload = () => { void plan.load(); };
 </script>
 
