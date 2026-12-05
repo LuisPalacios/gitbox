@@ -219,12 +219,13 @@ A click on a version in **History** opens its detail, and its row stays highligh
 
 The detail shows, from top to bottom:
 
-- The full message, the version's state (**You are here**, **Unpublished**, **On the provider** or **Published**, plus **Merge** on a merge) and its short id with **Copy**.
+- A top that stays in view while the detail scrolls. Its first line holds the version's state (**You are here**, **Unpublished**, **On the provider** or **Published**, plus **Merge** on a merge), its short id with **Copy**, **View on** the provider when the version is published, and **⋯**, which opens the version's menu. Its second line holds the version's title in bold.
+- The rest of the message.
 - **Who and when**: the author's name, email and exact date, and who saved it when someone else did, as a provider's web editor does. A version made with the clone's own identity shows a check with the account. A version by someone else reads **Another person of the project**. A version with my name but another email shows a warning that names both emails, with **Open Git configuration**. Gitbox never offers to rewrite it. A signature shows only when the version carries one, and Gitbox does not verify it.
 - **Where it is**: **Only on this computer**, **Only on the provider** or **On this computer and on the provider**; how far it sits from **You are here**; and the branches and tags that contain it.
 - **What changed**: each file with its kind of change and its added and removed lines, binary files marked, with totals and a bar per file. A merge lists what it brought into the branch it merged into. On a partial clone that lacks the files' contents, this block says the files are not available here, and the rest of the detail still shows.
 - **Comes from**: the version or versions it comes from. A click opens one of them in place. A merge names the two lines it joins.
-- The actions: **Switch to** a branch whose label sits on the version, with the same checks as the menu; **View on** the provider when the version is published; **Copy**; and **⋯**, which opens the version's menu. When no branch points at the version, the detail says that switching to a single version stays in the terminal.
+- **Switch to** a branch whose label sits on the version, with the same checks as the menu. When no branch points at the version, the detail says that switching to a single version stays in the terminal.
 
 A click on a row gives the History the keyboard. **↑** and **↓**, in the detail's header or on the keyboard, move to the newer or older loaded version. With no version open, they open **You are here**. **Esc** or **×** closes the detail, and the graph takes its whole size again. With **Git terms** on, each block shows its Git term: `commit`, `author`, `committer`, `branch --contains`, `diff --stat` and `parent`.
 

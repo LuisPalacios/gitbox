@@ -225,7 +225,7 @@ test('the actions: switch through the menu checks, the provider page, copy and m
       OpenInBrowser: async (url) => { switched.push(['open', url]); return { needsConfirm: false } },
     },
   })
-  const { fireEvent, waitFor, screen } = ui
+  const { fireEvent, waitFor, screen, within } = ui
   const copied = []
   Object.defineProperty(ui.window.navigator, 'clipboard', { configurable: true, value: { writeText: async (text) => { copied.push(text) } } })
 
@@ -241,7 +241,16 @@ test('the actions: switch through the menu checks, the provider page, copy and m
   await fireEvent.click(screen.getByRole('button', { name: 'View on GitLab' }))
   await waitFor(() => assert.deepEqual(switched.at(-1), ['open', `https://forge.example/team/repo/-/commit/${hash(2)}`]))
 
-  await fireEvent.click(ui.detail().querySelector('.vd-actions button[title="Copy the full id of this version"]'))
+  // Copy, the provider page and ⋯ sit in the top that stays in view, with
+  // the title under them; the foot keeps only the switch.
+  const top = ui.detail().querySelector('.vd-top')
+  for (const name of ['Copy', 'View on GitLab', 'More actions']) assert.ok(within(top).getByRole('button', { name }), `${name} is in the top`)
+  assert.match(top.querySelector('.vd-subject').textContent, /Version 1/)
+  const foot = [...ui.detail().querySelectorAll('.vd-actions button')]
+  assert.equal(foot.length, 1)
+  assert.match(foot[0].textContent, /^Switch to main/)
+  assert.equal(ui.detail().querySelectorAll('button[title="Copy the full id of this version"]').length, 1, 'one Copy')
+  await fireEvent.click(top.querySelector('button[title="Copy the full id of this version"]'))
   await waitFor(() => assert.deepEqual(copied, [hash(2)]))
 
   await fireEvent.click(screen.getByRole('button', { name: 'More actions' }))

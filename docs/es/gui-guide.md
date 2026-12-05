@@ -219,12 +219,13 @@ Un clic en una versión de **Historial** abre su detalle, y su fila queda resalt
 
 El detalle muestra, de arriba abajo:
 
-- El mensaje completo, el estado de la versión (**Estás aquí**, **Sin publicar**, **En el proveedor** o **Publicada**, más **Unión** en una unión) y su identificador corto con **Copiar**.
+- Una parte superior que sigue a la vista mientras el detalle se desplaza. Su primera línea tiene el estado de la versión (**Estás aquí**, **Sin publicar**, **En el proveedor** o **Publicada**, más **Unión** en una unión), su identificador corto con **Copiar**, **Ver en** el proveedor cuando la versión está publicada, y **⋯**, que abre el menú de la versión. Su segunda línea tiene el título de la versión en negrita.
+- El resto del mensaje.
 - **Quién y cuándo**: el nombre, el correo y la fecha exacta del autor, y quién la guardó cuando lo hizo otra persona, como hace el editor web de un proveedor. Una versión hecha con la identidad del propio clon muestra una marca con la cuenta. Una versión de otra persona dice **Otra persona del proyecto**. Una versión con mi nombre pero otro correo muestra un aviso que nombra los dos correos, con **Abrir Configuración git**. Gitbox nunca ofrece reescribirla. La firma solo aparece cuando la versión lleva una, y Gitbox no la verifica.
 - **Dónde está**: **Solo en este ordenador**, **Solo en el proveedor** o **En este ordenador y en el proveedor**; a qué distancia está de **Estás aquí**; y las ramas y etiquetas que la contienen.
 - **Qué cambió**: cada archivo con su tipo de cambio y sus líneas añadidas y eliminadas, los archivos binarios marcados, con los totales y una barra por archivo. Una unión lista lo que trajo a la rama en la que se unió. En un clon parcial al que le falta el contenido de los archivos, este bloque dice que los archivos no están disponibles aquí, y el resto del detalle se sigue mostrando.
 - **Viene de**: la versión o las versiones de las que viene. Un clic abre cualquiera de ellas en el mismo sitio. Una unión nombra las dos líneas que une.
-- Las acciones: **Cambiar a** una rama cuya etiqueta está en la versión, con las mismas comprobaciones que el menú; **Ver en** el proveedor cuando la versión está publicada; **Copiar**; y **⋯**, que abre el menú de la versión. Cuando ninguna rama apunta a la versión, el detalle dice que cambiar a una versión suelta se queda en la terminal.
+- **Cambiar a** una rama cuya etiqueta está en la versión, con las mismas comprobaciones que el menú. Cuando ninguna rama apunta a la versión, el detalle dice que cambiar a una versión suelta se queda en la terminal.
 
 Un clic en una fila da el teclado al historial. **↑** y **↓**, en la cabecera del detalle o con el teclado, pasan a la versión cargada más reciente o anterior. Sin ninguna versión abierta, abren **Estás aquí**. **Esc** o **×** cierran el detalle, y el grafo vuelve a ocupar todo su tamaño. Con **Términos git** activado, cada bloque muestra su término de Git: `commit`, `author`, `committer`, `branch --contains`, `diff --stat` y `parent`.
 

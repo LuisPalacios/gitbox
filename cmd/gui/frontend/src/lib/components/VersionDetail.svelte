@@ -95,7 +95,10 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (the panel's keys move between versions, as its buttons do.) -->
 <aside class="version-detail" class:stale aria-label={$t('version.title')} aria-busy={loading} on:keydown={onKey}>
-  <header class="vd-head">
+  <!-- The top stays in view while the detail scrolls: a row with what the
+       version is, its id, Copy, the provider page and ⋯, then the moves,
+       the place and close; under it, the version's title. -->
+  <div class="vd-top">
     <div class="vd-bar">
       {#if d}
         <span class="vd-state {state}">{state === 'here' ? $t('history.youAreHere') : $t(`version.state.${state}`)}</span>
@@ -103,6 +106,10 @@
         <span class="vd-hash" translate="no" title={d.hash}>{shortHash(d.hash)}</span>
         <button type="button" class="vd-small" title={$t('version.copyTip')} on:click={copy}>{copied ? $t('version.copied') : $t('version.copy')}</button>
         {#if $gitTerms}<span class="git-term" translate="no">{DETAIL_TERMS.commit}</span>{/if}
+        {#if answer?.webURL}
+          <button type="button" class="vd-small" on:click={() => answer?.webURL && onView(answer.webURL)}>{$t('version.viewOn', { provider: providerName(answer.provider) })}</button>
+        {/if}
+        <button type="button" class="vd-small vd-more" aria-haspopup="menu" title={$t('version.more')} aria-label={$t('version.more')} on:click={onMore}>⋯</button>
       {/if}
       <span class="vd-tools">
         <button type="button" class="vd-icon" title={$t('version.newer')} aria-label={$t('version.newer')} disabled={!canNewer} on:click={() => onMove(-1)}>
@@ -135,11 +142,9 @@
         </button>
       </span>
     </div>
-    {#if d}
-      <h3 class="vd-subject" translate="no">{d.subject}</h3>
-      {#if d.body}<p class="vd-body" translate="no">{d.body}</p>{/if}
-    {/if}
-  </header>
+    {#if d}<h3 class="vd-subject" translate="no" title={d.subject}>{d.subject}</h3>{/if}
+  </div>
+  {#if d?.body}<p class="vd-body" translate="no">{d.body}</p>{/if}
 
   {#if problem}
     <ErrorExplanation info={problem} {accountKey} {actions} />
@@ -232,20 +237,17 @@
       {/if}
     </section>
 
-    <footer class="vd-actions">
-      {#if switchPill}
-        <button type="button" class="vd-action primary" use:ro={'switchBranch'} on:click={() => switchPill && onSwitch(switchPill)}>
-          {$t('version.switchTo', { branch: switchPill.name })}{#if $gitTerms}<span class="git-term" translate="no">switch</span>{/if}
-        </button>
-      {:else if state !== 'here'}
-        <p class="vd-meta vd-wide">{$t('version.noBranch')}</p>
-      {/if}
-      {#if answer?.webURL}
-        <button type="button" class="vd-action" on:click={() => answer?.webURL && onView(answer.webURL)}>{$t('version.viewOn', { provider: providerName(answer.provider) })}</button>
-      {/if}
-      <button type="button" class="vd-action" title={$t('version.copyTip')} on:click={copy}>{copied ? $t('version.copied') : $t('version.copy')}</button>
-      <button type="button" class="vd-action" aria-haspopup="menu" title={$t('version.more')} aria-label={$t('version.more')} on:click={onMore}>⋯</button>
-    </footer>
+    {#if switchPill || state !== 'here'}
+      <footer class="vd-actions">
+        {#if switchPill}
+          <button type="button" class="vd-action primary" use:ro={'switchBranch'} on:click={() => switchPill && onSwitch(switchPill)}>
+            {$t('version.switchTo', { branch: switchPill.name })}{#if $gitTerms}<span class="git-term" translate="no">switch</span>{/if}
+          </button>
+        {:else}
+          <p class="vd-meta vd-wide">{$t('version.noBranch')}</p>
+        {/if}
+      </footer>
+    {/if}
   {/if}
 </aside>
 
@@ -256,8 +258,16 @@
     transition: opacity 120ms ease;
   }
   .version-detail.stale { opacity: 0.6; }
-  .vd-head { display: flex; flex-direction: column; gap: 6px; }
+  /* The top sticks to the panel's scroll, over its padding, on the panel's
+     own background, with a hairline under it. A long title keeps two
+     lines here and shows whole on hover. */
+  .vd-top {
+    position: sticky; top: -10px; z-index: 1; display: flex; flex-direction: column; gap: 6px;
+    margin: -10px -14px 0; padding: 10px 14px 8px; background: var(--bg-card); border-bottom: 1px solid var(--border);
+  }
   .vd-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+  .vd-top .vd-subject { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .vd-more { padding: 2px 7px; }
   .vd-tools { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; }
   .vd-state {
     font-size: 11px; font-weight: 600; line-height: 16px; padding: 0 7px; border-radius: 999px;
