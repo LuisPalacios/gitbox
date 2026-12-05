@@ -312,7 +312,7 @@ Gitbox solo enumera los worktrees. Crearlos, quitarlos y podarlos sigue siendo c
 
 ## Insignias de pull requests
 
-Con **PR / revisiones** activado, las filas muestran 📝 con las pull requests abiertas de las que la cuenta es autora, y 👀 con las que esperan su revisión. Al pasar el ratón por una insignia se ve cuántas hay. Haz clic en ella para recorrerlas en la barra de estado. Ofrece **Siguiente PR**, un enlace a cada una, un enlace a todas las pull requests en el proveedor y **Cerrar**. "La lista puede estar incompleta." significa que el proveedor devolvió una lista parcial.
+Con **PR / revisiones** activado, las filas muestran 📝 con las pull requests abiertas de las que la cuenta es autora, y 👀 con las que esperan su revisión. Al pasar el ratón por una insignia se ve cuántas hay. Un clic abre un pequeño panel bajo la insignia que las lista, con cada título y su marca de borrador. Un clic en una la abre en el proveedor, y la última línea del panel abre todas las pull requests en el proveedor. **Esc**, un clic en otro sitio o la propia insignia lo cierran. "La lista puede estar incompleta." significa que el proveedor devolvió una lista parcial.
 
 ## Añadir otra cuenta
 

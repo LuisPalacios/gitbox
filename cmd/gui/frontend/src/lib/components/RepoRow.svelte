@@ -220,7 +220,10 @@
   async function showPRs(kind: PRSelection['kind'], event: MouseEvent) {
     const key = `${repoKey}|${kind}`;
     const opened = openPRPopover !== key;
-    togglePRPopover({ key, accountKey: rowAccountKey, repoName, kind });
+    // The panel opens under the badge clicked.
+    const r = (event.currentTarget as HTMLElement | null)?.getBoundingClientRect();
+    const anchor = r ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom } : undefined;
+    togglePRPopover({ key, accountKey: rowAccountKey, repoName, kind, anchor });
     if (opened && event.detail === 0) {
       await tick();
       document.querySelector<HTMLElement>('#pr-status button')?.focus();

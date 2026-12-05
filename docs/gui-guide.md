@@ -312,7 +312,7 @@ Gitbox only lists worktrees. Creating, removing and pruning them stays in Git. A
 
 ## Pull request badges
 
-With **PR / reviews** on, rows show 📝 with the open pull requests the account authored, and 👀 with those waiting for its review. Hovering a badge says how many there are. Click it to step through them in the status bar. It offers **Next PR**, a link to each one, a link to all pull requests on the provider, and **Dismiss**. "This list may be incomplete." means the provider returned a partial list.
+With **PR / reviews** on, rows show 📝 with the open pull requests the account authored, and 👀 with those waiting for its review. Hovering a badge says how many there are. A click opens a small panel under the badge that lists them, with each title and its draft mark. A click on one opens it on the provider, and the panel's last line opens all pull requests on the provider. **Esc**, a click elsewhere or the badge again closes it. "This list may be incomplete." means the provider returned a partial list.
 
 ## Add another account
 

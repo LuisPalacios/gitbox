@@ -43,7 +43,8 @@
   import { historyDetail, setHistoryDetailSaver } from './lib/historydetail';
   import Footer from './lib/components/Footer.svelte';
   import UpdatePill from './lib/components/UpdatePill.svelte';
-  import { prStatus, type PRSelection } from './lib/pr-status';
+  import { prPanelOf, type PRSelection } from './lib/pr-status';
+  import PRPanel from './lib/components/PRPanel.svelte';
   import { sessionStatus } from './lib/status-messages';
   import { blockedActionHint } from './lib/ro';
   import type { StoreBundle } from './lib/session/bundle';
@@ -1326,17 +1327,18 @@
     } catch (e) { settingsSaveFailed(e, () => setPRIncludeDrafts(include)); }
   }
 
-  // The PR badge whose items the status area is showing.
+  // The PR badge whose pull requests show in the panel under it.
   let prSelection: PRSelection | null = null;
-  let prPage = 0;
-  $: selectedPR = prSelection && !remoteOffline && !deleteMode && page === 'dashboard' ? prStatus(
-    prSelection, lookupPRSummary($prsByAccount, prSelection.accountKey, prSelection.repoName), $accounts[prSelection.accountKey], prPage, $t,
-    { open: (url) => { void openExternal(url); closePRAndFocusBadge(); }, next: (page) => { prPage = page; }, close: closePRAndFocusBadge },
+  $: prPanel = prSelection && !remoteOffline && !deleteMode && page === 'dashboard' ? prPanelOf(
+    prSelection, lookupPRSummary($prsByAccount, prSelection.accountKey, prSelection.repoName), $accounts[prSelection.accountKey],
   ) : null;
-  $: openPRPopover = selectedPR ? prSelection?.key ?? null : null;
+  $: openPRPopover = prPanel ? prSelection?.key ?? null : null;
   function togglePRPopover(selection: PRSelection) {
     prSelection = prSelection?.key === selection.key ? null : selection;
-    prPage = 0;
+  }
+  function openPR(url: string) {
+    void openExternal(url);
+    closePRAndFocusBadge();
   }
   function closePRPopover() {
     prSelection = null;
@@ -1608,7 +1610,7 @@
 
 <svelte:window bind:innerWidth on:click={(e) => {
   const inMenu = e.target instanceof Element && e.target.closest('.action-menu-container');
-  const inPRPopover = e.target instanceof Element && e.target.closest('.pr-badge-wrap, .status-footer');
+  const inPRPopover = e.target instanceof Element && e.target.closest('.pr-badge-wrap, .pr-panel');
   if (actionMenuRepo && !inMenu) closeActionMenu();
   if (actionMenuAccount && !inMenu) closeAccountMenu();
   if (prSelection && !inPRPopover) closePRPopover();
@@ -1745,7 +1747,8 @@
     </main>
   </div>
 
-  <Footer messages={selectedPR ? [...statusMessages, { ...selectedPR, foreground: true }] : statusMessages} />
+  <Footer messages={statusMessages} />
+  {#if prPanel}<PRPanel panel={prPanel} anchor={prSelection?.anchor} onOpen={openPR} onClose={closePRAndFocusBadge} />{/if}
   {/if}
 
   {#if pullPlan}

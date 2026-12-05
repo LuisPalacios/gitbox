@@ -782,6 +782,65 @@ test('↑ and ↓ open the clone above or below beside the list or under its row
   await finish()
 })
 
+test('a PR badge opens a panel under itself that lists its pull requests (#574)', async t => {
+  const opened = []
+  const { hydrate, fireEvent, waitFor, window, finish, defaultBundle } = await dashboard(t, launchers, {
+    responses: { OpenInBrowser: async (url) => { opened.push(url); return { needsConfirm: false } } },
+  })
+  await hydrate()
+  const doc = window.document
+  const pr = (number, title, isDraft = false) => ({ number, title, url: `https://example.invalid/demo/${target}/pull/${number}`, author: 'demo', updated: '', isDraft, repoFull: target })
+  defaultBundle.prSettings.set({ enabled: true, includeDrafts: true })
+  defaultBundle.applyPRUpdate({ accountKey: account, byRepo: { [target]: { authored: [pr(4, 'First fixture change'), pr(5, 'Second fixture change', true)], reviewRequested: [] } } })
+  const badge = await waitFor(() => {
+    const found = doc.querySelector(`.repo-row[data-repo-key="${source}/${target}"] .pr-badge-authored`)
+    assert.ok(found)
+    return found
+  })
+  // Positive control: no panel before the click, and nothing in the status bar after it.
+  assert.equal(doc.querySelector('.pr-panel'), null)
+  await fireEvent.click(badge)
+  const panel = await waitFor(() => {
+    const found = doc.querySelector('.pr-panel')
+    assert.ok(found)
+    return found
+  })
+  assert.equal(panel.id, 'pr-status')
+  assert.equal(badge.getAttribute('aria-expanded'), 'true')
+  assert.equal(badge.getAttribute('aria-controls'), 'pr-status')
+  assert.doesNotMatch(doc.querySelector('footer.status-footer').textContent, /fixture change/)
+  // Both pull requests at once, the draft marked, and the provider's list last.
+  const items = [...panel.querySelectorAll('.pr-item')].map((b) => b.textContent.replace(/\s+/g, ' ').trim())
+  assert.deepEqual(items, ['#4 First fixture change ↗', '#5 Second fixture change draft ↗'])
+  assert.match(panel.querySelector('.pr-all').textContent, /Open all PRs on provider/)
+
+  // A pull request opens on the provider and the panel closes, the badge
+  // keeping the focus.
+  await fireEvent.click(panel.querySelectorAll('.pr-item')[1])
+  await waitFor(() => assert.deepEqual(opened, [`https://example.invalid/demo/${target}/pull/5`]))
+  await waitFor(() => assert.equal(doc.querySelector('.pr-panel'), null))
+  assert.equal(doc.activeElement, badge)
+
+  // Esc and a click elsewhere close it too; the badge again toggles it.
+  await fireEvent.click(badge)
+  await waitFor(() => assert.ok(doc.querySelector('.pr-panel')))
+  await fireEvent.keyDown(window, { key: 'Escape' })
+  await waitFor(() => assert.equal(doc.querySelector('.pr-panel'), null))
+  await fireEvent.click(badge)
+  await waitFor(() => assert.ok(doc.querySelector('.pr-panel')))
+  await fireEvent.click(doc.querySelector('.status-footer'))
+  await waitFor(() => assert.equal(doc.querySelector('.pr-panel'), null))
+  await fireEvent.click(badge)
+  await waitFor(() => assert.ok(doc.querySelector('.pr-panel')))
+  await fireEvent.click(badge)
+  await waitFor(() => assert.equal(doc.querySelector('.pr-panel'), null))
+  // The provider's list opens from the panel's last line.
+  await fireEvent.click(badge)
+  await fireEvent.click(await waitFor(() => doc.querySelector('.pr-panel .pr-all')))
+  await waitFor(() => assert.equal(opened.at(-1), `https://example.invalid/${target}/pulls`))
+  await finish()
+})
+
 test('Tab and Shift+Tab hop between the clone list and History, round and round (#574)', async t => {
   const { hydrate, fireEvent, waitFor, window, finish } = await dashboard(t, { ...launchers, collapsed: { view: 'all' } }, {
     // ↓ in History opens You are here: its detail answers with a read error.
