@@ -39,6 +39,23 @@ test('I open the detail panel only for statuses that need attention', () => {
   assert.equal(s.detailLocked('unknown'), false);
 });
 
+test('I keep an open detail panel through a pull and fold it when the clone is gone', () => {
+  assert.deepEqual([...STATUSES, 'pending'].filter(s.detailFolds), ['not cloned', 'root offline', 'cloning']);
+  assert.equal(s.detailLocked('pending'), true);
+});
+
+test('I read the open clone again once its pull settles', () => {
+  assert.equal(s.pullSettled('syncing', 'pending'), false);
+  assert.equal(s.pullSettled('syncing', 'syncing'), false);
+  assert.equal(s.pullSettled('pending', 'clean'), true);
+  assert.equal(s.pullSettled('syncing', 'error'), true);
+  assert.equal(s.pullSettled('syncing', 'behind'), true);
+  assert.equal(s.pullSettled('pending', 'root offline'), false);
+  assert.equal(s.pullSettled('behind', 'clean'), false);
+  assert.equal(s.pullSettled(undefined, 'clean'), false);
+  assert.equal(s.pullSettled('syncing', undefined), false);
+});
+
 test('I apply the credential rules for cards and kebabs', () => {
   const creds = ['ok', 'warning', 'offline', 'error', 'none', 'unknown', 'checking', undefined];
   assert.deepEqual(creds.map(s.canDiscoverWith), [true, true, false, false, false, false, true, false]);
