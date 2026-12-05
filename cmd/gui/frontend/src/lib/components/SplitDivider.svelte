@@ -6,7 +6,7 @@
   // chosen share survives a resize.
   import { onDestroy, onMount } from 'svelte';
   import { t } from '../i18n';
-  import { SPLIT_DEFAULT, clampSplit, splitBounds, stepSplit } from '../split';
+  import { LIST_MIN_PX, SPLIT_DEFAULT, clampSplit, splitBounds, stepSplit } from '../split';
 
   // The list's share, as chosen; the container shows it clamped.
   export let ratio: number;
@@ -14,6 +14,8 @@
   export let container: HTMLElement | undefined;
   // Saves a share the user settled on.
   export let onSave: (ratio: number) => void;
+  // The list's live minimum in pixels (--list-min on the container).
+  export let listMin: number = LIST_MIN_PX;
 
   // Key steps save once the keys rest.
   const KEY_SAVE_DELAY = 400;
@@ -37,8 +39,8 @@
     return () => observer.disconnect();
   });
 
-  $: [lo, hi] = splitBounds(width);
-  $: shown = clampSplit(ratio, width);
+  $: [lo, hi] = splitBounds(width, listMin);
+  $: shown = clampSplit(ratio, width, listMin);
 
   function save(next: number) {
     clearTimeout(keyTimer);
@@ -60,7 +62,7 @@
     if (!dragging) return;
     const box = measure();
     if (!box || !(box.width > 0)) return;
-    ratio = clampSplit((event.clientX - box.left) / box.width, box.width);
+    ratio = clampSplit((event.clientX - box.left) / box.width, box.width, listMin);
   }
   function endDrag(event: PointerEvent) {
     if (!dragging) return;
@@ -80,7 +82,7 @@
     event.preventDefault();
     event.stopPropagation();
     measure();
-    ratio = stepSplit(ratio, event.key === 'ArrowLeft' ? -1 : 1, width);
+    ratio = stepSplit(ratio, event.key === 'ArrowLeft' ? -1 : 1, width, listMin);
     clearTimeout(keyTimer);
     keyTimer = setTimeout(() => save(ratio), KEY_SAVE_DELAY);
   }

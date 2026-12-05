@@ -136,7 +136,7 @@ In a host's tab, the clone page shows that host's data.
 
 **Split**, the default, shows the clone beside the list. Its row stays in the list with its state and actions, so the page's header shows only **Back** and the name.
 
-In **Split**, I drag the divider between the list and the clone to give either side more room. The list keeps at least 300 px and the clone 380 px. Gitbox keeps the proportion when the window changes size and after a restart. Hovering the divider shows **Drag · double-click: 42 %**: a double-click returns it to the default 42 %. With the keyboard, I focus the divider with **Tab** and move it 2 % at a time with **←** and **→**.
+In **Split**, I drag the divider between the list and the clone to give either side more room. The list keeps the width its rows need, never under 300 px, and the clone keeps 380 px. When the window is too narrow for both, the clone covers the list as in **Page**, and the split comes back when the window widens again. Gitbox keeps the proportion when the window changes size and after a restart. Hovering the divider shows **Drag · double-click: 42 %**: a double-click returns it to the default 42 %. With the keyboard, I focus the divider with **Tab** and move it 2 % at a time with **←** and **→**.
 
 ![Page layout: the clone's page over the list, its header repeating the row's state and buttons](../assets/screenshot-clone-page.png)
 
