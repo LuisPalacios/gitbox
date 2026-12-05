@@ -232,7 +232,7 @@ A click on a row gives the History the keyboard. **↑** and **↓**, in the det
 
 The detail opens to the right of the graph or below it. A two-icon switch in the detail's header moves it between both places at once, and **Preferences → Appearance → Version detail** offers the same choice. Both stay in step, and Gitbox keeps the choice after a restart. In **Split**, the right side makes three columns: the list, the History and the detail.
 
-Every divider moves. Beside the graph, I drag the divider between the History and the detail: the History keeps at least 300 px and the detail stays between 300 and 560 px. Below the graph, I drag the divider between the graph and the detail: the graph keeps at least 120 px and the detail 200 px. Gitbox keeps the sizes when the window changes size and after a restart. A double-click returns a divider to its default, 380 px beside and 232 px below. With the keyboard, I focus a divider with **Tab** and move it with the arrow keys.
+Every divider moves. Beside the graph, I drag the divider between the History and the detail: the History keeps at least 300 px and the detail at least 300 px, and the detail can take the rest. Below the graph, I drag the divider between the graph and the detail: the graph keeps at least 120 px and the detail 200 px. Gitbox keeps the sizes when the window changes size and after a restart. A double-click returns a divider to its default, 380 px beside and 232 px below. With the keyboard, I focus a divider with **Tab** and move it with the arrow keys.
 
 When the window is too narrow for the detail beside the History, the detail opens below it, while the switch still shows the right side. Widening the window brings it back to the right.
 

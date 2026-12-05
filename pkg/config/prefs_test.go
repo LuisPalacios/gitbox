@@ -132,9 +132,9 @@ func TestHistoryDetailOf(t *testing.T) {
 		{&HistoryDetail{}, def},
 		{&HistoryDetail{Place: "Below "}, HistoryDetail{Place: "below", Width: 380, Height: 232}},
 		{&HistoryDetail{Place: "left", Width: 299, Height: 119}, def},
-		{&HistoryDetail{Width: 561, Height: 4001}, def},
+		{&HistoryDetail{Width: 4001, Height: 4001}, def},
 		{&HistoryDetail{Place: "right", Width: 300, Height: 120}, HistoryDetail{Place: "right", Width: 300, Height: 120}},
-		{&HistoryDetail{Place: "below", Width: 560, Height: 4000}, HistoryDetail{Place: "below", Width: 560, Height: 4000}},
+		{&HistoryDetail{Place: "below", Width: 4000, Height: 4000}, HistoryDetail{Place: "below", Width: 4000, Height: 4000}},
 	} {
 		if got := HistoryDetailOf(c.saved); got != c.want {
 			t.Errorf("HistoryDetailOf(%+v) = %+v, want %+v", c.saved, got, c.want)

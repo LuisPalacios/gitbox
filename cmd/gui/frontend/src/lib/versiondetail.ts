@@ -9,7 +9,7 @@ export interface HistoryDetailPref { place: DetailPlace; width: number; height: 
 
 export const DETAIL_WIDTH_DEFAULT = 380;
 export const DETAIL_WIDTH_MIN = 300;
-export const DETAIL_WIDTH_MAX = 560;
+export const DETAIL_WIDTH_MAX = 4000;
 export const GRAPH_HEIGHT_DEFAULT = 232;
 export const GRAPH_HEIGHT_MIN = 120;
 export const GRAPH_HEIGHT_MAX = 4000;

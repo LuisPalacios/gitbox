@@ -255,7 +255,7 @@
                         "width": {
                             "type": "integer",
                             "minimum": 300,
-                            "maximum": 560,
+                            "maximum": 4000,
                             "description": "The detail's width beside the graph, in pixels. Absent means 380; a value out of range reads as 380."
                         },
                         "height": {

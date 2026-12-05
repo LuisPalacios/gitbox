@@ -593,7 +593,7 @@ func TestSetHistoryDetail(t *testing.T) {
 	for _, bad := range []struct {
 		place         string
 		width, height int
-	}{{"left", 400, 300}, {"", 400, 300}, {"below", 299, 300}, {"below", 561, 300}, {"below", 400, 119}, {"below", 400, 4001}} {
+	}{{"left", 400, 300}, {"", 400, 300}, {"below", 299, 300}, {"below", 4001, 300}, {"below", 400, 119}, {"below", 400, 4001}} {
 		if err := a.SetHistoryDetail(bad.place, bad.width, bad.height); err == nil || saved() == nil || *saved() != want {
 			t.Errorf("SetHistoryDetail(%+v) = %v, saved %+v; want a refusal that keeps %+v", bad, err, saved(), want)
 		}

@@ -29,11 +29,11 @@ test('the defaults and ranges match Go and the schema', async () => {
 
 test('a saved detail reads its defaults when absent or out of range', () => {
   const def = { place: 'right', width: 380, height: 232 };
-  for (const saved of [undefined, null, {}, { place: 'left', width: 299, height: 119 }, { width: 561, height: 4001 }, { width: 400.5 }]) {
+  for (const saved of [undefined, null, {}, { place: 'left', width: 299, height: 119 }, { width: 4001, height: 4001 }, { width: 400.5 }]) {
     assert.deepEqual(vd.historyDetailOf(saved), def, JSON.stringify(saved));
   }
   assert.deepEqual(vd.historyDetailOf({ place: ' Below', width: 300, height: 120 }), { place: 'below', width: 300, height: 120 });
-  assert.deepEqual(vd.historyDetailOf({ place: 'right', width: 560, height: 4000 }), { place: 'right', width: 560, height: 4000 });
+  assert.deepEqual(vd.historyDetailOf({ place: 'right', width: 4000, height: 4000 }), { place: 'right', width: 4000, height: 4000 });
 });
 
 test('a History too narrow for the detail beside it shows it below', () => {
@@ -48,7 +48,9 @@ test('a History too narrow for the detail beside it shows it below', () => {
 
 test('the dividers keep each side its minimum', () => {
   assert.equal(vd.clampWidth(380, 1200), 380);
-  assert.equal(vd.clampWidth(900, 1200), 560);
+  // The detail grows as far as the History keeps its 300 px.
+  assert.equal(vd.clampWidth(900, 1200), 899);
+  assert.equal(vd.clampWidth(1400, 2000), 1400);
   assert.equal(vd.clampWidth(100, 1200), 300);
   // The History keeps 300 px beside the detail.
   assert.equal(vd.clampWidth(500, 700), 399);

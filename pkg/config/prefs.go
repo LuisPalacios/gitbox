@@ -538,7 +538,7 @@ const (
 	HistoryDetailBelow         = "below"
 	DefaultHistoryDetailWidth  = 380
 	HistoryDetailWidthMin      = 300
-	HistoryDetailWidthMax      = 560
+	HistoryDetailWidthMax      = 4000
 	DefaultHistoryDetailHeight = 232
 	HistoryDetailHeightMin     = 120
 	HistoryDetailHeightMax     = 4000
