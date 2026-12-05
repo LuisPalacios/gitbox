@@ -13,6 +13,7 @@ Sin remotos, las pruebas y el build local siguen ejecutándose aquí. El check d
 - Git Bash en Windows (viene con Git for Windows).
 - `jq` y `curl` en cada máquina, para la configuración de credenciales.
 - Una sesión de escritorio en cada máquina donde lanzo la GUI de forma interactiva.
+- Para las compilaciones de release, Inno Setup 6 y Node 24 en el host Windows y Docker o Podman en el host Linux ([hosts de compilación](releasing.md#hosts-de-compilación)).
 
 ## Hosts SSH
 
@@ -104,6 +105,7 @@ Copia mi `~/.config/gitbox/gitbox.json` a un remoto y sobrescribe la config de e
 | `ship.sh [short-name]` | Compila la GUI en cada remoto y la deja preparada |
 | `smoke.sh [target]` | `GitboxApp --version` en todas partes, o `remote-mac` |
 | `gate.sh` | Verifica `HEAD` en todos los carriles ([Gate local](local-gate.md)) |
+| `release-local.sh <tag>` | Compila todos los assets de la release y crea el borrador ([Publicación de releases](releasing.md)) |
 | `remote-it.sh` | Pruebas de integración sshd del modo remoto (Docker en Linux) |
 | `remote-host-it.sh [alias]` | Pruebas del modo remoto contra un host macOS real |
 | `test-commands.sh [target]` | Imprime los comandos de lanzamiento del modo de prueba |

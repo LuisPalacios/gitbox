@@ -4,7 +4,7 @@
 
 ## Versionado
 
-Toda vía de compilación toma su versión y su commit de `scripts/stamp.sh`. CI, el script de release y el gate fijan `GITBOX_VERSION`; las compilaciones de desarrollo la dejan sin fijar:
+Toda vía de compilación toma su versión y su commit de `scripts/stamp.sh`. CI, los scripts de release y el gate fijan `GITBOX_VERSION`; las compilaciones de desarrollo la dejan sin fijar:
 
 ```bash
 eval "$(GITBOX_VERSION=v2.0.0 scripts/stamp.sh)"   # release: "v2.0.0 (abc1234)"
@@ -23,18 +23,20 @@ El actualizador de la GUI sigue la release que GitHub marca como la última, y `
 
 ## Procedimiento de release
 
-1. Etiqueto y hago push. El workflow `CI` (`.github/workflows/ci.yml`) ejecuta los tests en Linux y Windows, compila sus assets, escribe `checksums.sha256` y crea una release en **borrador** con notas generadas por GitHub. Un borrador es invisible para los usuarios y para el actualizador.
+1. Etiqueto el commit y hago push de la etiqueta. El commit ya pasó el gate local (`./scripts/gate.sh`, la comprobación en tres plataformas que sustituye a los checks de PR de GitHub) de camino a `main`. Un push de etiqueta no arranca ningún workflow, así que nada espera a los runners alojados de GitHub.
 
    ```bash
    git tag v2.2.0
    git push origin v2.2.0
    ```
 
-2. Cuando CI termina, compilo los assets de macOS en mi Mac arm64, porque los runners de macOS alojados pasan demasiado tiempo en cola. El script clona la etiqueta en `~/.cache/gitbox-release/<tag>/`, compila darwin/arm64 y darwin/amd64 con Wails v2.16.0, sube los zips y los DMG y añade sus líneas a `checksums.sha256`. `--no-upload` deja los ficheros en local.
+2. Compilo todos los assets en mis propias máquinas y creo el borrador. El script se ejecuta en mi Mac arm64. Compila allí los assets de macOS con `release-macos.sh`, y los de Windows y Linux en los hosts de compilación del [gate local](local-gate.md), los tres a la vez. Cada máquina compila desde un clon limpio de la etiqueta con Wails v2.16.0, Node 24 y el Go estable actual. Después el script comprime los binarios, escribe un único `checksums.sha256` para los ocho assets, crea una release en **borrador** con notas generadas por GitHub y lo sube todo. Un borrador es invisible para los usuarios y para el actualizador.
 
    ```bash
-   ./scripts/release-macos.sh v2.2.0
+   ./scripts/release-local.sh v2.2.0
    ```
+
+   Termina con `draft v2.2.0 holds the 8 assets and checksums.sha256`. `--no-upload` deja los ficheros en `~/.cache/gitbox-release/<tag>-assets/dist/` y no toca nada en GitHub; entonces la etiqueta puede existir solo en mi máquina.
 
 3. Firmo y publico:
 
@@ -42,9 +44,33 @@ El actualizador de la GUI sigue la release que GitHub marca como la última, y `
    ./scripts/sign-release.sh v2.2.0
    ```
 
+`release-local.sh` rechaza un commit sin un paso completo del gate local, porque un push de etiqueta ya no ejecuta los tests. También rechaza una etiqueta distinta de la de origin, una release ya publicada y un borrador ya firmado. Comprueba cada host de compilación antes de compilar y se detiene si falta una herramienta, antes de crear o cambiar un borrador. Una nueva ejecución completa su propio borrador sin firmar y elimina los assets obsoletos. `RELEASE_ALLOW_UNGATED=1` levanta la comprobación del gate solo con `--no-upload`.
+
 El firmador usa el repositorio de `remote.origin.url` y la cuenta de `gh` de su propietario. Rechaza una release que ya está publicada, que no tiene `checksums.sha256`, que ya tiene firma o cuyos checksums no enumeran exactamente sus assets. `--dry-run` firma y verifica, y se detiene antes de subir. Si algo falla, la release sigue siendo un borrador oculto hasta que lo arreglo y vuelvo a ejecutar el script.
 
-Para un cambio que solo ejercita la vía de release, primero ejecuto `gh workflow run ci.yml -f version=v0.0.0`: se ejecutan todos los trabajos de compilación e instaladores, y se omite el trabajo de release.
+Para un cambio que solo ejercita la vía de release, etiqueto en local un commit que pasó el gate, ejecuto `./scripts/release-local.sh v0.0.0 --no-upload` y borro la etiqueta con `git tag -d v0.0.0`.
+
+### Hosts de compilación
+
+Los hosts de compilación son las máquinas Windows y Linux de `SSH_WIN_INTEL_HOST` y `SSH_LINUX_HOST` en `.env`, las mismas que usa el gate local ([multiplatform.md](multiplatform.md#hosts-ssh)).
+
+- El Mac necesita `create-dmg`, `zip` y `curl`. Cuando el Node del `PATH` no es Node 24, el script descarga Node 24 de nodejs.org y lo comprueba con su SHA-256 publicado.
+- El host Windows necesita Git Bash, Go, Node 24 e Inno Setup 6. El script encuentra `ISCC.exe` en la carpeta de instalación para toda la máquina o en la del usuario.
+- El host Linux necesita una CPU x86_64 y Docker o Podman. La compilación se ejecuta en una imagen `ubuntu:22.04` que el script construye y guarda en caché, con sus paquetes actualizados una vez al día. Por eso los binarios no necesitan una glibc más nueva que la 2.35, sea cual sea la del host, y el script falla si la app de Linux o una biblioteca dentro de la AppImage necesita una más nueva.
+
+Cada máquina ejecuta el Go estable actual mediante `GOTOOLCHAIN`, así que basta con cualquier Go 1.21 o posterior instalado.
+
+### Alternativa en CI
+
+Cuando un host de compilación no está disponible, el workflow `CI` (`.github/workflows/ci.yml`) compila los assets de Windows y Linux en GitHub. Arrancado desde la etiqueta con `draft=true`, también crea el borrador. Después `release-macos.sh` compila los assets de macOS, los sube y añade sus líneas a `checksums.sha256`, y firmo como siempre:
+
+```bash
+gh workflow run ci.yml --ref v2.2.0 -f version=v2.2.0 -f draft=true
+./scripts/release-macos.sh v2.2.0
+./scripts/sign-release.sh v2.2.0
+```
+
+Sin `draft=true` la ejecución es de prueba: se ejecutan todos los trabajos de compilación e instaladores, y se omite el trabajo de release.
 
 Después de publicar, una copia instalada de la release anterior ofrece la actualización al arrancar, y compruebo que se instala.
 
@@ -63,7 +89,7 @@ El actualizador y el script de bootstrap buscan estos assets por nombre, tambié
 | `checksums.sha256` | SHA-256 de cada asset |
 | `checksums.sha256.sig` | Firma SSH sobre la etiqueta y `checksums.sha256` |
 
-Las fuentes son `scripts/installer.iss`, `create-dmg` con `scripts/dmg/` y `scripts/appimage/build-appimage.sh` (linuxdeploy y su plugin de GTK). Las compilaciones de Linux se ejecutan en `ubuntu-22.04` para que la AppImage no necesite una glibc más nueva que la 2.35.
+Las fuentes son `scripts/installer.iss`, `create-dmg` con `scripts/dmg/` y `scripts/appimage/build-appimage.sh` (linuxdeploy y su plugin de GTK). Las compilaciones de Linux se ejecutan en un contenedor `ubuntu:22.04`, o en el runner `ubuntu-22.04` de CI, para que la AppImage no necesite una glibc más nueva que la 2.35.
 
 ## Por qué se firman las releases
 
@@ -145,7 +171,7 @@ Hay una sola clave de release y ninguna copia de seguridad. Si se pierde, las ap
 
 ## Límites
 
-La firma demuestra que aprobé el `checksums.sha256` exacto de una release, no que los artefactos estén libres de código malicioso: si CI estuviera comprometido, firmaría su checksum manipulado como cualquier otro. La firma cierra el hueco entre «CI lo compiló» y «el actualizador lo instala», donde un token de subida robado o un asset sustituido pasarían desapercibidos.
+La firma demuestra que aprobé el `checksums.sha256` exacto de una release, no que los artefactos estén libres de código malicioso: si una máquina de compilación o CI estuvieran comprometidos, firmaría su checksum manipulado como cualquier otro. La firma cierra el hueco entre «la compilación lo produjo» y «el actualizador lo instala», donde un token de subida robado o un asset sustituido pasarían desapercibidos.
 
 La v2.2.0 es la primera release firmada. Las apps anteriores, incluida la v1, se actualizan a una release firmada con normalidad; desde la v2.2.0, una release sin firmar se rechaza. Las releases de mantenimiento 1.x anteriores no están firmadas, y el actualizador de la v1 solo comprueba el SHA-256. El script de bootstrap rechaza cualquier release sin firmar, así que `--cli-only` solo instala una 1.x firmada.
 

@@ -231,7 +231,8 @@ Ejecuto esto antes de etiquetar una release.
 - [ ] `go test ./...` pasa con `test-gitbox.json`, incluido `TestScenario_FullLifecycle`
 - [ ] `./scripts/ship.sh` deja la GUI en cada remoto, y `./scripts/smoke.sh all` imprime una versión en todos
 - [ ] `./scripts/sign-release.sh --check` pasa, así que la clave de release está en el agente SSH
-- [ ] `create-dmg` está instalado en el Mac que ejecuta `./scripts/release-macos.sh`
+- [ ] `create-dmg` está instalado en el Mac que ejecuta `./scripts/release-local.sh`
+- [ ] `./scripts/release-local.sh <tag> --no-upload` sobre una etiqueta local compila los ocho assets y `checksums.sha256`
 
 ### Verificación de la GUI (interactiva, todas las plataformas)
 
