@@ -185,9 +185,9 @@ Cada refresco vuelve a leer el historial y conserva las versiones anteriores ya 
 
 ### Encontrar Estás aquí
 
-En una rama antigua, **Estás aquí** puede quedar muy abajo en un historial largo. Mientras su fila no está a la vista, un pequeño control al pie del grafo la señala con una flecha, el nombre de la rama y a qué distancia está, como **N versiones más abajo**. Al pulsarlo, la lista se desplaza hasta la fila y su franja brilla un momento. Una vez allí, el mismo control ofrece **Lo más reciente**, que vuelve arriba.
+En una rama antigua, **Estás aquí** puede quedar muy abajo en un historial largo. Mientras su fila no está a la vista, un pequeño control al pie del grafo la señala con una flecha, hacia arriba o hacia abajo, y el nombre de la rama. Al pulsarlo, la lista se desplaza hasta la fila y su franja brilla un momento. Una vez allí, el mismo control ofrece **Lo más reciente**, que vuelve arriba.
 
-Cuando **Estás aquí** está en historial aún no leído, el control dice **más abajo**, y al pulsarlo lee historial anterior hasta que aparece la fila. Una marca fina en el borde derecho del grafo muestra dónde está la fila en toda la lista. Con el movimiento reducido activado en el sistema, la lista salta en lugar de deslizarse.
+Cuando **Estás aquí** está en historial aún no leído, al pulsar el control se lee historial anterior hasta que aparece la fila. Una marca fina en el borde derecho del grafo muestra dónde está la fila en toda la lista. Con el movimiento reducido activado en el sistema, la lista salta en lugar de deslizarse.
 
 ### Cargar historial anterior
 

@@ -185,9 +185,9 @@ Every refresh reads the history again and keeps the older versions already loade
 
 ### Find You are here
 
-On an older branch, **You are here** can sit far down a long history. While its row is out of view, a small control at the foot of the graph points to it with an arrow, the branch name and how far it is, such as **N versions below**. Clicking it scrolls the row into view and makes its band glow for a moment. Once there, the same control offers **Most recent**, which goes back to the top.
+On an older branch, **You are here** can sit far down a long history. While its row is out of view, a small control at the foot of the graph points to it with an arrow, up or down, and the branch name. Clicking it scrolls the row into view and makes its band glow for a moment. Once there, the same control offers **Most recent**, which goes back to the top.
 
-When **You are here** lies in history not read yet, the control says **further down**, and clicking it reads older history until the row shows. A thin mark on the right edge of the graph shows where the row sits in the whole list. With reduced motion on in the system, the list jumps instead of gliding.
+When **You are here** lies in history not read yet, clicking the control reads older history until the row shows. A thin mark on the right edge of the graph shows where the row sits in the whole list. With reduced motion on in the system, the list jumps instead of gliding.
 
 ### Load older history
 

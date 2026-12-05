@@ -481,7 +481,7 @@
         <span class="here-mark" style="top: {markTop}%" aria-hidden="true"></span>
       {/if}
       {#if place}
-        {#if place.mode === 'top'}
+        {#if place === 'top'}
           <button type="button" class="here-jump" title={$t('history.mostRecentTip')} on:click={jumpTop}>
             <svg class="jump-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
             <span>{$t('history.mostRecent')}</span>
@@ -489,15 +489,11 @@
         {:else}
           <button type="button" class="here-jump" title={$t('history.jumpTip')} aria-busy={seeking} disabled={seeking} on:click={jumpHere}>
             <svg class="jump-arrow" viewBox="0 0 24 24" aria-hidden="true">
-              {#if place.mode === 'above'}<path d="M12 19V5M6 11l6-6 6 6" />{:else}<path d="M12 5v14M6 13l6 6 6-6" />{/if}
+              {#if place === 'above'}<path d="M12 19V5M6 11l6-6 6 6" />{:else}<path d="M12 5v14M6 13l6 6 6-6" />{/if}
             </svg>
             <span class="jump-dot" aria-hidden="true"></span>
             <span>{$t('history.youAreHere')}{#if $gitTerms}<span class="git-term inline" translate="no">{GIT_TERMS.head}</span>{/if}</span>
             {#if hereName}<span class="jump-branch" translate="no">{hereName}</span>{/if}
-            <span class="jump-far">
-              <span aria-hidden="true">·</span>
-              {place.mode === 'far' ? $t('history.jumpFar') : $t(place.mode === 'below' ? 'history.jumpBelow' : 'history.jumpAbove', { n: place.n })}
-            </span>
           </button>
         {/if}
       {/if}
@@ -549,7 +545,6 @@
     min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--here-accent);
     font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px;
   }
-  .jump-far { flex: none; font-weight: 500; color: var(--text-muted); }
   /* Where You are here sits along the list, like a tick on its scrollbar. */
   .here-mark {
     position: absolute; right: 0; width: 10px; height: 3px; margin-top: -1px; border-radius: 2px;

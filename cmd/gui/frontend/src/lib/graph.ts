@@ -209,20 +209,19 @@ export function visibleRange(scrollTop: number, viewHeight: number, total: numbe
 }
 
 // HerePlace is where "You are here" sits against the rows in view (#570):
-// below or above them with the rows between, further down when HEAD is not
-// loaded yet and older history remains, or in view while the top is not.
-export type HerePlace = { mode: 'below' | 'above' | 'far' | 'top'; n: number } | null;
+// below or above them, further down when HEAD is not loaded yet and older
+// history remains, or in view while the top is not.
+export type HerePlace = 'below' | 'above' | 'far' | 'top' | null;
 
 // herePlace tells the History tab's jump control what to offer. A row
 // counts as in view when any part of it shows; null hides the control.
 export function herePlace(rows: readonly { head?: boolean; unsaved?: boolean }[], scrollTop: number, viewHeight: number, more: boolean): HerePlace {
   const index = rows.findIndex((r) => r.head);
-  if (index < 0) return more && rows.some((r) => !r.unsaved) ? { mode: 'far', n: 0 } : null;
+  if (index < 0) return more && rows.some((r) => !r.unsaved) ? 'far' : null;
   const top = index * ROW_HEIGHT;
-  const viewBottom = scrollTop + viewHeight;
-  if (top >= viewBottom) return { mode: 'below', n: index - (Math.ceil(viewBottom / ROW_HEIGHT) - 1) };
-  if (top + ROW_HEIGHT <= scrollTop) return { mode: 'above', n: Math.floor(scrollTop / ROW_HEIGHT) - index };
-  return scrollTop > 0 ? { mode: 'top', n: 0 } : null;
+  if (top >= scrollTop + viewHeight) return 'below';
+  if (top + ROW_HEIGHT <= scrollTop) return 'above';
+  return scrollTop > 0 ? 'top' : null;
 }
 
 // hereScrollTop is the scroll position that centres row index in a view

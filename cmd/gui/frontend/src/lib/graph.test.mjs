@@ -105,17 +105,17 @@ test('the jump control points to You are here below or above the view, then to t
     [...(unsaved ? [{ unsaved: true }] : []), ...Array.from({ length: count }, (_, i) => ({ head: i === head }))];
   // Ten rows in view (440 px): rows 0 to 9.
   assert.equal(graph.herePlace(list(3), 0, 440, false), null, 'in view with the top: no control');
-  assert.deepEqual(graph.herePlace(list(120), 0, 440, false), { mode: 'below', n: 111 });
-  assert.deepEqual(graph.herePlace(list(10), 0, 440, false), { mode: 'below', n: 1 });
+  assert.equal(graph.herePlace(list(120), 0, 440, false), 'below');
+  assert.equal(graph.herePlace(list(10), 0, 440, false), 'below');
   // A row that shows by one pixel counts as in view.
-  assert.deepEqual(graph.herePlace(list(10), 1, 440, false), { mode: 'top', n: 0 });
-  assert.deepEqual(graph.herePlace(list(3), 44 * 50, 440, false), { mode: 'above', n: 47 });
-  assert.deepEqual(graph.herePlace(list(3), 44 * 4, 440, false), { mode: 'above', n: 1 });
-  assert.deepEqual(graph.herePlace(list(3), 44 * 3, 440, false), { mode: 'top', n: 0 });
-  // The unsaved row sits on top and is not a version.
-  assert.deepEqual(graph.herePlace(list(0, 300, true), 44 * 20, 440, false), { mode: 'above', n: 19 });
+  assert.equal(graph.herePlace(list(10), 1, 440, false), 'top');
+  assert.equal(graph.herePlace(list(3), 44 * 50, 440, false), 'above');
+  assert.equal(graph.herePlace(list(3), 44 * 4, 440, false), 'above');
+  assert.equal(graph.herePlace(list(3), 44 * 3, 440, false), 'top');
+  // Under the unsaved row on top, You are here is the second row.
+  assert.equal(graph.herePlace(list(0, 300, true), 44 * 20, 440, false), 'above');
   // HEAD not loaded: further down while older history remains, else nothing.
-  assert.deepEqual(graph.herePlace(list(-1), 0, 440, true), { mode: 'far', n: 0 });
+  assert.equal(graph.herePlace(list(-1), 0, 440, true), 'far');
   assert.equal(graph.herePlace(list(-1), 0, 440, false), null);
   assert.equal(graph.herePlace([{ unsaved: true }], 0, 440, true), null);
   assert.equal(graph.herePlace([], 0, 440, true), null);

@@ -187,8 +187,9 @@ test('a far You are here gets a control that scrolls to it, flashes it, then off
   assert.equal(arrow(control), 'down')
   assert.match(control.textContent, /You are here/)
   assert.equal(control.querySelector('.jump-branch').textContent, 'feature/old')
-  // Rows 0 to 14 show in 640 px: 106 versions down to row 120.
-  assert.match(control.textContent, /106 versions below/)
+  // The arrow says which way: no distance beside it.
+  const noDistance = (button) => assert.doesNotMatch(button.textContent, /\d|versions?|further|·/)
+  noDistance(control)
   // The mark sits at the row's place along the list (200 rows, the foot).
   const space = 200 * 44 + 48
   assert.equal(list.parentElement.querySelector('.here-mark').style.top, `${(120.5 * 44 / space) * 100}%`)
@@ -215,7 +216,8 @@ test('a far You are here gets a control that scrolls to it, flashes it, then off
   assert.equal(glides.length, 1, 'no glide with reduced motion')
   assert.equal(list.scrollTop, 0)
   // At the top, You are here is out of view again.
-  await waitFor(() => assert.match(jumpControl(list).textContent, /106 versions below/))
+  await waitFor(() => assert.match(jumpControl(list).textContent, /You are here/))
+  assert.equal(arrow(jumpControl(list)), 'down')
 })
 
 test('the control points up when You are here is above the view, and hides when both ends show (#570)', async (t) => {
@@ -228,7 +230,8 @@ test('the control points up when You are here is above the view, and hides when 
   await fireEvent.scroll(list)
   const control = await waitFor(() => { const found = jumpControl(list); assert.ok(found); return found })
   assert.equal(arrow(control), 'up')
-  assert.match(control.textContent, /99 versions above/)
+  assert.match(control.textContent, /You are here/)
+  assert.doesNotMatch(control.textContent, /\d|versions?|·/)
   // Git terms names HEAD beside You are here, as the row's chip does.
   const terms = screen.getByRole('switch', { name: 'Git terms' })
   if (!terms.checked) await fireEvent.click(terms)
@@ -252,7 +255,7 @@ test('You are here in older history loads pages until it arrives, then scrolls t
   const control = await waitFor(() => { const found = jumpControl(list); assert.ok(found); return found })
   assert.equal(arrow(control), 'down')
   assert.match(control.textContent, /You are here/)
-  assert.match(control.textContent, /further down/)
+  assert.doesNotMatch(control.textContent, /further|\d|·/)
   // No mark while the row is not loaded.
   assert.equal(list.parentElement.querySelector('.here-mark'), null)
   await fireEvent.click(control)
