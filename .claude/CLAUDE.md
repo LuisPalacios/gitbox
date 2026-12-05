@@ -252,7 +252,7 @@ Cross-cutting rules when a session is running inside a worktree:
 
 - Stay in the worktree: name its absolute path in every command and file path, never edit outside it, never check out another branch in it.
 - Global state is shared across worktrees: `~/.config/gitbox/gitbox.json`, system git config, GCM, SSH agent. Never run interactive credential or init-wizard flows in two sessions at once.
-- Before any `gh` command, derive the expected user from this clone's `remote.origin.url` (not a hardcoded name) and switch with `gh auth switch` if needed. The skill does this automatically.
+- Run `gh` through `./scripts/gh-as-owner.sh`, which acts as the owner of this clone's `remote.origin.url` for one command (not a hardcoded name). Never run `gh auth switch`: gh's active account is shared by every worktree and session. The skill does this automatically.
 - A worktree under a gitbox clone root shows in GitboxApp as an orphan; safe to ignore.
 
 See `docs/worktree-workflow.md` for the full walkthrough.
@@ -265,7 +265,7 @@ See `docs/worktree-workflow.md` for the full walkthrough.
 
 ## GitHub CLI (`gh`) account
 
-Before a `gh` operation, derive the expected account from this clone's `remote.origin.url` and select it with `gh auth switch --user <expected-account>`. Do not assume the active account is correct or hardcode an account into reusable workflows. The `work-issue` and `merge-pr` skills contain the command sequence for this user-owned repository. If the remote owner is an organization or has no matching authenticated account, stop and resolve the account instead of guessing.
+Run every `gh` operation through `./scripts/gh-as-owner.sh <gh arguments>`. It derives the expected account from this clone's `remote.origin.url` and passes that account's token to that one command in `GH_TOKEN`, read with `gh auth token --user <expected-account>`. Never run `gh auth switch`: gh keeps one active account per host for every terminal and agent session, so a switch in one session changes the account of all the others (#583). Do not assume the active account is correct or hardcode an account into reusable workflows. The `work-issue` and `merge-pr` skills use it for this user-owned repository. If the remote owner is an organization or the wrapper reports no login for it, stop and resolve the account instead of guessing.
 
 ## Anonymize before posting to GitHub
 

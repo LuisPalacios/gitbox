@@ -31,30 +31,25 @@ $merge-pr <PR#> <PR#> …
 - **Name the directory of every command.** `MAIN` is the first `worktree` entry of `git worktree list --porcelain`; the PR's worktree is the entry on its branch. Never rely on an earlier `cd`, and run path-sensitive commands one at a time.
 - Set the shell tool's working directory to the directory for each command.
 
-## Universal gh-user detection
+## GitHub CLI account
 
-Same snippet as `$work-issue`. Run it before every `gh` call.
+Same rule as `$work-issue`: run every `gh` call through `./scripts/gh-as-owner.sh <gh arguments>` from the clone or worktree. It acts as the owner of `remote.origin.url` for that one call and leaves gh's active account, shared by every terminal and agent session, alone. Never run `gh auth switch`.
 
 ```bash
-origin_url=$(git config --get remote.origin.url)
-expected_owner=$(printf '%s\n' "$origin_url" | sed -E 's|.*[:/]([^/]+)/[^/]+$|\1|')
-gh auth switch --hostname github.com --user "$expected_owner" || {
-  echo "Cannot select the account for this origin; stop and confirm the login."
-  exit 1
-}
+./scripts/gh-as-owner.sh --owner   # the account the commands below act as
 ```
 
-This repository and personal forks use the origin owner as the login. If the owner is an organization or the switch fails, stop and confirm the intended account; never infer it from the first account printed by `gh auth status` or attempt non-interactive authentication.
+This repository and personal forks use the origin owner as the login. When the wrapper reports that gh has no login for the owner, for example because the owner is an organization, stop and confirm the intended account; never infer it from the first account printed by `gh auth status` or attempt non-interactive authentication.
 
 ---
 
 ## Step 1: Preflight
 
-- Run the gh-user detection.
+- Run `./scripts/gh-as-owner.sh --owner`.
 - Fetch PR metadata:
 
   ```bash
-  gh pr view <PR#> --json number,title,state,mergeable,statusCheckRollup,headRefName,headRefOid,baseRefName,url
+  ./scripts/gh-as-owner.sh pr view <PR#> --json number,title,state,mergeable,statusCheckRollup,headRefName,headRefOid,baseRefName,url
   ```
 
 - Report to the user: PR number, title, base branch, head branch, state, mergeable status.
@@ -94,20 +89,20 @@ The merge gate is the local gate (`./scripts/gate.sh`, see `docs/local-gate.md`)
 - The head SHA is `headRefOid`. When a local worktree exists, its `HEAD` must equal it.
 - The gate passed when either holds:
   - The marker `$(git rev-parse --path-format=absolute --git-common-dir)/gitbox-gate/<headRefOid>` exists with `status=pass`.
-  - The commit has a successful `local-gate` status: `gh api repos/<owner>/<repo>/commits/<headRefOid>/statuses --jq '.[] | select(.context=="local-gate") | .state'`.
+  - The commit has a successful `local-gate` status: `./scripts/gh-as-owner.sh api repos/<owner>/<repo>/commits/<headRefOid>/statuses --jq '.[] | select(.context=="local-gate") | .state'`.
 - `status=partial` (a lane was skipped): report the skipped lanes and stop unless the user explicitly accepts the partial gate for this merge. One partial needs no acceptance: the marker has `skipped=remote-it` and `auto_skip=remote-it` (written by `./scripts/gate.sh --auto`), and `bash scripts/gate-scope.sh origin/<baseRefName>` run in the PR's worktree prints `unaffected`. Then the diff touches nothing the remote-it lane compiles or tests; say so in the report. A `needed:` result or any other skipped lane stays a stop.
 - No marker: offer to run `./scripts/gate.sh --auto` in the PR's worktree (clean tree, `HEAD` at `headRefOid`), then continue on a pass. After the push already happened, `./scripts/gate.sh --report` publishes the result.
 - A PR from anyone else runs untrusted code on my machines through the gate. Review its diff first, and run the gate only with my explicit go-ahead, from a temporary worktree at `headRefOid`.
 - A squash merge copies every branch commit's co-author trailers into `main`, and GitHub then lists their authors as contributors. Check the PR title, body and commit messages with the hooks' checker, from the repository root, and stop on any finding until the commits are reworded and the body is edited:
 
   ```bash
-  gh pr view <PR#> --json title,body,commits \
+  ./scripts/gh-as-owner.sh pr view <PR#> --json title,body,commits \
     --jq '.title, .body, (.commits[] | .messageHeadline, .messageBody)' \
     | .githooks/ai-attribution.sh
   ```
 
 - `statusCheckRollup` holds the `local-gate` status and any GitHub workflow I started by hand on the branch. Nothing on GitHub runs on its own, so an empty rollup is normal:
-  - Any `FAILURE` / `CANCELLED` / `TIMED_OUT` blocks the merge: report it with its log URL (`gh run view`) and stop.
+  - Any `FAILURE` / `CANCELLED` / `TIMED_OUT` blocks the merge: report it with its log URL (`./scripts/gh-as-owner.sh run view`) and stop.
   - `IN_PROGRESS` / `QUEUED` does not block: say it is still running and continue.
 
 ## Step 4: Merge gate
@@ -115,13 +110,13 @@ The merge gate is the local gate (`./scripts/gate.sh`, see `docs/local-gate.md`)
 - Show the exact merge commands. Execute them only with explicit current-session authorization for this merge and scope; if that authorization is missing or no longer applies, wait for it. The merge authorization covers deleting the PR's remote branch:
 
   ```bash
-  gh pr merge <PR#> --squash
+  ./scripts/gh-as-owner.sh pr merge <PR#> --squash
   git ls-remote --heads origin <headRefName>
   # only when ls-remote still prints the branch:
-  gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/<headRefName>
+  ./scripts/gh-as-owner.sh api -X DELETE repos/<owner>/<repo>/git/refs/heads/<headRefName>
   ```
 
-- Prefer `--squash` unless the repo convention says otherwise (scan `gh pr list --state merged --limit 5 --json mergeCommit` if unsure).
+- Prefer `--squash` unless the repo convention says otherwise (scan `./scripts/gh-as-owner.sh pr list --state merged --limit 5 --json mergeCommit` if unsure).
 - Never add `--delete-branch`. When the current branch is the PR's head, `gh` then checks out the base branch and pulls it in that checkout, which can be `MAIN`. Without it, neither command touches a local checkout, whatever directory it runs in. The repository may delete merged branches itself, so `ls-remote` decides whether the API call is needed.
 
 **Require explicit go-ahead** ("merge it", "go ahead", "ship it"). Honor an existing authorization for this merge without asking again. Approval to push or create a PR does not authorize merging it; approval tied to a particular SHA must still match the verified head.
@@ -160,11 +155,11 @@ Merging K PRs one by one gates K times, because each merge moves `main`, the nex
    - Report the chosen order and why in one line before stacking, for example "2 then 5: 5 is based on 2's branch".
 3. **Stack in a scratch worktree** created from `origin/main`, never in `MAIN` or a PR's worktree. For each PR in order, `git cherry-pick --ff` its own commits; `--ff` keeps the SHAs of a PR already stacked on the current tip, so a stack that the PRs already form reuses its heads. A PR whose commits are already in the stack adds nothing and takes the current tip as its position. After each PR, note the stack commit as that PR's position and its tree (`git rev-parse <position>^{tree}`). On a conflict, abort the cherry-pick and retry the stack with the conflicting PR placed before the PR it conflicts with, unless a chain forbids it; keep the first order that stacks cleanly. When no order avoids the conflict, the mode ends for that PR and everything after it: report it and fall back to the one-by-one flow for the rest.
 4. **Gate the tip once.** When the tip's SHA already passed the gate (its marker or its `local-gate` status, as in Step 3), that pass is the gate. Otherwise run `./scripts/gate.sh --auto` in the scratch worktree at the tip. A failure ends the mode: report the lane log, remove the stack and fall back to the one-by-one flow, or fix and restart with fresh inputs.
-5. **Prepare the PRs.** Push the first PR at its position with a lease against the head recorded in step 1: `git push --force-with-lease=<headRefName>:<recorded headRefOid> origin <position>:refs/heads/<headRefName>` (nothing to push when the position is its head). Retarget every later PR whose base is another PR's branch: `gh pr edit <PR#> --base main`. Post `./scripts/gate.sh --report` for the tip while its SHA is the gated one.
+5. **Prepare the PRs.** Push the first PR at its position with a lease against the head recorded in step 1: `git push --force-with-lease=<headRefName>:<recorded headRefOid> origin <position>:refs/heads/<headRefName>` (nothing to push when the position is its head). Retarget every later PR whose base is another PR's branch: `./scripts/gh-as-owner.sh pr edit <PR#> --base main`. Post `./scripts/gate.sh --report` for the tip while its SHA is the gated one.
 6. **Merge in order, moving each later PR onto the real merge commit.** A squash merge writes a new commit, so after PR k−1 merges, PR k's branch still holds PR k−1's original commits, which `main` lacks; GitHub then reports conflicts wherever PR k edited lines PR k−1 introduced. One PR at a time:
    - Re-read `origin/main`: it must be the base SHA for the first PR, and PR k−1's merge commit afterwards, with the tree of position k−1.
    - For every PR after the first, rebase its own commits onto that merge commit in the scratch worktree: `git rebase --onto origin/main <position k−1> <position k>`. The result must have exactly position k's tree, and the push uses a lease against the head recorded in step 1: `git push --force-with-lease=<headRefName>:<recorded headRefOid> origin HEAD:refs/heads/<headRefName>`. Wait until GitHub reports the PR `MERGEABLE`.
-   - Re-read the PR: its `baseRefName` must be `main` and its `headRefOid` the commit just pushed (position 1 for the first PR). Then `gh pr merge <PR#> --squash`, fetch, and confirm `origin/main` has position k's tree.
+   - Re-read the PR: its `baseRefName` must be `main` and its `headRefOid` the commit just pushed (position 1 for the first PR). Then `./scripts/gh-as-owner.sh pr merge <PR#> --squash`, fetch, and confirm `origin/main` has position k's tree.
 
    Any difference ends the mode at that point: stop, report which PRs are merged, and gate the rest one by one. A rebased position has no marker of its own; its tree, identical to that position in the gated stack, is what carries the gate, and the report says so.
 7. **Clean up** each merged PR as in Step 5, and remove the scratch worktree.
@@ -178,5 +173,5 @@ Example: PR 2 targets `main` and PR 5 targets PR 2's branch. `$merge-pr 5 2` ord
 
 - The skill is resumable — if the merge succeeded but cleanup failed, re-invoking it from the main clone will notice the PR is `MERGED` and skip to Step 5.
 - If the worktree was already removed manually, skip its removal silently; still report how far `main` is behind.
-- Never delete the `main` branch. Never run `gh pr merge` on a PR whose `baseRefName` is not the repo's default branch without confirming with the user first. In multi-PR mode the request is that confirmation for retargeting a stacked PR to `main`, and the merge still requires `baseRefName` to be `main`.
+- Never delete the `main` branch. Never run `./scripts/gh-as-owner.sh pr merge` on a PR whose `baseRefName` is not the repo's default branch without confirming with the user first. In multi-PR mode the request is that confirmation for retargeting a stacked PR to `main`, and the merge still requires `baseRefName` to be `main`.
 - Multi-PR mode still stops and falls back to one by one on an unusable PR, a conflict that no order avoids, a failed gate lane, or a PR head or `main` that moved under the single gate.

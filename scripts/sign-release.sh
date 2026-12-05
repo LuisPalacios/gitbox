@@ -144,8 +144,12 @@ command -v gh >/dev/null || die "gh not found"
 origin_url="$(git -C "$REPO_ROOT" config --get remote.origin.url)"
 repo="$(echo "$origin_url" | sed -E 's|.*[:/]([^/]+/[^/]+)$|\1|; s|\.git$||')"
 owner="${repo%%/*}"
-# With several gh accounts, make the repo owner's the active one.
-gh auth switch --user "$owner" >/dev/null 2>&1 || true
+# With several gh accounts, act as the repo owner for this script only and
+# leave gh's active account alone (#583). Without a login for the owner, gh
+# keeps acting as its active account.
+if command gh auth token --hostname github.com --user "$owner" >/dev/null 2>&1; then
+    gh() { "$REPO_ROOT/scripts/gh-as-owner.sh" "$@"; }
+fi
 
 header "Sign $repo $tag"
 

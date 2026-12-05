@@ -44,7 +44,7 @@ For unattended CLI work, use `codex -a never` with the intended sandbox. A denie
 
 ## Resumability
 
-Each phase begins by reading current git state (`wt_access.py find --issue <N>`, `git rev-parse --abbrev-ref HEAD`, `git log -1`, `gh pr view` if a PR exists). If `$work-issue <N>` is re-invoked mid-flow, from `MAIN` or from inside `WT`, Step 1 adopts the existing worktree, Step 2b runs again, and the skill jumps to the right phase instead of restarting. Worktrees created at the old sibling path `../gitbox-<N>-<slug>` are adopted the same way; never move them.
+Each phase begins by reading current git state (`wt_access.py find --issue <N>`, `git rev-parse --abbrev-ref HEAD`, `git log -1`, `./scripts/gh-as-owner.sh pr view` if a PR exists). If `$work-issue <N>` is re-invoked mid-flow, from `MAIN` or from inside `WT`, Step 1 adopts the existing worktree, Step 2b runs again, and the skill jumps to the right phase instead of restarting. Worktrees created at the old sibling path `../gitbox-<N>-<slug>` are adopted the same way; never move them.
 
 ## Access helper
 
@@ -63,20 +63,15 @@ When a supervisor assigns a reserved issue through `$wu-coordinate-tasks`, read 
 
 Only in this coordinated mode, evidence of an equivalent automated behavioral smoke can satisfy Step 7 under `wu-coordinate-tasks` criteria. Missing coverage still requires the user's check. This mode grants no worker publication authority and does not change the standalone workflow below.
 
-## Universal gh-user detection
+## GitHub CLI account
 
-Run this before every `gh` command. It is portable across Git Bash (Windows), macOS, and Linux.
+Run every `gh` command through `./scripts/gh-as-owner.sh <gh arguments>` from the clone or worktree. It acts as the owner of `remote.origin.url` for that one command, with a `GH_TOKEN` read by `gh auth token --user <owner>`, and leaves gh's active account alone. That account is shared by every terminal and agent session on the machine, so never run `gh auth switch`. The wrapper works the same in Git Bash (Windows), macOS and Linux.
 
 ```bash
-origin_url=$(git config --get remote.origin.url)
-expected_owner=$(printf '%s\n' "$origin_url" | sed -E 's|.*[:/]([^/]+)/[^/]+$|\1|')
-gh auth switch --hostname github.com --user "$expected_owner" || {
-  echo "Cannot select the account for this origin; stop and confirm the login."
-  exit 1
-}
+./scripts/gh-as-owner.sh --owner   # the account the commands below act as
 ```
 
-This repository and personal forks use the origin owner as the login. If the owner is an organization or the switch fails, stop and confirm the intended account; never infer it from the first account printed by `gh auth status` or attempt non-interactive authentication.
+This repository and personal forks use the origin owner as the login. When the wrapper reports that gh has no login for the owner, for example because the owner is an organization, stop and confirm the intended account; never infer it from the first account printed by `gh auth status` or attempt non-interactive authentication.
 
 ---
 
@@ -88,9 +83,9 @@ Read `.agents/skills/wu-container/issue-rules.md` to distinguish an independent 
   - Exit 0: adopt the matched worktree as `WT`, tell the user, and go to Step 2b. A `rebasing` match resumes at Step 8.
   - Exit 5: show the matches and ask which one to use. Never pick one, prune it or unlock it on your own.
   - Exit 4: continue below. If the session sits inside another worktree (`git rev-parse --show-toplevel` differs from `MAIN`), stop: the new worktree is created from `MAIN` or from a fresh session there.
-- Run the gh-user detection snippet above.
+- Run `./scripts/gh-as-owner.sh --owner` and use the wrapper for every `gh` command (see "GitHub CLI account").
 - `git fetch origin`.
-- Read the issue: `gh issue view <N> --json number,title,body,labels`.
+- Read the issue: `./scripts/gh-as-owner.sh issue view <N> --json number,title,body,labels`.
 - Derive slug from title: lowercase, replace non-`[a-z0-9]+` with `-`, collapse repeats, trim to 40 chars.
 - Derive branch name `<type>/<N>-<slug>`:
   - `fix` if the issue has label `bug`.
@@ -255,7 +250,7 @@ If Step 8 rebased commits that were already pushed, propose `git push --force-wi
 
 ## Step 10: PR gate
 
-Draft the PR title (≤72 chars, no leading scope prefix unless the repo convention uses one — scan recent `gh pr list --state merged --limit 10` titles to match style) and body.
+Draft the PR title (≤72 chars, no leading scope prefix unless the repo convention uses one — scan recent `./scripts/gh-as-owner.sh pr list --state merged --limit 10` titles to match style) and body.
 
 PR body template:
 
@@ -277,7 +272,7 @@ Closes #<N>
 Show the title and body. Create the PR only with explicit current-session authorization for PR creation and its scope. If the user already granted that authorization, proceed without asking again; otherwise wait for it. Push authorization alone does not authorize PR creation. Then:
 
 ```bash
-gh pr create --title "<title>" --body "$(cat <<'EOF'
+./scripts/gh-as-owner.sh pr create --title "<title>" --body "$(cat <<'EOF'
 <body>
 EOF
 )"
@@ -285,7 +280,7 @@ EOF
 
 ## Step 11: Stop
 
-- Report the PR URL from the `gh pr create` output.
+- Report the PR URL from the `./scripts/gh-as-owner.sh pr create` output.
 - Do **not** merge, do not auto-enable merge, do not comment further.
 - Tell the user: "PR up at `<url>`. Run `$merge-pr <PR#>` when you're ready to merge."
 

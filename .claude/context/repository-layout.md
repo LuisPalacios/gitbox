@@ -85,6 +85,7 @@ scripts/
   release-lane.sh          One release lane, copied to each build machine: tool check (mac, win, linux); clean clone of the bundled tag, zip + Inno Setup installer, or ubuntu:22.04 container build + zip + AppImage + glibc 2.35 check
   release-macos.sh         Build the macOS zips and DMGs from a clean clone of a tag; release-local.sh runs it from a bundle (--no-upload --bundle), the CI fallback uploads them to the CI draft
   sign-release.sh          Sign a draft release's checksums through the local SSH agent and publish it (--check, --dry-run); standalone, no .env
+  gh-as-owner.sh           Run one gh command as origin's owner with a per-command GH_TOKEN from `gh auth token --user`, never switching gh's active account (+ test-gh-as-owner.sh, run by the selftest health check)
   ui_labels.py             The ui-labels health check: every bold UI label in readme.md, docs/ and docs/es/ exists in the matching i18n.ts catalog; exceptions in docs/.ui-labels-ignore (+ test_ui_labels.py)
   readability.py           Report-only readability of readme.md, docs/ and docs/es/ (Flesch in English, Fernández-Huerta in Spanish, prose only); no check gates on it (+ test_readability.py, run by docs-parity)
   demo-fleet/              Fake fleet + mock provider API + scripted screenshots: shots.sh renders the frontend in headless Chrome against gitbox-server from shots/manifest.json; shot.ps1 captures a real window (build.sh, run.sh, mock.py, shots/)

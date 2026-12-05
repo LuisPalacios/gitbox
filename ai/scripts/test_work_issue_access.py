@@ -335,11 +335,28 @@ class ProjectAllowlistGuardTest(unittest.TestCase):
         "gh release upload v9.9.9 dist/app.zip",
         "gh release delete v9.9.9 --yes",
         "gh api -X DELETE repos/o/r/git/refs/heads/feat/1-x",
+        "./scripts/gh-as-owner.sh pr create --title x --body y",
+        "./scripts/gh-as-owner.sh pr merge 1 --squash",
+        "./scripts/gh-as-owner.sh pr edit 1 --base main",
+        "./scripts/gh-as-owner.sh issue create --title x",
+        "./scripts/gh-as-owner.sh issue comment 1 --body x",
+        "./scripts/gh-as-owner.sh api -X DELETE repos/o/r/git/refs/heads/feat/1-x",
+        "./scripts/gh-as-owner.sh release create v9.9.9 --draft",
+    )
+    # gh's active account is shared by every session (#583): no rule may
+    # pre-authorize changing it.
+    ACCOUNT_SWITCH = (
+        "gh auth switch --hostname github.com --user someone",
+        "gh auth switch",
+        "./scripts/gh-as-owner.sh auth switch --user someone",
     )
     READ_ONLY = (
         "gh release view v9.9.9",
         "gh release list",
         "gh release download v9.9.9 --pattern checksums.sha256",
+        "./scripts/gh-as-owner.sh --owner",
+        "./scripts/gh-as-owner.sh issue view 1 --json title",
+        "./scripts/gh-as-owner.sh pr view 1 --json state",
     )
 
     @staticmethod
@@ -364,6 +381,12 @@ class ProjectAllowlistGuardTest(unittest.TestCase):
                 continue
             for command in self.PUBLISH:
                 self.assertIsNone(compiled.fullmatch(command), f"{rule} would allow: {command}")
+
+    def test_no_rule_switches_the_gh_account(self):
+        settings = json.loads((REPO / ".claude/settings.json").read_text(encoding="utf-8"))
+        compiled = [p for p in map(self.pattern, settings["permissions"]["allow"]) if p]
+        for command in self.ACCOUNT_SWITCH:
+            self.assertFalse(any(p.fullmatch(command) for p in compiled), command)
 
     def test_read_only_release_commands_stay_allowed(self):
         settings = json.loads((REPO / ".claude/settings.json").read_text(encoding="utf-8"))

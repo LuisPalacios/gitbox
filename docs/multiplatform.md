@@ -106,6 +106,7 @@ It copies my `~/.config/gitbox/gitbox.json` to one remote and overwrites the rem
 | `smoke.sh [target]` | `GitboxApp --version` everywhere, or `remote-mac` |
 | `gate.sh` | Verify `HEAD` on every lane ([Local gate](local-gate.md)) |
 | `release-local.sh <tag>` | Build every release asset and create the draft ([Releasing](releasing.md)) |
+| `gh-as-owner.sh <gh args>` | Run one `gh` command as the owner of `origin`, without switching `gh`'s active account |
 | `remote-it.sh` | sshd integration tests of remote mode (Docker on Linux) |
 | `remote-host-it.sh [alias]` | Remote mode tests against a real macOS host |
 | `test-commands.sh [target]` | Print the test-mode launch commands |

@@ -47,11 +47,15 @@
       "Bash(git worktree add *)",
       "Bash(gh auth status *)",
       "Bash(gh auth status)",
-      "Bash(gh auth switch *)",
       "Bash(gh issue view *)",
       "Bash(gh issue list *)",
       "Bash(gh pr view *)",
-      "Bash(gh pr list *)"
+      "Bash(gh pr list *)",
+      "Bash(./scripts/gh-as-owner.sh --owner)",
+      "Bash(./scripts/gh-as-owner.sh issue view *)",
+      "Bash(./scripts/gh-as-owner.sh issue list *)",
+      "Bash(./scripts/gh-as-owner.sh pr view *)",
+      "Bash(./scripts/gh-as-owner.sh pr list *)"
     ]
   }
 }

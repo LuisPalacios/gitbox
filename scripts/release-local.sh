@@ -139,8 +139,10 @@ cd "$REPO_ROOT" || exit 1
 origin_url="$(git config --get remote.origin.url)"
 repo="$(printf '%s\n' "$origin_url" | sed -E 's|\.git$||; s|.*[:/]([^/]+/[^/]+)$|\1|')"
 if $upload; then
-    gh auth switch --hostname github.com --user "${repo%%/*}" >/dev/null 2>&1 ||
+    # Act as the owner for this script only; gh's active account stays (#583).
+    command gh auth token --hostname github.com --user "${repo%%/*}" >/dev/null 2>&1 ||
         die "cannot select the gh account '${repo%%/*}' for $repo"
+    gh() { "$REPO_ROOT/scripts/gh-as-owner.sh" "$@"; }
 fi
 
 header "Local release of $repo $tag"
