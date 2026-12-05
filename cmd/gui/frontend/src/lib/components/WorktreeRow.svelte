@@ -166,6 +166,10 @@
   /* Same fade as a calm clone row, so the launchers look alike. */
   .worktree-row.calm { opacity: 0.75; }
   .worktree-row.calm:hover, .worktree-row.calm:focus-within { opacity: 1; }
+  /* The launchers tighten with the clone rows' first stage (#569). */
+  @container content (max-width: 800px) {
+    .launch-group { gap: 1px; }
+  }
   @container content (max-width: 620px) {
     .worktree-row { gap: 4px; --indent: 12px; }
     .path { display: none; }

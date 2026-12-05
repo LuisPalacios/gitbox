@@ -41,7 +41,16 @@ export interface Segment {
   // The state's own word follows the pill (conflict, error, upstream gone).
   word: boolean;
   symbols: SegmentSymbol[];
+  // The one glyph the pill keeps in the narrowest list.
+  glyph: string;
 }
+
+// The single glyph of a segment in the narrowest list, by its colour: the
+// prompt's own symbols, and the row dot's shape for the other states.
+export const STATE_GLYPH: Record<string, string> = {
+  clean: '≡', behind: '↓', ahead: '↑', dirty: '✎', diverged: '⚠',
+  'no upstream': '~', conflict: '⚡', error: '✕', 'upstream gone': '⊗',
+};
 
 export const BRANCH_MAX = 25;
 export const DETACHED = '(detached)';
@@ -97,6 +106,7 @@ export function segmentOf(state: SegmentState | undefined): Segment | null {
   return {
     label: detached ? name : shortBranch(name), name, detached, upstream,
     ahead, behind, modified, untracked, sync, colour, word: WORDED.has(status), symbols,
+    glyph: STATE_GLYPH[colour],
   };
 }
 

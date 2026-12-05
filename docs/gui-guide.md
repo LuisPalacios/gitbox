@@ -87,7 +87,9 @@ A few states need words beside the segment, or instead of it:
 - **Not cloned** (grey): the project is not on this computer yet. **Clone**, at the right edge, downloads it.
 - **Root offline** (grey): the folder for clones is missing, for example on an unplugged drive.
 
-Hovering the segment, a pull request badge or **Pull** shows a short help card after a brief pause, and so does focusing them with the keyboard. The segment's card says in plain words what differs from the server, why Gitbox skipped a pull, and what each symbol on the row means. When the list is narrow, the clone's name shortens first. When some rows need action, the others fade a little.
+Hovering the segment, a pull request badge or **Pull** shows a short help card after a brief pause, and so does focusing them with the keyboard. The segment's card says in plain words what differs from the server, why Gitbox skipped a pull, and what each symbol on the row means. When some rows need action, the others fade a little.
+
+When the list narrows, every row compacts its right block in steps so the clone's name keeps its text. First the gaps tighten. Then the pull request badges keep only their emoji, and **Pull** becomes an arrow. Then the segment drops the branch and keeps its symbols and counts. At the narrowest it keeps a single symbol in the state's colour. The five buttons that open the clone always stay, and the help cards still give the counts, the branch and the full state. Worktree rows tighten their buttons the same way. Only in a very narrow list does the clone's name shorten.
 
 ## Keep clones up to date
 

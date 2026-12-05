@@ -35,8 +35,12 @@ async function rowUI(t, { provider = 'github' } = {}) {
   return { ui, show, calls }
 }
 
-// The pill's visible text, its marks aside.
-const pill = (row) => row.querySelector('.seg').textContent.replace(/[☁︎]/g, '').replace(/\s+/g, ' ').trim()
+// The pill's visible text at full width: its marks and the compact glyph aside.
+const pill = (row) => {
+  const seg = row.querySelector('.seg').cloneNode(true)
+  seg.querySelector('.seg-glyph')?.remove()
+  return seg.textContent.replace(/[☁︎]/g, '').replace(/\s+/g, ' ').trim()
+}
 const colourOf = (row) => row.querySelector('.seg').style.color
 // The palette value as the DOM normalizes it.
 const css = (ui, value) => Object.assign(ui.window.document.createElement('i').style, { color: value }).color
@@ -179,8 +183,9 @@ test('the hover help waits, never flashes while sweeping, and describes its cont
   assert.equal(card(pull).querySelector('.gitbox-hint-code').textContent, 'git pull --ff-only')
   assert.equal(card(row.querySelector('.pr-badge-authored')).textContent, '1 pull request of yours is open · click to see it')
   assert.equal(card(row.querySelector('.pr-badge-review')).textContent, '2 pull requests wait for your review · click to see them')
-  assert.match(row.querySelector('.pr-badge-authored').textContent, /📝 1/)
-  assert.match(row.querySelector('.pr-badge-review').textContent, /👀 2/)
+  assert.equal(row.querySelector('.pr-badge-authored').textContent.trim(), '📝1')
+  assert.equal(row.querySelector('.pr-badge-authored .pr-count').textContent, '1')
+  assert.equal(row.querySelector('.pr-badge-review .pr-count').textContent, '2')
 
   // Keyboard focus shows it too.
   seg.focus()

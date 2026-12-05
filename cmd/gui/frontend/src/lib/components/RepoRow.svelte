@@ -359,20 +359,23 @@
 {/snippet}
 
 <!-- The status segment, like a shell prompt: (mark branch ↑a ↓b ≡ ✎ ~m ?u),
-     in one colour. Clicking it opens the clone, as the row does. -->
+     in one colour. Clicking it opens the clone, as the row does. A narrow
+     list drops the parentheses, mark and branch, then keeps one glyph
+     (.seg-glyph); the hover help always holds the whole state. -->
 {#snippet segment(seg: Segment)}
-  <button type="button" class="seg" style="color: {sc(seg.colour)}" use:hint={segHint}>
+  <button type="button" class="seg" class:seg-bare={seg.symbols.length === 0} style="color: {sc(seg.colour)}" use:hint={segHint}>
     <span class="seg-paren" aria-hidden="true">(</span>
     {#if seg.upstream}
       {#if provider}<span class="seg-mark"><BrandIcon name={provider} size={12} /></span>{:else}<span class="seg-mark" aria-hidden="true">☁&#xFE0E;</span>{/if}
     {/if}
     <span class="seg-branch" translate="no">{seg.label || $t('repo.detached')}</span>
-    {#if seg.ahead > 0}<span>↑{seg.ahead}</span>{/if}
-    {#if seg.behind > 0}<span>↓{seg.behind}</span>{/if}
-    {#if seg.sync}<span>≡</span>{/if}
+    {#if seg.ahead > 0}<span class="seg-count">↑{seg.ahead}</span>{/if}
+    {#if seg.behind > 0}<span class="seg-count">↓{seg.behind}</span>{/if}
+    {#if seg.sync}<span class="seg-count">≡</span>{/if}
     {#if seg.modified + seg.untracked > 0}
-      <span class="seg-work"><span aria-hidden="true">✎</span>{#if seg.modified > 0}<span>~{seg.modified}</span>{/if}{#if seg.untracked > 0}<span>?{seg.untracked}</span>{/if}</span>
+      <span class="seg-count seg-work"><span aria-hidden="true">✎</span>{#if seg.modified > 0}<span><span class="seg-tilde">~</span>{seg.modified}</span>{/if}{#if seg.untracked > 0}<span>?{seg.untracked}</span>{/if}</span>
     {/if}
+    <span class="seg-glyph">{seg.glyph}</span>
     <span class="seg-paren" aria-hidden="true">)</span>
   </button>
 {/snippet}
@@ -388,7 +391,7 @@
           aria-controls={openPRPopover === `${repoKey}|authored` ? 'pr-status' : undefined}
           on:click|stopPropagation={(e) => showPRs('authored', e)}
           use:hint={{ text: $t('row.prAuthored', { n: prSummary.authored.length }) }}>
-          &#128221; {prSummary.authored.length}
+          &#128221;<span class="pr-count">{prSummary.authored.length}</span>
         </button>
       </div>
     {/if}
@@ -399,7 +402,7 @@
           aria-controls={openPRPopover === `${repoKey}|review` ? 'pr-status' : undefined}
           on:click|stopPropagation={(e) => showPRs('review', e)}
           use:hint={{ text: $t('row.prReview', { n: prSummary.reviewRequested.length }) }}>
-          &#128064; {prSummary.reviewRequested.length}
+          &#128064;<span class="pr-count">{prSummary.reviewRequested.length}</span>
         </button>
       </div>
     {/if}
@@ -461,7 +464,9 @@
         {#if seg}{@render segment(seg)}{/if}
         {#if !seg || seg.word}{@render words()}{/if}
         {#if presentation.primaryAction === 'update'}
-          <button use:ro={'pullRepo'} use:hint={{ text: $t('repo.pullTip'), code: PULL_COMMAND }} class="btn-action" on:click|stopPropagation={() => syncRepo(rowSourceKey, repoName)}>{$t('repo.pull')}</button>
+          <!-- A narrow list shows only the arrow; the name and help stay. -->
+          <button use:ro={'pullRepo'} use:hint={{ text: $t('repo.pullTip'), code: PULL_COMMAND }} class="btn-action btn-pull" aria-label={$t('repo.pull')}
+            on:click|stopPropagation={() => syncRepo(rowSourceKey, repoName)}><span class="pull-icon"><UIIcon name="pull" size={15} /></span><span class="pull-text">{$t('repo.pull')}</span></button>
         {:else if presentation.primaryAction === 'clone'}
           <button use:ro={'cloneRepo'} class="btn-action" on:click|stopPropagation={() => cloneRepo(rowSourceKey, repoName)}>{$t('repo.clone')}</button>
         {/if}
@@ -539,10 +544,12 @@
   }
   .repo-row:hover { background: var(--bg-row-hover); }
   .dot { font-size: 14px; flex-shrink: 0; width: 18px; text-align: center; }
-  /* The name takes the room left and is the first to shorten. */
-  .repo-name { font-size: 13px; color: var(--text-repo); flex: 1 1 0; min-width: 3.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* The name takes the room left. The right block compacts in stages as
+     the list narrows (below), so the name keeps its text; only the longest
+     names lose a few characters, as a last resort. */
+  .repo-name { font-size: 13px; color: var(--text-repo); flex: 1 1 0; min-width: 7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* The right block: badges, segment or words, Pull or Clone, launchers.
-     Only the segment and the words may shrink, after the name. */
+     Only the segment and the words may shrink. */
   .row-end { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; white-space: nowrap; }
   .row-end > * { flex: none; }
   .row-end > .seg { flex: 0 1 auto; }
@@ -558,6 +565,8 @@
   .seg-mark { display: inline-flex; align-items: center; }
   .seg-branch { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .seg-work { display: inline-flex; align-items: center; gap: 3px; }
+  .seg-glyph, .pull-icon { display: none; }
+  .pull-icon { align-items: center; }
   .workspace-stale { opacity: 0.5; }
   .repo-name.ws-member { color: var(--text-workspace); font-weight: 500; }
   .progress-track { width: 110px; height: 4px; background: var(--ring-bg); border-radius: 2px; overflow: hidden; flex-shrink: 0; }
@@ -565,18 +574,6 @@
   .progress-pct { font-size: 11px; width: 32px; text-align: right; flex-shrink: 0; font-weight: 600; }
   .status-text { font-size: 12px; white-space: nowrap; font-weight: 600; display: inline-flex; align-items: center; }
   .safe-note { color: var(--text-muted); font-weight: 500; }
-  /* A narrow content area (small window with the sidebar open): text gives
-     way before the actions, so the launchers and ⋯ never get pushed out.
-     The notes repeat what the status and button tooltips say, and a healthy
-     row's green dot already says "up to date". */
-  @container content (max-width: 620px) {
-    .repo-row, .row-end { gap: 4px; }
-    .repo-row { --indent: 12px; }
-    .pr-badge { padding: 2px 5px; gap: 2px; }
-    .safe-note { display: none; }
-    .repo-row.calm .status-text { display: none; }
-    .row-end > .status-text, .container-badge { min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
-  }
   .acct-pill {
     flex: none; padding: 0 6px; border: 1px solid var(--border); border-radius: 5px; background: none;
     font-size: 10.5px; color: var(--text-muted); white-space: nowrap; cursor: pointer; line-height: 1.5;
@@ -634,4 +631,46 @@
   /* After ↑ or ↓ the open row alone stands out until the mouse moves. */
   :global(.key-nav) .repo-row-clickable:not(.repo-row-open):hover { background: transparent; }
   .repo-row-open, .repo-row-open:hover { background: var(--bg-hover); box-shadow: inset 3px 0 0 var(--accent, #4B95E9); }
+  /* ── Narrow lists: these come last so they win over the rules above. ── */
+  /* A narrow list (small window, sidebar open, or the split divider moved
+     left) compacts the right block in four stages, every row alike, so the
+     clone's name keeps its text. The five launcher icons always stay, and
+     every hover help keeps the full state. The widths are those of the
+     list (its content container). Stage 1 tightens the spacing. */
+  @container content (max-width: 800px) {
+    .row-end { gap: 4px; }
+    .launch-group { gap: 1px; }
+    .seg { padding: 1px 5px; }
+  }
+  /* Stage 2: the PR badges keep their emoji and Pull its arrow; the counts
+     and the word move into their hover help. */
+  @container content (max-width: 760px) {
+    .pr-count, .pull-text { display: none; }
+    .pr-badge { padding: 1px 4px; }
+    .pull-icon { display: inline-flex; }
+    .btn-pull { padding: 3px 5px; }
+  }
+  /* The notes repeat what the status and button tooltips say, and a healthy
+     row's green dot already says "up to date". */
+  @container content (max-width: 620px) {
+    .repo-row { gap: 4px; --indent: 12px; }
+    .safe-note { display: none; }
+    .repo-row.calm .status-text { display: none; }
+    .row-end > .status-text, .container-badge { min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
+  }
+  /* Stage 3: the segment keeps its coloured symbols and counts; the branch
+     and the mark stay in its hover help. A segment with no symbols keeps
+     its state glyph. */
+  @container content (max-width: 720px) {
+    .seg-paren, .seg-mark, .seg-branch, .seg-tilde { display: none; }
+    .seg-bare .seg-glyph { display: inline; }
+  }
+  /* Stage 4: one coloured glyph for the state. */
+  @container content (max-width: 560px) {
+    .seg > * { display: none; }
+    .seg > .seg-glyph { display: inline; }
+    .seg { padding: 1px 4px; }
+    .row-end > .seg { flex: none; }
+    .repo-name { min-width: 4rem; }
+  }
 </style>

@@ -83,8 +83,8 @@ test('I show both PR counts and keep the selected PRs in the status strip', asyn
 
 
     const both = render(RepoRow, { props }).body.replace(/<!--[\s\S]*?-->/g, '');
-    assert.match(both, /class="[^"]*pr-badge-authored[^"]*"[^>]*>\s*📝 1\s*<\/button>/u);
-    assert.match(both, /class="[^"]*pr-badge-review[^"]*"[^>]*>\s*👀 2\s*<\/button>/u);
+    assert.match(both, /class="[^"]*pr-badge-authored[^"]*"[^>]*>\s*📝<span class="pr-count[^"]*">1<\/span>\s*<\/button>/u);
+    assert.match(both, /class="[^"]*pr-badge-review[^"]*"[^>]*>\s*👀<span class="pr-count[^"]*">2<\/span>\s*<\/button>/u);
 
     prsByAccount.set({ account: { [repoName]: { authored, reviewRequested: [] } } });
     const authoredOnly = render(RepoRow, { props }).body;

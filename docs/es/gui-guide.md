@@ -87,7 +87,9 @@ Algunos estados necesitan palabras junto al segmento, o en su lugar:
 - **No clonado** (gris): el proyecto aún no está en este ordenador. **Clonar**, en el borde derecho, lo descarga.
 - **Raíz no disponible** (gris): falta la carpeta de los clones, por ejemplo en una unidad desconectada.
 
-Al pasar el ratón por el segmento, una insignia de pull requests o **Pull**, aparece una breve tarjeta de ayuda tras una pequeña pausa, y lo mismo al enfocarlos con el teclado. La tarjeta del segmento dice con palabras sencillas qué difiere del servidor, por qué Gitbox omitió un pull y qué significa cada símbolo de la fila. Cuando la lista es estrecha, el nombre del clon se acorta primero. Cuando algunas filas necesitan una acción, las demás se atenúan un poco.
+Al pasar el ratón por el segmento, una insignia de pull requests o **Pull**, aparece una breve tarjeta de ayuda tras una pequeña pausa, y lo mismo al enfocarlos con el teclado. La tarjeta del segmento dice con palabras sencillas qué difiere del servidor, por qué Gitbox omitió un pull y qué significa cada símbolo de la fila. Cuando algunas filas necesitan una acción, las demás se atenúan un poco.
+
+Cuando la lista se estrecha, cada fila compacta su bloque derecho por pasos para que el nombre del clon conserve su texto. Primero se reducen los espacios. Después las insignias de pull requests conservan solo su emoji, y **Pull** se convierte en una flecha. Después el segmento deja la rama y conserva sus símbolos y cuentas. En lo más estrecho conserva un único símbolo en el color del estado. Los cinco botones que abren el clon se quedan siempre, y las tarjetas de ayuda siguen dando las cuentas, la rama y el estado completo. Las filas de worktree reducen sus botones del mismo modo. Solo en una lista muy estrecha se acorta el nombre del clon.
 
 ## Mantener los clones al día
 

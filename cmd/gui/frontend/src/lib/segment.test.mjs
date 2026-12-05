@@ -107,3 +107,22 @@ test('the key lists only the symbols the segment shows, in its order', () => {
   assert.deepEqual(seg({ status: 'dirty', ahead: 1, behind: 2, modified: 3, untracked: 4 }).symbols, ['ahead', 'behind', 'changed', 'untracked']);
   assert.deepEqual(seg({ status: 'no upstream', isDefault: false }).symbols, []);
 });
+
+test('the narrowest list keeps one glyph per state colour, and every colour has one', () => {
+  assert.equal(seg({ status: 'clean' }).glyph, '≡');
+  assert.equal(seg({ status: 'behind', behind: 3 }).glyph, '↓');
+  assert.equal(seg({ status: 'ahead', ahead: 2 }).glyph, '↑');
+  assert.equal(seg({ status: 'diverged', ahead: 1, behind: 2 }).glyph, '⚠');
+  assert.equal(seg({ status: 'dirty', modified: 1 }).glyph, '✎');
+  assert.equal(seg({ status: 'no upstream', isDefault: false }).glyph, '~');
+  assert.equal(seg({ status: 'conflict' }).glyph, '⚡');
+  assert.equal(seg({ status: 'error' }).glyph, '✕');
+  assert.equal(seg({ status: 'upstream gone' }).glyph, '⊗');
+  const states = [
+    { status: 'clean' }, { status: 'behind', behind: 1 }, { status: 'ahead', ahead: 1 },
+    { status: 'diverged', ahead: 1, behind: 1 }, { status: 'dirty', modified: 1 }, { status: 'clean', noUpstream: true },
+    { status: 'no upstream', isDefault: false }, { status: 'conflict' }, { status: 'error' }, { status: 'upstream gone' },
+  ];
+  for (const state of states) assert.ok(seg(state).glyph, JSON.stringify(state));
+  assert.equal(new Set(Object.values(s.STATE_GLYPH)).size, Object.keys(s.STATE_GLYPH).length, 'each glyph names one state');
+});
