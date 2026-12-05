@@ -9,7 +9,7 @@
   import { backgroundAllowed } from './lib/readonly';
   import { lookupPRSummary, themeStore } from './lib/stores';
   import { activeSession, defaultBundle } from './lib/session/active';
-  import { detailLocked, accountHealth } from './lib/status';
+  import { detailLocked, detailFolds, pullSettled, accountHealth } from './lib/status';
   import { derivePresentation, CALM_RANK } from './lib/presentation';
   import { createDetailLoader } from './lib/repo-detail';
   import { canCreateWith, type HealthFix } from './lib/status';
@@ -433,7 +433,10 @@
   }
 
   function syncRepo(sourceKey: string, repoKey: string) {
-    markSyncStart(`${sourceKey}/${repoKey}`, 'syncing');
+    const key = `${sourceKey}/${repoKey}`;
+    // The open clone keeps Bring in updates on screen while it pulls (#566).
+    if ($repoStates[key]?.status === 'syncing') return;
+    markSyncStart(key, 'syncing');
     bridge.pullRepo(sourceKey, repoKey);
   }
 
@@ -800,13 +803,23 @@
     }
   }
 
-  // Auto-collapse expanded detail when the clone becomes unavailable.
+  // Auto-collapse expanded detail when the clone becomes unavailable. A
+  // pull keeps it open (#566).
   $: if (expandedRepo) {
     const st = $repoStates[expandedRepo];
-    if (st && detailLocked(st.status)) {
+    if (st && detailFolds(st.status)) {
       expandedRepo = null;
       repoDetail = null;
     }
+  }
+
+  // Once a pull of the open clone settles, its details read again.
+  let watched: { key: string | null; status?: string } = { key: null };
+  $: watchOpenClone(expandedRepo, expandedRepo ? $repoStates[expandedRepo]?.status : undefined);
+  function watchOpenClone(key: string | null, status: string | undefined) {
+    const settled = key !== null && key === watched.key && pullSettled(watched.status, status);
+    watched = { key, status };
+    if (settled) refreshDetail();
   }
 
   function toggleRepoDetail(sourceKey: string, repoName: string, status: string) {

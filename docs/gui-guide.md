@@ -246,7 +246,7 @@ A hook that refuses, a signing failure, a protected branch, a push the server re
 
 ![The Changes tab of a clone 3 versions behind: Bring in updates with New versions on the server: 3, and the three incoming versions below](../assets/screenshot-bring-in.png)
 
-When the server has new versions and my clone has nothing to publish, **Bring in updates** takes the place of **Publish**. It runs the row's **Pull**, which only moves the branch forward (fast-forward). The incoming versions show below it.
+When the server has new versions and my clone has nothing to publish, **Bring in updates** takes the place of **Publish**. It runs the row's **Pull**, which only moves the branch forward (fast-forward). The incoming versions show below it. The clone stays open during the pull and shows the result when it ends.
 
 ## Linked worktrees
 

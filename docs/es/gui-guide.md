@@ -246,7 +246,7 @@ Un hook que lo rechaza, un fallo de firma, una rama protegida, un push que el se
 
 ![La pestaña Cambios de un clon con 3 versiones por detrás: Traer actualizaciones con Versiones nuevas en el servidor: 3, y las tres versiones entrantes debajo](../../assets/es/screenshot-bring-in.png)
 
-Cuando el servidor tiene versiones nuevas y mi clon no tiene nada que publicar, **Traer actualizaciones** ocupa el lugar de **Publicar**. Ejecuta el **Pull** de la fila, que solo hace avanzar la rama (avance rápido). Las versiones entrantes aparecen debajo.
+Cuando el servidor tiene versiones nuevas y mi clon no tiene nada que publicar, **Traer actualizaciones** ocupa el lugar de **Publicar**. Ejecuta el **Pull** de la fila, que solo hace avanzar la rama (avance rápido). Las versiones entrantes aparecen debajo. El clon sigue abierto durante el pull y muestra el resultado cuando termina.
 
 ## Worktrees enlazados
 

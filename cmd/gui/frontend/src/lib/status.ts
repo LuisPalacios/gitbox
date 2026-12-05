@@ -86,12 +86,25 @@ export function countBadge(field: CountBadge['field']): CountBadge {
 }
 
 // ── Detail panel ──
-// Statuses with no available clone: an open detail panel folds when its
-// row reaches one of them, and clicking such a row does nothing.
+// Statuses with no available clone: clicking such a row does nothing.
 const noDetailStatuses = new Set(['not cloned', 'root offline', 'cloning', 'syncing', 'pending']);
 
 export function detailLocked(status: string): boolean {
   return noDetailStatuses.has(status);
+}
+
+// A pull keeps an open detail panel (#566): its row passes through these
+// on its way back, and the panel reads the clone again once it settles.
+const pullStatuses = new Set(['syncing', 'pending']);
+
+// Whether an open detail panel folds when its row reaches the status.
+export function detailFolds(status: string): boolean {
+  return detailLocked(status) && !pullStatuses.has(status);
+}
+
+// Whether the open clone's row just left a pull for a status with details.
+export function pullSettled(before: string | undefined, now: string | undefined): boolean {
+  return !!before && pullStatuses.has(before) && !!now && !detailLocked(now);
 }
 
 // Whether clicking the row opens its detail panel ('unknown' waits for
