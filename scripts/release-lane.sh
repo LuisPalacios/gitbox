@@ -88,7 +88,9 @@ check() {
         *) die "unknown lane: $lane" ;;
     esac
     if [[ ${#missing[@]} -gt 0 ]]; then
-        printf 'missing on the %s build host: %s\n' "$lane" "${missing[*]}"
+        local list
+        list="$(printf '%s; ' "${missing[@]}")"
+        printf 'missing on the %s build host: %s\n' "$lane" "${list%; }"
         return 1
     fi
     printf '%s build host ready\n' "$lane"
