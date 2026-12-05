@@ -41,15 +41,13 @@ test('the same width and rows always give the same stage, narrowing or widening'
   assert.deepEqual(down, [0, 0, 2, 4, 5, 5]);
 });
 
-const row = (r) => ({ listWidth: 500, nameClient: 200, filler: 0, nameText: 180, nameMin: 64, endOver: 0, allowance: 13, ...r });
+const row = (r) => ({ listWidth: 500, nameClient: 200, nameText: 180, nameMin: 64, endOver: 0, allowance: 13, ...r });
 
 test('a row needs what the list holds besides its name, plus the name less the allowance', () => {
   // 500 - 200 = 300 around the name; the name may lose 13 of its 180.
   assert.equal(c.rowNeed(row()), 300 + 167);
   // A cut name measures the same: only its text counts, not its box.
   assert.equal(c.rowNeed(row({ listWidth: 400, nameClient: 100 })), 300 + 167);
-  // A worktree's path is free room, not something the row needs.
-  assert.equal(c.rowNeed(row({ filler: 50 })), 250 + 167);
   // A short name keeps its min-width; an end block that overflows adds.
   assert.equal(c.rowNeed(row({ nameText: 40 })), 300 + 64);
   assert.equal(c.rowNeed(row({ nameText: 40, endOver: 12 })), 300 + 64 + 12);

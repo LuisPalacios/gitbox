@@ -2730,6 +2730,7 @@ export namespace main {
 	
 	export class WorktreeDTO {
 	    path: string;
+	    shortPath?: string;
 	    branch?: string;
 	    detached?: boolean;
 	    missing?: boolean;
@@ -2746,6 +2747,7 @@ export namespace main {
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.path = source["path"];
+	        this.shortPath = source["shortPath"];
 	        this.branch = source["branch"];
 	        this.detached = source["detached"];
 	        this.missing = source["missing"];

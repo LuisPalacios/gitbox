@@ -79,8 +79,12 @@
 <div class="worktree-row" class:missing={row.state === 'missing'} class:calm style="--depth: {depth}"
   title={tip}>
   <span class="glyph" aria-hidden="true">⎇</span>
-  <span class="name">{row.name}</span>
-  <span class="path" translate="no">{w.path}</span>
+  <!-- The folder sits under the name, from ~ inside the home folder, so it
+       never takes room from the row and stays at every width. -->
+  <span class="names">
+    <span class="name">{row.name}</span>
+    <span class="path" translate="no">{w.shortPath || w.path}</span>
+  </span>
   {#if w.detached}
     <span class="branch-badge detached"><span class="long">{$t('worktree.detached')}</span><span class="short" translate="no">HEAD</span></span>
   {:else if w.branch}
@@ -144,7 +148,7 @@
   /* Same indent and tree guide as RepoRow, so the tree keeps its shape. */
   .worktree-row {
     --indent: 16px; --icon-btn: 28px;
-    position: relative; display: flex; align-items: center; gap: 8px; min-height: 30px;
+    position: relative; display: flex; align-items: center; gap: 8px; min-height: 34px;
     padding: 2px 6px 2px calc(6px + var(--depth) * var(--indent)); border-radius: 6px; cursor: default;
   }
   .worktree-row:hover { background: var(--bg-row-hover); }
@@ -153,9 +157,12 @@
     border-left: 2px solid var(--border); opacity: 0.6;
   }
   .glyph { flex: none; width: 18px; text-align: center; font-size: 13px; color: var(--text-muted); }
-  /* The name keeps its text; the path only takes the room it leaves. */
-  .name { flex: 0 1 auto; font-size: 12.5px; color: var(--text-repo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 3rem; }
-  .path { flex: 1 1 0; min-width: 0; font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* The name takes the room left, as a clone's does; the path under it
+     adds no width (width 0, stretched to the column) and ends in an
+     ellipsis when the name's column is narrower. */
+  .names { flex: 1 1 0; min-width: 3rem; display: flex; flex-direction: column; justify-content: center; line-height: 1.3; }
+  .name { font-size: 12.5px; color: var(--text-repo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .path { width: 0; min-width: 100%; font-size: 10.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .missing .name { color: var(--text-muted); text-decoration: line-through; }
   .branch-badge { font-size: 10px; padding: 1px 5px; border-radius: 3px; background: var(--bg-hover); color: var(--text-dim); white-space: nowrap; flex: none; }
   .branch-badge.detached { color: var(--status-error, #D81E5B); }
@@ -175,22 +182,18 @@
   .worktree-row.calm:hover, .worktree-row.calm:focus-within { opacity: 1; }
   @container content (max-width: 620px) {
     .worktree-row { gap: 4px; --indent: 12px; }
-    .path { display: none; }
-    .name { flex: 1; }
     /* As in a clone row: the words give way before the launchers, and a
        calm worktree drops its "no local changes". */
     .branch-badge, .tag, .words { min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
     .worktree-row.calm .words.muted { display: none; }
   }
   /* A worktree follows the clone rows' stages (#569, lib/compact.ts), step
-     for step, and its hover help keeps what each step hides. Stage 1: the
-     path goes and the launchers tighten. Stage 2: the state's words go and
-     the counts (✎ ? ⚡) stay. Stage 3: the branch goes, as the clone's
-     segment drops its own; a detached HEAD keeps a short mark. At the
-     squeeze (stage 5) the gaps close, the icon buttons narrow to 24px and
-     the indent tightens, so both rows stay in line. */
-  :global(.compact-rows.c1) .path { display: none; }
-  :global(.compact-rows.c1) .name { flex: 1 1 auto; }
+     for step, and its hover help keeps what each step hides. The path
+     stays on its own line. Stage 1: the launchers tighten. Stage 2: the
+     state's words go and the counts (✎ ? ⚡) stay. Stage 3: the branch
+     goes, as the clone's segment drops its own; a detached HEAD keeps a
+     short mark. At the squeeze (stage 5) the gaps close, the icon buttons
+     narrow to 24px and the indent tightens, so both rows stay in line. */
   :global(.compact-rows.c1) .launch-group { gap: 1px; }
   :global(.compact-rows.c2) .words:not(.gone) { display: none; }
   :global(.compact-rows.c3) .branch-badge:not(.detached) { display: none; }

@@ -166,9 +166,11 @@ export interface StatusResult {
 }
 
 // One linked worktree of a clone (#521). A missing one's folder is gone;
-// changesKnown is false when its local changes were not read.
+// changesKnown is false when its local changes were not read. shortPath is
+// the path from ~ inside the home folder, for the row to show.
 export interface WorktreeInfo {
   path: string;
+  shortPath?: string;
   branch?: string;
   detached?: boolean;
   missing?: boolean;

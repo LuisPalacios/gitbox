@@ -30,6 +30,7 @@ import (
 	"github.com/LuisPalacios/gitbox/pkg/i18n"
 	"github.com/LuisPalacios/gitbox/pkg/identity"
 	"github.com/LuisPalacios/gitbox/pkg/ops"
+	"github.com/LuisPalacios/gitbox/pkg/pathkey"
 	"github.com/LuisPalacios/gitbox/pkg/provider"
 	"github.com/LuisPalacios/gitbox/pkg/status"
 	"github.com/LuisPalacios/gitbox/pkg/terminals"
@@ -1728,8 +1729,11 @@ type StatusResult struct {
 
 // WorktreeDTO is one linked worktree of a clone. Its path and branch are
 // data for the row and its launchers, and never part of an error text.
+// ShortPath is the path as the row shows it, from ~ inside the home folder
+// of the machine that holds the clone.
 type WorktreeDTO struct {
 	Path         string `json:"path"`
+	ShortPath    string `json:"shortPath,omitempty"`
 	Branch       string `json:"branch,omitempty"`
 	Detached     bool   `json:"detached,omitempty"`
 	Missing      bool   `json:"missing,omitempty"`
@@ -1746,7 +1750,7 @@ func toWorktreeDTOs(list []status.WorktreeStatus) []WorktreeDTO {
 	}
 	out := make([]WorktreeDTO, len(list))
 	for i, w := range list {
-		out[i] = WorktreeDTO{Path: w.Path, Branch: w.Branch, Detached: w.Detached, Missing: w.Missing, Locked: w.Locked,
+		out[i] = WorktreeDTO{Path: w.Path, ShortPath: pathkey.ShortHome(w.Path), Branch: w.Branch, Detached: w.Detached, Missing: w.Missing, Locked: w.Locked,
 			ChangesKnown: w.ChangesKnown, Modified: w.Modified, Untracked: w.Untracked, Conflicts: w.Conflicts}
 	}
 	return out
