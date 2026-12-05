@@ -152,7 +152,7 @@ func readCommitMeta(ctx context.Context, repoPath, hash string) (CommitDetail, e
 		Committer: CommitPerson{Name: f[5], Email: f[6], Time: ct},
 		Parents:   []CommitParent{},
 	}
-	for _, p := range strings.Fields(f[1]) {
+	for p := range strings.FieldsSeq(f[1]) {
 		d.Parents = append(d.Parents, CommitParent{Hash: p})
 	}
 	return d, nil

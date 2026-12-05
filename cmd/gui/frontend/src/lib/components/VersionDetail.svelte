@@ -44,7 +44,7 @@
   export let onIdentity: (() => void) | undefined = undefined;
   export let onView: (url: string) => void;
 
-  $: d = answer?.detail && answer.detail.hash === hash ? answer.detail : answer?.detail;
+  $: d = answer?.detail;
   $: stale = !!d && d.hash !== hash;
   $: parents = d?.parents ?? [];
   $: refs = d?.refs ?? [];
