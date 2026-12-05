@@ -231,6 +231,8 @@ The detail shows, from top to bottom:
 
 A click on a row gives the History the keyboard. **↑** and **↓**, in the detail's header or on the keyboard, move to the newer or older loaded version. With no version open, they open **You are here**. **Esc** or **×** closes the detail, and the graph takes its whole size again. With **Git terms** on, each block shows its Git term: `commit`, `author`, `committer`, `branch --contains`, `diff --stat` and `parent`.
 
+While the detail is open, opening another clone keeps it open. That clone shows the version I last opened in it, or its newest version the first time. Gitbox remembers that version for each clone until it quits, so coming back to a clone shows where I left it. After I close the detail, the next clone opens without it.
+
 ### Place the detail beside the graph, below it or across the window
 
 The detail opens to the right of the graph or below it. A switch in the detail's header moves it between the places at once, and **Preferences → Appearance → Version detail** offers the same choice as **Right**, **Below** and **Full width**. Both stay in step, and Gitbox keeps the choice after a restart. In **Split**, the right side makes three columns: the list, the History and the detail.

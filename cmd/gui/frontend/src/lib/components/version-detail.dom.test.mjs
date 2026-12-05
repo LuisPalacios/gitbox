@@ -449,3 +449,69 @@ test('the detail goes back below the graph when the dock goes or the window is t
   assert.equal(ui.dockEl.children.length, 0)
   assert.equal(ui.saved.length, 0, 'the fallbacks save nothing')
 })
+
+// Changing clones while the detail is open keeps it open (#580): the next
+// clone shows its newest version, a clone I come back to shows the one I
+// left it on (read as deep as it was), and closing the detail lets the
+// next clone open without it.
+test('the detail stays open across clones and each clone keeps its version (#580)', async (t) => {
+  const ui = await mount(t)
+  // Two pages: versions 0 to 3, then 4 and 5 under Load older history.
+  const deep = (offset) => {
+    const base = page()
+    if (offset === 0) return { ...base, more: true }
+    return {
+      branch: 'feature', upstream: 'origin/feature', more: false,
+      rows: [4, 5].map((n) => ({
+        col: 0, in: [edge(0, { main: true })], through: null, out: n === 5 ? null : [edge(0, { main: true })], main: true,
+        hash: hash(n + 1), parents: n === 5 ? null : [hash(n + 2)], subject: `Version ${n}`, author: 'Fixture Person', time: 1700000000 - n * 60,
+      })),
+    }
+  }
+  ui.fakeBridge(ui.window, {
+    GetIdentityProof: async () => ({ settings: [] }),
+    GetRepoGraph: async (_s, _r, offset) => deep(offset),
+    GetCommitDetail: async (_s, _r, h) => answer(h),
+  })
+  const { screen, fireEvent, waitFor, tick } = ui
+  const subject = () => ui.window.document.querySelector('.version-detail .vd-subject')?.textContent ?? null
+  const show = async (repo) => {
+    const view = ui.render(ui.RepoDetail, {
+      props: {
+        state: { status: 'clean', path: `/fixture/${repo}`, ahead: 0, behind: 0, modified: 0, untracked: 0, branch: 'feature' },
+        repoDetail: null, detailLoading: false, actions: {}, issueActions: {}, source: 'account-a', repo, accountKey: 'account-a',
+        credentialStatus: undefined, onFixCredential: () => {}, variant: 'page',
+      },
+    })
+    await waitFor(() => assert.ok(screen.getByRole('list', { name: 'Versions of this clone' }).querySelector('.graph-row')))
+    return view
+  }
+  const settle = async () => { for (let i = 0; i < 5; i++) await tick() }
+
+  // Clone A opens with no detail: nothing was open before.
+  let view = await show('team/a')
+  await settle()
+  assert.equal(subject(), null, 'positive control: no detail until I open one')
+  await fireEvent.click(screen.getByRole('button', { name: 'Load older history' }))
+  await waitFor(() => assert.ok(screen.getByText('Version 4')))
+  await fireEvent.click(screen.getByText('Version 4'))
+  await waitFor(() => assert.equal(subject(), 'Version 4'))
+  view.unmount()
+
+  // Clone B keeps the detail open, on its newest version.
+  view = await show('team/b')
+  await waitFor(() => assert.equal(subject(), 'Version 0'))
+  view.unmount()
+
+  // Back on clone A: the version I left, after its older page loads again.
+  view = await show('team/a')
+  await waitFor(() => assert.equal(subject(), 'Version 4'))
+  // Closing the detail lets the next clone open without it.
+  await fireEvent.click(screen.getByRole('button', { name: 'Close the version detail' }))
+  await waitFor(() => assert.equal(subject(), null))
+  view.unmount()
+  view = await show('team/b')
+  await settle()
+  assert.equal(subject(), null)
+  view.unmount()
+})

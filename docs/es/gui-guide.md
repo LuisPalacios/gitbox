@@ -231,6 +231,8 @@ El detalle muestra, de arriba abajo:
 
 Un clic en una fila da el teclado al historial. **↑** y **↓**, en la cabecera del detalle o con el teclado, pasan a la versión cargada más reciente o anterior. Sin ninguna versión abierta, abren **Estás aquí**. **Esc** o **×** cierran el detalle, y el grafo vuelve a ocupar todo su tamaño. Con **Términos git** activado, cada bloque muestra su término de Git: `commit`, `author`, `committer`, `branch --contains`, `diff --stat` y `parent`.
 
+Con el detalle abierto, abrir otro clon lo mantiene abierto. Ese clon muestra la versión que abrí en él la última vez, o su versión más reciente la primera vez. Gitbox recuerda esa versión para cada clon hasta que se cierra, así que al volver a un clon muestra dónde lo dejé. Después de cerrar el detalle, el siguiente clon se abre sin él.
+
 ### Colocar el detalle junto al grafo, debajo o a lo ancho de la ventana
 
 El detalle se abre a la derecha del grafo o debajo. Un selector en la cabecera del detalle lo mueve de un sitio a otro al instante, y **Preferencias → Apariencia → Detalle de versión** ofrece la misma elección como **A la derecha**, **Debajo** y **Ancho completo**. Los dos van a la par, y Gitbox conserva la elección tras reiniciar. En **Dividida**, el lado derecho forma tres columnas: la lista, el historial y el detalle.

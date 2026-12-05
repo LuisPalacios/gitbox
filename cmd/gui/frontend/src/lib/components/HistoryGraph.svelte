@@ -25,7 +25,7 @@
   import { graphActionDef, reasonText } from '../graphActions';
   import type { MenuEntry, Outcome } from '../graphActions';
   import type { Pill } from '../graph';
-  import { historyDetail, changeHistoryDetail, detailDock } from '../historydetail';
+  import { historyDetail, changeHistoryDetail, detailDock, detailWasOpen, rememberVersion, rememberedVersion, setDetailOpen } from '../historydetail';
   import { DETAIL_WIDTH_DEFAULT, DOCK_HEIGHT_DEFAULT, GRAPH_HEIGHT_DEFAULT, clampDock, clampHeight, clampWidth, neighbour, placeIn } from '../versiondetail';
   import { portal } from '../portal';
   import type { DetailPlace } from '../versiondetail';
@@ -121,6 +121,12 @@
     if (glideFrom && !problem && before.length === 0) startGlide(glideFrom);
     // The open version's place may have moved (a publish, a switch).
     if (openHash && !problem) void readVersion(openHash, true);
+    // The first rows of a clone opened while the detail was open bring the
+    // detail back (#580).
+    if (!restored && !problem && newestHash()) {
+      restored = true;
+      if (!openHash && detailWasOpen(session.id)) void restoreVersion();
+    }
   }
 
   // ── Virtual list ──
@@ -380,15 +386,39 @@
       if (id === versionRequest) versionLoading = false;
     }
   }
+  // ── The detail across clones (#580) ──
+  // Changing clones while the detail is open keeps it open: this clone
+  // shows the version it showed last, read as deep as it was, or its
+  // newest version when that one is gone or none was kept.
+  let restored = false;
+  const clone = `${source}/${repo}`;
+  const newestHash = () => rows.find((r) => r.hash && !r.unsaved)?.hash ?? '';
+  async function restoreVersion() {
+    const kept = rememberedVersion(session.id, clone);
+    const loaded = () => !!kept && rows.some((r) => r.hash === kept.hash);
+    while (kept && !loaded() && graph?.more && !problem && commitCount(rows) < kept.depth) {
+      const before = rows.length;
+      await loadOlder();
+      if (rows.length === before) break;
+    }
+    // A click while older pages arrived wins.
+    if (openHash) return;
+    const hash = loaded() ? kept!.hash : newestHash();
+    if (hash) openVersion(hash);
+  }
+
   function openVersion(hash: string) {
     if (!hash) return;
     if (menu) closeMenu(false);
+    setDetailOpen(session.id, true);
+    rememberVersion(session.id, clone, hash, newestHash(), commitCount(rows));
     openHash = hash;
     versionProblem = null;
     void readVersion(hash);
     revealRow(rows.findIndex((r) => r.hash === hash));
   }
   function closeVersion() {
+    setDetailOpen(session.id, false);
     versionRequest++;
     openHash = '';
     answer = null;
