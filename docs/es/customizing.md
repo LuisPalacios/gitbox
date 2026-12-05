@@ -134,6 +134,8 @@ Un clon hace commit y push como su cuenta, pero la CLI de GitHub (`gh`) mantiene
 
 `GH_TOKEN` y `GITHUB_TOKEN` sustituyen la cuenta activa dentro de `gh`, y la comprobación no los ve, así que con cualquiera de ellos definido su aviso puede no coincidir con lo que hace `gh`.
 
+La cuenta activa cambia a la vez para todos los terminales y sesiones de agente cada vez que uno de ellos ejecuta `gh auth switch`. Un agente que trabaja en un clon de otra cuenta puede hacer que el aviso vuelva así. Para actuar como una cuenta en un solo comando sin cambiar la activa, le paso a ese comando el token de la cuenta: `GH_TOKEN="$(gh auth token --hostname <host> --user <username>)" gh pr create`. El token vive solo en el entorno de ese comando, y la cuenta activa que lee el aviso sigue como estaba.
+
 ## Workspaces de VS Code y contenedores multi-repo
 
 Un contenedor multi-repo es un clon que guarda otros clones en su árbol de trabajo, por ejemplo un proyecto cuyo archivo `.code-workspace` une varios clones. Gitbox nunca crea, edita ni borra archivos `.code-workspace`.

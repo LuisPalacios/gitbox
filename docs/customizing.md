@@ -134,6 +134,8 @@ A clone commits and pushes as its account, but the GitHub CLI (`gh`) keeps one a
 
 `GH_TOKEN` and `GITHUB_TOKEN` override the active account inside `gh`, and the check does not see them, so with either set its warning may not match what `gh` does.
 
+The active account changes for every terminal and agent session at once whenever one of them runs `gh auth switch`. An agent that works on a clone of another account can bring the warning back that way. To act as one account for a single command without changing the active one, I give that command the account's token: `GH_TOKEN="$(gh auth token --hostname <host> --user <username>)" gh pr create`. The token lives only in that command's environment, and the active account that the warning reads stays as it was.
+
 ## VS Code workspaces and multi-repo containers
 
 A multi-repo container is a clone that holds other clones in its working tree, for example a project whose `.code-workspace` file ties several clones together. Gitbox never creates, edits or deletes `.code-workspace` files.

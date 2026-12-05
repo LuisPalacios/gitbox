@@ -76,6 +76,10 @@ I run `uv run scripts/test_readability.py` after changing `scripts/readability.p
 
 I run `bash scripts/test-githooks.sh` or `./scripts/health.sh selftest` after changing `.githooks/`. It checks the patterns of `.githooks/ai-attribution.sh` (AI co-author trailers, session trailers and "generated with" footers flagged; human co-authors and plain tool mentions allowed; the whole `HEAD` history clean), then runs `commit-msg` and `pre-push` in throwaway repositories with an isolated `HOME`. `HOOKS_DIR=<copy>` runs it against another copy of the hooks as a negative control.
 
+## GitHub CLI wrapper test
+
+I run `bash scripts/test-gh-as-owner.sh` or `./scripts/health.sh selftest` after changing `scripts/gh-as-owner.sh`. A fake `gh` on `PATH` checks that the wrapper reads the owner from HTTPS and SSH origins, gives `gh` that owner's token in `GH_TOKEN`, passes arguments and exit status through, never runs `gh auth switch`, never prints the token, and stops before the command when `gh` has no login for the owner. `GH_AS_OWNER_SH=<copy>` runs it against another copy of the wrapper as a negative control.
+
 ## Test levels
 
 - **Unit tests** — always run, no credentials needed. Package-level tests in `pkg/`, isolated with `t.TempDir()` and `t.Setenv()`; `cmd/gui` tests call `App` methods directly, without the Wails runtime.

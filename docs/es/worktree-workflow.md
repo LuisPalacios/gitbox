@@ -2,7 +2,7 @@
 
 > Para contribuidores que trabajan con Claude Code o Codex: qué escribo, apruebo y fusiono cuando varias sesiones de agente trabajan en varios issues a la vez, cada una en su propio worktree.
 
-Cada issue tiene su propia sesión, su rama y su worktree bajo `~/.wt/<repo>/<N>-<slug>` (`%USERPROFILE%\.wt` en Windows). Las skills eligen la cuenta de `gh` dueña de `origin`, se detienen antes de cada push, PR y merge, y se encargan de la mecánica. Escribo `/skill` en Claude Code y `$skill` en Codex.
+Cada issue tiene su propia sesión, su rama y su worktree bajo `~/.wt/<repo>/<N>-<slug>` (`%USERPROFILE%\.wt` en Windows). Las skills ejecutan cada comando `gh` como la cuenta dueña de `origin` mediante `scripts/gh-as-owner.sh`, sin cambiar la cuenta activa de `gh` para otras sesiones, se detienen antes de cada push, PR y merge, y se encargan de la mecánica. Escribo `/skill` en Claude Code y `$skill` en Codex.
 
 ## Issues independientes y work units
 

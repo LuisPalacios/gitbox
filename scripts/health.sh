@@ -460,6 +460,8 @@ run_selftest() {
         || { cat "$tmp/githooks.full"; return 1; }
     bash scripts/test-gate-scope.sh >"$tmp/gatescope.full" 2>&1 \
         || { cat "$tmp/gatescope.full"; return 1; }
+    bash scripts/test-gh-as-owner.sh >"$tmp/ghasowner.full" 2>&1 \
+        || { cat "$tmp/ghasowner.full"; return 1; }
 }
 
 run_bootstrap() {

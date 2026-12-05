@@ -78,7 +78,11 @@ if [[ -n "$bundle" ]]; then
 else
     origin_url="$(git -C "$REPO_ROOT" config --get remote.origin.url)"
     repo="$(echo "$origin_url" | sed -E 's|.*[:/]([^/]+/[^/]+)$|\1|; s|\.git$||')"
-    gh auth switch --user "${repo%%/*}" >/dev/null 2>&1 || true
+    # Act as the repo owner for this script only, when gh has its login;
+    # gh's active account stays (#583).
+    if command gh auth token --hostname github.com --user "${repo%%/*}" >/dev/null 2>&1; then
+        gh() { "$REPO_ROOT/scripts/gh-as-owner.sh" "$@"; }
+    fi
 
     header "macOS release assets for $repo $tag"
 

@@ -82,8 +82,10 @@ if [[ $report -eq 1 ]]; then
     origin="$(git config --get remote.origin.url)"
     slug="$(printf '%s\n' "$origin" | sed -E 's|\.git$||; s|.*[:/]([^/]+/[^/]+)$|\1|')"
     owner="${slug%%/*}"
-    gh auth switch --hostname github.com --user "$owner" >/dev/null 2>&1 ||
+    # Act as the owner for this script only; gh's active account stays (#583).
+    command gh auth token --hostname github.com --user "$owner" >/dev/null 2>&1 ||
         die "cannot select the gh account '$owner' for $slug"
+    gh() { "$REPO_ROOT/scripts/gh-as-owner.sh" "$@"; }
     if [[ "$status" == "pass" ]]; then state=success; else state=pending; fi
     gh api -X POST "repos/$slug/statuses/$sha" \
         -f state="$state" -f context=local-gate \

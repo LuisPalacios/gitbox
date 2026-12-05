@@ -106,6 +106,7 @@ Copia mi `~/.config/gitbox/gitbox.json` a un remoto y sobrescribe la config de e
 | `smoke.sh [target]` | `GitboxApp --version` en todas partes, o `remote-mac` |
 | `gate.sh` | Verifica `HEAD` en todos los carriles ([Gate local](local-gate.md)) |
 | `release-local.sh <tag>` | Compila todos los assets de la release y crea el borrador ([Publicación de releases](releasing.md)) |
+| `gh-as-owner.sh <gh args>` | Ejecuta un comando `gh` como el dueño de `origin`, sin cambiar la cuenta activa de `gh` |
 | `remote-it.sh` | Pruebas de integración sshd del modo remoto (Docker en Linux) |
 | `remote-host-it.sh [alias]` | Pruebas del modo remoto contra un host macOS real |
 | `test-commands.sh [target]` | Imprime los comandos de lanzamiento del modo de prueba |
