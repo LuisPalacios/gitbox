@@ -106,7 +106,7 @@ The merge gate is the local gate (`./scripts/gate.sh`, see `docs/local-gate.md`)
     | .githooks/ai-attribution.sh
   ```
 
-- `statusCheckRollup` holds the informational GitHub check:
+- `statusCheckRollup` holds the `local-gate` status and any GitHub workflow I started by hand on the branch. Nothing on GitHub runs on its own, so an empty rollup is normal:
   - Any `FAILURE` / `CANCELLED` / `TIMED_OUT` blocks the merge: report it with its log URL (`gh run view`) and stop.
   - `IN_PROGRESS` / `QUEUED` does not block: say it is still running and continue.
 

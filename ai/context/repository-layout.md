@@ -128,7 +128,7 @@ ai/                       Agent harness masters: the only hand-edited agent guid
 .claude/CLAUDE.md, rules/, context/, skills/   Rendered from ai/ for Claude Code
 AGENTS.md, .codex/rules/, .codex/context/, .agents/skills/   Rendered from ai/ for Codex
 .github/workflows/ci.yml  Manual release fallback (workflow_dispatch only; tag pushes start nothing, scripts/release-local.sh builds releases): Linux and Windows test, build, installer, AppImage; draft=true from the tag's ref creates the draft, then scripts/release-macos.sh adds macOS; otherwise a dry run
-.github/workflows/pr.yml  Informational PR + main check on Linux: frontend build, scripts/health.sh, Linux GUI build smoke (the merge gate is scripts/gate.sh)
+.github/workflows/pr.yml  Manual-only Linux clean-room check: frontend build, scripts/health.sh, Linux GUI build smoke (the merge gate is scripts/gate.sh)
 allowed_signers           Release public key for manual ssh-keygen -Y verify (must match pkg/update/release-signing-key.pub)
 json/
   gitbox-recipe.schema.json  Portable fleet recipe v1

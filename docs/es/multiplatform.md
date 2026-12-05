@@ -4,7 +4,7 @@
 
 La GUI no se puede compilar de forma cruzada: cada plataforma necesita su propio webview nativo (WebView2 en Windows, WebKit en macOS, WebKitGTK en Linux). Los scripts de `scripts/` envían el código fuente a cada remoto por SSH y ejecutan `wails build` allí.
 
-Sin remotos, las pruebas y el build local siguen ejecutándose aquí. El check de PR de GitHub solo cubre Linux; el [gate local](local-gate.md) y los builds de release cubren macOS y Windows.
+Sin remotos, las pruebas y el build local siguen ejecutándose aquí. El [gate local](local-gate.md) y los builds de release cubren macOS, Linux y Windows en mis propias máquinas; en GitHub no se ejecuta nada salvo que yo lo lance.
 
 ## Qué necesito
 

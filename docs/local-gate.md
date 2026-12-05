@@ -83,8 +83,10 @@ Nothing on GitHub requires a check; the ruleset only protects `main` from deleti
 
 ## What stays on GitHub
 
-- `.github/workflows/pr.yml` runs the Linux `check` job on pull requests and pushes to `main`: `HEALTH_FUZZ=1 ./scripts/health.sh`, a Linux GUI build and a `--version` smoke on a clean `ubuntu-22.04` runner. It is informational.
-- `.github/workflows/ci.yml` runs on version tags. Its `test` job runs vet, the short tests and the three coordination suites on Linux and Windows, then it builds their release assets into a draft release; my Mac adds macOS ([Releasing](releasing.md)). `gh workflow run ci.yml -f version=v0.0.0` is a dry run that skips the release job.
+Nothing on GitHub starts on its own: a pull request, a push to `main` or a tag push runs no workflow. Two workflows stay as manual tools:
+
+- `.github/workflows/pr.yml` runs the Linux `check` job: `HEALTH_FUZZ=1 ./scripts/health.sh`, a Linux GUI build and a `--version` smoke on a clean `ubuntu-22.04` runner. I start it with `gh workflow run pr.yml --ref <branch>` when I want a check on a machine that is not mine.
+- `.github/workflows/ci.yml` is the release fallback for when a build host is unavailable. Its `test` job runs vet, the short tests and the three coordination suites on Linux and Windows, then it builds their release assets; with `draft=true` it also creates the draft release ([Releasing](releasing.md#ci-fallback)). `gh workflow run ci.yml -f version=v0.0.0` is a dry run that skips the release job.
 
 Neither the gate nor CI launches the GUI; I check that by hand on each desktop.
 
