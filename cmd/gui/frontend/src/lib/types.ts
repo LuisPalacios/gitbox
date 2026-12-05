@@ -14,6 +14,8 @@ export interface GlobalConfig {
   theme?: string;
   // Where an opened clone shows (#547): 'split' (absent), 'page' or 'inline'.
   clone_layout?: string;
+  // The list's share of the split layout (#570); absent means 0.42.
+  clone_split?: number;
   collapsed?: CollapsedState;
   editors?: EditorInfo[];
   // v2.1 Terminal Profile model (issue #69). SyncProfiles populates these

@@ -4,7 +4,7 @@
   // the rows in view, so thousands of loaded rows scroll smoothly. A branch
   // pill or a row opens its menu (#549), built from the action registry
   // (lib/graphActions.ts); an action's outcome goes to the status bar.
-  import { onDestroy } from 'svelte';
+  import { onDestroy, tick } from 'svelte';
   import { get } from 'svelte/store';
   import { bridgeFor } from '../bridge';
   import { activeSession, themeStore } from '../stores';
@@ -14,7 +14,8 @@
   import { caughtIssue, errorInfo } from '../explain';
   import type { ErrorActions, ErrorInfo } from '../explain';
   import {
-    ROW_HEIGHT, GIT_TERMS, authorStarts, authorTones, commitCount, lanes, lanesInView, laneWidth, nextStep, pageRows, pills, rowPaths, shortHash, visibleRange,
+    ROW_HEIGHT, GIT_TERMS, authorStarts, authorTones, commitCount, hereScrollTop, herePlace, lanes, lanesInView, laneWidth, nextStep, pageRows, pills,
+    prefersReducedMotion, rowPaths, shortHash, visibleRange,
   } from '../graph';
   import ErrorExplanation from './ErrorExplanation.svelte';
   import HistoryPanel from './HistoryPanel.svelte';
@@ -118,7 +119,10 @@
     const target = event.currentTarget as HTMLElement;
     if (menu) closeMenu(false);
     if (frame) return;
-    frame = requestAnimationFrame(() => { frame = 0; scrollTop = target.scrollTop; viewHeight = target.clientHeight; });
+    frame = requestAnimationFrame(() => {
+      frame = 0; scrollTop = target.scrollTop; viewHeight = target.clientHeight;
+      if (jumpTarget !== null && Math.abs(scrollTop - jumpTarget) < 2) endJump();
+    });
   }
   // measure follows the list's height where the platform can watch it.
   function measure(node: HTMLElement) {
@@ -131,6 +135,69 @@
   // jsdom and a first paint report no height: render a screenful anyway.
   $: [start, end] = visibleRange(scrollTop, viewHeight || 640, rows.length);
   $: shown = rows.slice(start, end);
+
+  // ── Finding "You are here" (#570) ──
+  // While the row is out of view, a control at the foot of the list points
+  // to it and takes me there; once there, it takes me back to the most
+  // recent version. A tick on the right edge shows where the row sits.
+  let scroller: HTMLElement | undefined;
+  let jumpTarget: number | null = null;
+  let jumpTimer: ReturnType<typeof setTimeout> | undefined;
+  let seeking = false;
+  let flash = false;
+  let flashTimer: ReturnType<typeof setTimeout> | undefined;
+  onDestroy(() => { clearTimeout(jumpTimer); clearTimeout(flashTimer); });
+  $: spaceHeight = rows.length * ROW_HEIGHT + (graph?.more || graph?.capped ? 48 : 0);
+  $: headIndex = rows.findIndex((r) => r.head);
+  $: place = jumpTarget === null ? herePlace(rows, scrollTop, viewHeight || 640, !!graph?.more && !problem) : null;
+  $: hereName = graph?.branch || (headIndex >= 0 ? shortHash(rows[headIndex].hash) : '');
+  $: markTop = headIndex >= 0 && spaceHeight > (viewHeight || 640) ? ((headIndex + 0.5) * ROW_HEIGHT / spaceHeight) * 100 : null;
+
+  function endJump() {
+    clearTimeout(jumpTimer);
+    jumpTarget = null;
+  }
+  // scrollList moves the list smoothly, or at once with reduced motion.
+  function scrollList(top: number) {
+    const el = scroller;
+    if (!el) return;
+    if (!prefersReducedMotion() && typeof el.scrollTo === 'function') {
+      jumpTarget = top;
+      clearTimeout(jumpTimer);
+      jumpTimer = setTimeout(endJump, 1000);
+      el.scrollTo({ top, behavior: 'smooth' });
+    } else {
+      el.scrollTop = top;
+    }
+    scrollTop = top;
+  }
+  async function jumpHere() {
+    if (seeking) return;
+    if (headIndex < 0) {
+      // HEAD lies in older history: read pages until it arrives.
+      seeking = true;
+      try {
+        while (rows.findIndex((r) => r.head) < 0 && graph?.more && !problem) {
+          const before = rows.length;
+          await loadOlder();
+          if (rows.length === before) break;
+        }
+      } finally {
+        seeking = false;
+      }
+      await tick();
+      if (headIndex < 0) return;
+    }
+    scrollList(hereScrollTop(headIndex, scroller?.clientHeight || viewHeight || 640, spaceHeight));
+    clearTimeout(flashTimer);
+    flash = false;
+    await tick();
+    flash = true;
+    flashTimer = setTimeout(() => { flash = false; }, 1400);
+  }
+  function jumpTop() {
+    scrollList(0);
+  }
 
   // ── Drawing ──
   // The lane spacing follows every loaded row, so a lane never moves as I
@@ -298,17 +365,18 @@
       <p class="history-note">{$t('history.empty')}</p>
     {/if}
     {#if rows.length > 0}
+      <div class="graph-wrap" style="--here-accent: {accent}">
       <div class="graph-scroll" role="list" aria-label={$t('history.list')} aria-busy={loading || loadingOlder}
-        on:scroll={onScroll} use:measure>
-        <div class="graph-space" style="height: {rows.length * ROW_HEIGHT + (graph?.more || graph?.capped ? 48 : 0)}px">
+        bind:this={scroller} on:scroll={onScroll} use:measure>
+        <div class="graph-space" style="height: {spaceHeight}px">
           {#each shown as row, i (row.hash || 'unsaved')}
             {@const index = start + i}
             {@const labels = pills(row.refs)}
             {@const mine = row.head ? labels.find((p) => p.current && !p.remote) : undefined}
             <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
-            <div class="graph-row" role="listitem" class:head={row.head} class:unsaved={row.unsaved} class:incoming={row.incoming}
+            <div class="graph-row" role="listitem" class:head={row.head} class:flash={row.head && flash} class:unsaved={row.unsaved} class:incoming={row.incoming}
               class:author-start={starts[index] && index > commitIndex0} class:author-repeat={!row.unsaved && !starts[index]}
-              style="top: {index * ROW_HEIGHT}px; --here-band: {tint(accent, '1f')}; --author-line: {tint(authorColors[tones[index]], '59')}" on:contextmenu={(e) => onRowMenu(e, row)}>
+              style="top: {index * ROW_HEIGHT}px; --here-band: {tint(accent, '1f')}; --here-glow: {tint(accent, '4d')}; --author-line: {tint(authorColors[tones[index]], '59')}" on:contextmenu={(e) => onRowMenu(e, row)}>
               <svg class="gutter" style="width: {gutter}px" height={ROW_HEIGHT} aria-hidden="true">
                 {#each rowPaths(row, lw, ROW_HEIGHT) as p}
                   <path d={p.d} class="lane" class:main={p.main} class:dashed={p.dashed} />
@@ -409,6 +477,27 @@
           {/if}
         </div>
       </div>
+      {#if markTop !== null}
+        <span class="here-mark" style="top: {markTop}%" aria-hidden="true"></span>
+      {/if}
+      {#if place}
+        {#if place === 'top'}
+          <button type="button" class="here-jump" title={$t('history.mostRecentTip')} on:click={jumpTop}>
+            <svg class="jump-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+            <span>{$t('history.mostRecent')}</span>
+          </button>
+        {:else}
+          <button type="button" class="here-jump" title={$t('history.jumpTip')} aria-busy={seeking} disabled={seeking} on:click={jumpHere}>
+            <svg class="jump-arrow" viewBox="0 0 24 24" aria-hidden="true">
+              {#if place === 'above'}<path d="M12 19V5M6 11l6-6 6 6" />{:else}<path d="M12 5v14M6 13l6 6 6-6" />{/if}
+            </svg>
+            <span class="jump-dot" aria-hidden="true"></span>
+            <span>{$t('history.youAreHere')}{#if $gitTerms}<span class="git-term inline" translate="no">{GIT_TERMS.head}</span>{/if}</span>
+            {#if hereName}<span class="jump-branch" translate="no">{hereName}</span>{/if}
+          </button>
+        {/if}
+      {/if}
+      </div>
     {/if}
   </div>
 </div>
@@ -435,8 +524,39 @@
   .terms { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
   .history-note { margin: 8px 0; font-size: 12px; color: var(--text-muted); }
 
+  .graph-wrap { position: relative; min-width: 0; }
+  .page .graph-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .graph-scroll { position: relative; overflow-y: auto; height: 320px; border-radius: 8px; }
   .page .graph-scroll { flex: 1; height: auto; min-height: 320px; }
+  /* The jump control: a calm card at the foot of the list, in the tone of
+     You are here. */
+  .here-jump {
+    position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 2;
+    display: inline-flex; align-items: center; gap: 6px; height: 30px; max-width: calc(100% - 32px); padding: 0 12px;
+    box-sizing: border-box; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-base);
+    box-shadow: var(--card-shadow); color: var(--text-primary); font: inherit; font-size: 12px; font-weight: 600;
+    white-space: nowrap; overflow: hidden; cursor: pointer; transition: border-color 120ms ease;
+  }
+  .here-jump:hover, .here-jump:focus-visible { border-color: var(--here-accent); outline: none; }
+  .here-jump:disabled { cursor: progress; opacity: 0.8; }
+  .jump-arrow { width: 13px; height: 13px; flex: none; fill: none; stroke: var(--here-accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .jump-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--here-accent); }
+  .jump-branch {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--here-accent);
+    font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px;
+  }
+  /* Where You are here sits along the list, like a tick on its scrollbar. */
+  .here-mark {
+    position: absolute; right: 0; width: 10px; height: 3px; margin-top: -1px; border-radius: 2px;
+    background: var(--here-accent); pointer-events: none; z-index: 1;
+  }
+  /* After a jump the row's band glows for a moment. */
+  .graph-row.head.flash { animation: here-flash 1.4s ease-out; }
+  @keyframes here-flash {
+    0%, 30% { box-shadow: inset 0 0 0 2px var(--here-accent); background: var(--here-glow); }
+    100% { box-shadow: inset 0 0 0 0 transparent; background: var(--here-band); }
+  }
+  @keyframes here-flash-fade { from { background: var(--here-glow); } to { background: var(--here-band); } }
   .graph-space { position: relative; }
   .graph-row {
     position: absolute; left: 0; right: 0; height: 44px; display: flex; align-items: stretch; gap: 8px;
@@ -539,5 +659,7 @@
      short fade. */
   @media (prefers-reduced-motion: reduce) {
     .glide { animation: glide-fade 120ms ease; }
+    .graph-row.head.flash { animation: here-flash-fade 1s ease-out; }
+    .here-jump { transition: none; }
   }
 </style>

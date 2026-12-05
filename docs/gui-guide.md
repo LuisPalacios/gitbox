@@ -136,6 +136,8 @@ In a host's tab, the clone page shows that host's data.
 
 **Split**, the default, shows the clone beside the list. Its row stays in the list with its state and actions, so the page's header shows only **Back** and the name.
 
+In **Split**, I drag the divider between the list and the clone to give either side more room. The list keeps the width its rows need, never under 300 px, and the clone keeps 380 px. When the window is too narrow for both, the clone covers the list as in **Page**, and the split comes back when the window widens again. Gitbox keeps the proportion when the window changes size and after a restart. Hovering the divider highlights it, and a double-click returns it to the default 42 %. With the keyboard, I focus the divider with **Tab** and move it 2 % at a time with **←** and **→**.
+
 ![Page layout: the clone's page over the list, its header repeating the row's state and buttons](../assets/screenshot-clone-page.png)
 
 **Page** shows the clone over the list. The header repeats every action of the row: the launchers, **Fetch**, **Pull**, the **⋯** menu and the repair actions.
@@ -180,6 +182,12 @@ Branch names are labels. My branch's copy on the server takes a softer tone of *
 Each author's name takes one of two colours, and the colour flips when the author changes from the row above. A change of person also draws a thin line in the new author's colour across the row. A name repeated from the row above is dimmed, so the names that stand out are the changes.
 
 Every refresh reads the history again and keeps the older versions already loaded. A branch created or deleted in a terminal shows after the next refresh. With reduced motion on in the system, every movement becomes a short fade.
+
+### Find You are here
+
+On an older branch, **You are here** can sit far down a long history. While its row is out of view, a small control at the foot of the graph points to it with an arrow, up or down, and the branch name. Clicking it scrolls the row into view and makes its band glow for a moment. Once there, the same control offers **Most recent**, which goes back to the top.
+
+When **You are here** lies in history not read yet, clicking the control reads older history until the row shows. A thin mark on the right edge of the graph shows where the row sits in the whole list. With reduced motion on in the system, the list jumps instead of gliding.
 
 ### Load older history
 

@@ -169,3 +169,109 @@ test('a failed read explains itself instead of drawing an empty graph', async (t
   assert.equal(ui.window.document.querySelector('.graph-row'), null)
   assert.doesNotMatch(ui.window.document.querySelector('.history').textContent, /no saved versions/)
 })
+
+// Finding You are here (#570): the jump control, its scroll target and the
+// mark on the scroll track. jsdom has no layout, so the list reads as the
+// 640 px a first paint assumes; its rows are 44 px tall.
+const clean = { status: 'clean', ahead: 0, modified: 0, untracked: 0 }
+const headAt = (index, count = 200) => commitRows(0, count, (n) => n === index ? { head: true, refs: [{ name: 'feature/old', current: true }] } : {})
+const jumpControl = (list) => list.parentElement.querySelector('.here-jump')
+const arrow = (button) => button.querySelector('.jump-arrow path').getAttribute('d').startsWith('M12 5') ? 'down' : 'up'
+
+test('a far You are here gets a control that scrolls to it, flashes it, then offers Most recent (#570)', async (t) => {
+  const ui = await history(t, () => ({ branch: 'feature/old', upstream: 'origin/feature/old', more: true, rows: headAt(120) }), clean)
+  const { list, fireEvent, waitFor } = ui
+  // Positive control: the row of You are here is not drawn yet.
+  assert.equal(list.querySelector('.graph-row.head'), null)
+  const control = await waitFor(() => { const found = jumpControl(list); assert.ok(found); return found })
+  assert.equal(arrow(control), 'down')
+  assert.match(control.textContent, /You are here/)
+  assert.equal(control.querySelector('.jump-branch').textContent, 'feature/old')
+  // The arrow says which way: no distance beside it.
+  const noDistance = (button) => assert.doesNotMatch(button.textContent, /\d|versions?|further|·/)
+  noDistance(control)
+  // The mark sits at the row's place along the list (200 rows, the foot).
+  const space = 200 * 44 + 48
+  assert.equal(list.parentElement.querySelector('.here-mark').style.top, `${(120.5 * 44 / space) * 100}%`)
+
+  // Without reduced motion the list glides there, centring the row.
+  const glides = []
+  list.scrollTo = (options) => { glides.push(options); list.scrollTop = options.top }
+  await fireEvent.click(control)
+  const centred = 120 * 44 + 22 - 320
+  assert.deepEqual(glides, [{ top: centred, behavior: 'smooth' }])
+  await waitFor(() => assert.ok(list.querySelector('.graph-row.head.flash')))
+  // While the glide runs the control steps aside; it arrives, and the
+  // control offers the most recent version.
+  assert.equal(jumpControl(list), null)
+  await fireEvent.scroll(list)
+  const back = await waitFor(() => { const found = jumpControl(list); assert.match(found.textContent, /Most recent/); return found })
+  assert.equal(arrow(back), 'up')
+
+  // With reduced motion the list moves at once.
+  const prior = Object.getOwnPropertyDescriptor(globalThis, 'matchMedia')
+  globalThis.matchMedia = (query) => ({ media: query, matches: query.includes('reduce') })
+  t.after(() => { if (prior) Object.defineProperty(globalThis, 'matchMedia', prior); else delete globalThis.matchMedia })
+  await fireEvent.click(back)
+  assert.equal(glides.length, 1, 'no glide with reduced motion')
+  assert.equal(list.scrollTop, 0)
+  // At the top, You are here is out of view again.
+  await waitFor(() => assert.match(jumpControl(list).textContent, /You are here/))
+  assert.equal(arrow(jumpControl(list)), 'down')
+})
+
+test('the control points up when You are here is above the view, and hides when both ends show (#570)', async (t) => {
+  const ui = await history(t, () => ({ branch: 'main', upstream: 'origin/main', more: false, rows: headAt(1) }), clean)
+  const { list, fireEvent, waitFor, screen } = ui
+  // You are here and the top in view: no control.
+  assert.ok(list.querySelector('.graph-row.head'))
+  assert.equal(jumpControl(list), null)
+  list.scrollTop = 44 * 100
+  await fireEvent.scroll(list)
+  const control = await waitFor(() => { const found = jumpControl(list); assert.ok(found); return found })
+  assert.equal(arrow(control), 'up')
+  assert.match(control.textContent, /You are here/)
+  assert.doesNotMatch(control.textContent, /\d|versions?|·/)
+  // Git terms names HEAD beside You are here, as the row's chip does.
+  const terms = screen.getByRole('switch', { name: 'Git terms' })
+  if (!terms.checked) await fireEvent.click(terms)
+  await waitFor(() => assert.match(jumpControl(list).textContent, /HEAD/))
+  await fireEvent.click(terms)
+  await waitFor(() => assert.doesNotMatch(jumpControl(list).textContent, /HEAD/))
+  // Scrolled one version short of it, the row shows and Most recent remains.
+  list.scrollTop = 44 * 1
+  await fireEvent.scroll(list)
+  await waitFor(() => assert.match(jumpControl(list).textContent, /Most recent/))
+  list.scrollTop = 0
+  await fireEvent.scroll(list)
+  await waitFor(() => assert.equal(jumpControl(list), null))
+})
+
+test('You are here in older history loads pages until it arrives, then scrolls to it (#570)', async (t) => {
+  const ui = await history(t, ([, , skip]) => skip === 0
+    ? { branch: 'feature/old', more: true, rows: commitRows(0, 200) }
+    : { branch: 'feature/old', more: true, rows: commitRows(skip, 200, (n) => n === 330 ? { head: true } : {}) }, clean)
+  const { list, fireEvent, waitFor, calls } = ui
+  const control = await waitFor(() => { const found = jumpControl(list); assert.ok(found); return found })
+  assert.equal(arrow(control), 'down')
+  assert.match(control.textContent, /You are here/)
+  assert.doesNotMatch(control.textContent, /further|\d|·/)
+  // No mark while the row is not loaded.
+  assert.equal(list.parentElement.querySelector('.here-mark'), null)
+  await fireEvent.click(control)
+  await waitFor(() => assert.ok(list.querySelector('.graph-row.head.flash')))
+  assert.deepEqual(calls.map((c) => c[2]), [0, 200], 'one page more held You are here')
+  assert.equal(list.scrollTop, 330 * 44 + 22 - 320)
+  assert.ok(list.parentElement.querySelector('.here-mark'))
+})
+
+test('the control goes away when older history ends without You are here (#570)', async (t) => {
+  const ui = await history(t, ([, , skip]) => skip === 0
+    ? { branch: 'main', more: true, rows: commitRows(0, 200) }
+    : { branch: 'main', more: false, rows: commitRows(skip, 50) }, clean)
+  const { list, fireEvent, waitFor } = ui
+  const control = await waitFor(() => { const found = jumpControl(list); assert.ok(found); return found })
+  await fireEvent.click(control)
+  await waitFor(() => assert.equal(jumpControl(list), null))
+  assert.equal(list.scrollTop, 0)
+})

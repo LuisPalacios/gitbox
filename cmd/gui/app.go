@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/url"
 	"os"
 	"os/exec"
@@ -1583,6 +1584,20 @@ func (a *App) SetCloneLayout(layout string) error {
 		layout = ""
 	}
 	return a.clientPrefs().Update(func(p *config.ClientPrefs) { p.CloneLayout = layout })
+}
+
+// SetCloneSplit saves the list's share of the width in the split layout
+// (#570), rounded to three decimals. The default share omits
+// global.clone_split; a share outside the allowed range is refused.
+func (a *App) SetCloneSplit(ratio float64) error {
+	if !(ratio >= config.CloneSplitMin && ratio <= config.CloneSplitMax) {
+		return fmt.Errorf("invalid split proportion")
+	}
+	ratio = math.Round(ratio*1000) / 1000
+	if ratio == config.DefaultCloneSplit {
+		ratio = 0
+	}
+	return a.clientPrefs().Update(func(p *config.ClientPrefs) { p.CloneSplit = ratio })
 }
 
 // GetLanguage returns the configured human-facing UI language.

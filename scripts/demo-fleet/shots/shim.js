@@ -102,6 +102,7 @@
     SetLanguage: nothing,
     SetTheme: nothing,
     SetCloneLayout: nothing,
+    SetCloneSplit: nothing,
     SetShowPullPlan: nothing,
     GetFreshness: async () => freshness,
     GetPeriodicSync: async () => 'off',

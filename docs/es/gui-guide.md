@@ -136,6 +136,8 @@ En la pestaña de un host, la página del clon muestra los datos de ese host.
 
 **Dividida**, la predeterminada, muestra el clon junto a la lista. Su fila sigue en la lista con su estado y sus acciones, así que la cabecera de la página muestra solo **Volver** y el nombre.
 
+En **Dividida**, arrastro el divisor entre la lista y el clon para dar más espacio a cualquiera de los dos lados. La lista conserva el ancho que necesitan sus filas, nunca menos de 300 px, y el clon conserva 380 px. Cuando la ventana es demasiado estrecha para los dos, el clon cubre la lista como en **Página**, y la división vuelve cuando la ventana se ensancha de nuevo. Gitbox mantiene la proporción cuando la ventana cambia de tamaño y tras reiniciar. Al pasar por encima, el divisor se resalta, y un doble clic lo devuelve al 42 % predeterminado. Con el teclado, enfoco el divisor con **Tab** y lo muevo un 2 % cada vez con **←** y **→**.
+
 ![Disposición Página: la página del clon sobre la lista, con una cabecera que repite el estado y los botones de la fila](../../assets/es/screenshot-clone-page.png)
 
 **Página** muestra el clon sobre la lista. La cabecera repite todas las acciones de la fila: los lanzadores, **Fetch**, **Pull**, el menú **⋯** y las acciones de reparación.
@@ -180,6 +182,12 @@ Los nombres de rama son etiquetas. La copia de mi rama en el servidor toma un to
 El nombre de cada autor toma uno de dos colores, y el color cambia cuando el autor cambia respecto a la fila de arriba. Un cambio de persona también dibuja una línea fina en el color del nuevo autor a lo largo de la fila. Un nombre repetido de la fila de arriba se atenúa, así que los nombres que destacan son los cambios.
 
 Cada refresco vuelve a leer el historial y conserva las versiones anteriores ya cargadas. Una rama creada o borrada en un terminal aparece tras el siguiente refresco. Con el movimiento reducido activado en el sistema, cada movimiento se convierte en un fundido breve.
+
+### Encontrar Estás aquí
+
+En una rama antigua, **Estás aquí** puede quedar muy abajo en un historial largo. Mientras su fila no está a la vista, un pequeño control al pie del grafo la señala con una flecha, hacia arriba o hacia abajo, y el nombre de la rama. Al pulsarlo, la lista se desplaza hasta la fila y su franja brilla un momento. Una vez allí, el mismo control ofrece **Lo más reciente**, que vuelve arriba.
+
+Cuando **Estás aquí** está en historial aún no leído, al pulsar el control se lee historial anterior hasta que aparece la fila. Una marca fina en el borde derecho del grafo muestra dónde está la fila en toda la lista. Con el movimiento reducido activado en el sistema, la lista salta en lugar de deslizarse.
 
 ### Cargar historial anterior
 

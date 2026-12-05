@@ -186,6 +186,7 @@ func TestCollect_AnonymisesConfigurationStructure(t *testing.T) {
 			IgnoredClones: []string{c["ignored"]},
 			Language:      "es", Theme: "dark", PeriodicSync: "15m", SessionView: "pill", RemoteTint: "#14b8a6",
 			CloneLayout:      "inline",
+			CloneSplit:       0.3,
 			ShowPullPlan:     new(true),
 			Collapsed:        &config.CollapsedState{Sources: []string{c["collapsed"]}},
 			CredentialSSH:    &config.SSHGlobal{SSHFolder: c["sshFolder"]},
@@ -268,7 +269,7 @@ func TestCollect_AnonymisesConfigurationStructure(t *testing.T) {
 		t.Errorf("the failure does not name its clone's placeholder: %+v", b.Operations)
 	}
 	g := s.Global
-	if g.Language != "es" || g.Theme != "dark" || g.PeriodicSync != "15m" || g.SessionView != "pill" || g.CloneLayout != "inline" || g.RemoteTint != "#14b8a6" ||
+	if g.Language != "es" || g.Theme != "dark" || g.PeriodicSync != "15m" || g.SessionView != "pill" || g.CloneLayout != "inline" || g.CloneSplit != 0.3 || g.RemoteTint != "#14b8a6" ||
 		g.ShowPullPlan == nil || !*g.ShowPullPlan || g.Local == nil || g.Local.MaxFetchAge != "6h" || g.Local.IdleSweep != "off" ||
 		!g.CredentialSSH || !g.SSHFolderSet || !g.GCMHelperSet || g.GCMCredentialStore != "keychain" {
 		t.Errorf("global settings lost their values: %+v", g)

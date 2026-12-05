@@ -36,6 +36,8 @@
   import { cloneLayoutOf } from './lib/bridge';
   import type { CloneLayout } from './lib/bridge';
   import ClonePage from './lib/components/ClonePage.svelte';
+  import SplitDivider from './lib/components/SplitDivider.svelte';
+  import { CLONE_MIN_PX, LIST_MIN_PX, SPLIT_DEFAULT, cloneSplitOf, listMinOf, splitTooNarrow } from './lib/split';
   import Footer from './lib/components/Footer.svelte';
   import UpdatePill from './lib/components/UpdatePill.svelte';
   import { prStatus, type PRSelection } from './lib/pr-status';
@@ -747,8 +749,33 @@
     const place = next === 'inline' ? '.clones-list .repo-detail' : '.clone-page';
     clonesEl?.querySelector<HTMLElement>(`${place} .layout-switch [aria-checked="true"]`)?.focus();
   }
+  // The list's share of the split layout (#570): global.clone_split, moved
+  // with the divider and saved when I settle on it.
+  let cloneSplit = SPLIT_DEFAULT;
+  function saveCloneSplit(next: number) {
+    bridge.setCloneSplit(next).catch((e) => settingsSaveFailed(e, () => saveCloneSplit(next)));
+  }
+  // Too narrow for both panes at their minimums, the clone covers the list
+  // as the page layout does, without touching the saved layout or share;
+  // the split comes back as the window widens. The list's minimum is live:
+  // --list-min on .clones (#569), or LIST_MIN_PX until something sets it.
+  let clonesWidth = 0;
+  let listMin = LIST_MIN_PX;
+  function watchWidth(node: HTMLElement) {
+    const read = () => {
+      clonesWidth = node.getBoundingClientRect().width;
+      listMin = listMinOf(getComputedStyle(node).getPropertyValue('--list-min'));
+    };
+    read();
+    const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
+    resized?.observe(node);
+    const restyled = new MutationObserver(read);
+    restyled.observe(node, { attributes: true, attributeFilter: ['style', 'class'] });
+    return { destroy: () => { resized?.disconnect(); restyled.disconnect(); } };
+  }
+  $: splitCramped = splitTooNarrow(clonesWidth, listMin);
   $: clonePage = !!expandedRepo && cloneLayout !== 'inline';
-  $: cloneCovers = clonePage && cloneLayout === 'page';
+  $: cloneCovers = clonePage && (cloneLayout === 'page' || splitCramped);
   let clonesList: HTMLElement | undefined;
   let clonesEl: HTMLElement | undefined;
 
@@ -1357,6 +1384,7 @@
     themeChoice = themeChoiceOf(cfg.global?.theme);
     applyTheme();
     cloneLayout = cloneLayoutOf(cfg.global?.clone_layout);
+    cloneSplit = cloneSplitOf(cfg.global?.clone_split);
     const collapsed = cfg.global?.collapsed;
     collapsedSources = new Set(collapsed?.sources || []);
     collapsedRepos = new Set(collapsed?.repos || []);
@@ -1650,7 +1678,8 @@
         {setPRIncludeDrafts} {setCheckGitignorePref} {openTerminalsManagerWindow} />
     {:else}
     <!-- ── CLONES: the list, and an opened clone's page over it or beside it (#547) ── -->
-    <div class="clones" class:split={clonePage && !cloneCovers} bind:this={clonesEl}>
+    <div class="clones" class:split={clonePage && !cloneCovers} style:--split={cloneSplit}
+      style:--list-min-fallback="{LIST_MIN_PX}px" style:--clone-min="{CLONE_MIN_PX}px" bind:this={clonesEl} use:watchWidth>
     <!-- svelte-ignore a11y-no-static-element-interactions (the mouse only hands the hover back after ↑ or ↓.) -->
     <div class="clones-list" class:key-nav={keyNav} bind:this={clonesList} inert={cloneCovers} aria-hidden={cloneCovers ? 'true' : undefined}
       on:mousemove={() => { if (keyNav) keyNav = false; }}>
@@ -1668,6 +1697,9 @@
         {pullBusy} {pullAccount} />
     {/if}
     </div>
+    {#if clonePage && expandedRepo && !cloneCovers}
+      <SplitDivider bind:ratio={cloneSplit} container={clonesEl} {listMin} onSave={saveCloneSplit} />
+    {/if}
     {#if clonePage && expandedRepo}
       {#key expandedRepo}
         <ClonePage repoKey={expandedRepo} {rowProps} cover={cloneCovers} onBack={closeClone} />
@@ -1777,7 +1809,14 @@
      page that covers it, so it keeps its scroll; split shares the width. */
   .clones { flex: 1; min-height: 0; display: flex; position: relative; }
   .clones-list { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; container: content / inline-size; }
-  .clones.split > .clones-list { flex: 0 1 42%; border-right: 1px solid var(--border); }
+  /* The divider (#570) sets the list's share; CSS keeps both minimums as
+     the window narrows, and the share comes back as it widens. --list-min
+     follows the rows (#569); the fallbacks come from lib/split.ts. Narrower
+     than both, the clone covers the list instead. */
+  .clones.split > .clones-list {
+    flex: 0 0 clamp(var(--list-min, var(--list-min-fallback)), calc(var(--split, 0.42) * 100%), calc(100% - var(--clone-min)));
+    min-width: var(--list-min, var(--list-min-fallback)); border-right: 1px solid var(--border);
+  }
 
   /* Holds the rail's place while the full sidebar opens over the content. */
 </style>

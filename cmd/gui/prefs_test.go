@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"math"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -513,6 +514,44 @@ func TestUnreadablePrefsKeepMemory(t *testing.T) {
 	data, err := os.ReadFile(w.path)
 	if err != nil || string(data) != "{ not json" {
 		t.Fatalf("invalid file overwritten: %q, %v", data, err)
+	}
+}
+
+// SetCloneSplit saves the list's share of the split layout (#570), rounded
+// to three decimals: the default 42 % leaves global.clone_split out of the
+// file, and a share out of range is refused and keeps the saved one.
+func TestSetCloneSplit(t *testing.T) {
+	path := seedConfig(t, "gitbox.json", nil)
+	a := newTestApp(withCfg(loadConfig(t, path)), withCfgPath(path), withCfgLoaded())
+	saved := func() float64 { return loadConfig(t, path).Global.CloneSplit }
+	for _, c := range []struct{ ratio, disk float64 }{
+		{0.3, 0.3}, {0.4237, 0.424}, {0.85, 0.85}, {0.42, 0}, {0.15, 0.15}, {0.4201, 0},
+	} {
+		if err := a.SetCloneSplit(c.ratio); err != nil {
+			t.Fatalf("SetCloneSplit(%v) = %v", c.ratio, err)
+		}
+		if got := saved(); got != c.disk {
+			t.Errorf("after SetCloneSplit(%v) clone_split = %v, want %v", c.ratio, got, c.disk)
+		}
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Positive control: the file holds the global section the key would be in.
+	if !strings.Contains(string(data), `"global"`) || strings.Contains(string(data), "clone_split") {
+		t.Errorf("the default share must leave clone_split out of the file:\n%s", data)
+	}
+	if err := a.SetCloneSplit(0.3); err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []float64{0, 0.1, 0.9, -0.42, math.NaN(), math.Inf(1)} {
+		if err := a.SetCloneSplit(bad); err == nil || saved() != 0.3 {
+			t.Errorf("SetCloneSplit(%v) = %v, saved %v; want a refusal that keeps 0.3", bad, err, saved())
+		}
+	}
+	if got := config.CloneSplitOf(a.clientPrefs().Get().CloneSplit); got != 0.3 {
+		t.Errorf("the preference reads %v, want 0.3", got)
 	}
 }
 

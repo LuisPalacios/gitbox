@@ -236,6 +236,12 @@
                     "enum": ["split", "page", "inline"],
                     "description": "Where an opened clone shows: beside the list (split, the default), on its own page over the list, or under its row with a control that opens its page. A client preference."
                 },
+                "clone_split": {
+                    "type": "number",
+                    "minimum": 0.15,
+                    "maximum": 0.85,
+                    "description": "The list's share of the width in the split layout, dragged with the divider between the list and the opened clone. Absent means 0.42; a value out of range reads as 0.42. A client preference."
+                },
                 "open_sessions": {
                     "type": "object",
                     "description": "The host sessions the main window had open when it last quit. The next launch opens This computer and reconnects them in the background, in the same order. Written on quit; absent when no host was open. A client preference.",

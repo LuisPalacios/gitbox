@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { readFile } from 'node:fs/promises'
 import { mount } from '../testing/mount.mjs'
 
 const source = 'fixture'
@@ -832,5 +833,172 @@ test('a clone opens beside the list by default, and Preferences or its mini swit
   await waitFor(() => assert.equal(doc.querySelector('.clone-page'), null))
   assert.equal(doc.querySelector('.clones-list .repo-detail'), null)
   assert.equal(doc.activeElement, listRow())
+  await finish()
+})
+
+// The split's minimums live in lib/split.ts; the tests read them from there.
+const splitSource = await readFile(new URL('../split.ts', import.meta.url), 'utf8')
+const LIST_MIN = Number(splitSource.match(/LIST_MIN_PX = (\d+);/)[1])
+const CLONE_MIN = Number(splitSource.match(/CLONE_MIN_PX = (\d+);/)[1])
+const round3 = ratio => Math.round(ratio * 1000) / 1000
+
+test('the split divider drags within both minimums, resets on double-click and steps with the arrow keys (#570)', async t => {
+  const { hydrate, screen, within, fireEvent, waitFor, window, native, finish } = await dashboard(t, launchers, {
+    responses: { SetCloneSplit: async () => {}, SetCloneLayout: async () => {} },
+  })
+  await hydrate()
+  const doc = window.document
+  const savedSplits = () => native.calls.filter(call => call.name === 'SetCloneSplit').map(call => call.args[0])
+  const share = () => doc.querySelector('.clones').style.getPropertyValue('--split')
+  await fireEvent.click(doc.querySelector(`.clones-list .repo-row[data-repo-key="${source}/${target}"]`))
+  await waitFor(() => doc.querySelector('.clones.split .clone-page'))
+  const divider = screen.getByRole('separator', { name: 'Width of the list and the opened clone' })
+  assert.equal(divider.getAttribute('aria-orientation'), 'vertical')
+  assert.equal(divider.tabIndex, 0)
+  // The highlight on hover is enough: no tooltip and no hint text.
+  assert.equal(divider.getAttribute('title'), null)
+  assert.equal(divider.textContent.trim(), '')
+  assert.equal(divider.getAttribute('aria-valuenow'), '42')
+  assert.equal(share(), '0.42')
+  // It sits between the list and the clone.
+  assert.equal(divider.previousElementSibling, doc.querySelector('.clones-list'))
+  assert.ok(divider.nextElementSibling.classList.contains('clone-page'))
+
+  // jsdom has no layout: the list and the clone share 1000 px from x = 100.
+  doc.querySelector('.clones').getBoundingClientRect = () => ({ left: 100, top: 0, width: 1000, height: 600, right: 1100, bottom: 600 })
+  const narrowest = round3(LIST_MIN / 1000)
+  const widest = round3(1 - CLONE_MIN / 1000)
+  // Positive control: 1000 px holds both panes with room to move.
+  assert.ok(narrowest < widest && narrowest >= 0.3, `${narrowest} to ${widest}`)
+  await fireEvent.pointerDown(divider, { button: 0, pointerId: 1, clientX: 520 })
+  await fireEvent.pointerMove(divider, { pointerId: 1, clientX: 150 })
+  // The list never gets narrower than its minimum.
+  await waitFor(() => assert.equal(share(), String(narrowest)))
+  assert.equal(divider.getAttribute('aria-valuenow'), String(Math.round(narrowest * 100)))
+  assert.equal(divider.getAttribute('aria-valuemin'), String(Math.ceil((LIST_MIN / 1000) * 100)))
+  assert.equal(divider.getAttribute('aria-valuemax'), String(Math.floor((1 - CLONE_MIN / 1000) * 100)))
+  assert.deepEqual(savedSplits(), [], 'nothing saves while the drag runs')
+  await fireEvent.pointerUp(divider, { pointerId: 1, clientX: 150 })
+  await waitFor(() => assert.deepEqual(savedSplits(), [narrowest]))
+  // The clone never gets narrower than 380 px.
+  await fireEvent.pointerDown(divider, { button: 0, pointerId: 1, clientX: 400 })
+  await fireEvent.pointerMove(divider, { pointerId: 1, clientX: 1050 })
+  await fireEvent.pointerUp(divider, { pointerId: 1, clientX: 1050 })
+  await waitFor(() => assert.deepEqual(savedSplits(), [narrowest, widest]))
+  assert.equal(share(), String(widest))
+  // A click without a move saves nothing.
+  await fireEvent.pointerDown(divider, { button: 0, pointerId: 1, clientX: 720 })
+  await fireEvent.pointerUp(divider, { pointerId: 1, clientX: 720 })
+  assert.deepEqual(savedSplits(), [narrowest, widest])
+
+  // Double-click restores 42 %.
+  await fireEvent.dblClick(divider)
+  await waitFor(() => assert.deepEqual(savedSplits(), [narrowest, widest, 0.42]))
+  assert.equal(share(), '0.42')
+
+  // The arrow keys move it by 2 % from where it shows and save once they
+  // rest.
+  const keyed = round3(Math.max(0.42, narrowest) + 0.04)
+  divider.focus()
+  await fireEvent.keyDown(divider, { key: 'ArrowRight' })
+  await fireEvent.keyDown(divider, { key: 'ArrowRight' })
+  await fireEvent.keyDown(divider, { key: 'ArrowRight' })
+  await fireEvent.keyDown(divider, { key: 'ArrowLeft' })
+  assert.equal(divider.getAttribute('aria-valuenow'), String(Math.round(keyed * 100)))
+  assert.equal(share(), String(keyed))
+  assert.deepEqual(savedSplits(), [narrowest, widest, 0.42], 'key steps wait before saving')
+  await waitFor(() => assert.deepEqual(savedSplits(), [narrowest, widest, 0.42, keyed]), { timeout: 2000 })
+  // ↓ still belongs to the list, not to the divider.
+  await fireEvent.keyDown(divider, { key: 'ArrowUp' })
+  assert.equal(share(), String(keyed))
+
+  // Over the list there is no divider.
+  await fireEvent.click(within(doc.querySelector('.clone-page')).getByRole('radio', { name: 'Page' }))
+  await waitFor(() => assert.ok(doc.querySelector('.clone-page.cover')))
+  assert.equal(screen.queryByRole('separator', { name: 'Width of the list and the opened clone' }), null)
+  await finish()
+})
+
+for (const [savedShare, shown] of [[0.3, '0.3'], [0.95, '0.42']]) {
+  test(`a saved split share of ${savedShare} shows as ${shown} at start (#570)`, async t => {
+    const { hydrate, screen, fireEvent, waitFor, window, finish } = await dashboard(t, { ...launchers, clone_split: savedShare })
+    await hydrate()
+    const doc = window.document
+    await fireEvent.click(doc.querySelector(`.clones-list .repo-row[data-repo-key="${source}/${target}"]`))
+    const divider = await waitFor(() => screen.getByRole('separator', { name: 'Width of the list and the opened clone' }))
+    assert.equal(doc.querySelector('.clones').style.getPropertyValue('--split'), shown)
+    assert.equal(divider.getAttribute('aria-valuenow'), String(Math.round(Number(shown) * 100)))
+    await finish()
+  })
+}
+
+test('too narrow for both panes, the opened clone covers the list until the window widens (#570)', async t => {
+  // jsdom has no ResizeObserver: a fake one lets the test resize .clones.
+  const observers = []
+  const prior = Object.getOwnPropertyDescriptor(globalThis, 'ResizeObserver')
+  globalThis.ResizeObserver = class {
+    constructor(callback) { this.callback = callback; observers.push(this) }
+    observe(node) { this.node = node }
+    disconnect() { this.node = null }
+  }
+  t.after(() => { if (prior) Object.defineProperty(globalThis, 'ResizeObserver', prior); else delete globalThis.ResizeObserver })
+  const { hydrate, screen, fireEvent, waitFor, window, native, finish } = await dashboard(t, { ...launchers, clone_split: 0.5, collapsed: { view: 'all' } }, {
+    responses: { SetCloneSplit: async () => {}, SetCloneLayout: async () => {} },
+  })
+  await hydrate()
+  const doc = window.document
+  const clones = doc.querySelector('.clones')
+  const resize = async width => {
+    clones.getBoundingClientRect = () => ({ left: 0, top: 0, width, height: 600, right: width, bottom: 600 })
+    for (const observer of observers.filter(o => o.node === clones)) observer.callback([])
+    await new Promise(resolve => setTimeout(resolve, 0))
+  }
+  const divider = () => screen.queryByRole('separator', { name: 'Width of the list and the opened clone' })
+  const openKey = () => doc.querySelector('.clones-list .repo-row[aria-current="true"]')?.dataset.repoKey
+  const list = doc.querySelector('.clones-list')
+  // Positive control: the App watches the width of the list and the clone.
+  assert.ok(observers.some(o => o.node === clones))
+
+  await resize(1200)
+  await fireEvent.click(doc.querySelector(`.clones-list .repo-row[data-repo-key="${source}/${target}"]`))
+  await waitFor(() => assert.ok(doc.querySelector('.clones.split .clone-page:not(.cover)') && divider()))
+
+  // One pixel short of both minimums: the clone covers the list, which
+  // stays mounted under it, and there is no divider.
+  await resize(LIST_MIN + 1 + CLONE_MIN - 1)
+  await waitFor(() => assert.ok(doc.querySelector('.clone-page.cover')))
+  assert.ok(!clones.classList.contains('split'))
+  assert.equal(divider(), null)
+  assert.equal(doc.querySelector('.clones-list'), list)
+  assert.equal(list.inert, true)
+  // As over the list, ↓ leaves the clone where it is.
+  await fireEvent.keyDown(window, { key: 'ArrowDown' })
+  assert.equal(openKey(), `${source}/${target}`)
+
+  // Wide enough again: the split returns with the saved share.
+  await resize(LIST_MIN + 1 + CLONE_MIN)
+  await waitFor(() => assert.ok(doc.querySelector('.clones.split .clone-page:not(.cover)')))
+  assert.ok(divider())
+  assert.equal(list.inert, false)
+  assert.equal(clones.style.getPropertyValue('--split'), '0.5')
+  // The App sets only the fallbacks: --list-min belongs to the rows (#569).
+  assert.equal(clones.style.getPropertyValue('--list-min'), '')
+  assert.equal(clones.style.getPropertyValue('--list-min-fallback'), `${LIST_MIN}px`)
+  assert.equal(clones.style.getPropertyValue('--clone-min'), `${CLONE_MIN}px`)
+
+  // A live --list-min moves the edge: the same width now covers.
+  clones.style.setProperty('--list-min', '480px')
+  await waitFor(() => assert.ok(doc.querySelector('.clone-page.cover')))
+  assert.equal(divider(), null)
+  await resize(480 + 1 + CLONE_MIN)
+  await waitFor(() => assert.ok(doc.querySelector('.clones.split .clone-page:not(.cover)')))
+  // The divider's bounds follow it too.
+  await waitFor(() => assert.equal(divider().getAttribute('aria-valuemin'), String(Math.ceil((480 / (480 + 1 + CLONE_MIN)) * 100))))
+  assert.equal(divider().getAttribute('aria-valuenow'), divider().getAttribute('aria-valuemin'), 'the saved 50 % shows at the live minimum')
+  // Unreadable again, the fallback returns.
+  clones.style.setProperty('--list-min', 'auto')
+  await waitFor(() => assert.equal(divider().getAttribute('aria-valuemin'), String(Math.ceil((LIST_MIN / (480 + 1 + CLONE_MIN)) * 100))))
+  // The cover is derived: it never saved a layout or a share.
+  assert.deepEqual(native.calls.filter(call => call.name === 'SetCloneLayout' || call.name === 'SetCloneSplit'), [])
   await finish()
 })

@@ -118,6 +118,9 @@ type ClientPrefs struct {
 	// CloneLayout is global.clone_layout, where an opened clone shows
 	// (#547); empty means split.
 	CloneLayout string
+	// CloneSplit is global.clone_split, the list's share of the width in
+	// the split layout (#570); 0 means the default.
+	CloneSplit float64
 	// OpenSessions is global.open_sessions, the host sessions the main
 	// window had open when it last quit (#523); nil when it had none.
 	OpenSessions *OpenSessions
@@ -151,6 +154,7 @@ func ExtractPrefs(c *Config) ClientPrefs {
 		Local:            g.Local,
 		SessionView:      g.SessionView,
 		CloneLayout:      g.CloneLayout,
+		CloneSplit:       g.CloneSplit,
 		OpenSessions:     g.OpenSessions,
 	}
 	return p.clone()
@@ -176,6 +180,7 @@ func ApplyPrefs(c *Config, p ClientPrefs) {
 	g.Local = p.Local
 	g.SessionView = p.SessionView
 	g.CloneLayout = p.CloneLayout
+	g.CloneSplit = p.CloneSplit
 	g.OpenSessions = p.OpenSessions
 
 	switch {
@@ -484,6 +489,24 @@ func CloneLayoutOf(saved string) string {
 		return saved
 	}
 	return CloneLayoutSplit
+}
+
+// The list's share of the width in the split layout (#570): the default,
+// and the range a saved global.clone_split may hold.
+const (
+	DefaultCloneSplit = 0.42
+	CloneSplitMin     = 0.15
+	CloneSplitMax     = 0.85
+)
+
+// CloneSplitOf is the share a saved global.clone_split stands for: the
+// value when it lies within CloneSplitMin and CloneSplitMax, otherwise the
+// default. An absent, zero or hand-edited value out of range still loads.
+func CloneSplitOf(saved float64) float64 {
+	if saved >= CloneSplitMin && saved <= CloneSplitMax {
+		return saved
+	}
+	return DefaultCloneSplit
 }
 
 // ValidRemoteAlias reports whether alias may name a remote: 1 to 64 bytes of

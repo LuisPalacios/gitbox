@@ -99,3 +99,31 @@ test('a run of commits starts at the first commit and at each change of person',
   assert.deepEqual(graph.authorStarts(rows), [false, true, false, true, true, false, true]);
   assert.deepEqual(graph.authorStarts([]), []);
 });
+
+test('the jump control points to You are here below or above the view, then to the top (#570)', () => {
+  const list = (head, count = 300, unsaved = false) =>
+    [...(unsaved ? [{ unsaved: true }] : []), ...Array.from({ length: count }, (_, i) => ({ head: i === head }))];
+  // Ten rows in view (440 px): rows 0 to 9.
+  assert.equal(graph.herePlace(list(3), 0, 440, false), null, 'in view with the top: no control');
+  assert.equal(graph.herePlace(list(120), 0, 440, false), 'below');
+  assert.equal(graph.herePlace(list(10), 0, 440, false), 'below');
+  // A row that shows by one pixel counts as in view.
+  assert.equal(graph.herePlace(list(10), 1, 440, false), 'top');
+  assert.equal(graph.herePlace(list(3), 44 * 50, 440, false), 'above');
+  assert.equal(graph.herePlace(list(3), 44 * 4, 440, false), 'above');
+  assert.equal(graph.herePlace(list(3), 44 * 3, 440, false), 'top');
+  // Under the unsaved row on top, You are here is the second row.
+  assert.equal(graph.herePlace(list(0, 300, true), 44 * 20, 440, false), 'above');
+  // HEAD not loaded: further down while older history remains, else nothing.
+  assert.equal(graph.herePlace(list(-1), 0, 440, true), 'far');
+  assert.equal(graph.herePlace(list(-1), 0, 440, false), null);
+  assert.equal(graph.herePlace([{ unsaved: true }], 0, 440, true), null);
+  assert.equal(graph.herePlace([], 0, 440, true), null);
+});
+
+test('a jump centres You are here within the scroll range (#570)', () => {
+  assert.equal(graph.hereScrollTop(120, 440, 300 * 44), 120 * 44 + 22 - 220);
+  assert.equal(graph.hereScrollTop(2, 440, 300 * 44), 0, 'near the top it stops at the top');
+  assert.equal(graph.hereScrollTop(299, 440, 300 * 44), 300 * 44 - 440, 'near the end it stops at the end');
+  assert.equal(graph.hereScrollTop(5, 640, 200), 0, 'a short list never scrolls');
+});

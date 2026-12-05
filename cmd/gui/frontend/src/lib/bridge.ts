@@ -160,6 +160,7 @@ const callsOf = (app: Bindings) => ({
   setShowPullPlan: app.SetShowPullPlan,
   setTheme: (choice: string): Promise<void> => app.SetTheme(choice),
   setCloneLayout: (layout: CloneLayout): Promise<void> => app.SetCloneLayout(layout),
+  setCloneSplit: (ratio: number): Promise<void> => app.SetCloneSplit(ratio),
   showWindow: (): Promise<void> => app.ShowWindow(),
   checkGlobalIdentity: (): Promise<any> => app.CheckGlobalIdentity(),
   removeGlobalIdentity: (): Promise<void> => app.RemoveGlobalIdentity(),

@@ -80,6 +80,7 @@ Cambiar la raíz de una fuente o la raíz por defecto fija los clones existentes
 | `collapsed.view` | Última vista: `attention` (por defecto), `all` o `account:<key>`. |
 | `session_view` | `tabs` (por defecto) o `pill`. El valor heredado `windows` abre pestañas. |
 | `clone_layout` | Dónde se muestra un clon abierto: `split` (por defecto, junto a la lista), `page` (sobre la lista) o `inline` (debajo de su fila). |
+| `clone_split` | La parte del ancho que ocupa la lista en la disposición dividida, de `0.15` a `0.85`, guardada cuando muevo el divisor. Si falta, vale `0.42`; un valor fuera de rango se lee como `0.42`. |
 | `open_sessions.hosts`, `.active` | Pestañas de hosts que la ventana principal vuelve a abrir al arrancar: alias en el orden de las pestañas y el que está en pantalla (falta para **Este ordenador**). Se guarda al salir; falta si no hay ningún host abierto. |
 | `check_global_gitignore` | Comprobar el gitignore global al arrancar. Por defecto `true`. |
 | `pr_badges_enabled` | Mostrar los distintivos de pull requests. Por defecto `true`. |

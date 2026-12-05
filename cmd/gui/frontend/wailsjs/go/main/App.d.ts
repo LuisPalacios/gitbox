@@ -284,6 +284,8 @@ export function SetCheckGlobalGitignore(arg1:boolean):Promise<void>;
 
 export function SetCloneLayout(arg1:string):Promise<void>;
 
+export function SetCloneSplit(arg1:number):Promise<void>;
+
 export function SetCollapsed(arg1:config.CollapsedState):Promise<void>;
 
 export function SetDefaultRoot(arg1:string):Promise<void>;

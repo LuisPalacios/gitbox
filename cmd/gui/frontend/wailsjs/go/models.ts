@@ -442,6 +442,7 @@ export namespace config {
 	    local?: SessionPrefs;
 	    session_view?: string;
 	    clone_layout?: string;
+	    clone_split?: number;
 	    open_sessions?: OpenSessions;
 	
 	    static createFrom(source: any = {}) {
@@ -476,6 +477,7 @@ export namespace config {
 	        this.local = this.convertValues(source["local"], SessionPrefs);
 	        this.session_view = source["session_view"];
 	        this.clone_layout = source["clone_layout"];
+	        this.clone_split = source["clone_split"];
 	        this.open_sessions = this.convertValues(source["open_sessions"], OpenSessions);
 	    }
 	
