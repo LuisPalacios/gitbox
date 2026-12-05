@@ -12,7 +12,7 @@ Hosted runners queued the macOS job for up to 15 minutes, and self-hosted runner
 
 1. The gate refuses uncommitted changes to tracked files: it tests the committed `HEAD`, never the working tree.
 2. It bundles `HEAD` and its tags and copies the bundle and `scripts/gate-lane.sh` to each lane's host under `~/.cache/gitbox-gate/in/`.
-3. All lanes run at once, each in a clean clone at `~/.cache/gitbox-gate/work-<lane>-<sha>`, with temporary files under `~/.cache/gitbox-gate/t-<lane>-<sha>` instead of `/tmp`.
+3. All lanes run at once, each in a clean clone at `~/.cache/gitbox-gate/work-<lane>-<sha>`, with temporary files under `~/.cache/gitbox-gate/t-<lane>-<sha>` instead of `/tmp`. A [work root](#work-folder-on-another-disk) moves both to another disk.
 4. The gate prints one line per lane and keeps each log at `${TMPDIR:-/tmp}/gitbox-gate/<sha>/<lane>.log`.
 5. When every lane passes, it records a marker for the SHA.
 
@@ -40,6 +40,20 @@ SSH_MAC_ARM_HOST=""                  # mac lane; empty when the gate runs on tha
 ```
 
 A linked worktree uses the main clone's `.env`. Each host needs key-based SSH without prompts, `git`, Go, Node with npm, `ssh-keygen` from OpenSSH 8.2 or later and `bash` (Git Bash on Windows). The mac and win lanes need `uv`, and the mac lane the [health check tools](testing.md#health-check). The Linux host needs `libgtk-3-dev libwebkit2gtk-4.1-dev`; Debian works as well as Ubuntu. The remote-it lane needs Docker there with the SSH user in the `docker` group; Docker Desktop on macOS cannot reach container IPs, so it is Linux-only. The first run on a host fills the Go, npm and Wails caches.
+
+### Work folder on another disk
+
+Each lane works under `~/.cache/gitbox-gate` on its host. To put that work on a faster disk, I set the platform's key in `.env`:
+
+```bash
+CACHE_ROOT_WIN_INTEL="D:/dev/.cache"   # the win lane works under D:/dev/.cache/gitbox-gate
+```
+
+The keys follow the SSH host names: `CACHE_ROOT_MAC_ARM`, `CACHE_ROOT_MAC_INTEL`, `CACHE_ROOT_WIN_INTEL`, `CACHE_ROOT_WIN_ARM` and `CACHE_ROOT_LINUX`. The `.env` of the machine that starts the gate decides, also for the lanes it runs over SSH. An empty key keeps `~/.cache`.
+
+The key moves the cache repository, the clone and the temporary folder together, because the clone hardlinks its objects from the cache repository. The bundle and the lane script still arrive in `~/.cache/gitbox-gate/in/`. The value must be an absolute path made of letters, digits, `_`, `-`, `.`, `/` and `:`, because it travels inside an SSH command. It must also name a real folder: the tests compare the paths they build with the paths Git and the system report, and a symbolic link or a Windows junction on the way makes them differ, so the lane refuses to start. I keep the path short, because the tests build socket paths under the temporary folder.
+
+On Windows, a Dev Drive excluded from real-time antivirus scanning cuts the win lane's `go test -short` step by more than half.
 
 ## Running the gate
 

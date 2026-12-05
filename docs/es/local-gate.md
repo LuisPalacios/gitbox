@@ -12,7 +12,7 @@ Los runners alojados dejaban el trabajo de macOS en cola hasta 15 minutos, y los
 
 1. El gate rechaza los cambios sin commit en archivos versionados: prueba el `HEAD` con commit, nunca el árbol de trabajo.
 2. Empaqueta `HEAD` y sus tags en un bundle y copia el bundle y `scripts/gate-lane.sh` al host de cada carril, bajo `~/.cache/gitbox-gate/in/`.
-3. Todos los carriles se ejecutan a la vez, cada uno en un clon limpio en `~/.cache/gitbox-gate/work-<lane>-<sha>`, con los archivos temporales bajo `~/.cache/gitbox-gate/t-<lane>-<sha>` en lugar de `/tmp`.
+3. Todos los carriles se ejecutan a la vez, cada uno en un clon limpio en `~/.cache/gitbox-gate/work-<lane>-<sha>`, con los archivos temporales bajo `~/.cache/gitbox-gate/t-<lane>-<sha>` en lugar de `/tmp`. Una [raíz de trabajo](#carpeta-de-trabajo-en-otro-disco) mueve ambos a otro disco.
 4. El gate imprime una línea por carril y guarda cada log en `${TMPDIR:-/tmp}/gitbox-gate/<sha>/<lane>.log`.
 5. Cuando todos los carriles pasan, registra un marcador para el SHA.
 
@@ -40,6 +40,20 @@ SSH_MAC_ARM_HOST=""                  # carril mac; vacío cuando el gate se ejec
 ```
 
 Un worktree enlazado usa el `.env` del clon principal. Cada host necesita SSH por clave sin preguntas, `git`, Go, Node con npm, `ssh-keygen` de OpenSSH 8.2 o posterior y `bash` (Git Bash en Windows). Los carriles mac y win necesitan `uv`, y el carril mac las [herramientas de la comprobación de salud](testing.md#comprobación-de-salud). El host Linux necesita `libgtk-3-dev libwebkit2gtk-4.1-dev`; Debian funciona igual que Ubuntu. El carril remote-it necesita Docker allí, con el usuario SSH en el grupo `docker`; Docker Desktop en macOS no alcanza las IP de los contenedores, así que solo funciona en Linux. La primera ejecución en un host llena las cachés de Go, npm y Wails.
+
+### Carpeta de trabajo en otro disco
+
+Cada carril trabaja bajo `~/.cache/gitbox-gate` en su host. Para llevar ese trabajo a un disco más rápido, fijo la clave de la plataforma en `.env`:
+
+```bash
+CACHE_ROOT_WIN_INTEL="D:/dev/.cache"   # el carril win trabaja bajo D:/dev/.cache/gitbox-gate
+```
+
+Las claves siguen los nombres de los hosts SSH: `CACHE_ROOT_MAC_ARM`, `CACHE_ROOT_MAC_INTEL`, `CACHE_ROOT_WIN_INTEL`, `CACHE_ROOT_WIN_ARM` y `CACHE_ROOT_LINUX`. Decide el `.env` de la máquina que lanza el gate, también para los carriles que ejecuta por SSH. Una clave vacía mantiene `~/.cache`.
+
+La clave mueve juntos el repositorio de caché, el clon y la carpeta temporal, porque el clon enlaza con hardlinks los objetos del repositorio de caché. El bundle y el script del carril siguen llegando a `~/.cache/gitbox-gate/in/`. El valor debe ser una ruta absoluta formada por letras, dígitos, `_`, `-`, `.`, `/` y `:`, porque viaja dentro de un comando SSH. También debe nombrar una carpeta real: las pruebas comparan las rutas que construyen con las que informan Git y el sistema, y un enlace simbólico o una junction de Windows en el camino hace que difieran, así que el carril se niega a empezar. Mantengo la ruta corta, porque las pruebas construyen rutas de socket bajo la carpeta temporal.
+
+En Windows, un Dev Drive excluido del análisis antivirus en tiempo real reduce a menos de la mitad el paso `go test -short` del carril win.
 
 ## Ejecutar el gate
 

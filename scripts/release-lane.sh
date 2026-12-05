@@ -24,6 +24,9 @@
 #
 # Environment:
 #   ISCC   path to ISCC.exe when Inno Setup is not in a standard location
+#   GITBOX_CACHE_ROOT  folder that replaces ~/.cache for the Windows clone
+#          (<root>/gitbox-release/work-<tag>-win); it must be a real path.
+#          The Linux build works inside its container and ignores it.
 
 set -euo pipefail
 
@@ -105,6 +108,27 @@ check() {
     printf '%s build machine ready\n' "$lane"
 }
 
+# cache_root prints the folder that holds this build's work: GITBOX_CACHE_ROOT
+# when set (release-local.sh passes the lane platform's CACHE_ROOT_* from
+# .env), after checking it, or ~/.cache. Same rules as gate-lane.sh.
+cache_root() {
+    local r="${GITBOX_CACHE_ROOT:-}" d re='^(/|[A-Za-z]:/)[A-Za-z0-9_./:-]*$'
+    if [[ -z "$r" ]]; then
+        echo "$HOME/.cache"
+        return
+    fi
+    [[ "$r" =~ $re ]] || die "GITBOX_CACHE_ROOT is not an absolute path of safe characters"
+    if command -v cygpath >/dev/null 2>&1; then r="$(cygpath -u "$r")"; fi
+    [[ "$r" == "/" ]] || r="${r%/}"
+    d="$r"
+    while [[ "$d" != "/" && "$d" != "." ]]; do
+        [[ ! -L "$d" ]] || die "GITBOX_CACHE_ROOT crosses a link or junction at $d; name the real folder"
+        d="$(dirname "$d")"
+    done
+    mkdir -p "$r" || die "cannot create $r"
+    echo "$r"
+}
+
 # checkout <bundle> <tag> <sha> <dir>: a clean clone of exactly that tag.
 checkout() {
     local bundle="$1" tag="$2" sha="$3" dir="$4"
@@ -144,8 +168,11 @@ glibc_check() {
 
 build_win() {
     local tag="$1" sha="$2" bundle="$3" go_version="$4"
-    local cache="$HOME/.cache/gitbox-release" iscc
-    local work="$cache/work-$tag-win" out="$cache/out-$tag-win"
+    local cache="$HOME/.cache/gitbox-release" iscc root
+    # The clone may live on another disk; the assets stay under the home
+    # folder, where release-local.sh collects them.
+    root="$(cache_root)" || exit 1
+    local work="$root/gitbox-release/work-$tag-win" out="$cache/out-$tag-win"
     iscc="$(find_iscc)" || die "Inno Setup 6 not found (set ISCC)"
     # The Windows CI runner sets these with `git config --global`; scoped to
     # this process, as in gate-lane.sh, they leave the host's config alone.
@@ -154,7 +181,8 @@ build_win() {
     export GIT_CONFIG_KEY_1=core.longpaths GIT_CONFIG_VALUE_1=true
     export GOTOOLCHAIN="$go_version"
 
-    say "checkout $tag"
+    say "checkout $tag in $work"
+    mkdir -p "$(dirname "$work")"
     checkout "$bundle" "$tag" "$sha" "$work"
     rm -rf "$out"
     mkdir -p "$out"

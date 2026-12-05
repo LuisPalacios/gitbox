@@ -31,7 +31,7 @@ Los scripts detectan el SO local, así que dejo su variable vacía y pongo las d
 | `SSH_MAC_INTEL_HOST` | `mac-intel` | macOS Intel |
 | `SSH_LINUX_HOST` | `linux` | Linux amd64 |
 
-Una variable vacía o ausente omite esa plataforma. `SSH_REMOTE_MAC_HOST` y `SSH_REMOTE_MAC_KNOWN_HOSTS` indican la cuenta de macOS desechable de las pruebas del modo remoto. Un `.env` antiguo con un único `SSH_WIN_HOST` sigue funcionando como `SSH_WIN_INTEL_HOST`. `docs/.env.example` recoge más escenarios. Un worktree enlazado usa el `.env` del clon principal. Primero compruebo cada host:
+Una variable vacía o ausente omite esa plataforma. `SSH_REMOTE_MAC_HOST` y `SSH_REMOTE_MAC_KNOWN_HOSTS` indican la cuenta de macOS desechable de las pruebas del modo remoto. Un `.env` antiguo con un único `SSH_WIN_HOST` sigue funcionando como `SSH_WIN_INTEL_HOST`. Cada plataforma admite además una clave opcional `CACHE_ROOT_*` que lleva las carpetas de trabajo del gate y de la release a otro disco de su host ([Gate local › Carpeta de trabajo en otro disco](local-gate.md#carpeta-de-trabajo-en-otro-disco)). `docs/.env.example` recoge más escenarios. Un worktree enlazado usa el `.env` del clon principal. Primero compruebo cada host:
 
 ```bash
 ssh -o ConnectTimeout=5 user@mac-arm-host 'echo ok'

@@ -60,6 +60,8 @@ Un carril se ejecuta en la máquina que lanza el script cuando es la plataforma 
 
 Cada máquina ejecuta el Go estable actual mediante `GOTOOLCHAIN`, así que basta con cualquier Go 1.21 o posterior instalado.
 
+Las claves `CACHE_ROOT_<PLATFORM>` del [gate local](local-gate.md#carpeta-de-trabajo-en-otro-disco) también mueven los clones y los builds de Mac y Windows a `<root>/gitbox-release/`, con las mismas reglas. Los assets siguen quedando bajo `~/.cache/gitbox-release/`, donde el script los recoge. El build de Linux trabaja dentro de su contenedor, así que su clave no cambia nada.
+
 ### Alternativa en CI
 
 Cuando un host de compilación no está disponible, el workflow `CI` (`.github/workflows/ci.yml`) compila los assets de Windows y Linux en GitHub. Arrancado desde la etiqueta con `draft=true`, también crea el borrador. Después `release-macos.sh` compila los assets de macOS, los sube y añade sus líneas a `checksums.sha256`, y firmo como siempre:

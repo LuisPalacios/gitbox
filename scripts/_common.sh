@@ -244,6 +244,29 @@ ssh_host_for() {
     echo "$value"
 }
 
+# Work-folder root env var name for a platform, named like its SSH host
+# variable: SSH_WIN_INTEL_HOST → CACHE_ROOT_WIN_INTEL.
+_cache_root_var() {
+    local v
+    v="$(_ssh_var "$1")"
+    v="${v#SSH_}"
+    echo "CACHE_ROOT_${v%_HOST}"
+}
+
+# The folder that replaces ~/.cache for the gate and release work on a
+# platform's host, or nothing for the default. The value travels inside an
+# SSH command, so only an absolute path of safe characters passes.
+cache_root_for() {
+    local var value re='^(/|[A-Za-z]:/)[A-Za-z0-9_./:-]*$'
+    var="$(_cache_root_var "$1")"
+    value="${!var:-}"
+    [[ -n "$value" ]] || return 0
+    [[ "$value" =~ $re ]] ||
+        die "$var must be an absolute path made of letters, digits and _ - . / : (such as D:/dev/.cache)"
+    [[ "$value" == "/" ]] || value="${value%/}"
+    echo "$value"
+}
+
 # Check if a platform is available (local or has SSH host)
 is_available() {
     local platform="$1"

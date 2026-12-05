@@ -34,7 +34,9 @@
 #                      from go.dev); a Node other than 24 on PATH is replaced
 #                      by Node 24 from nodejs.org, checked against its SHA-256
 #
-# Output stays in ~/.cache/gitbox-release/<tag>/. See docs/releasing.md.
+# Output stays in ~/.cache/gitbox-release/<tag>/. GITBOX_CACHE_ROOT, when set,
+# moves the clone and the build to <root>/gitbox-release/work-<tag>-mac; it
+# must be a real path. See docs/releasing.md.
 
 set -euo pipefail
 
@@ -126,11 +128,40 @@ if [[ "$(node --version 2>/dev/null)" != "v$NODE_MAJOR."* ]]; then
 fi
 ok "toolchain: $(go version | awk '{print $3}'), node $(node --version)"
 
+# cache_root prints the folder that holds this build's work: GITBOX_CACHE_ROOT
+# when set (release-local.sh passes the lane platform's CACHE_ROOT_* from
+# .env), after checking it, or ~/.cache. Same rules as gate-lane.sh.
+cache_root() {
+    local r="${GITBOX_CACHE_ROOT:-}" d re='^(/|[A-Za-z]:/)[A-Za-z0-9_./:-]*$'
+    if [[ -z "$r" ]]; then
+        echo "$HOME/.cache"
+        return
+    fi
+    [[ "$r" =~ $re ]] || die "GITBOX_CACHE_ROOT is not an absolute path of safe characters"
+    if command -v cygpath >/dev/null 2>&1; then r="$(cygpath -u "$r")"; fi
+    [[ "$r" == "/" ]] || r="${r%/}"
+    d="$r"
+    while [[ "$d" != "/" && "$d" != "." ]]; do
+        [[ ! -L "$d" ]] || die "GITBOX_CACHE_ROOT crosses a link or junction at $d; name the real folder"
+        d="$(dirname "$d")"
+    done
+    mkdir -p "$r" || die "cannot create $r"
+    echo "$r"
+}
+
 # ── Clean clone of the tag and a pinned Wails CLI ──
+# Assets and logs stay in $out, where release-local.sh collects them; the
+# clone, the Wails CLI and the DMG staging go to $wrk, which is $out unless
+# GITBOX_CACHE_ROOT names another folder.
 out="$HOME/.cache/gitbox-release/$tag"
-src="$out/src"
-rm -rf "$out"
-mkdir -p "$out/dist" "$out/bin"
+wrk="$out"
+if [[ -n "${GITBOX_CACHE_ROOT:-}" ]]; then
+    root="$(cache_root)" || exit 1
+    wrk="$root/gitbox-release/work-$tag-mac"
+fi
+src="$wrk/src"
+rm -rf "$out" "$wrk"
+mkdir -p "$out/dist" "$wrk/bin"
 if [[ -n "$bundle" ]]; then
     git init -q "$src"
     git -C "$src" fetch -q "$bundle" "refs/tags/$tag:refs/tags/$tag"
@@ -140,7 +171,7 @@ else
     git clone -q --no-hardlinks "$REPO_ROOT" "$src"
 fi
 git -C "$src" -c advice.detachedHead=false checkout -q "$commit"
-GOBIN="$out/bin" go install "github.com/wailsapp/wails/v2/cmd/wails@$WAILS_VERSION"
+GOBIN="$wrk/bin" go install "github.com/wailsapp/wails/v2/cmd/wails@$WAILS_VERSION"
 mkdir -p "$src/cmd/gui/build"
 cp "$src/assets/appicon.png" "$src/cmd/gui/build/appicon.png"
 sed -i '' "s/\"productVersion\": \"0.0.0\"/\"productVersion\": \"${tag#v}\"/" "$src/cmd/gui/wails.json"
@@ -157,13 +188,13 @@ ok "six gitbox-server binaries for $VERSION"
 
 # build_arch <arch>: GUI → zip → optional codesign → DMG (→ optional notarization)
 build_arch() {
-    local arch="$1" bin="$src/cmd/gui/build/bin" stage="$out/stage-$1"
+    local arch="$1" bin="$src/cmd/gui/build/bin" stage="$wrk/stage-$1"
     info "building darwin/$arch"
     (
         cd "$src/cmd/gui"
         # Go's runtime targets macOS 13; give cgo and the linker the same minimum.
         CGO_CFLAGS=-mmacosx-version-min=13.0 CGO_LDFLAGS=-mmacosx-version-min=13.0 GOARCH="$arch" \
-            "$out/bin/wails" build -clean -platform "darwin/$arch" -tags serverbin \
+            "$wrk/bin/wails" build -clean -platform "darwin/$arch" -tags serverbin \
             -ldflags "$LDFLAGS" >"$out/build-$arch.log" 2>&1
     ) || die "build failed for $arch, see $out/build-$arch.log"
     # This machine runs the arm64 app, so that one answers for its identity;
@@ -209,6 +240,7 @@ build_arch() {
 
 build_arch arm64
 build_arch amd64
+[[ "$wrk" == "$out" ]] || rm -rf "$wrk"
 
 if ! $upload; then
     ok "built without uploading: $out/dist"

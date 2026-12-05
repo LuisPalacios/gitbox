@@ -60,6 +60,8 @@ A lane runs on the machine that starts the script when it is that lane's platfor
 
 Every machine runs the current stable Go through `GOTOOLCHAIN`, so any installed Go 1.21 or newer is enough.
 
+The `CACHE_ROOT_<PLATFORM>` keys of the [local gate](local-gate.md#work-folder-on-another-disk) also move the Mac and Windows clones and builds to `<root>/gitbox-release/`, under the same rules. The assets still land under `~/.cache/gitbox-release/`, where the script collects them. The Linux build works inside its container, so its key changes nothing.
+
 ### CI fallback
 
 When a build host is unavailable, the `CI` workflow (`.github/workflows/ci.yml`) builds the Windows and Linux assets on GitHub. Started from the tag with `draft=true`, it also creates the draft. Then `release-macos.sh` builds the macOS assets, uploads them and adds their lines to `checksums.sha256`, and I sign as usual:
