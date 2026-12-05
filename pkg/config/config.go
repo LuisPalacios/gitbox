@@ -119,6 +119,10 @@ type GlobalConfig struct {
 	// (split, the default), on its own page over the list, or under its
 	// row. CloneLayoutOf resolves this client preference.
 	CloneLayout string `json:"clone_layout,omitempty"`
+	// CloneSplit is the list's share of the width in the split layout
+	// (#570); 0 means the default 42 %. CloneSplitOf resolves this client
+	// preference.
+	CloneSplit float64 `json:"clone_split,omitempty"`
 	// OpenSessions are the host sessions the main window had open when it
 	// last quit (#523), which the next launch reopens. A client preference:
 	// see OpenSessions in prefs.go.

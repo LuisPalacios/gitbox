@@ -2,6 +2,7 @@ package config
 
 import (
 	"encoding/json"
+	"math"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -39,6 +40,7 @@ var globalKeyClass = map[string]string{
 	"local":                  "client",
 	"session_view":           "client",
 	"clone_layout":           "client",
+	"clone_split":            "client",
 	"open_sessions":          "client",
 }
 
@@ -65,6 +67,7 @@ func fullPrefs() ClientPrefs {
 			Window: &WindowState{X: 3, Y: 4, Width: 1000, Height: 650}},
 		SessionView:  SessionViewPill,
 		CloneLayout:  CloneLayoutPage,
+		CloneSplit:   0.3,
 		OpenSessions: &OpenSessions{Hosts: []string{"my-server", "other"}, Active: "other"},
 	}
 }
@@ -98,6 +101,60 @@ func TestCloneLayoutOf(t *testing.T) {
 	}
 	if CloneLayouts[0] != CloneLayoutSplit || len(CloneLayouts) != 3 {
 		t.Errorf("layouts = %v, want split first of three", CloneLayouts)
+	}
+}
+
+// The list's share of the split layout reads as 42 % when absent, zero or
+// out of range (#570), and a share within the range reads as itself.
+func TestCloneSplitOf(t *testing.T) {
+	for saved, want := range map[float64]float64{
+		0: 0.42, -0.3: 0.42, 0.1: 0.42, 0.149: 0.42, 0.851: 0.42, 0.9: 0.42, 1: 0.42, 1.5: 0.42,
+		math.NaN(): 0.42, math.Inf(1): 0.42, math.Inf(-1): 0.42,
+		0.15: 0.15, 0.3: 0.3, 0.42: 0.42, 0.6: 0.6, 0.85: 0.85,
+	} {
+		if got := CloneSplitOf(saved); got != want {
+			t.Errorf("CloneSplitOf(%v) = %v, want %v", saved, got, want)
+		}
+	}
+}
+
+// global.clone_split is additive (#570): a saved share loads and saves
+// back, a file without it saves without it, and a share out of range
+// still loads and reads as the default.
+func TestCloneSplitInTheFile(t *testing.T) {
+	cfg, err := Parse(configJSON(`,"clone_split":0.3`))
+	if err != nil {
+		t.Fatalf("a config with clone_split must load: %v", err)
+	}
+	if cfg.Global.CloneSplit != 0.3 || ExtractPrefs(cfg).CloneSplit != 0.3 {
+		t.Errorf("clone_split = %v, want 0.3", cfg.Global.CloneSplit)
+	}
+	data, err := Marshal(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), `"clone_split": 0.3`) {
+		t.Errorf("the saved file lost clone_split:\n%s", data)
+	}
+
+	cfg, err = Parse(configJSON(``))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if data, err = Marshal(cfg); err != nil {
+		t.Fatal(err)
+	}
+	// Positive control: the same file does hold the key next to it.
+	if !strings.Contains(string(data), `"roots"`) || strings.Contains(string(data), "clone_split") {
+		t.Errorf("a file without clone_split must save without it:\n%s", data)
+	}
+
+	cfg, err = Parse(configJSON(`,"clone_split":2`))
+	if err != nil {
+		t.Fatalf("a share out of range must still load: %v", err)
+	}
+	if got := CloneSplitOf(cfg.Global.CloneSplit); got != DefaultCloneSplit {
+		t.Errorf("clone_split 2 reads %v, want the default", got)
 	}
 }
 

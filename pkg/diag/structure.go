@@ -107,6 +107,7 @@ type GlobalInfo struct {
 	CheckGlobalGitignore bool             `json:"checkGlobalGitignore"`
 	SessionView          string           `json:"sessionView"`
 	CloneLayout          string           `json:"cloneLayout"`
+	CloneSplit           float64          `json:"cloneSplit"`
 	RemoteTint           string           `json:"remoteTint,omitempty"`
 	Local                *SessionPrefInfo `json:"local,omitempty"`
 	CredentialSSH        bool             `json:"credentialSsh"`
@@ -366,6 +367,7 @@ func projectGlobal(g config.GlobalConfig) GlobalInfo {
 		CheckGlobalGitignore: g.ShouldCheckGlobalGitignore(),
 		SessionView:          config.SessionViewTabs,
 		CloneLayout:          config.CloneLayoutOf(g.CloneLayout),
+		CloneSplit:           config.CloneSplitOf(g.CloneSplit),
 		RemoteTint:           choice(g.RemoteTint, config.RemoteTintPresets),
 		Local:                sessionPrefs(g.Local),
 		CredentialSSH:        g.CredentialSSH != nil,

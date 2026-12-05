@@ -189,6 +189,7 @@ var methodClass = map[string]methodInfo{
 	"SetShowPullPlan":            {classLocal, "P1b", false},
 	"SetTheme":                   {classLocal, "P1b", false},
 	"SetCloneLayout":             {classLocal, "P1b", false},
+	"SetCloneSplit":              {classLocal, "P1b", false},
 	"ShowLocalWindow":            {classLocal, "P3b", false},
 	"ShowRemoteLog":              {classLocal, "P3b", false},
 	"GetRemoteTint":              {classLocal, "P3b", false},

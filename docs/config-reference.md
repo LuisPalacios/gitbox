@@ -80,6 +80,7 @@ Changing a source's root or the default root pins existing clones to their root,
 | `collapsed.view` | Last view: `attention` (default), `all` or `account:<key>`. |
 | `session_view` | `tabs` (default) or `pill`. The legacy `windows` opens tabs. |
 | `clone_layout` | Where an opened clone shows: `split` (default, beside the list), `page` (over the list) or `inline` (under its row). |
+| `clone_split` | The list's share of the width in the split layout, from `0.15` to `0.85`, saved when I move the divider. Absent means `0.42`; a value out of range reads as `0.42`. |
 | `open_sessions.hosts`, `.active` | Host tabs the main window reopens at launch: aliases in tab order, and the one on screen (absent for **This computer**). Saved at quit; absent with no host open. |
 | `check_global_gitignore` | Check the global gitignore at startup. Default `true`. |
 | `pr_badges_enabled` | Show pull request badges. Default `true`. |

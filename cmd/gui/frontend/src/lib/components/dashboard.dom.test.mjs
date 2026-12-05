@@ -834,3 +834,84 @@ test('a clone opens beside the list by default, and Preferences or its mini swit
   assert.equal(doc.activeElement, listRow())
   await finish()
 })
+
+test('the split divider drags within 300 and 380 px, resets on double-click and steps with the arrow keys (#570)', async t => {
+  const { hydrate, screen, within, fireEvent, waitFor, window, native, finish } = await dashboard(t, launchers, {
+    responses: { SetCloneSplit: async () => {}, SetCloneLayout: async () => {} },
+  })
+  await hydrate()
+  const doc = window.document
+  const savedSplits = () => native.calls.filter(call => call.name === 'SetCloneSplit').map(call => call.args[0])
+  const share = () => doc.querySelector('.clones').style.getPropertyValue('--split')
+  await fireEvent.click(doc.querySelector(`.clones-list .repo-row[data-repo-key="${source}/${target}"]`))
+  await waitFor(() => doc.querySelector('.clones.split .clone-page'))
+  const divider = screen.getByRole('separator', { name: 'Width of the list and the opened clone' })
+  assert.equal(divider.getAttribute('aria-orientation'), 'vertical')
+  assert.equal(divider.tabIndex, 0)
+  assert.equal(divider.getAttribute('aria-valuenow'), '42')
+  assert.equal(share(), '0.42')
+  // It sits between the list and the clone.
+  assert.equal(divider.previousElementSibling, doc.querySelector('.clones-list'))
+  assert.ok(divider.nextElementSibling.classList.contains('clone-page'))
+
+  // jsdom has no layout: the list and the clone share 1000 px from x = 100.
+  doc.querySelector('.clones').getBoundingClientRect = () => ({ left: 100, top: 0, width: 1000, height: 600, right: 1100, bottom: 600 })
+  await fireEvent.pointerDown(divider, { button: 0, pointerId: 1, clientX: 520 })
+  await fireEvent.pointerMove(divider, { pointerId: 1, clientX: 150 })
+  // The list never gets narrower than 300 px.
+  await waitFor(() => assert.equal(share(), '0.3'))
+  assert.equal(divider.getAttribute('aria-valuenow'), '30')
+  assert.equal(divider.getAttribute('aria-valuemin'), '30')
+  assert.equal(divider.getAttribute('aria-valuemax'), '62')
+  assert.deepEqual(savedSplits(), [], 'nothing saves while the drag runs')
+  await fireEvent.pointerUp(divider, { pointerId: 1, clientX: 150 })
+  await waitFor(() => assert.deepEqual(savedSplits(), [0.3]))
+  // The clone never gets narrower than 380 px.
+  await fireEvent.pointerDown(divider, { button: 0, pointerId: 1, clientX: 400 })
+  await fireEvent.pointerMove(divider, { pointerId: 1, clientX: 1050 })
+  await fireEvent.pointerUp(divider, { pointerId: 1, clientX: 1050 })
+  await waitFor(() => assert.deepEqual(savedSplits(), [0.3, 0.62]))
+  assert.equal(share(), '0.62')
+  // A click without a move saves nothing.
+  await fireEvent.pointerDown(divider, { button: 0, pointerId: 1, clientX: 720 })
+  await fireEvent.pointerUp(divider, { pointerId: 1, clientX: 720 })
+  assert.deepEqual(savedSplits(), [0.3, 0.62])
+
+  // Double-click restores 42 %.
+  await fireEvent.dblClick(divider)
+  await waitFor(() => assert.deepEqual(savedSplits(), [0.3, 0.62, 0.42]))
+  assert.equal(share(), '0.42')
+
+  // The arrow keys move it by 2 % and save once they rest.
+  divider.focus()
+  await fireEvent.keyDown(divider, { key: 'ArrowRight' })
+  await fireEvent.keyDown(divider, { key: 'ArrowRight' })
+  await fireEvent.keyDown(divider, { key: 'ArrowRight' })
+  await fireEvent.keyDown(divider, { key: 'ArrowLeft' })
+  assert.equal(divider.getAttribute('aria-valuenow'), '46')
+  assert.equal(share(), '0.46')
+  assert.deepEqual(savedSplits(), [0.3, 0.62, 0.42], 'key steps wait before saving')
+  await waitFor(() => assert.deepEqual(savedSplits(), [0.3, 0.62, 0.42, 0.46]), { timeout: 2000 })
+  // ↓ still belongs to the list, not to the divider.
+  await fireEvent.keyDown(divider, { key: 'ArrowUp' })
+  assert.equal(share(), '0.46')
+
+  // Over the list there is no divider.
+  await fireEvent.click(within(doc.querySelector('.clone-page')).getByRole('radio', { name: 'Page' }))
+  await waitFor(() => assert.ok(doc.querySelector('.clone-page.cover')))
+  assert.equal(screen.queryByRole('separator', { name: 'Width of the list and the opened clone' }), null)
+  await finish()
+})
+
+for (const [savedShare, shown] of [[0.3, '0.3'], [0.95, '0.42']]) {
+  test(`a saved split share of ${savedShare} shows as ${shown} at start (#570)`, async t => {
+    const { hydrate, screen, fireEvent, waitFor, window, finish } = await dashboard(t, { ...launchers, clone_split: savedShare })
+    await hydrate()
+    const doc = window.document
+    await fireEvent.click(doc.querySelector(`.clones-list .repo-row[data-repo-key="${source}/${target}"]`))
+    const divider = await waitFor(() => screen.getByRole('separator', { name: 'Width of the list and the opened clone' }))
+    assert.equal(doc.querySelector('.clones').style.getPropertyValue('--split'), shown)
+    assert.equal(divider.getAttribute('aria-valuenow'), String(Math.round(Number(shown) * 100)))
+    await finish()
+  })
+}
