@@ -244,13 +244,13 @@
                 },
                 "history_detail": {
                     "type": "object",
-                    "description": "Where the History shows a version's detail and its size, set with the switch in the detail's header, in Preferences and by dragging its dividers. Absent means to the right, 380 px wide, with a 232 px graph when below. A client preference.",
+                    "description": "Where the History shows a version's detail and its size, set with the switch in the detail's header, in Preferences and by dragging its dividers. Absent means to the right, 380 px wide, with a 232 px graph when below and a 320 px detail under the list and the History. A client preference.",
                     "additionalProperties": false,
                     "properties": {
                         "place": {
                             "type": "string",
-                            "enum": ["right", "below"],
-                            "description": "below shows the detail under the graph; absent or right, beside it."
+                            "enum": ["right", "below", "full"],
+                            "description": "below shows the detail under the graph; full, under both the list and the History in the split layout, and under the graph in the other layouts; absent or right, beside it."
                         },
                         "width": {
                             "type": "integer",
@@ -263,6 +263,12 @@
                             "minimum": 120,
                             "maximum": 4000,
                             "description": "The graph's height with the detail below it, in pixels. Absent means 232; a value out of range reads as 232."
+                        },
+                        "dock": {
+                            "type": "integer",
+                            "minimum": 200,
+                            "maximum": 4000,
+                            "description": "The detail's height under the list and the History, in pixels. Absent means 320; a value out of range reads as 320."
                         }
                     }
                 },

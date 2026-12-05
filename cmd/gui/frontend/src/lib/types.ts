@@ -16,8 +16,8 @@ export interface GlobalConfig {
   clone_layout?: string;
   // The list's share of the split layout (#570); absent means 0.42.
   clone_split?: number;
-  // Where the History shows a version's detail and its size (#574).
-  history_detail?: { place?: string; width?: number; height?: number };
+  // Where the History shows a version's detail and its size (#574, #580).
+  history_detail?: { place?: string; width?: number; height?: number; dock?: number };
   collapsed?: CollapsedState;
   editors?: EditorInfo[];
   // v2.1 Terminal Profile model (issue #69). SyncProfiles populates these

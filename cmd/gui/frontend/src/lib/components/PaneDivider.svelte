@@ -1,7 +1,9 @@
 <script lang="ts">
   // A divider between the History and its version detail (#574): beside it
   // (axis x, the detail's width counted from the container's right edge)
-  // or under the graph (axis y, the graph's height counted from the top).
+  // or under the graph (axis y, the graph's height counted from the top),
+  // or under the list and the History (axis y from the bottom: the
+  // detail's height, #580).
   // Dragging it, the arrow keys or a double-click change the size in
   // pixels; clamp keeps both sides their minimums in the container's size.
   import { onDestroy } from 'svelte';
@@ -10,6 +12,8 @@
   // The size, as chosen; the caller shows it clamped.
   export let value: number;
   export let axis: 'x' | 'y';
+  // Axis y only: the size is counted from the container's bottom edge.
+  export let fromBottom = false;
   // The element both sides share.
   export let container: HTMLElement | undefined;
   export let clamp: (value: number, size: number) => number;
@@ -46,7 +50,8 @@
     if (!dragging) return;
     const box = container?.getBoundingClientRect();
     if (!box || !(size(box) > 0)) return;
-    value = clamp(axis === 'x' ? box.right - event.clientX : event.clientY - box.top, size(box));
+    const y = fromBottom ? box.bottom - event.clientY : event.clientY - box.top;
+    value = clamp(axis === 'x' ? box.right - event.clientX : y, size(box));
   }
   function endDrag(event: PointerEvent) {
     if (!dragging) return;
@@ -62,7 +67,8 @@
   }
   function onKeyDown(event: KeyboardEvent) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const keys = axis === 'x' ? ['ArrowRight', 'ArrowLeft'] : ['ArrowUp', 'ArrowDown'];
+    // The first key shrinks the size: the side it is counted from.
+    const keys = axis === 'x' ? ['ArrowRight', 'ArrowLeft'] : fromBottom ? ['ArrowDown', 'ArrowUp'] : ['ArrowUp', 'ArrowDown'];
     const step = event.key === keys[0] ? -1 : event.key === keys[1] ? 1 : 0;
     if (!step) return;
     event.preventDefault();

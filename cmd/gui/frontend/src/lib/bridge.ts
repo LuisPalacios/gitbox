@@ -164,7 +164,7 @@ const callsOf = (app: Bindings) => ({
   setTheme: (choice: string): Promise<void> => app.SetTheme(choice),
   setCloneLayout: (layout: CloneLayout): Promise<void> => app.SetCloneLayout(layout),
   setCloneSplit: (ratio: number): Promise<void> => app.SetCloneSplit(ratio),
-  setHistoryDetail: (place: string, width: number, height: number): Promise<void> => app.SetHistoryDetail(place, width, height),
+  setHistoryDetail: (place: string, width: number, height: number, dock: number): Promise<void> => app.SetHistoryDetail(place, width, height, dock),
   showWindow: (): Promise<void> => app.ShowWindow(),
   checkGlobalIdentity: (): Promise<any> => app.CheckGlobalIdentity(),
   removeGlobalIdentity: (): Promise<void> => app.RemoveGlobalIdentity(),

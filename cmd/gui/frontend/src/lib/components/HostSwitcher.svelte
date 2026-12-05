@@ -264,7 +264,7 @@
     display: flex; flex-direction: column; gap: 1px; background: var(--bg-card); border: 1px solid var(--border-hover);
     border-radius: 10px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
   }
-  .heading { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); padding: 8px 10px 6px; }
+  .heading { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); padding: 8px 10px 6px; }
   .item {
     display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: none; border-radius: 7px;
     background: none; color: var(--text-primary); font: inherit; font-size: 13px; text-align: left; cursor: pointer;

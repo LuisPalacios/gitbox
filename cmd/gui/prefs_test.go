@@ -556,27 +556,29 @@ func TestSetCloneSplit(t *testing.T) {
 }
 
 // SetHistoryDetail saves the place and size of the History's version
-// detail (#574): defaults stay out of the file, all of them drop the key,
-// and a place or size out of range is refused and keeps the saved one.
+// detail (#574, #580): defaults stay out of the file, all of them drop the
+// key, and a place or size out of range is refused and keeps the saved one.
 func TestSetHistoryDetail(t *testing.T) {
 	path := seedConfig(t, "gitbox.json", nil)
 	a := newTestApp(withCfg(loadConfig(t, path)), withCfgPath(path), withCfgLoaded())
 	saved := func() *config.HistoryDetail { return loadConfig(t, path).Global.HistoryDetail }
 	for _, c := range []struct {
-		place         string
-		width, height int
-		disk          *config.HistoryDetail
+		place               string
+		width, height, dock int
+		disk                *config.HistoryDetail
 	}{
-		{"below", 380, 232, &config.HistoryDetail{Place: "below"}},
-		{"right", 420, 232, &config.HistoryDetail{Width: 420}},
-		{"below", 300, 120, &config.HistoryDetail{Place: "below", Width: 300, Height: 120}},
-		{"right", 380, 232, nil},
+		{"below", 380, 232, 320, &config.HistoryDetail{Place: "below"}},
+		{"right", 420, 232, 320, &config.HistoryDetail{Width: 420}},
+		{"below", 300, 120, 320, &config.HistoryDetail{Place: "below", Width: 300, Height: 120}},
+		{"full", 380, 232, 320, &config.HistoryDetail{Place: "full"}},
+		{"full", 380, 232, 200, &config.HistoryDetail{Place: "full", Dock: 200}},
+		{"right", 380, 232, 320, nil},
 	} {
-		if err := a.SetHistoryDetail(c.place, c.width, c.height); err != nil {
-			t.Fatalf("SetHistoryDetail(%s, %d, %d) = %v", c.place, c.width, c.height, err)
+		if err := a.SetHistoryDetail(c.place, c.width, c.height, c.dock); err != nil {
+			t.Fatalf("SetHistoryDetail(%s, %d, %d, %d) = %v", c.place, c.width, c.height, c.dock, err)
 		}
 		if got := saved(); (got == nil) != (c.disk == nil) || (got != nil && *got != *c.disk) {
-			t.Errorf("after SetHistoryDetail(%s, %d, %d) history_detail = %+v, want %+v", c.place, c.width, c.height, got, c.disk)
+			t.Errorf("after SetHistoryDetail(%s, %d, %d, %d) history_detail = %+v, want %+v", c.place, c.width, c.height, c.dock, got, c.disk)
 		}
 	}
 	data, err := os.ReadFile(path)
@@ -586,15 +588,18 @@ func TestSetHistoryDetail(t *testing.T) {
 	if !strings.Contains(string(data), `"global"`) || strings.Contains(string(data), "history_detail") {
 		t.Errorf("the defaults must leave history_detail out of the file:\n%s", data)
 	}
-	if err := a.SetHistoryDetail("below", 400, 300); err != nil {
+	if err := a.SetHistoryDetail("full", 400, 300, 480); err != nil {
 		t.Fatal(err)
 	}
-	want := config.HistoryDetail{Place: "below", Width: 400, Height: 300}
+	want := config.HistoryDetail{Place: "full", Width: 400, Height: 300, Dock: 480}
 	for _, bad := range []struct {
-		place         string
-		width, height int
-	}{{"left", 400, 300}, {"", 400, 300}, {"below", 299, 300}, {"below", 4001, 300}, {"below", 400, 119}, {"below", 400, 4001}} {
-		if err := a.SetHistoryDetail(bad.place, bad.width, bad.height); err == nil || saved() == nil || *saved() != want {
+		place               string
+		width, height, dock int
+	}{
+		{"left", 400, 300, 480}, {"", 400, 300, 480}, {"below", 299, 300, 480}, {"below", 4001, 300, 480},
+		{"below", 400, 119, 480}, {"below", 400, 4001, 480}, {"full", 400, 300, 199}, {"full", 400, 300, 4001},
+	} {
+		if err := a.SetHistoryDetail(bad.place, bad.width, bad.height, bad.dock); err == nil || saved() == nil || *saved() != want {
 			t.Errorf("SetHistoryDetail(%+v) = %v, saved %+v; want a refusal that keeps %+v", bad, err, saved(), want)
 		}
 	}

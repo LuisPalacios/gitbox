@@ -6,6 +6,7 @@
   import { bridge } from '../bridge';
   import { launchWithGitHubCLICheck } from '../ghcheck';
   import { pushNotice, errorText } from '../notices';
+  import { copyPath } from '../copypath';
   import { remoteHost, themeStore } from '../stores';
   import { statusColor } from '../status';
   import { t } from '../i18n';
@@ -133,6 +134,7 @@
               aiHarnesses={configAIHarnesses}
               {revealLabel}
               onOpenFolder={openFolder}
+              onCopyPath={w.path ? () => { closeActionMenu(); void copyPath(w.path); } : null}
               onOpenApp={openApp}
               onOpenProfile={openProfile}
               onOpenAIHarness={openHarness}
@@ -164,7 +166,7 @@
   .name { font-size: 12.5px; color: var(--text-repo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .path { width: 0; min-width: 100%; font-size: 10.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .missing .name { color: var(--text-muted); text-decoration: line-through; }
-  .branch-badge { font-size: 10px; padding: 1px 5px; border-radius: 3px; background: var(--bg-hover); color: var(--text-dim); white-space: nowrap; flex: none; }
+  .branch-badge { font-size: 10px; padding: 1px 5px; border-radius: 3px; background: var(--bg-hover); color: var(--text-muted); white-space: nowrap; flex: none; }
   .branch-badge.detached { color: var(--status-error, #D81E5B); }
   .branch-badge .short { display: none; }
   .tag { font-size: 10px; color: var(--text-secondary); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; white-space: nowrap; flex: none; }
@@ -178,8 +180,8 @@
   .fetch-slot { flex: none; width: var(--icon-btn); }
   .action-menu-container { position: relative; }
   /* Same fade as a calm clone row, so the launchers look alike. */
-  .worktree-row.calm { opacity: 0.75; }
-  .worktree-row.calm:hover, .worktree-row.calm:focus-within { opacity: 1; }
+  .worktree-row.calm > :not(.names) { opacity: 0.75; }
+  .worktree-row.calm:hover > *, .worktree-row.calm:focus-within > * { opacity: 1; }
   @container content (max-width: 620px) {
     .worktree-row { gap: 4px; --indent: 12px; }
     /* As in a clone row: the words give way before the launchers, and a

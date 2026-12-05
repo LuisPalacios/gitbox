@@ -50,4 +50,5 @@ export { HINT_DELAY_MS } from '../hint'
 // The clone list's just-in-time compaction (#569).
 export { compactRows } from '../compact'
 // The History's version detail preference (#574).
-export { historyDetail, setHistoryDetailSaver } from '../historydetail'
+export { historyDetail, setHistoryDetailSaver, DETAIL_DOCK_KEY } from '../historydetail'
+export { writable } from 'svelte/store'

@@ -117,6 +117,21 @@ for (const [lang, changes, dirty, editor] of [
   })
 }
 
+// Each row tells the date and the time, so two versions of one day read
+// apart (#580). The fixture's versions are one minute apart.
+for (const lang of ['en', 'es']) {
+  test(`each History row shows its date and time in ${lang} (#580)`, async (t) => {
+    const ui = await history(t, () => firstPage())
+    ui.languageStore.set(lang)
+    await ui.tick()
+    const format = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+    const dates = [...ui.list.querySelectorAll('.graph-row .date')].map((d) => d.textContent)
+    assert.deepEqual(dates, [0, 1, 2].map((n) => format.format(new Date((1700000000 - n * 60) * 1000))))
+    assert.notEqual(dates[0], dates[1], 'versions a minute apart read apart')
+    assert.match(dates[0], /\d{1,2}:\d{2}/, 'the time shows hours and minutes')
+  })
+}
+
 test('Git terms starts on and hides every Git term and hash when off', async (t) => {
   const ui = await history(t, () => firstPage())
   const toggle = ui.screen.getByRole('switch', { name: 'Git terms' })

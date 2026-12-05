@@ -284,7 +284,7 @@
     background: var(--bg-base); color: var(--text-primary); font: inherit; font-size: 12px;
   }
   .field::placeholder { color: var(--text-muted); }
-  .heading { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); padding: 8px 10px 6px; }
+  .heading { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); padding: 8px 10px 6px; }
   .item {
     display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: none; border-radius: 7px;
     background: none; color: var(--text-primary); font: inherit; font-size: 13px; text-align: left; cursor: pointer;

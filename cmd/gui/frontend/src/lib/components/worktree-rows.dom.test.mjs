@@ -116,6 +116,48 @@ test("the clone row's own menu still opens the provider page", async (t) => {
   assert.ok(menu.getByRole('menuitem', { name: /Reveal in Finder/ }))
 })
 
+// Copy path (#580): the Actions menu puts the folder's full path on the
+// clipboard and says so; a folder that is not on disk offers no entry.
+function stubClipboard(ui) {
+  const copied = []
+  Object.defineProperty(ui.window.navigator, 'clipboard', { configurable: true, value: { writeText: async (text) => { copied.push(text) } } })
+  return copied
+}
+const lastNotice = (ui) => ui.get(ui.defaultBundle.notices).at(-1)
+
+test("the clone's menu copies its full path and confirms it (#580)", async (t) => {
+  const { ui } = await show(t, { actionMenuRepo: repoKey })
+  const copied = stubClipboard(ui)
+  const menu = ui.within(ui.window.document.querySelector('.repo-row .launcher-menu'))
+  await ui.fireEvent.click(menu.getByRole('menuitem', { name: /Copy path/ }))
+  await ui.waitFor(() => assert.deepEqual(copied, ['/clones/app']))
+  assert.equal(lastNotice(ui).kind, 'success')
+  assert.equal(lastNotice(ui).title, 'Path copied')
+  assert.deepEqual(lastNotice(ui).lines, ['/clones/app'])
+})
+
+test("a worktree's menu copies the worktree's path (#580)", async (t) => {
+  const { ui } = await show(t, { actionMenuRepo: `${repoKey}@worktree:/clones/app-review` })
+  const copied = stubClipboard(ui)
+  const menu = ui.within(rowOf(ui, 'app-review').el.querySelector('.launcher-menu'))
+  await ui.fireEvent.click(menu.getByRole('menuitem', { name: /Copy path/ }))
+  await ui.waitFor(() => assert.deepEqual(copied, ['/clones/app-review']))
+  assert.equal(lastNotice(ui).title, 'Path copied')
+})
+
+test('a clone not on disk offers no Copy path, and a refused clipboard says so (#580)', async (t) => {
+  const { ui } = await show(t, { actionMenuRepo: repoKey })
+  const menu = () => ui.within(ui.window.document.querySelector('.repo-row .launcher-menu'))
+  assert.ok(menu().getByRole('menuitem', { name: /Copy path/ }), 'positive control: a clone on disk offers it')
+  Object.defineProperty(ui.window.navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('denied') } } })
+  await ui.fireEvent.click(menu().getByRole('menuitem', { name: /Copy path/ }))
+  await ui.waitFor(() => assert.equal(lastNotice(ui).kind, 'error'))
+  assert.equal(lastNotice(ui).title, 'Could not copy the path')
+  ui.repoStates.update((all) => ({ ...all, [repoKey]: { ...all[repoKey], path: undefined } }))
+  await ui.tick()
+  assert.equal(menu().queryByRole('menuitem', { name: /Copy path/ }), null)
+})
+
 test('a view without worktrees shows none', async (t) => {
   const { ui } = await show(t, { showWorktrees: false })
   assert.ok(ui.window.document.querySelector('.repo-row'))

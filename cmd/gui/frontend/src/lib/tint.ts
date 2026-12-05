@@ -27,11 +27,11 @@ export type ThemeName = 'light' | 'dark';
 export const THEME_TOKENS = {
   dark: {
     base: '#09090b', card: '#18181b', border: '#27272a',
-    primary: '#fafafa', secondary: '#b4b4bd', muted: '#8e8e99', dim: '#71717a',
+    primary: '#fafafa', secondary: '#b4b4bd', muted: '#9a9aa5', dim: '#71717a',
   },
   light: {
     base: '#fafafa', card: '#ffffff', border: '#e4e4e7',
-    primary: '#18181b', secondary: '#52525b', muted: '#71717a', dim: '#a1a1aa',
+    primary: '#18181b', secondary: '#52525b', muted: '#63636b', dim: '#a1a1aa',
   },
 } as const;
 

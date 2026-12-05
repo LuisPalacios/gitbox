@@ -62,6 +62,7 @@
   import { openRepoExternal } from '../external';
   import { launchWithGitHubCLICheck } from '../ghcheck';
   import { pushNotice, errorText } from '../notices';
+  import { copyPath } from '../copypath';
   import { repoStates, prSettings, prsByAccount, lookupPRSummary, sources, accounts, workspaceMembers, workspaceUnknown, workspaceDiagnostics, themeStore } from '../stores';
   import { statusColor, rowGlyph } from '../status';
   import { segmentOf, type Segment } from '../segment';
@@ -159,6 +160,14 @@
     const path = requireRepoPath(repoKey, revealLabel);
     if (path) await bridge.openInExplorer(path);
     closeActionMenu();
+  }
+
+  // Copy path (#580) puts the clone's full path on the clipboard: on a
+  // remote session, the path on that host.
+  async function copyRepoPath(repoKey: string) {
+    closeActionMenu();
+    const path = requireRepoPath(repoKey, $t('launcher.copyPath'));
+    if (path) await copyPath(path);
   }
 
   // A container with a workspace file opens it in VS Code-family editors,
@@ -344,6 +353,7 @@
             {revealLabel}
             onOpenBrowser={() => openRepoInBrowser(rowSourceKey, repoName)}
             onOpenFolder={() => openRepoInExplorer(repoKey)}
+            onCopyPath={state.path ? () => copyRepoPath(repoKey) : null}
             onOpenApp={(cmd) => openRepoInApp(repoKey, cmd)}
             onOpenProfile={(id) => openRepoProfile(repoKey, id)}
             onOpenAIHarness={(h) => openRepoInAIHarness(repoKey, h)}
@@ -582,9 +592,11 @@
     font-size: 10.5px; color: var(--text-muted); white-space: nowrap; cursor: pointer; line-height: 1.5;
   }
   .acct-pill:hover { color: var(--text-primary); border-color: var(--border-hover); }
-  /* Healthy rows step back until hovered or focused, so problems stand out. */
-  .repo-row.calm { opacity: 0.75; }
-  .repo-row.calm:hover, .repo-row.calm:focus-within { opacity: 1; }
+  /* Healthy rows step back until hovered or focused, so problems stand
+     out: their status and launchers fade, never the name, which stays as
+     crisp as the open clone's (#580). */
+  .repo-row.calm > :not(.repo-name) { opacity: 0.75; }
+  .repo-row.calm:hover > *, .repo-row.calm:focus-within > * { opacity: 1; }
   .btn-action {
     display: inline-flex; align-items: center; gap: 4px;
     padding: 3px 10px; background: transparent; border: 1px solid var(--border);
@@ -600,7 +612,7 @@
   .launch-group { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
   .btn-launch { color: var(--text-secondary); }
   .action-menu-container { position: relative; }
-  .status-pending { font-size: 12px; font-weight: 600; color: var(--text-dim); }
+  .status-pending { font-size: 12px; font-weight: 600; color: var(--text-muted); }
   /* PR indicators (issue #29) */
   .pr-badge-wrap { display: inline-flex; align-items: center; }
   .pr-badge {
