@@ -523,6 +523,14 @@ if [[ ! -d "$FRONTEND/dist" ]] && { want vet go || want staticcheck go || want m
     (cd "$FRONTEND" && npm ci --silent && npm run build --silent) >/dev/null
 fi
 
+# The checks run in two streams at once (#590): the Go checks here, and the
+# frontend, script and documentation checks in the background, whose report
+# follows. The build check rewrites frontend/dist, which every Go compile of
+# cmd/gui embeds (the selftest's gate-scope fixture included), so it runs
+# before either stream starts.
+want build fe       && check build       run_build
+
+go_checks() {
 want gofmt go       && check gofmt       run_gofmt
 want vet go         && check vet         run_vet
 want server go      && check server      run_server_build
@@ -532,9 +540,12 @@ want govulncheck go && check govulncheck run_govulncheck
 want deadcode go    && check deadcode    run_deadcode
 want test go        && check test        run_test
 [[ ${HEALTH_FUZZ:-0} == 1 ]] && want fuzz go && check fuzz run_fuzz
+return 0
+}
+
+other_checks() {
 want svelte fe      && check svelte      run_svelte
 want frontend-test fe && check frontend-test run_frontend_test
-want build fe       && check build       run_build
 want funnel fe      && check funnel      run_funnel
 want npm-install fe && check npm-install run_npm_install
 want npm-audit fe   && check npm-audit   run_npm_audit
@@ -547,6 +558,33 @@ want docs-parity x  && need uv docs-parity && check docs-parity run_docs_parity
 want ui-labels x    && need uv ui-labels   && check ui-labels   run_ui_labels
 want harness x      && need uv harness && need pnpm harness && need node harness \
                     && check harness run_harness
+return 0
+}
+
+# The background stream reports its verdicts, its count and its failures
+# through files, because a background job cannot change this shell's
+# variables; it writes only what it added to them.
+other_stream() {
+    local ran0=$ran failed0=${#failed[@]}
+    other_checks
+    echo $((ran - ran0)) >"$tmp/other.ran"
+    printf '%s\n' "${failed[@]:failed0}" >"$tmp/other.failed"
+}
+other_stream >"$tmp/other.out" 2>&1 &
+other_pid=$!
+go_checks
+wait "$other_pid"
+cat "$tmp/other.out"
+if [[ -s "$tmp/other.ran" ]]; then
+    ran=$((ran + $(cat "$tmp/other.ran")))
+    while IFS= read -r name; do
+        [[ -z "$name" ]] || failed+=("$name")
+    done <"$tmp/other.failed"
+else
+    printf '  %bFAIL%b  the frontend, script and docs checks stopped early\n' "$R" "$N"
+    ran=$((ran + 1))
+    failed+=("background")
+fi
 
 echo ""
 if [[ $ran -eq 0 ]]; then

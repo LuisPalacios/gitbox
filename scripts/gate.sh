@@ -25,15 +25,30 @@
 # accepts only with GATE_ALLOW_PARTIAL=1. A failed lane removes the commit's
 # marker; a passing partial re-run keeps an earlier full pass.
 #
+# Scope (#590): the gate runs only what the commit can change. It looks for
+# the nearest first-parent ancestor whose tree has a full pass (the gated
+# base, scripts/gate-scope.sh --base) and compares HEAD with it:
+#   - same tree: the base's pass covers HEAD; no lane runs
+#   - documentation only (gate-scope.sh --docs): the mac and win lanes run
+#     their docs mode; linux and remote-it inherit the base's pass
+#   - otherwise every lane runs, but remote-it inherits the base's pass when
+#     gate-scope.sh says the diff cannot affect it
+# An inherited lane ran on the base, whose inputs for that lane are the same
+# as HEAD's, so the marker stays a full "pass" and records scope, base and
+# inherited lanes. Without a gated base, or with --full, every lane runs.
+#
 # Usage:
-#   ./scripts/gate.sh                  # every lane
+#   ./scripts/gate.sh                  # what changed since the gated base
+#   ./scripts/gate.sh --full           # every lane, inheriting nothing
+#   ./scripts/gate.sh --fresh          # also re-run every Go test uncached
 #   ./scripts/gate.sh --only linux     # one lane (repeatable); records "partial"
 #   ./scripts/gate.sh --skip win       # all but one lane (repeatable); "partial"
-#   ./scripts/gate.sh --auto           # skip remote-it when the diff against
-#                                      # origin/main cannot affect it (gate-scope.sh)
 #   ./scripts/gate.sh --report         # post the HEAD marker as a "local-gate"
 #                                      # commit status (the commit must be pushed)
 #   ./scripts/gate.sh -h               # help
+#
+# --auto, which skipped remote-it against origin/main, is now the default
+# behaviour and stays accepted as a no-op.
 #
 # Logs: ${TMPDIR:-/tmp}/gitbox-gate/<sha>/<lane>.log
 
@@ -54,7 +69,7 @@ is_lane() {
     esac
 }
 
-only=() skip=() report=0 auto=0
+only=() skip=() report=0 full=0 fresh=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
         -h|--help) usage 0 ;;
@@ -64,7 +79,9 @@ while [[ $# -gt 0 ]]; do
             fi
             if [[ "$1" == "--only" ]]; then only+=("$2"); else skip+=("$2"); fi
             shift 2 ;;
-        --auto) auto=1; shift ;;
+        --auto) shift ;;   # the default since #590
+        --full) full=1; shift ;;
+        --fresh) fresh=1; full=1; shift ;;
         --report) report=1; shift ;;
         *) die "unknown argument: $1 (see --help)" ;;
     esac
@@ -91,9 +108,15 @@ if [[ $report -eq 1 ]]; then
         die "cannot select the gh account '$owner' for $slug"
     gh() { "$REPO_ROOT/scripts/gh-as-owner.sh" "$@"; }
     if [[ "$status" == "pass" ]]; then state=success; else state=pending; fi
+    # release-local.sh reads the "pass:" prefix; the scope goes last.
+    description="$status: $lanes"
+    scope="$(sed -n 's/^scope=//p' "$marker")"
+    base="$(sed -n 's/^base=//p' "$marker")"
+    [[ -z "$scope" || "$scope" == full && -z "$base" ]] ||
+        description="$description [$scope, base ${base:0:7}]"
     gh api -X POST "repos/$slug/statuses/$sha" \
         -f state="$state" -f context=local-gate \
-        -f description="$status: $lanes" >/dev/null ||
+        -f description="${description:0:140}" >/dev/null ||
         die "could not post the status (is $sha pushed to $slug?)"
     ok "local-gate $state on $slug@${sha:0:7} ($status: $lanes)"
     exit 0
@@ -103,15 +126,34 @@ fi
 # Lane selection
 # ---------------------------------------------------------------------------
 
-auto_skip=""
-if [[ $auto -eq 1 && ${#only[@]} -eq 0 ]]; then
-    if scope="$(bash "$REPO_ROOT/scripts/gate-scope.sh" origin/main)"; then
-        skip+=(remote-it)
-        auto_skip=remote-it
-        info "remote-it: $scope; skipping it (--auto)"
+# scope: full, docs or reuse; base: the gated base it compares with;
+# inherited: lanes whose pass comes from the base.
+scope=full base="" inherited=()
+if [[ $full -eq 0 && ${#only[@]} -eq 0 && ${#skip[@]} -eq 0 ]] &&
+    base="$(bash "$REPO_ROOT/scripts/gate-scope.sh" --base "$marker_dir")"; then
+    if [[ "$base" == "$sha" ]] && grep -qx 'status=pass' "$marker" 2>/dev/null; then
+        ok "${sha:0:12} already passed the gate ($(sed -n 's/^date=//p' "$marker")); --full runs it again"
+        exit 0
+    elif [[ "$(git rev-parse "$base^{tree}")" == "$(git rev-parse "HEAD^{tree}")" ]]; then
+        scope=reuse
+        read -ra inherited <<<"$ALL_LANES"
+        info "same tree as a commit that passed: no lane needs to run"
+    elif why="$(bash "$REPO_ROOT/scripts/gate-scope.sh" --docs "$base")"; then
+        scope=docs
+        inherited=(linux remote-it)
+        info "documentation only since ${base:0:12}: docs checks on mac and win; linux and remote-it inherit its pass"
     else
-        info "remote-it: $scope; running it"
+        info "since ${base:0:12}: $why"
+        if why="$(bash "$REPO_ROOT/scripts/gate-scope.sh" "$base")"; then
+            inherited=(remote-it)
+            info "remote-it: $why since ${base:0:12}; it inherits its pass"
+        else
+            info "remote-it: $why"
+        fi
     fi
+elif [[ $full -eq 0 && ${#only[@]} -eq 0 && ${#skip[@]} -eq 0 ]]; then
+    base=""
+    info "no gated ancestor in the last 200 commits: every lane runs"
 fi
 
 lanes=()
@@ -119,14 +161,14 @@ if [[ ${#only[@]} -gt 0 ]]; then
     lanes=("${only[@]}")
 else
     for l in $ALL_LANES; do
-        [[ " ${skip[*]} " == *" $l "* ]] || lanes+=("$l")
+        [[ " ${skip[*]} " == *" $l "* || " ${inherited[*]} " == *" $l "* ]] || lanes+=("$l")
     done
 fi
-[[ ${#lanes[@]} -gt 0 ]] || die "no lanes left to run"
+[[ ${#lanes[@]} -gt 0 || "$scope" == reuse ]] || die "no lanes left to run"
 
 skipped=()
 for l in $ALL_LANES; do
-    [[ " ${lanes[*]} " == *" $l "* ]] || skipped+=("$l")
+    [[ " ${lanes[*]} " == *" $l "* || " ${inherited[*]} " == *" $l "* ]] || skipped+=("$l")
 done
 
 lane_platform() {
@@ -138,7 +180,7 @@ lane_platform() {
 }
 
 # A malformed CACHE_ROOT_* stops the gate before any lane starts.
-for l in "${lanes[@]}"; do
+for l in "${lanes[@]+"${lanes[@]}"}"; do
     cache_root_for "$(lane_platform "$l")" >/dev/null || exit 1
 done
 
@@ -148,6 +190,29 @@ done
 
 if ! git diff --quiet HEAD --; then
     die "uncommitted changes to tracked files; commit or stash them (the gate tests HEAD $sha)"
+fi
+
+# write_marker STATUS LANES... — records the result for HEAD.
+write_marker() {
+    local status="$1"; shift
+    mkdir -p "$marker_dir"
+    {
+        echo "sha=$sha"
+        echo "status=$status"
+        echo "lanes=$*"
+        echo "skipped=${skipped[*]}"
+        echo "scope=$scope"
+        [[ -z "$base" ]] || echo "base=$base"
+        echo "inherited=${inherited[*]}"
+        [[ $fresh -eq 0 ]] || echo "fresh=1"
+        echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    } > "$marker"
+    ok "marker: $status for ${sha:0:12} ($scope)"
+}
+
+if [[ "$scope" == reuse ]]; then
+    write_marker pass
+    exit 0
 fi
 
 out="${TMPDIR:-/tmp}"
@@ -165,7 +230,8 @@ git bundle create -q "$bundle" HEAD --tags 2>/dev/null || die "git bundle failed
 # shellcheck disable=SC2029
 run_lane() {
     local lane="$1"
-    local p host in_dir="${2}" rc root
+    local p host in_dir="${2}" rc root mode=full
+    [[ "$scope" != docs ]] || mode=docs
     p="$(lane_platform "$lane")"
     host="$(ssh_host_for "$p")"
     # The lane's work folder root on its host (CACHE_ROOT_* in .env); empty
@@ -181,7 +247,8 @@ run_lane() {
         mkdir -p "$HOME/$in_dir"
         cp "$bundle" "$HOME/$in_dir/$name_bundle"
         cp "$REPO_ROOT/scripts/gate-lane.sh" "$HOME/$in_dir/$name_script"
-        (cd "$HOME" && GITBOX_CACHE_ROOT="$root" bash "$in_dir/$name_script" "$lane" "$sha" "$in_dir/$name_bundle")
+        (cd "$HOME" && GATE_FRESH="$fresh" GITBOX_CACHE_ROOT="$root" \
+            bash "$in_dir/$name_script" "$lane" "$sha" "$in_dir/$name_bundle" "$mode")
         return
     fi
 
@@ -200,7 +267,7 @@ run_lane() {
         echo "could not copy the bundle to $host"
         return 1
     fi
-    run_on "$p" "GITBOX_CACHE_ROOT=$root bash $in_dir/$name_script $lane $sha $in_dir/$name_bundle"
+    run_on "$p" "GATE_FRESH=$fresh GITBOX_CACHE_ROOT=$root bash $in_dir/$name_script $lane $sha $in_dir/$name_bundle $mode"
     rc=$?
     return $rc
 }
@@ -219,8 +286,9 @@ lane_job() {
 
 fmt_secs() { printf '%dm%02ds' $(($1 / 60)) $(($1 % 60)); }
 
-header "Gate ${sha:0:12}: ${lanes[*]}"
+header "Gate ${sha:0:12} ($scope): ${lanes[*]}"
 [[ ${#skipped[@]} -eq 0 ]] || warn "skipping: ${skipped[*]} (records a partial marker)"
+[[ ${#inherited[@]} -eq 0 ]] || info "inherited from ${base:0:12}: ${inherited[*]}"
 
 t_start=$SECONDS
 pids=()
@@ -268,13 +336,4 @@ if [[ "$overall" == "partial" && -f "$marker" ]] &&
     ok "marker: kept the earlier full pass for ${sha:0:12}"
     exit 0
 fi
-mkdir -p "$marker_dir"
-{
-    echo "sha=$sha"
-    echo "status=$overall"
-    echo "lanes=${results[*]}"
-    echo "skipped=${skipped[*]}"
-    [[ -z "$auto_skip" ]] || echo "auto_skip=$auto_skip"
-    echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-} > "$marker"
-ok "marker: $overall for ${sha:0:12}"
+write_marker "$overall" "${results[@]}"
