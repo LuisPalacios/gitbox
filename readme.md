@@ -82,9 +82,8 @@ bash <(curl -fsSL https://raw.githubusercontent.com/LuisPalacios/gitbox/main/scr
 | `--version <tag>` | A specific release instead of the latest |
 | `--prefix <dir>` | Install directory, `~/bin` by default. macOS always uses `/Applications/` |
 | `--no-desktop` | Linux only: no Activities menu entry |
-| `--cli-only` | The 1.x `gitbox` CLI for headless hosts, chosen automatically on Linux without `DISPLAY` or `WAYLAND_DISPLAY` |
 
-The script needs OpenSSH 8.2 or later (`ssh-keygen`). Before it unpacks anything, it checks the release signature and the archive's SHA-256. A missing signature, a wrong key or a changed download stops the install, 1.x releases included.
+The script needs OpenSSH 8.2 or later (`ssh-keygen`). Before it unpacks anything, it checks the release signature and the archive's SHA-256. A missing signature, a wrong key or a changed download stops the install.
 
 On Linux the script adds Gitbox to the Activities menu. To manage that entry later, for example after unpacking the zip, run `scripts/register-gitbox.sh` with `--bin <path to GitboxApp>` or `--uninstall`. Updates need no new entry.
 
@@ -102,15 +101,6 @@ Check the signature with `ssh-keygen -Y verify` and the repository's `allowed_si
 ## Updating
 
 Gitbox looks for a new release at launch and every six hours. The update pill in the logo bar checks the download and installs it. The Linux AppImage only shows a notice. See [updates and rollback](docs/customizing.md).
-
-## Upgrading from v1
-
-v2 is a desktop app only, with no `gitbox` CLI or TUI.
-
-- The config keeps working. v2 reads the same `~/.config/gitbox/gitbox.json` and moves it to [version 6](docs/config-reference.md) on load.
-- The app updates itself. The v1 app offers v2 like any update, and the Windows installer removes the old CLI and its `PATH` entry.
-- The CLI lives on. The [`release/v1`](https://github.com/LuisPalacios/gitbox/tree/release/v1) branch gets critical fixes as 1.x releases, and `--cli-only` installs it.
-- Releases are signed from v2.2.0. Older apps, v1 included, update to them as usual ([Releasing](docs/releasing.md)).
 
 ## Documentation
 

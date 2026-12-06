@@ -18,7 +18,7 @@
   export let open = false;
   // mode='overlay' renders the editor as an in-app modal with a scrim
   // (the original behaviour). mode='window' assumes the host is a
-  // dedicated OS window (the gitbox.exe --terminals-window sub-process)
+  // dedicated OS window (the GitboxApp.exe --terminals-window sub-process)
   // and skips the overlay/close-button — the OS window chrome already
   // provides the close affordance.
   export let mode: 'overlay' | 'window' = 'overlay';

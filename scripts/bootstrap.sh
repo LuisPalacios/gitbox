@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# bootstrap.sh — cross-platform installer for gitbox (the GitboxApp GUI, or
-# the 1.x CLI/TUI with --cli-only)
+# bootstrap.sh — cross-platform installer for gitbox (the GitboxApp GUI)
 # Usage: bash <(curl -fsSL https://raw.githubusercontent.com/LuisPalacios/gitbox/main/scripts/bootstrap.sh)
 set -euo pipefail
 
@@ -8,7 +7,6 @@ REPO="LuisPalacios/gitbox"
 GITHUB_API="https://api.github.com"
 VERSION_TAG=""
 INSTALL_DIR="$HOME/bin"
-CLI_ONLY=false
 NO_DESKTOP=false
 PLATFORM=""
 ARCH=""
@@ -16,7 +14,6 @@ ARTIFACT_NAME=""
 RELEASE_TAG=""
 TMP_DIR=""
 USE_GH=false
-CLI_INSTALLED=false
 GUI_PATH=""
 DESKTOP_REGISTERED=false
 INSTALLER_COPY=""
@@ -38,39 +35,28 @@ die()  { red    "[gitbox] $*"; exit 1; }
 
 show_help() {
   cat <<'HELP'
-gitbox installer — download and install the GitboxApp GUI (or, with
---cli-only, the gitbox CLI/TUI from the 1.x line)
+gitbox installer — download and install the GitboxApp GUI
 
 Usage:
   bash <(curl -fsSL https://raw.githubusercontent.com/LuisPalacios/gitbox/main/scripts/bootstrap.sh) [OPTIONS]
 
 Options:
-  --version <tag>   Install a specific release (e.g. v2.0.0). Default: latest
-                    (with --cli-only: the latest 1.x release). A 1.x tag
-                    without --cli-only installs both the GUI and the CLI.
-  --prefix <dir>    Install directory for the CLI and, on Linux and Windows,
-                    the GUI. Default: ~/bin. On macOS the GUI always goes to
-                    /Applications.
-  --cli-only        Install only the gitbox CLI/TUI. It ships in 1.x
-                    releases only (v2 is GUI-only), so this installs the
-                    latest 1.x. Linux hosts without a display pick this
-                    automatically.
+  --version <tag>   Install a specific release (e.g. v2.0.0). Default: latest.
+  --prefix <dir>    Install directory on Linux and Windows. Default: ~/bin.
+                    On macOS the GUI always goes to /Applications.
   --no-desktop      Linux only: skip registering the GUI in the Activities
                     menu. The binary is still installed; you can register
                     it later with scripts/register-gitbox.sh.
   -h, --help        Show this help.
 
 Verification:
-  OpenSSH 8.2+ (ssh-keygen) and SHA-256 support are required. Every release,
-  including --cli-only 1.x, must carry checksums.sha256.sig signed by the
-  pinned release key. Missing signatures stop installation.
+  OpenSSH 8.2+ (ssh-keygen) and SHA-256 support are required. Every release
+  must carry checksums.sha256.sig signed by the pinned release key. Missing
+  signatures stop installation.
 
 Examples:
   # Install the latest GUI
   bash <(curl -fsSL https://raw.githubusercontent.com/LuisPalacios/gitbox/main/scripts/bootstrap.sh)
-
-  # Install the latest 1.x CLI/TUI only
-  bash <(curl -fsSL https://raw.githubusercontent.com/LuisPalacios/gitbox/main/scripts/bootstrap.sh) --cli-only
 
   # Install a specific version
   bash <(curl -fsSL https://raw.githubusercontent.com/LuisPalacios/gitbox/main/scripts/bootstrap.sh) --version v2.0.0
@@ -88,7 +74,6 @@ parse_args() {
     case "$1" in
       --version)  VERSION_TAG="${2:?'--version requires a tag (e.g. v2.0.0)'}"; shift 2 ;;
       --prefix)   INSTALL_DIR="${2:?'--prefix requires a directory'}"; shift 2 ;;
-      --cli-only) CLI_ONLY=true; shift ;;
       --no-desktop) NO_DESKTOP=true; shift ;;
       -h|--help)  show_help ;;
       *)          die "Unknown option: $1 (try --help)" ;;
@@ -172,52 +157,9 @@ check_dependencies() {
 # ── Headless detection (Linux only) ────────────────────────────────
 
 detect_headless() {
-  if [[ "$PLATFORM" == "linux" && "$CLI_ONLY" == false ]]; then
-    if [[ -z "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" ]]; then
-      warn "No display detected — installing the 1.x CLI only (use --cli-only to silence this)."
-      CLI_ONLY=true
-    fi
+  if [[ "$PLATFORM" == "linux" && -z "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" ]]; then
+    warn "No display detected — GitboxApp needs an X11 or Wayland desktop. To manage a headless host, use remote mode from GitboxApp on another computer."
   fi
-}
-
-# ── CLI release line ────────────────────────────────────────────────
-
-# The CLI/TUI ships only in 1.x releases; v2 and later are GUI-only. For a
-# CLI-only install, pin to the newest stable 1.x release unless the user
-# asked for a specific tag, and refuse tags that carry no CLI.
-resolve_cli_version() {
-  [[ "$CLI_ONLY" == true ]] || return 0
-
-  if [[ -n "$VERSION_TAG" ]]; then
-    local major="${VERSION_TAG#v}"
-    major="${major%%.*}"
-    if [[ "$major" =~ ^[0-9]+$ ]] && (( major >= 2 )); then
-      die "Release $VERSION_TAG is GUI-only. The CLI/TUI ships in 1.x releases — omit --version to get the latest 1.x."
-    fi
-    return 0
-  fi
-
-  local list
-  if [[ "$USE_GH" == true ]]; then
-    list="$(gh api "repos/${REPO}/releases?per_page=100" 2>/dev/null || true)"
-  else
-    local auth=()
-    [[ -n "${GITHUB_TOKEN:-}" ]] && auth=(-H "Authorization: token $GITHUB_TOKEN")
-    list="$(curl -fsSL ${auth[@]+"${auth[@]}"} "${GITHUB_API}/repos/${REPO}/releases?per_page=100" 2>/dev/null || true)"
-  fi
-  [[ -n "$list" ]] || die "Failed to list releases. Set GITHUB_TOKEN or pass --version v1.x.y."
-
-  # Releases come newest first; pick the first stable v1.* one. Each release
-  # object lists tag_name before draft and prerelease.
-  VERSION_TAG="$(printf '%s' "$list" \
-    | grep -oE '"(tag_name|draft|prerelease)": *("[^"]*"|true|false)' \
-    | awk -F': *' '
-        /"tag_name"/   { tag = $2; gsub(/"/, "", tag); draft = ""; next }
-        /"draft"/      { draft = $2; next }
-        /"prerelease"/ { if (tag ~ /^v1\./ && draft == "false" && $2 == "false") { print tag; exit } }')"
-
-  [[ -n "$VERSION_TAG" ]] || die "No 1.x release found for the CLI."
-  log "CLI-only install: using $VERSION_TAG (latest 1.x release)."
 }
 
 # ── Download release ────────────────────────────────────────────────
@@ -250,10 +192,10 @@ get_release_info() {
   for asset in "$ARTIFACT_NAME" checksums.sha256 checksums.sha256.sig; do
     if [[ "$USE_GH" == true ]]; then
       gh release download "$RELEASE_TAG" --repo "$REPO" --pattern "$asset" --dir "$TMP_DIR" \
-        || die "Release $RELEASE_TAG lacks a required download ($asset). Unsigned releases, including legacy 1.x, cannot be installed."
+        || die "Release $RELEASE_TAG lacks a required download ($asset). Unsigned releases cannot be installed."
     else
       curl -fSL --progress-bar -o "$TMP_DIR/$asset" "https://github.com/${REPO}/releases/download/${RELEASE_TAG}/${asset}" \
-        || die "Release $RELEASE_TAG lacks a required download ($asset). Unsigned releases, including legacy 1.x, cannot be installed."
+        || die "Release $RELEASE_TAG lacks a required download ($asset). Unsigned releases cannot be installed."
     fi
   done
 }
@@ -316,21 +258,13 @@ extract_archive() {
     die "unzip is required but not found."
   fi
 
-  # 1.x archives carry the CLI next to the GUI; 2.x archives carry the GUI
-  # only. Fail before touching anything when the requested part is missing.
-  if [[ "$CLI_ONLY" == true && ! -f "$TMP_DIR/extracted/$(cli_bin_name)" ]]; then
-    die "$ARTIFACT_NAME ($RELEASE_TAG) has no CLI. The CLI/TUI ships in 1.x releases only."
-  fi
-  if [[ "$CLI_ONLY" == false && ! -e "$TMP_DIR/extracted/$(gui_bin_name)" ]]; then
+  # Fail before touching anything when the archive has no GUI.
+  if [[ ! -e "$TMP_DIR/extracted/$(gui_bin_name)" ]]; then
     die "$ARTIFACT_NAME ($RELEASE_TAG) has no $(gui_bin_name)."
   fi
 }
 
 # ── Binary names ────────────────────────────────────────────────────
-
-cli_bin_name() {
-  if [[ "$PLATFORM" == "windows" ]]; then echo "gitbox.exe"; else echo "gitbox"; fi
-}
 
 gui_bin_name() {
   case "$PLATFORM" in
@@ -353,21 +287,12 @@ gui_install_path() {
 # ── Existing install detection ──────────────────────────────────────
 
 detect_existing_install() {
-  local found="" cli gui
-  cli="$INSTALL_DIR/$(cli_bin_name)"
+  local gui
   gui="$(gui_install_path)"
 
-  if [[ -x "$cli" ]]; then
-    found="CLI $("$cli" version 2>/dev/null || echo "unknown version")"
-  fi
-  # Only check that an existing GitboxApp is there, never run it: v1 builds
-  # have no --version flag and would open their window instead of exiting.
+  # Only check that an existing GitboxApp is there, never run it.
   if [[ -e "$gui" ]]; then
-    found="${found:+$found, }GUI at $gui"
-  fi
-
-  if [[ -n "$found" ]]; then
-    warn "Existing installation found ($found) — upgrading to $RELEASE_TAG."
+    warn "Existing installation found (GUI at $gui) — upgrading to $RELEASE_TAG."
   fi
 }
 
@@ -493,29 +418,11 @@ prepare_windows_binary() {
 }
 
 install_macos() {
-  # CLI (1.x archives only)
-  if [[ -f "$TMP_DIR/extracted/gitbox" ]]; then
-    mkdir -p "$INSTALL_DIR"
-    prepare_macos_binary "$TMP_DIR/extracted/gitbox"
-    cp "$TMP_DIR/extracted/gitbox" "$INSTALL_DIR/gitbox"
-    chmod +x "$INSTALL_DIR/gitbox"
-    CLI_INSTALLED=true
-    log "CLI installed: $INSTALL_DIR/gitbox"
-  fi
-
-  # GUI
-  if [[ "$CLI_ONLY" == false ]]; then
-    prepare_macos_binary "$TMP_DIR/extracted/GitboxApp.app"
-    rm -rf /Applications/GitboxApp.app
-    cp -R "$TMP_DIR/extracted/GitboxApp.app" /Applications/GitboxApp.app
-    GUI_PATH="/Applications/GitboxApp.app"
-    log "GUI installed: $GUI_PATH"
-  fi
-
-  # The GUI lives in /Applications, so only the CLI needs the PATH entry.
-  if [[ "$CLI_INSTALLED" == true ]]; then
-    ensure_path "$INSTALL_DIR"
-  fi
+  prepare_macos_binary "$TMP_DIR/extracted/GitboxApp.app"
+  rm -rf /Applications/GitboxApp.app
+  cp -R "$TMP_DIR/extracted/GitboxApp.app" /Applications/GitboxApp.app
+  GUI_PATH="/Applications/GitboxApp.app"
+  log "GUI installed: $GUI_PATH"
 }
 
 # ── Linux install ───────────────────────────────────────────────────
@@ -537,23 +444,12 @@ register_linux_desktop() {
 install_linux() {
   mkdir -p "$INSTALL_DIR"
 
-  # CLI (1.x archives only)
-  if [[ -f "$TMP_DIR/extracted/gitbox" ]]; then
-    cp "$TMP_DIR/extracted/gitbox" "$INSTALL_DIR/gitbox"
-    chmod +x "$INSTALL_DIR/gitbox"
-    CLI_INSTALLED=true
-    log "CLI installed: $INSTALL_DIR/gitbox"
-  fi
-
-  # GUI
-  if [[ "$CLI_ONLY" == false ]]; then
-    cp "$TMP_DIR/extracted/GitboxApp" "$INSTALL_DIR/GitboxApp"
-    chmod +x "$INSTALL_DIR/GitboxApp"
-    GUI_PATH="$INSTALL_DIR/GitboxApp"
-    log "GUI installed: $GUI_PATH"
-    if [[ "$NO_DESKTOP" == false ]]; then
-      register_linux_desktop
-    fi
+  cp "$TMP_DIR/extracted/GitboxApp" "$INSTALL_DIR/GitboxApp"
+  chmod +x "$INSTALL_DIR/GitboxApp"
+  GUI_PATH="$INSTALL_DIR/GitboxApp"
+  log "GUI installed: $GUI_PATH"
+  if [[ "$NO_DESKTOP" == false ]]; then
+    register_linux_desktop
   fi
 
   ensure_path "$INSTALL_DIR"
@@ -567,22 +463,11 @@ install_windows() {
   local win_path
   win_path="$(cygpath -w "$INSTALL_DIR" 2>/dev/null || echo "$INSTALL_DIR")"
 
-  # CLI (1.x archives only)
-  if [[ -f "$TMP_DIR/extracted/gitbox.exe" ]]; then
-    prepare_windows_binary "$TMP_DIR/extracted/gitbox.exe"
-    cp "$TMP_DIR/extracted/gitbox.exe" "$INSTALL_DIR/gitbox.exe"
-    CLI_INSTALLED=true
-    log "CLI installed: $INSTALL_DIR/gitbox.exe"
-  fi
-
-  # GUI
-  if [[ "$CLI_ONLY" == false ]]; then
-    prepare_windows_binary "$TMP_DIR/extracted/GitboxApp.exe"
-    cp "$TMP_DIR/extracted/GitboxApp.exe" "$INSTALL_DIR/GitboxApp.exe"
-    GUI_PATH="$INSTALL_DIR/GitboxApp.exe"
-    log "GUI installed: $GUI_PATH"
-    log "Windows path: $win_path"
-  fi
+  prepare_windows_binary "$TMP_DIR/extracted/GitboxApp.exe"
+  cp "$TMP_DIR/extracted/GitboxApp.exe" "$INSTALL_DIR/GitboxApp.exe"
+  GUI_PATH="$INSTALL_DIR/GitboxApp.exe"
+  log "GUI installed: $GUI_PATH"
+  log "Windows path: $win_path"
 
   ensure_path "$INSTALL_DIR"
 }
@@ -600,22 +485,15 @@ print_summary() {
       echo "  Menu:     registered in Activities — search 'Gitbox' or drag to dock"
     fi
   fi
-  if [[ "$CLI_INSTALLED" == true ]]; then
-    echo "  CLI/TUI:  $INSTALL_DIR/$(cli_bin_name)"
-  fi
   if [[ -n "$INSTALLER_COPY" ]]; then
     warn "  Another copy from the Windows installer is still in $INSTALLER_COPY (see above)."
   fi
 
   echo ""
 
-  # Reload hint only when something landed in the install directory, which
-  # on macOS means the CLI (the GUI goes to /Applications).
-  local uses_dir=false
-  if [[ "$CLI_INSTALLED" == true ]] || { [[ -n "$GUI_PATH" ]] && [[ "$PLATFORM" != "macos" ]]; }; then
-    uses_dir=true
-  fi
-  if [[ "$uses_dir" == true ]] && ! echo "$PATH" | tr ':' '\n' | grep -qx "$INSTALL_DIR"; then
+  # Reload hint only when the GUI landed in the install directory; on macOS
+  # it goes to /Applications.
+  if [[ -n "$GUI_PATH" && "$PLATFORM" != "macos" ]] && ! echo "$PATH" | tr ':' '\n' | grep -qx "$INSTALL_DIR"; then
     local rc_file=""
     case "$PLATFORM" in
       macos) rc_file=".zshrc" ;;
@@ -642,9 +520,6 @@ print_summary() {
       *)     echo "    $GUI_PATH" ;;
     esac
   fi
-  if [[ "$CLI_INSTALLED" == true ]]; then
-    echo "    gitbox help"
-  fi
   echo ""
 }
 
@@ -655,7 +530,6 @@ main() {
   detect_platform
   check_dependencies
   detect_headless
-  resolve_cli_version
   get_release_info
   verify_release
   extract_archive

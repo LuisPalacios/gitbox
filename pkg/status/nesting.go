@@ -17,7 +17,7 @@ type RepoRef struct {
 // Nesting describes the parent→child relationships between container repos
 // (Repo.Container) and the clones nested inside their working trees, derived
 // purely from resolved clone paths. It is the single source of truth the
-// CLI/TUI/GUI use to render nested clones indented under their container.
+// GUI uses to render nested clones indented under their container.
 type Nesting struct {
 	// ParentOf maps a child repo to its nearest container parent.
 	ParentOf map[RepoRef]RepoRef

@@ -103,24 +103,24 @@ func TestInstallExtracted_NothingToInstall(t *testing.T) {
 	}
 }
 
-func TestInstallEntries_SelfOnly(t *testing.T) {
+func TestInstallEntries_KeepFilter(t *testing.T) {
 	extract := t.TempDir()
 	install := t.TempDir()
 
-	writeFile(t, filepath.Join(extract, "gitbox"), "new-cli")
-	writeFile(t, filepath.Join(extract, "GitboxApp"), "v1-gui")
-	writeFile(t, filepath.Join(install, "gitbox"), "old-cli")
-	writeFile(t, filepath.Join(install, "GitboxApp"), "v2-gui")
+	writeFile(t, filepath.Join(extract, "GitboxApp"), "new-gui")
+	writeFile(t, filepath.Join(extract, "register-gitbox.sh"), "new-helper")
+	writeFile(t, filepath.Join(install, "GitboxApp"), "old-gui")
+	writeFile(t, filepath.Join(install, "register-gitbox.sh"), "old-helper")
 
-	err := installEntries(extract, install, "v1.2.3", func(name string) bool { return name == "gitbox" })
+	err := installEntries(extract, install, "v2.0.0", func(name string) bool { return name == "GitboxApp" })
 	if err != nil {
 		t.Fatalf("installEntries: %v", err)
 	}
-	if got := readFile(t, filepath.Join(install, "gitbox")); got != "new-cli" {
-		t.Errorf("cli = %q, want new-cli", got)
+	if got := readFile(t, filepath.Join(install, "GitboxApp")); got != "new-gui" {
+		t.Errorf("gui = %q, want new-gui", got)
 	}
-	if got := readFile(t, filepath.Join(install, "GitboxApp")); got != "v2-gui" {
-		t.Errorf("gui = %q, want v2-gui (a CLI update must not touch the GUI)", got)
+	if got := readFile(t, filepath.Join(install, "register-gitbox.sh")); got != "old-helper" {
+		t.Errorf("helper = %q, want old-helper (an entry the filter rejects must stay untouched)", got)
 	}
 }
 

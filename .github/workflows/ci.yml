@@ -259,9 +259,8 @@ jobs:
         with:
           path: artifacts
 
-      # Asset names stay the same as in v1 so v1 GUI installs find them and
-      # auto-update to v2. v2 archives carry only GitboxApp; the CLI/TUI
-      # lives on in the 1.x releases.
+      # Asset names never change: installed apps and the bootstrap script
+      # look them up by name. Archives carry only GitboxApp.
       - name: Prepare release assets
         run: |
           mkdir -p release tmp-win tmp-linux

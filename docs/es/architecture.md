@@ -12,7 +12,7 @@ Gitbox es un monorepo de Go que construye un único binario de escritorio, `Gitb
 
 El mismo paquete `cmd/gui`, compilado con la etiqueta `gitboxserver`, se convierte en `gitbox-server`. El modo remoto instala ese servidor en otro host por SSH y lo maneja desde la ventana local, de modo que los clones de un host se gestionan con las credenciales y la configuración del propio host. `GitboxApp` lleva dentro los binarios del servidor, así que no se descarga nada.
 
-La app ejecuta solo herramientas que ya están en la máquina: `git`, Git Credential Manager, `ssh`, `ssh-keygen`, `ssh-add`, editores, terminales y WSL en Windows. La interfaz de línea de comandos de la v1 vive en la rama `release/v1`. Gitbox gestiona identidades, credenciales y clones; el [README](../../readme.md) define el alcance del producto.
+La app ejecuta solo herramientas que ya están en la máquina: `git`, Git Credential Manager, `ssh`, `ssh-keygen`, `ssh-add`, editores, terminales y WSL en Windows. Gitbox gestiona identidades, credenciales y clones; el [README](../../readme.md) define el alcance del producto.
 
 ## Conceptos básicos
 

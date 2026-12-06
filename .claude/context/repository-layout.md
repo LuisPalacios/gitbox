@@ -59,10 +59,10 @@ docs/
 assets/                   Icons, logo, screenshots (English; Spanish in assets/es/), regenerated with scripts/demo-fleet/shots.sh
   svg/                    Tool-logo (brand/) and UI-icon (ui/) SVG originals; vite-plugin-icons.ts turns them into the app's icons at build time
 scripts/
-  bootstrap.sh             Cross-platform installer (verifies release signature/digest, places GitboxApp, registers the bundled Linux desktop helper; --cli-only requires a signed 1.x release)
+  bootstrap.sh             Cross-platform installer (verifies release signature/digest, places GitboxApp, registers the bundled Linux desktop helper)
   test-bootstrap.sh        Isolated signed-release installer fixtures (throwaway key, tampering, tag replay, quarantine policy)
   register-gitbox.sh       Linux-only desktop registrar (.desktop + icon in ~/.local/share, idempotent, supports --uninstall)
-  installer.iss            Windows Inno Setup installer script (GUI only; cleans up v1's CLI and PATH entry on upgrade)
+  installer.iss            Windows Inno Setup installer script
   appimage/                Linux AppImage build (build-appimage.sh + linuxdeploy, AppRun, desktop, AppStream metainfo, icon)
   dmg/                     macOS DMG installer script + README
   _common.sh               Shared helpers for the dev scripts (.env, SSH, GitboxApp paths)

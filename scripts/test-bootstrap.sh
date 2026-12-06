@@ -87,7 +87,6 @@ printf 'tampered\n' >> "$TMP_DIR/$ARTIFACT_NAME"
   detect_platform() { :; }
   check_dependencies() { :; }
   detect_headless() { :; }
-  resolve_cli_version() { :; }
   get_release_info() { :; }
   extract_archive() { touch "$fixture/extracted"; }
   install_linux() { touch "$fixture/installed"; }

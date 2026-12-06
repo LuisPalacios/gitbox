@@ -26,7 +26,7 @@ Resultado esperado: `go version go1.26` o posterior, `v20.19` o `v22.12` o poste
 
 ## Compilar desde el código fuente
 
-Gitbox compila un único binario, la aplicación de escritorio `GitboxApp`. La CLI y la TUI de v1 viven solo en la rama `release/v1`.
+Gitbox compila un único binario, la aplicación de escritorio `GitboxApp`.
 
 El código Go incrusta el frontend compilado desde `cmd/gui/frontend/dist`. Por eso `go vet ./...`, `go test ./...` y `go build ./...` necesitan antes esa carpeta. `wails build` la crea; sin una compilación completa la creo sola:
 

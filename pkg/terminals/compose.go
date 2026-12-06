@@ -17,7 +17,7 @@ import (
 //	            bare-shell Profile per shell so the user isn't stranded.
 //	"darwin" / "linux"
 //	          — A Profile is Terminal-only (ShellID == ""). The login
-//	            shell is implicit; the GUI/TUI render it as a dim badge
+//	            shell is implicit; the GUI renders it as a dim badge
 //	            next to the Terminal name. No Terminal × Shell auto-
 //	            combinations on Unix.
 //
@@ -117,7 +117,7 @@ func composeWindowsDirectShells(shells []config.ShellEntry) []config.TerminalPro
 }
 
 // composeUnix produces Terminal-only Profiles. The implicit shell is the
-// host's login shell; the GUI/TUI render its name as a dim metadata badge.
+// host's login shell; the GUI renders its name as a dim metadata badge.
 // Power users override the shell on a per-Profile basis via Add Profile.
 func composeUnix(apps []config.TerminalApp) []config.TerminalProfile {
 	out := make([]config.TerminalProfile, 0, len(apps))

@@ -84,7 +84,7 @@ type GlobalConfig struct {
 	Shells []ShellEntry `json:"shells,omitempty"`
 	// TerminalProfiles pairs a TerminalApp with a Shell into a launchable
 	// "Open in <terminal> + <shell>" entry. Profiles are what the GUI
-	// LauncherMenu and the TUI launcher overlay render.
+	// LauncherMenu renders.
 	TerminalProfiles []TerminalProfile `json:"terminal_profiles,omitempty"`
 
 	// PRBadges controls whether PR / review indicators are fetched and shown
@@ -94,8 +94,8 @@ type GlobalConfig struct {
 	// Pointer semantics so an absent field defaults to true.
 	PRIncludeDrafts *bool `json:"pr_include_drafts,omitempty"`
 	// CheckGlobalGitignore gates the automatic startup check for the
-	// recommended ~/.gitignore_global heal. Explicit actions (CLI commands,
-	// TUI screen via G, GUI install button) always run regardless.
+	// recommended ~/.gitignore_global heal. The explicit GUI install button
+	// always runs regardless.
 	// Pointer semantics so an absent field defaults to true — existing
 	// configs and fresh installs both opt in by default.
 	CheckGlobalGitignore *bool `json:"check_global_gitignore,omitempty"`

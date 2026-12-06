@@ -6,7 +6,7 @@ read-when: Before building GitboxApp or running Go commands that require the emb
 
 ## Binary naming
 
-The GUI binary is `GitboxApp`. The v1 CLI/TUI binary was `gitbox` — a different name, so the two never collided on the case-insensitive NTFS filesystem when shipped side by side. The CLI/TUI is maintained on the `release/v1` branch and installed with `scripts/bootstrap.sh --cli-only` (latest 1.x).
+The GUI binary is `GitboxApp`.
 
 | Platform | GUI             |
 | -------- | --------------- |

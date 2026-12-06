@@ -42,7 +42,7 @@ func (c *Config) UpdateAccount(key string, acct Account) error {
 }
 
 // DeleteAccount removes an account. Returns error if sources still reference it.
-// This is the strict contract used by CLI/TUI. GUI callers that want cascade
+// This is the strict contract. GUI callers that want cascade
 // semantics should use CascadeDeleteAccount instead.
 func (c *Config) DeleteAccount(key string) error {
 	if _, exists := c.Accounts[key]; !exists {

@@ -508,7 +508,7 @@
   }
 
   // openTerminalsManagerWindow asks the Go side to spawn a sub-process of
-  // gitbox.exe with --terminals-window, which renders the standalone
+  // GitboxApp.exe with --terminals-window, which renders the standalone
   // Profile editor in its own OS window. Fire-and-forget; the parent
   // window stays interactive and refreshes config on focus when the user
   // clicks back here.
