@@ -23,7 +23,9 @@ func buildServerBinary(t *testing.T) string {
 		name += ".exe"
 	}
 	bin := filepath.Join(t.TempDir(), name)
-	build := exec.Command("go", "build", "-tags", "gitboxserver", "-o", bin, ".")
+	// -C, not cmd.Dir: os/exec stats Dir, and Go's test cache would then key
+	// the package on cmd/gui's own mtime (#592).
+	build := exec.Command("go", "build", "-C", pkgDir, "-tags", "gitboxserver", "-o", bin, ".")
 	build.Env = append(os.Environ(), "CGO_ENABLED=0")
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("building gitbox-server: %v\n%s", err, out)

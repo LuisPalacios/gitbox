@@ -4,7 +4,6 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -94,10 +93,7 @@ func TestSessionFilesDoNotImportWails(t *testing.T) {
 		if strings.HasSuffix(name, "_test.go") {
 			continue
 		}
-		src, err := os.ReadFile(name)
-		if err != nil {
-			t.Fatal(err)
-		}
+		src := readSource(t, name)
 		session, wails := sessionWailsImports(t, name, src)
 		if !session && !slices.Contains(sessionFiles, name) {
 			continue

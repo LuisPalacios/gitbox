@@ -109,7 +109,7 @@ type commandGraph map[string]*commandNode
 func loadCommandGraph(t *testing.T) commandGraph {
 	t.Helper()
 	graph := commandGraph{}
-	for _, dir := range []string{".", "../../pkg/git", "../../pkg/ops"} {
+	for _, dir := range []string{".", repoPath("pkg", "git"), repoPath("pkg", "ops")} {
 		// cmd/gui's own files come from the embedded list (sources_test.go).
 		var files []string
 		if dir == "." {
@@ -124,7 +124,11 @@ func loadCommandGraph(t *testing.T) commandGraph {
 			if strings.HasSuffix(name, "_test.go") {
 				continue
 			}
-			file, err := parser.ParseFile(token.NewFileSet(), name, nil, 0)
+			var src any
+			if dir == "." {
+				src = readSource(t, name)
+			}
+			file, err := parser.ParseFile(token.NewFileSet(), name, src, 0)
 			if err != nil {
 				t.Fatal(err)
 			}

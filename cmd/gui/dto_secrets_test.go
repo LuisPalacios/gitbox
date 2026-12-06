@@ -53,7 +53,7 @@ func TestDTOsCarryNoSecrets(t *testing.T) {
 		if strings.HasSuffix(name, "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(token.NewFileSet(), name, nil, 0)
+		file, err := parser.ParseFile(token.NewFileSet(), name, readSource(t, name), 0)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -5,7 +5,6 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -156,10 +155,7 @@ func TestNoWindowKindCheckOutsideTheSessionLayer(t *testing.T) {
 		if strings.HasSuffix(name, "_test.go") {
 			continue
 		}
-		src, err := os.ReadFile(name)
-		if err != nil {
-			t.Fatal(err)
-		}
+		src := readSource(t, name)
 		scanned++
 		if found := windowKindChecks(t, name, src); len(found) > 0 {
 			t.Errorf("%s asks the window kind:\n%s", name, strings.Join(found, "\n"))

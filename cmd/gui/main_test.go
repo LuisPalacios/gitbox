@@ -48,7 +48,46 @@ func runTests(m *testing.M) int {
 	// The app removes its Git inspection folder on exit; the tests must too,
 	// or every run leaves one in TMPDIR.
 	defer git.CloseInspectionProfile()
+	// The tests run from an empty folder of their own, not from cmd/gui
+	// (#592). Go's test cache keys a package on every path its tests touch
+	// inside the module, folders included: a relative path that resolved
+	// against cmd/gui tied the cached result to that folder and to the ones
+	// a build regenerates there. Tests reach the repository through pkgDir.
+	if pkgDir, err = os.Getwd(); err != nil {
+		fmt.Fprintln(os.Stderr, "package folder:", err)
+		return 1
+	}
+	if os.Getenv(testLaunchKindEnv) != "" {
+		return m.Run() // a launch child of testlaunch_test.go runs where its parent put it
+	}
+	work, err := os.MkdirTemp("", "gitbox-gui-cwd")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "test working folder:", err)
+		return 1
+	}
+	defer os.RemoveAll(work)
+	if err := os.Chdir(work); err != nil {
+		fmt.Fprintln(os.Stderr, "test working folder:", err)
+		return 1
+	}
+	// Windows cannot remove the current folder.
+	defer func() { _ = os.Chdir(home) }()
 	return m.Run()
+}
+
+// pkgDir is the absolute path of cmd/gui. The tests run from another folder
+// (TestMain), so a test that reads a file of the repository builds its path
+// from here, with pkgPath or repoPath.
+var pkgDir string
+
+// pkgPath returns the absolute path of a file under cmd/gui.
+func pkgPath(elem ...string) string {
+	return filepath.Join(append([]string{pkgDir}, elem...)...)
+}
+
+// repoPath returns the absolute path of a file of the repository.
+func repoPath(elem ...string) string {
+	return filepath.Join(append([]string{pkgDir, "..", ".."}, elem...)...)
 }
 
 // TestHomeIsTheTestsOwn: the home and config folders the tests see are the

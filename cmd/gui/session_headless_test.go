@@ -158,7 +158,7 @@ func hostMethods(t *testing.T) map[string]map[string]bool {
 		if strings.HasSuffix(name, "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(token.NewFileSet(), name, nil, parser.SkipObjectResolution)
+		file, err := parser.ParseFile(token.NewFileSet(), name, readSource(t, name), parser.SkipObjectResolution)
 		if err != nil {
 			t.Fatal(err)
 		}

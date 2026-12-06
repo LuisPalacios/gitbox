@@ -92,7 +92,7 @@ func TestEventTypesGenerated(t *testing.T) {
 		return
 	}
 	// A Windows checkout with core.autocrlf=true holds the file with CRLF.
-	got, err := os.ReadFile(file)
+	got, err := os.ReadFile(pkgPath(file))
 	if err != nil || strings.ReplaceAll(string(got), "\r\n", "\n") != output {
 		t.Fatalf("%s is out of date. Run go generate ./cmd/gui", file)
 	}

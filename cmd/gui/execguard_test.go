@@ -33,7 +33,7 @@ var execAllowed = map[string]string{
 // a process, when a listed file runs git directly, or when the list names a
 // file that no longer starts one.
 func TestProcessesStartOnlyWhereAllowed(t *testing.T) {
-	root := filepath.Join("..", "..")
+	root := repoPath()
 	found := make(map[string]int)
 	// scan checks one non-test Go file; rel is its path from the repository root.
 	scan := func(rel string) {
@@ -94,7 +94,7 @@ func TestProcessesStartOnlyWhereAllowed(t *testing.T) {
 // packages does not hide its console window: each exec.Command there is
 // followed, in the same function, by git.HideWindow on the same command.
 func TestNoBareExecCommand(t *testing.T) {
-	root := filepath.Join("..", "..")
+	root := repoPath()
 	var files []string
 	for _, dir := range []string{"pkg/remote"} {
 		matches, err := filepath.Glob(filepath.Join(root, dir, "*.go"))

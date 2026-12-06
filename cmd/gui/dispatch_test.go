@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -190,7 +189,7 @@ func TestDispatchAccountLimitAndGlobalCap(t *testing.T) {
 // The schema's limit for fetch_concurrency, and the account editor's, is
 // the global cap: a setting above it would change nothing.
 func TestSchemaFetchConcurrencyMatchesGlobalCap(t *testing.T) {
-	editor, err := os.ReadFile(filepath.Join("frontend", "src", "lib", "modals", "EditAccountModal.svelte"))
+	editor, err := os.ReadFile(pkgPath("frontend", "src", "lib", "modals", "EditAccountModal.svelte"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -200,7 +199,7 @@ func TestSchemaFetchConcurrencyMatchesGlobalCap(t *testing.T) {
 	if want := fmt.Sprintf("const defaultFetchConcurrency = %d;", fetchPerHostConcurrency); !strings.Contains(string(editor), want) {
 		t.Errorf("the account editor names another default than the dispatcher's: want %q", want)
 	}
-	data, err := os.ReadFile(filepath.Join("..", "..", "json", "gitbox.schema.json"))
+	data, err := os.ReadFile(repoPath("json", "gitbox.schema.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

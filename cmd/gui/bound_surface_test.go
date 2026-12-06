@@ -4,7 +4,6 @@ package main
 
 import (
 	"os"
-	"path/filepath"
 	"reflect"
 	"regexp"
 	"strings"
@@ -13,7 +12,7 @@ import (
 
 func TestBoundSurface(t *testing.T) {
 	const inventory = "testdata/bound_methods.txt"
-	data, err := os.ReadFile(inventory)
+	data, err := os.ReadFile(pkgPath(inventory))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +54,7 @@ func TestBoundSurface(t *testing.T) {
 
 	export := regexp.MustCompile(`(?m)^export function (\w+)\(`)
 	for _, file := range []string{"App.js", "App.d.ts"} {
-		data, err := os.ReadFile(filepath.Join("frontend", "wailsjs", "go", "main", file))
+		data, err := os.ReadFile(pkgPath("frontend", "wailsjs", "go", "main", file))
 		if err != nil {
 			t.Fatal(err)
 		}

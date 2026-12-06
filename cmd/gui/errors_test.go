@@ -152,7 +152,7 @@ func TestDescribeFetchFailure(t *testing.T) {
 // TestHintKeysInCatalog checks that every hint the boundary can return has
 // an entry in both the English and the Spanish catalog.
 func TestHintKeysInCatalog(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("frontend", "src", "lib", "i18n.ts"))
+	data, err := os.ReadFile(pkgPath("frontend", "src", "lib", "i18n.ts"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -207,10 +207,7 @@ func TestErrorsLeaveThroughTheBoundary(t *testing.T) {
 		if strings.HasSuffix(file, "_test.go") {
 			continue
 		}
-		data, err := os.ReadFile(file)
-		if err != nil {
-			t.Fatal(err)
-		}
+		data := readSource(t, file)
 		for i, line := range strings.Split(string(data), "\n") {
 			code, _, _ := strings.Cut(line, "//")
 			if !strings.Contains(code, ".Error()") || strings.Contains(code, ") Error() string") {

@@ -89,7 +89,7 @@ func emittedEventNames(t *testing.T) map[string][]string {
 		if strings.HasSuffix(file, "_test.go") {
 			continue
 		}
-		parsed, err := parser.ParseFile(fset, file, nil, parser.SkipObjectResolution)
+		parsed, err := parser.ParseFile(fset, file, readSource(t, file), parser.SkipObjectResolution)
 		if err != nil {
 			t.Fatalf("parse %s: %v", file, err)
 		}

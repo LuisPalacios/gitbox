@@ -32,3 +32,15 @@ func goSources(t *testing.T, pattern string) []string {
 	}
 	return names
 }
+
+// readSource returns an embedded file named by goSources. The tests run from
+// a folder of their own (TestMain), and the embedded copy keeps a scan off
+// the disk altogether.
+func readSource(t *testing.T, name string) []byte {
+	t.Helper()
+	data, err := fs.ReadFile(guiSources, name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}

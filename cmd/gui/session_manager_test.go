@@ -5,7 +5,6 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"os"
 	"strings"
 	"testing"
 )
@@ -201,10 +200,7 @@ func TestOnlyTheManagerReadsTheLaunchFields(t *testing.T) {
 		if strings.HasSuffix(name, "_test.go") {
 			continue
 		}
-		src, err := os.ReadFile(name)
-		if err != nil {
-			t.Fatal(err)
-		}
+		src := readSource(t, name)
 		scanned++
 		if found := launchReads(t, name, src); len(found) > 0 {
 			t.Errorf("%s reads a launch field:\n%s", name, strings.Join(found, "\n"))

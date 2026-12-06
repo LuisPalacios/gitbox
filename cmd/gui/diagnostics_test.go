@@ -121,11 +121,16 @@ func TestDiagnostics_ReportsLastStatusAsEnums(t *testing.T) {
 	if got := a.CredentialVerify("account-a"); got.Status != "warning" {
 		t.Fatalf("CredentialVerify() = %q, want warning", got.Status)
 	}
+	// An absolute path: a relative one resolves against cmd/gui, and on a
+	// case-sensitive disk the path key then lists that folder, which ties
+	// the package's cached test result to the folders a build regenerates
+	// (#592).
+	canaryPath := filepath.Join(t.TempDir(), canary)
 	a.refreshMu.Lock()
 	for _, source := range a.cfg.OrderedSourceKeys() {
 		src := a.cfg.Sources[source]
 		for _, repo := range src.OrderedRepoKeys() {
-			a.cachedStatus = append(a.cachedStatus, StatusResult{Source: source, Repo: repo, Path: canary, State: "behind", Behind: 2, Error: canary})
+			a.cachedStatus = append(a.cachedStatus, StatusResult{Source: source, Repo: repo, Path: canaryPath, State: "behind", Behind: 2, Error: canary})
 		}
 	}
 	a.refreshMu.Unlock()
