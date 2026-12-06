@@ -12,6 +12,7 @@
   import { t } from '../i18n';
   import { remoteOff } from '../ro';
   import { editorOff } from '../remotehost';
+  import { quickAITool } from '../aitools';
   import LauncherMenu from '../LauncherMenu.svelte';
   import BrandIcon, { terminalLogo, harnessLogo, editorLogo } from '../BrandIcon.svelte';
   import UIIcon from '../UIIcon.svelte';
@@ -44,7 +45,7 @@
   // A coding agent's worktree (#597) always steps back, as a calm row does.
   $: calm = (fadeHealthy && row.state === 'clean') || !!row.agent;
   $: sc = (s: string) => statusColor(s, $themeStore);
-  $: quickHarness = configAIHarnesses[0] || null;
+  $: quickHarness = quickAITool(configAIHarnesses);
   $: quickEditor = configEditors[0] || null;
   $: quickProfile = (() => {
     const visible = configProfiles.filter((p) => !p.hidden);

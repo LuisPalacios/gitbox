@@ -31,6 +31,7 @@ func TestSessionCapabilitiesOfEachKind(t *testing.T) {
 			SavesLayout:      true,
 			SSHLaunch:        false,
 			TerminalProfiles: true,
+			AITools:          true,
 		},
 		sessionRemote: {
 			FileManager:      false,
@@ -46,6 +47,7 @@ func TestSessionCapabilitiesOfEachKind(t *testing.T) {
 			SavesLayout:      false,
 			SSHLaunch:        true,
 			TerminalProfiles: false,
+			AITools:          false,
 		},
 	}
 

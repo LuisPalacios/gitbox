@@ -530,6 +530,10 @@ export function RunTask(arg1) {
   return window['go']['main']['App']['RunTask'](arg1);
 }
 
+export function SaveAIHarnessesDTO(arg1) {
+  return window['go']['main']['App']['SaveAIHarnessesDTO'](arg1);
+}
+
 export function SaveTerminalProfilesDTO(arg1, arg2, arg3) {
   return window['go']['main']['App']['SaveTerminalProfilesDTO'](arg1, arg2, arg3);
 }

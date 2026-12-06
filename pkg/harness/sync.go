@@ -48,8 +48,12 @@ func DefaultLookup(command string, extraDirs []string) string {
 //     Command and Args are the user's own.
 //   - Catalog rows with no config entry are probed and, when found,
 //     appended as "detected" with the resolved path.
-//   - Nothing is ever deleted for being missing: hidden entries keep their
+//   - Nothing is ever deleted for being missing: missing entries keep their
 //     Args so a reinstall restores them untouched.
+//   - Default and Hidden are the user's choices and are never written here:
+//     every entry keeps both through re-detection, reinstall and missing.
+//     The catalog order above is re-applied on every pass, so the order of
+//     the list never picks the quick tool; Default does.
 func Sync(entries []config.AIHarnessEntry, lookup LookupFunc) ([]config.AIHarnessEntry, bool) {
 	known := KnownTools()
 	knownIndex := make(map[string]int, len(known))
@@ -159,14 +163,16 @@ func commandBase(command string) string {
 }
 
 // Equal reports whether two harness lists are identical in every field the
-// sync can change (Name, Command, Args, Source, Missing).
+// sync or a save can change (Name, Command, Args, Source, Missing, Default,
+// Hidden).
 func Equal(a, b []config.AIHarnessEntry) bool {
 	if len(a) != len(b) {
 		return false
 	}
 	for i := range a {
 		if a[i].Name != b[i].Name || a[i].Command != b[i].Command ||
-			a[i].Source != b[i].Source || a[i].Missing != b[i].Missing {
+			a[i].Source != b[i].Source || a[i].Missing != b[i].Missing ||
+			a[i].Default != b[i].Default || a[i].Hidden != b[i].Hidden {
 			return false
 		}
 		if len(a[i].Args) != len(b[i].Args) {
@@ -179,6 +185,22 @@ func Equal(a, b []config.AIHarnessEntry) bool {
 		}
 	}
 	return true
+}
+
+// EnforceSingleDefault keeps the Default flag on the first entry that has
+// it and clears it on the rest. No default is valid: the quick tool is then
+// the first visible installed entry.
+func EnforceSingleDefault(entries []config.AIHarnessEntry) {
+	seen := false
+	for i := range entries {
+		if !entries[i].Default {
+			continue
+		}
+		if seen {
+			entries[i].Default = false
+		}
+		seen = true
+	}
 }
 
 func cloneArgs(args []string) []string {

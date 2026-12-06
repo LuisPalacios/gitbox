@@ -272,6 +272,8 @@ export function RestoreFromBackup(arg1:string):Promise<main.ConfigRepairResult>;
 
 export function RunTask(arg1:string):Promise<string>;
 
+export function SaveAIHarnessesDTO(arg1:Array<config.AIHarnessEntry>):Promise<void>;
+
 export function SaveTerminalProfilesDTO(arg1:Array<main.TerminalAppInfo>,arg2:Array<main.ShellInfo>,arg3:Array<main.TerminalProfileInfo>):Promise<void>;
 
 export function ScanFolderForClones(arg1:string):Promise<Array<main.OrphanRepoDTO>>;

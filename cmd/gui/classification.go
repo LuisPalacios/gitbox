@@ -168,6 +168,7 @@ var methodClass = map[string]methodInfo{
 	"ResolveUpdateRecovery":    {classLocal, "P1a", false},
 	"RepairRepoIdentity":       {classRemote, "identity proof", true},
 	"RestoreFromBackup":        {classRemote, "P5", true},
+	"SaveAIHarnessesDTO":       {classLocal, "P6", false},
 	"SaveTerminalProfilesDTO":  {classLocal, "P1b", false},
 	"RunTask":                  {classLocal, "scheduler", false},
 	"ScanFolderForClones":      {classRemote, "P4", false},

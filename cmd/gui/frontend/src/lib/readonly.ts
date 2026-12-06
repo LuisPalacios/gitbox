@@ -25,18 +25,19 @@ export interface Capabilities {
   savesLayout: boolean;
   sshLaunch: boolean;
   terminalProfiles: boolean;
+  aiTools: boolean;
 }
 
 export const LOCAL_CAPABILITIES: Readonly<Capabilities> = Object.freeze({
   fileManager: true, localEditor: true, folderPicker: true, gcm: true, autostart: true, recipes: true,
   diagnostics: true, allCalls: true, updateCheck: true, sharedPrefs: true, savesLayout: true, sshLaunch: false,
-  terminalProfiles: true,
+  terminalProfiles: true, aiTools: true,
 });
 
 export const REMOTE_CAPABILITIES: Readonly<Capabilities> = Object.freeze({
   fileManager: false, localEditor: false, folderPicker: false, gcm: false, autostart: false, recipes: false,
   diagnostics: false, allCalls: false, updateCheck: false, sharedPrefs: false, savesLayout: false, sshLaunch: true,
-  terminalProfiles: false,
+  terminalProfiles: false, aiTools: false,
 });
 
 // BLOCKED_WITHOUT names the capability each refusable call needs. Every
@@ -47,7 +48,8 @@ export const REMOTE_CAPABILITIES: Readonly<Capabilities> = Object.freeze({
 // folder and the host's config files: the Go side refuses them with
 // not_available_remote), and autostart, which a remote session keeps off.
 // Terminal profiles belong to this computer, so a remote session neither
-// saves nor re-detects them (#598). A mutation a remote server does not
+// saves nor re-detects them (#598), and it never saves the AI tool list
+// (#608). A mutation a remote server does not
 // serve would need allCalls. The
 // editor, terminal and AI harness launches open the host's folders over
 // ssh (#243), and the harness refresh is a read. Every other call is a
@@ -60,6 +62,7 @@ export const BLOCKED_WITHOUT: Readonly<Record<string, keyof Capabilities>> = Obj
   setAutostart: 'autostart',
   saveTerminalProfiles: 'terminalProfiles',
   redetectProfiles: 'terminalProfiles',
+  saveAIHarnesses: 'aiTools',
 });
 
 // READ_ONLY_BLOCKED are the calls a session can refuse.

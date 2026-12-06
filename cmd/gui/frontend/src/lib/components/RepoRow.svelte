@@ -72,6 +72,7 @@
   import { ro, remoteOff } from '../ro';
   import { remoteHost } from '../stores';
   import { editorOff } from '../remotehost';
+  import { quickAITool } from '../aitools';
   import { onActivateKey } from '../keyboard';
   import LauncherMenu from '../LauncherMenu.svelte';
   import BrandIcon, { terminalLogo, harnessLogo, editorLogo, providerLogo } from '../BrandIcon.svelte';
@@ -281,10 +282,10 @@
     return '';
   }
   // Every cloned row carries three icon-only launchers:
-  // the first AI harness, the first editor, and the default terminal profile
+  // the default AI tool (lib/aitools.ts), the first editor, and the default terminal profile
   // (same defaults as the ⋯ menu). Each picks a brand logo by name, or a
   // generic icon.
-  $: quickHarness = configAIHarnesses[0] || null;
+  $: quickHarness = quickAITool(configAIHarnesses);
   $: quickEditor = configEditors[0] || null;
   $: quickProfile = (() => {
     const visible = configProfiles.filter((p) => !p.hidden);

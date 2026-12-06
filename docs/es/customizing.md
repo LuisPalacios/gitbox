@@ -81,7 +81,7 @@ Gitbox compara las rutas de los clones como lo hace cada sistema de archivos: Wi
 
 Gitbox detecta VS Code y Zed en el `PATH` al arrancar y los guarda en `global.editors` con sus rutas completas. Añade cualquier otro editor ahí a mano con su `name` y su `command`. Cursor y otros IDE agénticos aparecen entre los [harnesses de IA](#harnesses-de-ia), no entre los editores.
 
-La primera entrada de `global.editors` es el botón de editor de la fila, y la primera entrada de `global.ai_harnesses` es su botón de harness. Reordena esos arrays en `gitbox.json` para cambiar los predeterminados; el menú **Abrir con** sigue el mismo orden.
+La primera entrada de `global.editors` es el botón de editor de la fila; reordena ese array en `gitbox.json` para cambiarlo, y el menú **Abrir con** sigue el mismo orden. El botón de harness de la fila es el harness de IA marcado como `default` en `global.ai_harnesses`, o el primero visible e instalado cuando no hay ninguno; la sincronización en segundo plano restaura el orden del catálogo de ese array, así que reordenarlo no cambia nada.
 
 ## Perfiles de terminal
 
@@ -116,7 +116,7 @@ Para que un perfil coincida, ponle el mismo nombre que el shell de Gitbox: `Powe
 
 ## Harnesses de IA
 
-Los harnesses de IA de línea de comandos (Claude Code, Codex, Antigravity, Aider, Cursor Agent, OpenCode y otros) necesitan un terminal. Cada uno que Gitbox encuentra aparece en **Abrir con** en los menús ⋯ del clon y de la cuenta, y el primero es el botón de harness de la fila.
+Los harnesses de IA de línea de comandos (Claude Code, Codex, Antigravity, Aider, Cursor Agent, OpenCode y otros) necesitan un terminal. Cada uno que Gitbox encuentra aparece en **Abrir con** en los menús ⋯ del clon y de la cuenta, y el predeterminado, o el primero visible cuando ninguno lo es, es el botón de harness de la fila.
 
 Un harness se abre en el perfil de terminal predeterminado, dentro del shell de ese perfil, en la carpeta del clon. Se aplican los archivos de arranque del shell y el `PATH` (`nvm` y `npm` en macOS y Linux, Git Bash en Windows), y el shell sigue abierto cuando el harness termina. Para ejecutar los harnesses en otro terminal, marca otro perfil como **Predeterminado**.
 

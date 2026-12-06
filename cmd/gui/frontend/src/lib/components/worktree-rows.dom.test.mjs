@@ -19,7 +19,7 @@ const worktrees = [
 
 const called = (native, name) => native.calls.filter((c) => c.name === name).map((c) => c.args)
 
-async function show(t, { actionMenuRepo = null, showWorktrees = true, omitted = 0, fadeHealthy = false, list = worktrees, expandedRepo = null } = {}) {
+async function show(t, { actionMenuRepo = null, showWorktrees = true, omitted = 0, fadeHealthy = false, list = worktrees, expandedRepo = null, aiTools = harnesses } = {}) {
   const ui = await mount(t)
   const native = ui.fakeBridge(ui.window, {
     OpenInAIHarness: async () => {}, OpenInApp: async () => {}, OpenProfile: async () => {}, OpenInExplorer: async () => {},
@@ -30,7 +30,7 @@ async function show(t, { actionMenuRepo = null, showWorktrees = true, omitted = 
   const toggled = []
   const rowProps = {
     deleteMode: false, folderDeleteFailures: {}, fetchingRepos: {}, collapsedRepos: new Set(), workspaceChoices: new Set(),
-    revealLabel: 'Reveal in Finder', configEditors: editors, configProfiles: profiles, configAIHarnesses: harnesses,
+    revealLabel: 'Reveal in Finder', configEditors: editors, configProfiles: profiles, configAIHarnesses: aiTools,
     actionMenuRepo, openPRPopover: null, expandedRepo, repoDetail: null, detailLoading: false,
     repoActions: () => ({}), credentialStatuses: {}, fixProofCredential: () => {}, activateRepoRow: () => {}, askDelete: () => {},
     syncRepo: () => {}, cloneRepo: () => {}, fetchRepo: () => {}, toggleActionMenu: (key) => toggled.push(key), closeActionMenu: () => {},
@@ -325,4 +325,20 @@ test("a calm clone row's open menu is not faded either", async (t) => {
   for (let el = menu; el && el !== row; el = el.parentElement) {
     assert.equal(opacity(ui, el), '1', `${el.className} is not faded`)
   }
+})
+
+// The quick AI button of the clone row and of each worktree row opens the
+// default AI tool, not the first one of the list (#608).
+test('the clone and worktree quick buttons open the default AI tool', async (t) => {
+  const { ui, native } = await show(t, { aiTools: [harnesses[0], { ...harnesses[1], default: true }] })
+  const clone = ui.window.document.querySelector('.repo-row')
+  assert.ok(ui.within(clone).getByRole('button', { name: 'Open with Codex' }))
+  assert.equal(ui.within(clone).queryByRole('button', { name: 'Open with Claude Code' }), null)
+  const feature = rowOf(ui, 'app-feature')
+  assert.equal(feature.q.queryByRole('button', { name: 'Open with Claude Code' }), null)
+  await ui.fireEvent.click(feature.q.getByRole('button', { name: 'Open with Codex' }))
+  await ui.waitFor(() => assert.equal(called(native, 'OpenInAIHarness').length, 1))
+  const [args] = called(native, 'OpenInAIHarness')
+  assert.equal(args[1], '/clones/app-feature')
+  assert.equal(args[2], 'codex')
 })
