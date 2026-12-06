@@ -142,7 +142,8 @@ export function folderName(path: string): string {
   return parts[parts.length - 1] || path;
 }
 
-// A clone's worktree rows, alphabetically by folder name, then by path.
+// A clone's worktree rows: the user's own first and the coding agents'
+// last (#601), each alphabetically by folder name, then by path.
 export function worktreeRows(worktrees: WorktreeInfo[] | undefined): WorktreeRow[] {
   return (worktrees || [])
     .map((worktree) => {
@@ -150,5 +151,5 @@ export function worktreeRows(worktrees: WorktreeInfo[] | undefined): WorktreeRow
       const state: WorktreeRow['state'] = worktree.missing ? 'missing' : !worktree.changesKnown ? 'unknown' : changes > 0 ? 'changes' : 'clean';
       return { name: folderName(worktree.path), worktree, agent: agentOf(worktree.path), state };
     })
-    .sort((a, b) => collator.compare(a.name, b.name) || collator.compare(a.worktree.path, b.worktree.path));
+    .sort((a, b) => Number(!!a.agent) - Number(!!b.agent) || collator.compare(a.name, b.name) || collator.compare(a.worktree.path, b.worktree.path));
 }

@@ -92,3 +92,12 @@ test('I recognise the worktrees coding agents create by their folder, with eithe
   const rows = worktreeRows([{ path: '/w/mine', changesKnown: true }, { path: '/r/.claude/worktrees/temp', changesKnown: true }]);
   assert.deepEqual(rows.map(r => [r.name, r.agent]), [['mine', ''], ['temp', 'Claude Code']]);
 });
+test("the coding agents' worktrees come after the user's own, each group alphabetical (#601)", () => {
+  const rows = worktreeRows([
+    { path: '/r/.claude/worktrees/alpha', changesKnown: true },
+    { path: '/w/zulu', changesKnown: true },
+    { path: '/r/.codex/worktrees/beta', changesKnown: true },
+    { path: '/w/mike', changesKnown: true },
+  ]);
+  assert.deepEqual(rows.map(r => r.name), ['mike', 'zulu', 'alpha', 'beta']);
+});

@@ -24,8 +24,6 @@ const ROWS = '.repo-row, .worktree-row';
 // competes for the row's width.
 const NAME = '.repo-name, .worktree-row .name';
 const END = '.row-end, .worktree-row > .launch-group';
-// The cell that holds a clone's name and the agents' mark after it (#597).
-const NAME_CELL = 'name-cell';
 // The list's limits for --list-min, and what the longest name may lose at
 // the minimum: about three characters, in em of the name's font.
 export const LIST_MIN_FLOOR = 300;
@@ -93,20 +91,11 @@ function fit(row: Element, listWidth: number): RowFit | null {
   if (!name) return null;
   const end = row.querySelector(END) as HTMLElement | null;
   const style = getComputedStyle(name);
-  // A name that shares its cell with the agents' mark (#597): the cell is
-  // the name's box, and the mark and the gap add to the name's text.
-  const cell = name.parentElement?.classList.contains(NAME_CELL) ? name.parentElement : null;
-  let extra = 0;
-  if (cell) {
-    const others = [...cell.children].filter((c) => c !== name) as HTMLElement[];
-    const gap = parseFloat(getComputedStyle(cell).columnGap) || 0;
-    extra = others.reduce((w, c) => w + c.offsetWidth + gap, 0);
-  }
   return {
     listWidth,
-    nameClient: (cell ?? name).clientWidth,
-    nameText: textWidth(name) + extra,
-    nameMin: (parseFloat(style.minWidth) || 0) + extra,
+    nameClient: name.clientWidth,
+    nameText: textWidth(name),
+    nameMin: parseFloat(style.minWidth) || 0,
     endOver: end ? end.scrollWidth - end.clientWidth : 0,
     allowance: NAME_ALLOWANCE_EM * (parseFloat(style.fontSize) || 13),
   };
