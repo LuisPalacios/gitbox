@@ -1518,6 +1518,18 @@ export namespace main {
 		    return a;
 		}
 	}
+	export class DesktopLaunchDTO {
+	    folderPassed: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new DesktopLaunchDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.folderPassed = source["folderPassed"];
+	    }
+	}
 	export class DoctorToolDTO {
 	    name: string;
 	    displayName: string;

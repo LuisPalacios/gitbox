@@ -129,6 +129,7 @@ OpenAccountInApp - Launch the selected editor for an account folder.
 OpenAccountInBrowser - Open the provider page for an account through the link confirmation flow.
 OpenAccountProfile - Launch a terminal profile in an account folder.
 OpenFileInEditor - Open a selected local file in the editor.
+OpenInAIDesktopApp - Open an AI desktop app of this computer on a folder, or open it or bring it to the front.
 OpenInAIHarness - Launch the selected harness in a folder of an account, with its harness profile.
 OpenInApp - Launch the selected editor in a clone folder.
 OpenInBrowser - Open an external link through the link confirmation flow.

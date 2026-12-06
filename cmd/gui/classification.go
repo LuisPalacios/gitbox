@@ -125,6 +125,7 @@ var methodClass = map[string]methodInfo{
 	"OpenAccountInBrowser":     {classMixed, "P4", false},
 	"OpenAccountProfile":       {classMixed, "P6", false},
 	"OpenFileInEditor":         {classLocal, "P6", false},
+	"OpenInAIDesktopApp":       {classLocal, "#612", false},
 	"OpenInAIHarness":          {classLocal, "P6", false},
 	"OpenInApp":                {classLocal, "P6", false},
 	"OpenInBrowser":            {classLocal, "P4", false},

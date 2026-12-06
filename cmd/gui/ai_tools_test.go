@@ -67,6 +67,7 @@ func TestSaveAIHarnessesValidates(t *testing.T) {
 		{"empty command", []config.AIHarnessEntry{{Name: "X", Command: ""}}, errAIToolCommandRequired},
 		{"duplicate name", []config.AIHarnessEntry{{Name: "X", Command: "x"}, {Name: "x", Command: "y"}}, errAIToolDuplicateName},
 		{"unknown source", []config.AIHarnessEntry{{Name: "X", Command: "x", Source: "mine"}}, errAIToolInvalid},
+		{"unknown kind", []config.AIHarnessEntry{{Name: "X", Command: "x", Kind: "web"}}, errAIToolInvalid},
 		{"empty arg", []config.AIHarnessEntry{{Name: "X", Command: "x", Args: []string{""}}}, errAIToolInvalid},
 		{"control character", []config.AIHarnessEntry{{Name: "X", Command: "x\nrm"}}, errAIToolInvalid},
 	} {
