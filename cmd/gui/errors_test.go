@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
+	"io/fs"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -152,7 +152,7 @@ func TestDescribeFetchFailure(t *testing.T) {
 // TestHintKeysInCatalog checks that every hint the boundary can return has
 // an entry in both the English and the Spanish catalog.
 func TestHintKeysInCatalog(t *testing.T) {
-	data, err := os.ReadFile(pkgPath("frontend", "src", "lib", "i18n.ts"))
+	data, err := fs.ReadFile(guiFiles, "frontend/src/lib/i18n.ts")
 	if err != nil {
 		t.Fatal(err)
 	}

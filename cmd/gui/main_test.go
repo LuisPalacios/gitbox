@@ -76,14 +76,9 @@ func runTests(m *testing.M) int {
 }
 
 // pkgDir is the absolute path of cmd/gui. The tests run from another folder
-// (TestMain), so a test that reads a file of the repository builds its path
-// from here, with pkgPath or repoPath.
+// (TestMain): they read cmd/gui's own files from the test binary
+// (sources_test.go) and any other file of the repository through repoPath.
 var pkgDir string
-
-// pkgPath returns the absolute path of a file under cmd/gui.
-func pkgPath(elem ...string) string {
-	return filepath.Join(append([]string{pkgDir}, elem...)...)
-}
 
 // repoPath returns the absolute path of a file of the repository.
 func repoPath(elem ...string) string {

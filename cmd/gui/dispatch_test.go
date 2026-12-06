@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"strings"
 	"sync/atomic"
@@ -189,7 +190,7 @@ func TestDispatchAccountLimitAndGlobalCap(t *testing.T) {
 // The schema's limit for fetch_concurrency, and the account editor's, is
 // the global cap: a setting above it would change nothing.
 func TestSchemaFetchConcurrencyMatchesGlobalCap(t *testing.T) {
-	editor, err := os.ReadFile(pkgPath("frontend", "src", "lib", "modals", "EditAccountModal.svelte"))
+	editor, err := fs.ReadFile(guiFiles, "frontend/src/lib/modals/EditAccountModal.svelte")
 	if err != nil {
 		t.Fatal(err)
 	}

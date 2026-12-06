@@ -33,6 +33,28 @@ func goSources(t *testing.T, pattern string) []string {
 	return names
 }
 
+// guiFiles holds the other files of cmd/gui that the tests read. The GUI
+// build rewrites frontend/wailsjs on every run, with the same content and a
+// new date, so read from disk they would miss Go's test cache every time
+// (#592); embedded, only a change of content rebuilds the test binary.
+//
+//go:embed testdata/bound_methods.txt
+//go:embed frontend/wailsjs/go/main/App.js frontend/wailsjs/go/main/App.d.ts
+//go:embed frontend/src/lib/dto.generated.ts frontend/src/lib/i18n.ts
+//go:embed frontend/src/lib/modals/EditAccountModal.svelte
+var guiFiles embed.FS
+
+// readPkgFile returns a file of cmd/gui from guiFiles; name is relative to
+// cmd/gui, with forward slashes.
+func readPkgFile(t *testing.T, name string) []byte {
+	t.Helper()
+	data, err := fs.ReadFile(guiFiles, name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
 // readSource returns an embedded file named by goSources. The tests run from
 // a folder of their own (TestMain), and the embedded copy keeps a scan off
 // the disk altogether.

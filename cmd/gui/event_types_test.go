@@ -3,8 +3,10 @@ package main
 import (
 	"flag"
 	"fmt"
+	"io/fs"
 	"maps"
 	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -86,13 +88,13 @@ func TestEventTypesGenerated(t *testing.T) {
 		"export interface Envelope<T> extends EventMetadata {\n  payload: T;\n}\n\n" +
 		"export interface EventPayloads {\n" + events.String() + "}\n"
 	if *writeEventTypes {
-		if err := os.WriteFile(file, []byte(output), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(pkgDir, filepath.FromSlash(file)), []byte(output), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		return
 	}
 	// A Windows checkout with core.autocrlf=true holds the file with CRLF.
-	got, err := os.ReadFile(pkgPath(file))
+	got, err := fs.ReadFile(guiFiles, file)
 	if err != nil || strings.ReplaceAll(string(got), "\r\n", "\n") != output {
 		t.Fatalf("%s is out of date. Run go generate ./cmd/gui", file)
 	}
