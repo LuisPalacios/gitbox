@@ -12,11 +12,18 @@ Los runners alojados dejaban el trabajo de macOS en cola hasta 15 minutos, y los
 
 1. El gate rechaza los cambios sin commit en archivos versionados: prueba el `HEAD` con commit, nunca el árbol de trabajo.
 2. Empaqueta `HEAD` y sus tags en un bundle y copia el bundle y `scripts/gate-lane.sh` al host de cada carril, bajo `~/.cache/gitbox-gate/in/`.
-3. Todos los carriles se ejecutan a la vez, cada uno en un clon limpio en `~/.cache/gitbox-gate/work-<lane>-<sha>`, con los archivos temporales bajo `~/.cache/gitbox-gate/t-<lane>-<sha>` en lugar de `/tmp`. Una [raíz de trabajo](#carpeta-de-trabajo-en-otro-disco) mueve ambos a otro disco.
-4. El gate imprime una línea por carril y guarda cada log en `${TMPDIR:-/tmp}/gitbox-gate/<sha>/<lane>.log`.
-5. Cuando todos los carriles pasan, registra un marcador para el SHA.
+3. Elige el [alcance](#alcance-ejecutar-solo-lo-que-cambió): los carriles que el commit puede cambiar y los carriles que heredan un pase de un ancestro verificado.
+4. Los carriles se ejecutan a la vez, cada uno en un slot de trabajo en `~/.cache/gitbox-gate/slot-<lane>-<n>`, con los archivos temporales bajo `~/.cache/gitbox-gate/t-<lane>-<n>` en lugar de `/tmp`. Una [raíz de trabajo](#carpeta-de-trabajo-en-otro-disco) mueve ambos a otro disco.
+5. El gate imprime una línea por carril y guarda cada log en `${TMPDIR:-/tmp}/gitbox-gate/<sha>/<lane>.log`.
+6. Cuando todos los carriles pasan, registra un marcador para el SHA.
 
-Un carril borra su clon tras pasar (`GATE_KEEP=1` lo conserva) y lo conserva tras un fallo. Los restos de más de un día desaparecen en la siguiente ejecución.
+### Slots de trabajo
+
+Un carril reutiliza su slot de una ejecución a otra. Antes de las comprobaciones, fuerza el checkout del commit y borra todo archivo no versionado o ignorado con `git clean -ffdx`, y después comprueba que `git status --porcelain --ignored` está vacío: el slot queda tan limpio como un clon nuevo. Las rutas fijas importan porque Go indexa sus cachés de build, vet y pruebas por el directorio del paquete y por el entorno que leen las pruebas, `TMPDIR` entre ellas. Con una carpeta nueva por commit, cada ejecución recompilaba el módulo y volvía a ejecutar todas las pruebas. En un slot, un paquete cuyas entradas no cambiaron obtiene su resultado en caché.
+
+Una carpeta de bloqueo reserva un slot para una ejecución, así que los gates del mismo carril desde varios worktrees toman el siguiente slot libre. Una ejecución fallida deja su clon en el slot hasta la siguiente ejecución de ese slot. Un slot sin usar durante dos semanas desaparece en la siguiente ejecución de su carril.
+
+`./scripts/gate.sh --fresh` vuelve a ejecutar todas las pruebas de Go (`GOFLAGS=-count=1`) y no hereda nada. Lo uso cuando algo fuera del repositorio cambió en un host, como Git, Go o el sistema, porque la caché de pruebas de Go no ve lo que una prueba lee a través de otro programa.
 
 ## Carriles
 
@@ -26,6 +33,8 @@ Todos los carriles salvo remote-it compilan como un release: el frontend, los tr
 - **linux**: `go vet ./...`, `go test -short ./...` y `bash scripts/test-bootstrap.sh`, y después el build con `-tags webkit2_41`.
 - **win**: las tres suites de coordinación, `go test -short ./...` y los fixtures de bootstrap, y después el build. Fija `core.autocrlf=false` y `core.longpaths=true` solo mediante `GIT_CONFIG_COUNT`, así que la config global de Git del host nunca cambia.
 - **remote-it**: `scripts/remote-it.sh` en el host linux, en `GITBOX_SHARDS` procesos (3 por defecto), cada prueba contra un contenedor nuevo. No compila ninguna GUI. Consulta [Pruebas › Pruebas del modo remoto](testing.md#pruebas-del-modo-remoto).
+
+La comprobación de salud ejecuta sus checks de Go y sus checks de frontend, scripts y documentación como dos flujos a la vez, después del check de build del frontend, porque toda compilación Go de `cmd/gui` incrusta `frontend/dist`.
 
 Las pruebas contra un host real (`scripts/remote-host-it.sh`) necesitan una cuenta de Mac desechable, así que no son un carril. Las ejecuto a mano cuando un cambio toca el lado del host del modo remoto, y lo indico en el PR.
 
@@ -55,21 +64,34 @@ La clave mueve juntos el repositorio de caché, el clon y la carpeta temporal, p
 
 En Windows, un Dev Drive excluido del análisis antivirus en tiempo real reduce a menos de la mitad el paso `go test -short` del carril win.
 
+## Alcance: ejecutar solo lo que cambió
+
+Un carril cuyas entradas no cambiaron desde un commit que lo pasó no aporta nada. El gate busca la base verificada: el ancestro de primer padre de `HEAD` más cercano, `HEAD` incluido, cuyo árbol tiene un marcador `pass` completo (`scripts/gate-scope.sh --base`). Un marcador avala su árbol, así que el squash merge de un head de PR verificado también es una base verificada. Después:
+
+- **Mismo árbol que la base:** el pase de la base cubre `HEAD`. No se ejecuta ningún carril y el gate registra el marcador al momento.
+- **Solo documentación desde la base:** lo decide `scripts/gate-scope.sh --docs`. El carril mac ejecuta los checks de salud que leen documentación (`markdown`, `docs-parity`, `ui-labels`, `harness`) y las suites de coordinación, y el carril win ejecuta las suites de coordinación. Los carriles linux y remote-it heredan el pase de la base. Documentación es todo lo que hay bajo `docs/`, un archivo Markdown fuera de `cmd/`, `pkg/`, `internal/`, `test/`, `scripts/` y `ai/scripts/`, una captura bajo `assets/` que no sea el icono de la app ni esté en `assets/svg/`, y el manifiesto de capturas `scripts/demo-fleet/shots/manifest.json`. Ningún build, prueba de Go, prueba del frontend ni script lee esas rutas.
+- **Cualquier otra cosa:** los carriles mac, linux y win se ejecutan completos. remote-it hereda el pase de la base cuando `scripts/gate-scope.sh` dice que el diff no puede cambiarlo: nada bajo `pkg/remote/`, `test/sshd/` o `test/fakeforge/`, ni `go.mod`, `go.sum`, los scripts del gate o un archivo Go que no sea de pruebas y que el carril compile. Cualquier duda cuenta como necesario.
+
+Un carril heredado se ejecutó sobre la base, y sus entradas en `HEAD` son las mismas, así que el marcador sigue siendo un `pass` completo. Registra `scope`, `base` e `inherited`. Sin una base verificada en los últimos 200 commits, se ejecutan todos los carriles.
+
 ## Ejecutar el gate
 
 ```bash
-./scripts/gate.sh                  # todos los carriles
+./scripts/gate.sh                  # lo que cambió desde la base verificada
+./scripts/gate.sh --full           # todos los carriles, sin heredar nada
+./scripts/gate.sh --fresh          # todos los carriles, y todas las pruebas de Go otra vez
 ./scripts/gate.sh --only linux     # un carril (repetible)
 ./scripts/gate.sh --skip win       # todos los carriles menos uno (repetible)
-./scripts/gate.sh --auto           # omite remote-it cuando el diff no puede afectarle
 ./scripts/gate.sh --report         # publica el marcador de HEAD como estado de commit
 ```
 
-`--only` y `--skip` registran un marcador **parcial**, para cuando un host está caído; el PR lo indica.
+Un commit cuyo propio marcador ya dice `pass` se detiene al momento; `--full` lo vuelve a ejecutar.
 
-`--auto` pregunta a `scripts/gate-scope.sh` si el diff contra `origin/main` puede cambiar el carril remote-it: cualquier cosa bajo `pkg/remote/`, `test/sshd/` o `test/fakeforge/`, `go.mod`, `go.sum`, los scripts del gate o un archivo Go que no sea de pruebas y que el carril compile. Cualquier duda cuenta como necesario. Si no, omite el carril y registra un marcador parcial con `auto_skip=remote-it`, que `/merge-pr` acepta tras volver a comprobar el alcance. Cualquier otro marcador parcial necesita mi aceptación explícita.
+`--only` y `--skip` registran un marcador **parcial**, para cuando un host está caído; el PR lo indica. No heredan nada.
 
-`--report` publica el marcador de un commit ya subido como estado `local-gate`: `success` para un pase completo, `pending` para uno parcial.
+`--auto` omitía remote-it contra `origin/main` y registraba un marcador parcial con `auto_skip=remote-it`. Ahora lo hace el alcance con un pase completo, así que `--auto` se sigue aceptando y no cambia nada. `/merge-pr` sigue aceptando un parcial antiguo con `auto_skip=remote-it` tras volver a comprobar el alcance. Cualquier otro marcador parcial necesita mi aceptación explícita.
+
+`--report` publica el marcador de un commit ya subido como estado `local-gate`: `success` para un pase completo, `pending` para uno parcial. La descripción termina con el alcance y la base cuando se heredó un carril.
 
 ## Marcadores y el hook pre-push
 
@@ -107,7 +129,7 @@ Ni el gate ni CI lanzan la GUI; eso lo compruebo a mano en cada escritorio.
 ## Replicar el gate en otro repositorio
 
 1. Copio `scripts/gate.sh`, `scripts/gate-lane.sh` y los helpers que usan de `scripts/_common.sh`.
-2. Edito los pasos de los carriles en `gate-lane.sh` para el build, las pruebas y el smoke del proyecto. Mantengo el clon limpio, las rutas por SHA y la subshell de `step()`, porque bash ignora `set -e` dentro de una función llamada desde un `if`.
+2. Edito los pasos de los carriles en `gate-lane.sh` para el build, las pruebas y el smoke del proyecto. Mantengo el slot de trabajo limpio, sus rutas fijas y la subshell de `step()`, porque bash ignora `set -e` dentro de una función llamada desde un `if`.
 3. Creo un `.env` con un host SSH por plataforma, compruebo `ssh -o BatchMode=yes <host> true`, instalo la cadena de herramientas y caliento las cachés con una ejecución.
 4. Añado la comprobación del marcador al hook `pre-push` y al procedimiento de merge.
 5. Quito los checks de estado obligatorios de GitHub, mantengo la protección contra borrado y force push, y conservo trabajos nativos solo donde un release los necesita.
@@ -116,5 +138,6 @@ Ni el gate ni CI lanzan la GUI; eso lo compruebo a mano en cada escritorio.
 
 - **"host unreachable" al instante:** el gate comprueba SSH con un tiempo límite de 10 segundos y `BatchMode`. Despierto el host o arreglo su clave, o uso `--skip <lane>` y acepto un marcador parcial.
 - **"uncommitted changes to tracked files":** hago commit primero.
-- **Falla un carril:** el resumen muestra el final de su log y la ruta del log; el clon se queda en ese host.
+- **Falla un carril:** el resumen muestra el final de su log y la ruta del log; el clon se queda en su slot en ese host hasta la siguiente ejecución de ese slot.
+- **"every work slot of lane … is locked":** 32 ejecuciones de ese carril ocupan un slot, o ejecuciones interrumpidas dejaron sus bloqueos. Un bloqueo de más de tres horas desaparece en la siguiente ejecución; borro a mano una carpeta `lock-<lane>-<n>` más reciente solo cuando no se ejecuta ningún gate.
 - **Las pruebas de Windows fallan por archivos bloqueados:** un handle abierto bloquea la limpieza de temporales. Cierro el handle de forma explícita.

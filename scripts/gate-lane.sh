@@ -3,13 +3,21 @@
 # gate-lane.sh — One lane of the local gate (scripts/gate.sh).
 #
 # gate.sh copies this script and a git bundle of the commit under test to
-# each host, then runs it there. The lane clones the bundled commit into a
-# clean directory under ~/.cache/gitbox-gate (or <root>/gitbox-gate, see
+# each host, then runs it there. The lane checks the bundled commit out into
+# a clean work slot under ~/.cache/gitbox-gate (or <root>/gitbox-gate, see
 # GITBOX_CACHE_ROOT below) and runs that platform's checks,
 # so it never touches a working checkout. It never runs from the repo itself.
 #
+# Work slots (#590): a lane reuses the clone at slot-<lane>-<n> and the
+# temporary folder t-<lane>-<n> from run to run. Go keys its build, vet and
+# test caches on the package directory and on the environment the tests read
+# (TMPDIR among them), so fixed paths let unchanged packages hit the cache.
+# Each run forces the checkout and removes every untracked and ignored file
+# first, so the slot is as clean as a fresh clone. A lock folder holds a slot
+# for one run; parallel gates of the same lane take the next free slot.
+#
 # Usage:
-#   bash gate-lane.sh <mac|linux|win|remote-it> <sha> <bundle>
+#   bash gate-lane.sh <mac|linux|win|remote-it> <sha> <bundle> [full|docs]
 #
 # Lanes:
 #   mac    frontend, scripts/health.sh (HEALTH_FUZZ=1), coordination suites,
@@ -21,27 +29,38 @@
 #   remote-it  the sshd integration tests of remote mode (scripts/remote-it.sh);
 #          needs Docker on a Linux host, and builds no GUI
 #
+# The docs mode, for a commit that changes only documentation since a gated
+# base (scripts/gate-scope.sh --docs), runs only the checks that read it:
+#   mac    scripts/health.sh markdown docs-parity ui-labels harness,
+#          coordination suites
+#   win    coordination suites
+#
 # Every lane but remote-it builds GitboxApp the way a release does: with the three
 # gitbox-server binaries inside (scripts/build-server.sh, -tags serverbin),
 # checked for identity and size by scripts/check-gui-artifact.sh.
 #
 # Environment:
-#   GATE_KEEP=1   keep the lane's clone after a pass (a failure always keeps it)
+#   GATE_FRESH=1  run every Go test again instead of reusing cached results
+#                 (GOFLAGS=-count=1)
 #   GITBOX_CACHE_ROOT  folder that replaces ~/.cache for the lane's cache
-#                 repository, clone and temporary folder; gate.sh passes the
-#                 lane platform's CACHE_ROOT_* from .env. It must be a real
+#                 repository, work slots and temporary folders; gate.sh passes
+#                 the lane platform's CACHE_ROOT_* from .env. It must be a real
 #                 path: a link or junction on the way makes tests fail.
 
 set -euo pipefail
 
-if [[ $# -ne 3 ]]; then
-    echo "usage: bash gate-lane.sh <mac|linux|win|remote-it> <sha> <bundle>" >&2
+if [[ $# -lt 3 || $# -gt 4 ]]; then
+    echo "usage: bash gate-lane.sh <mac|linux|win|remote-it> <sha> <bundle> [full|docs]" >&2
     exit 2
 fi
-lane="$1" sha="$2" bundle="$3"
+lane="$1" sha="$2" bundle="$3" mode="${4:-full}"
 case "$lane" in
     mac|linux|win|remote-it) ;;
     *) echo "unknown lane: $lane" >&2; exit 2 ;;
+esac
+case "$mode:$lane" in
+    full:*|docs:mac|docs:win) ;;
+    *) echo "no $mode mode for lane $lane" >&2; exit 2 ;;
 esac
 
 # Same Wails CLI version as the CI workflows.
@@ -90,16 +109,36 @@ cache="$root/gitbox-gate"
 # One cache repository per lane: lanes that share a host run at once, and a
 # shared repository makes them race on its config and refs.
 repo="$cache/repo-$lane.git"
-work="$cache/work-$lane-${sha:0:12}"
 bundle="$(cd "$(dirname "$bundle")" && pwd)/$(basename "$bundle")"
 inbox="$(dirname "$bundle")"
 self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 
+# The first free work slot of this lane. mkdir is atomic, so two runs never
+# take the same slot. A lock older than three hours belongs to a run that
+# was killed before its exit trap.
+mkdir -p "$cache"
+slot="" lock=""
+for n in $(seq 0 31); do
+    find "$cache" -maxdepth 1 -name "lock-$lane-$n" -mmin +180 -exec rm -rf {} + 2>/dev/null || true
+    if mkdir "$cache/lock-$lane-$n" 2>/dev/null; then
+        slot="$n" lock="$cache/lock-$lane-$n"
+        break
+    fi
+done
+if [[ -z "$slot" ]]; then
+    echo "every work slot of lane $lane is locked under $cache" >&2
+    rm -f "$bundle" "$self"
+    exit 1
+fi
+work="$cache/slot-$lane-$slot"
+
 # Every temporary file of the lane (go build and go test work folders, npm,
 # Node's compile cache, mktemp) goes to a private folder on the cache disk
 # instead of the host's /tmp, which can be a small tmpfs shared with other
-# work. The name stays short: tests build socket paths under it.
-tmp="$cache/t-$lane-${sha:0:7}"
+# work. The name stays short: tests build socket paths under it. It stays
+# the same from run to run, because a test that reads TMPDIR would otherwise
+# miss Go's test cache.
+tmp="$cache/t-$lane-$slot"
 rm -rf "$tmp"
 mkdir -p "$tmp"
 if [[ "$lane" == "win" ]]; then
@@ -109,10 +148,14 @@ if [[ "$lane" == "win" ]]; then
 fi
 export TMPDIR="$tmp"
 
+if [[ "${GATE_FRESH:-}" == "1" ]]; then
+    export GOFLAGS="${GOFLAGS:+$GOFLAGS }-count=1"
+fi
+
 # gate.sh copies this script and the bundle into the inbox for one run.
-# Remove both and the temporary folder however the lane ends, pass or fail;
-# the subshells of step() do not run it.
-trap 'rm -f "$bundle" "$self"; cd "$cache" 2>/dev/null; rm -rf "$tmp" 2>/dev/null || true' EXIT
+# Remove both and the temporary folder, and free the slot, however the lane
+# ends, pass or fail; the subshells of step() do not run it.
+trap 'rm -f "$bundle" "$self"; cd "$cache" 2>/dev/null; rm -rf "$tmp" 2>/dev/null; rmdir "$lock" 2>/dev/null || true' EXIT
 
 # Each step runs in a subshell outside any condition: bash ignores set -e
 # inside a function called from an `if`, which would let a failed command
@@ -128,17 +171,25 @@ step() {
     if [[ $rc -eq 0 ]]; then
         printf '<< %s ok (%ss)\n' "$name" $((SECONDS - t0))
     else
-        printf '!! %s FAILED after %ss (clone kept at %s)\n' "$name" $((SECONDS - t0)) "$work"
+        printf '!! %s FAILED after %ss (clone left in %s until the next run of this slot)\n' \
+            "$name" $((SECONDS - t0)) "$work"
         exit 1
     fi
 }
 
 checkout() {
-    mkdir -p "$cache"
-    # Clones from a failed or abandoned run older than a day.
-    find "$cache" -maxdepth 1 -name 'work-*' -mtime +1 -exec rm -rf {} + 2>/dev/null || true
-    # Temporary folders of a run killed before its exit trap, older than a day.
-    find "$cache" -maxdepth 1 -name 't-*' -mtime +1 -exec rm -rf {} + 2>/dev/null || true
+    local s
+    # Per-SHA clones and temporary folders from before the work slots.
+    find "$cache" -maxdepth 1 \( -name 'work-*' -o -name 't-*-???????' \) -mtime +1 \
+        -exec rm -rf {} + 2>/dev/null || true
+    # Slots of this lane unused for two weeks, unless a run holds them. A
+    # file beside the slot records its last use: touching the slot itself
+    # would change a folder some tests stat, and miss Go's test cache.
+    for s in "$cache/slot-$lane-"*; do
+        [[ -d "$s" && "$s" != "$work" && ! -d "$cache/lock-$lane-${s##*-}" ]] || continue
+        [[ -z "$(find "$cache/used-${s##*/slot-}" -mtime -14 2>/dev/null)" ]] || continue
+        rm -rf "$s" "$cache/used-${s##*/slot-}"
+    done
     # Inbox files of a run killed before its exit trap, older than a day.
     find "$inbox" -maxdepth 1 -type f -name 'gate-*' -mtime +1 -delete 2>/dev/null || true
     [[ -d "$repo" ]] || git init -q --bare "$repo"
@@ -154,12 +205,23 @@ checkout() {
     # fight over the same ref lock.
     git -C "$repo" fetch -q --force "$bundle" \
         "+HEAD:refs/heads/gate-$sha" "+refs/tags/*:refs/tags/*"
-    rm -rf "$work"
-    git clone -q --no-checkout "$repo" "$work"
-    git -C "$work" checkout -q --detach "$sha"
+    if [[ -d "$work/.git" ]]; then
+        git -C "$work" fetch -q --force origin \
+            "+refs/heads/gate-$sha:refs/gate/head" "+refs/tags/*:refs/tags/*"
+    else
+        rm -rf "$work"
+        git clone -q --no-checkout "$repo" "$work"
+        # A detached auto gc would keep working in the slot during the steps.
+        git -C "$work" config gc.autoDetach false
+    fi
+    touch "$cache/used-$lane-$slot"
+    git -C "$work" checkout -q --force --detach "$sha"
+    git -C "$work" clean -ffdxq
     git -C "$repo" update-ref -d "refs/heads/gate-$sha"
     rm -f "$bundle"
     [[ "$(git -C "$work" rev-parse HEAD)" == "$sha" ]]
+    # As clean as a fresh clone: no change, no untracked or ignored file.
+    [[ -z "$(git -C "$work" status --porcelain --ignored)" ]]
 }
 
 frontend() {
@@ -168,6 +230,11 @@ frontend() {
 
 health() {
     HEALTH_FUZZ=1 ./scripts/health.sh
+}
+
+# The checks that read documentation, for the docs mode.
+docs_checks() {
+    ./scripts/health.sh markdown docs-parity ui-labels harness
 }
 
 coordination() {
@@ -229,13 +296,17 @@ artifact() {
 
 remote_it() { bash scripts/remote-it.sh; }
 
-printf 'lane %s on %s, commit %s\n' "$lane" "$(uname -sm)" "$sha"
+printf 'lane %s (%s) on %s, commit %s, slot %s\n' "$lane" "$mode" "$(uname -sm)" "$sha" "$slot"
 step "checkout" checkout
 cd "$work"
+if [[ "$mode" == "docs" ]]; then
+    [[ "$lane" != "mac" ]] || step "docs checks" docs_checks
+    step "coordination" coordination
+    printf '\nlane %s passed\n' "$lane"
+    exit 0
+fi
 if [[ "$lane" == "remote-it" ]]; then
     step "remote-it" remote_it
-    cd "$cache"
-    [[ "${GATE_KEEP:-}" == "1" ]] || rm -rf "$work"
     printf '\nlane %s passed\n' "$lane"
     exit 0
 fi
@@ -264,6 +335,4 @@ step "gui build" gui_build
 step "bindings" bindings
 step "artifact" artifact
 
-cd "$cache"
-[[ "${GATE_KEEP:-}" == "1" ]] || rm -rf "$work"
 printf '\nlane %s passed\n' "$lane"
