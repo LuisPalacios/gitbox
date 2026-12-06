@@ -102,7 +102,7 @@ VS Code y VS Code Insiders abren carpetas del host y archivos de workspace con `
 
 ### Terminales
 
-Un perfil de terminal abre un terminal local que ejecuta:
+Los perfiles son de este ordenador: la pestaña o la ventana de un host deja desactivado **Preferencias → Herramientas → Terminales → Gestor**, y la pestaña **Este ordenador** los edita. Un perfil de terminal abre un terminal local que ejecuta:
 
 ```text
 ssh -t -- my-server 'cd -- '\''/srv/my repo'\'' && exec "$SHELL" -l'

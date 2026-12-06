@@ -202,8 +202,6 @@ export function OpenRepoInBrowser(arg1:string,arg2:string,arg3:boolean):Promise<
 
 export function OpenSession(arg1:string):Promise<main.SessionDTO>;
 
-export function OpenTerminalsManagerWindow():Promise<void>;
-
 export function PickFolder(arg1:string):Promise<string>;
 
 export function PreviewClonePath(arg1:string,arg2:string):Promise<string>;
@@ -329,8 +327,6 @@ export function SetWindowAway(arg1:boolean,arg2:number):Promise<void>;
 export function ShowLocalWindow():Promise<main.RemoteResultDTO>;
 
 export function ShowRemoteLog(arg1:string):Promise<main.RemoteResultDTO>;
-
-export function ShowWindow():Promise<void>;
 
 export function StopTrackingRepo(arg1:string,arg2:string):Promise<void>;
 

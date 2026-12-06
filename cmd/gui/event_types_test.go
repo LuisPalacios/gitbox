@@ -31,7 +31,6 @@ var eventPayloadTypes = map[string]reflect.Type{
 	"harnesses:updated":      reflect.TypeFor[[]config.AIHarnessEntry](),
 	"network:state":          reflect.TypeFor[networkStateDTO](),
 	"pr:refreshed":           reflect.TypeFor[PRAccountUpdateDTO](),
-	"profiles:reloaded":      nil,
 	"pull:allstart":          reflect.TypeFor[pullAllStartDTO](),
 	"pull:alldone":           reflect.TypeFor[pullAllDoneDTO](),
 	"pull:start":             reflect.TypeFor[repoRunDTO](),

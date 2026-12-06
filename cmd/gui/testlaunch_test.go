@@ -93,7 +93,7 @@ func TestForwardedTestLaunchLeavesNoFixture(t *testing.T) {
 		return dirs
 	}
 
-	for _, kind := range []string{config.TestWindowMain, config.TestWindowTerminals} {
+	for _, kind := range []string{config.TestWindowMain} {
 		t.Run(kind, func(t *testing.T) {
 			// Positive control: with no test window running, the launch is
 			// the window, and the count sees the fixture it prepared.

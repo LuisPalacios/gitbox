@@ -17,6 +17,9 @@ const servedBlock = server.slice(server.indexOf('var servedMethods = []string{')
 const served = new Set([...servedBlock.slice(0, servedBlock.indexOf('\n}\n')).matchAll(/^\t"(\w+)",$/gm)].map((m) => lower(m[1])));
 const UNAVAILABLE = ['openInExplorer', 'openAccountFolder', 'openFileInEditor', 'openRepoConfigInEditor'];
 const REMOTE_OFF = ['setAutostart'];
+// Terminal profiles belong to this computer: a remote session neither saves
+// nor re-detects them (#598).
+const LOCAL_ONLY = ['saveTerminalProfiles', 'redetectProfiles'];
 
 test('I block a blocked call in a remote session and let it through otherwise', async () => {
   const seen = [];
@@ -48,13 +51,13 @@ test('I block exactly the mutations the server does not serve', () => {
     }
   }
   assert.ok(servedMutations >= 39, `only ${servedMutations} served mutations found`);
-  const expected = new Set([...mutating.filter((name) => bridgeCalls.has(name) && !served.has(name)), ...UNAVAILABLE, ...REMOTE_OFF]);
+  const expected = new Set([...mutating.filter((name) => bridgeCalls.has(name) && !served.has(name)), ...UNAVAILABLE, ...REMOTE_OFF, ...LOCAL_ONLY]);
   assert.deepEqual([...ro.READ_ONLY_BLOCKED].sort(), [...expected].sort());
   for (const name of ro.READ_ONLY_BLOCKED) assert.ok(bridgeCalls.has(name), `${name} is blocked but is not a bridge call`);
 });
 
 test('I block a call only in a remote session', () => {
-  for (const name of ['setAutostart', 'openInExplorer']) {
+  for (const name of ['setAutostart', 'openInExplorer', ...LOCAL_ONLY]) {
     assert.equal(ro.isBlocked(name, ro.REMOTE_CAPABILITIES), true, name);
     assert.equal(ro.isBlocked(name, ro.LOCAL_CAPABILITIES), false, name);
   }

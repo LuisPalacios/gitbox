@@ -532,20 +532,14 @@ func TestConfigCarriesTheSessionFreshness(t *testing.T) {
 	}
 }
 
-// The terminals window runs no worker, so its local session never sweeps.
-func TestWindowAwayOnlyFromWorkerWindows(t *testing.T) {
-	terminals := newTestApp(withWindowMode("terminals"))
-	terminals.sessions()
-	setAway(terminals, true)
-	if terminals.localSession.viewers.isAway() {
-		t.Error("the terminals window made its local session away")
-	}
+// The main window's away state reaches its local session.
+func TestWindowAwayReachesTheLocalSession(t *testing.T) {
 	a := newTestApp()
 	defer a.stopRefresh()
 	a.sessions()
 	setAway(a, true)
 	if !a.localSession.viewers.isAway() {
-		t.Error("positive control: the main window's away state reaches its local session")
+		t.Error("the main window's away state does not reach its local session")
 	}
 }
 

@@ -165,7 +165,6 @@ const callsOf = (app: Bindings) => ({
   setCloneLayout: (layout: CloneLayout): Promise<void> => app.SetCloneLayout(layout),
   setCloneSplit: (ratio: number): Promise<void> => app.SetCloneSplit(ratio),
   setHistoryDetail: (place: string, width: number, height: number, dock: number): Promise<void> => app.SetHistoryDetail(place, width, height, dock),
-  showWindow: (): Promise<void> => app.ShowWindow(),
   checkGlobalIdentity: (): Promise<any> => app.CheckGlobalIdentity(),
   removeGlobalIdentity: (): Promise<void> => app.RemoveGlobalIdentity(),
   isGlobalGCMConfigNeeded: (): Promise<boolean> => app.IsGlobalGCMConfigNeeded(),
@@ -213,7 +212,6 @@ const callsOf = (app: Bindings) => ({
   // in its own OS window so the editor scrolls on its own and the parent
   // window stays interactive).
   getWindowMode: (): Promise<string> => app.GetWindowMode(),
-  openTerminalsManagerWindow: (): Promise<void> => app.OpenTerminalsManagerWindow(),
   // ── Remote mode (#239): the remote window and the Remotes section ──
   remoteInfo: (): Promise<RemoteState> => app.RemoteInfo() as Promise<RemoteState>,
   remoteLog: (): Promise<string[]> => app.RemoteLog(),

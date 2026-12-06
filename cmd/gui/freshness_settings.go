@@ -206,11 +206,7 @@ func (t *awayTracker) isAway() bool {
 // is when the window saw the state, strictly increasing across reports and
 // reloads (performance.timeOrigin + performance.now()): binding calls may
 // run in any order, and a report older than the last one changes nothing.
-// The terminals window runs no worker and never starts a sweep.
 func (a *App) SetWindowAway(away bool, at float64) {
-	if a.windowMode == "terminals" {
-		return
-	}
 	sessions := a.sessions() // built outside the lock: a remote session reads the state when it opens
 	a.windowAwayMu.Lock()
 	defer a.windowAwayMu.Unlock()

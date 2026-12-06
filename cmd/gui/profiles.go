@@ -10,6 +10,7 @@ package main
 // only read to migrate old configs (pkg/config.MigrateLegacyTerminals).
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -59,11 +60,19 @@ type TerminalProfileInfo struct {
 
 // ─── Save bridges ─────────────────────────────────────────────────────────
 
+// errTerminalsLocalOnly refuses a terminal profile change from a session
+// that shows a remote host: the profiles belong to this computer and the
+// Terminals page of the local session edits them (#598).
+var errTerminalsLocalOnly = errors.New("terminals.localOnly")
+
 // SaveTerminalProfilesDTO is the entry point for the terminal settings. It accepts
 // the DTO shape the frontend already speaks
 // (JSON-tagged structs, no nil slices) and converts to config types before
-// persisting.
+// persisting. A session without TerminalProfiles refuses it.
 func (a *App) SaveTerminalProfilesDTO(apps []TerminalAppInfo, shells []ShellInfo, profiles []TerminalProfileInfo) error {
+	if !a.capabilities().TerminalProfiles {
+		return errTerminalsLocalOnly
+	}
 	cfgApps := make([]config.TerminalApp, 0, len(apps))
 	for _, app := range apps {
 		cfgApps = append(cfgApps, config.TerminalApp{
@@ -140,8 +149,12 @@ func syncTerminalProfiles(store prefsStore) {
 
 // RedetectProfiles re-runs terminal profile detection and returns the refreshed config DTO.
 // Detection is local, so it never asks the backend; the config it returns
-// is the backend's with the refreshed preferences laid over it.
+// is the backend's with the refreshed preferences laid over it. It saves
+// the detected profiles, so a session without TerminalProfiles refuses it.
 func (a *sessionAPI) RedetectProfiles() (ConfigDTO, error) {
+	if !a.capabilities().TerminalProfiles {
+		return ConfigDTO{}, errTerminalsLocalOnly
+	}
 	a.shell.syncProfiles()
 	return a.GetConfig()
 }
@@ -255,67 +268,16 @@ func runLaunch(path string, l terminals.Launch) error {
 	return openTerminalRawAt(path, l.Command, l.Args, l.IsConsole, l.Env)
 }
 
-// ─── Window-mode + sub-process Manager window ─────────────────────────────
+// ─── Window mode ──────────────────────────────────────────────────────────
 
-// GetWindowMode reports which UI the current process should render. Returns
-// "terminals" for the dedicated Profile-editor sub-process spawned by
-// OpenTerminalsManagerWindow, and "main" otherwise.
+// GetWindowMode reports which UI the current process should render:
+// "remote" for the window of one remote (#239), and "main" otherwise. The
+// Terminals manager is a page of the content view (#598), not a window.
 func (a *App) GetWindowMode() string {
 	if a.windowMode == "" {
 		return "main"
 	}
 	return a.windowMode
-}
-
-// OpenTerminalsManagerWindow spawns the current binary as a sub-process with
-// --terminals-window so the Profile editor lives in its own OS window
-// (issue #69).
-func (a *App) OpenTerminalsManagerWindow() error {
-	exe, err := os.Executable()
-	if err != nil {
-		return fmt.Errorf("locate gitbox binary: %w", err)
-	}
-	args := []string{
-		"--terminals-window",
-		fmt.Sprintf("--parent-pid=%d", os.Getpid()),
-	}
-	if a.testMode {
-		args = append(args, "--test-mode")
-	}
-
-	a.terminalsMu.Lock()
-	defer a.terminalsMu.Unlock()
-
-	havePrevious := a.terminalsCmd != nil
-
-	cmd := exec.Command(exe, args...)
-	// Do NOT call git.HideWindow here — see comment in original implementation:
-	// the sub-process is /SUBSYSTEM:WINDOWS Wails GUI; HideWindow=SW_HIDE
-	// would translate via STARTUPINFO and make the Manager window start
-	// hidden, requiring a second click to reveal it.
-	configureChildLifetime(cmd)
-	if err := cmd.Start(); err != nil {
-		return err
-	}
-	linkChildLifetimeToParent(cmd.Process)
-
-	if havePrevious {
-		// Subprocess already alive — this spawn is just a dedupe-trigger.
-		go func(c *exec.Cmd) { _, _ = c.Process.Wait() }(cmd)
-		return nil
-	}
-
-	a.terminalsCmd = cmd
-	go func(c *exec.Cmd) {
-		_, _ = c.Process.Wait()
-		a.terminalsMu.Lock()
-		if a.terminalsCmd == c {
-			a.terminalsCmd = nil
-		}
-		a.terminalsMu.Unlock()
-	}(cmd)
-
-	return nil
 }
 
 // ─── Plain-launch helper (no harness splice) ──────────────────────────────

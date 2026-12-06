@@ -6,7 +6,7 @@ GetFreshness - Read the shown session's quick check, maximum fetch age and idle 
 GetPeriodicSync - Read the shown session's quick check interval.
 GetStartupSnapshot - Load the initial config, nesting and event watermark together.
 GetStartupTiming - Read timing marks for the current startup.
-GetWindowMode - Select the main, remote, terminal or host-management view.
+GetWindowMode - Select the main or remote view.
 IsFirstRun - Decide whether to show onboarding.
 MarkStartup - Record a renderer startup milestone.
 SetAutostart - Enable or disable launching Gitbox at login.
@@ -21,7 +21,6 @@ SetCloneLayout - Save where an opened clone shows: beside the list, on its own p
 SetCloneSplit - Save how much of the width the list takes beside an opened clone.
 SetHistoryDetail - Save where and how big the History shows a version's detail.
 SetWindowAway - Report whether the window is hidden, unfocused or without input.
-ShowWindow - Reveal the window after the renderer applies its layout.
 TitleBarDoubleClick - Zoom, fill, minimise or keep the window as the macOS title bar setting says.
 
 # Configuration, onboarding and clone roots
@@ -136,10 +135,9 @@ OpenInBrowser - Open an external link through the link confirmation flow.
 OpenInExplorer - Reveal a local path in the file manager.
 OpenProfile - Launch a terminal profile at a selected path.
 OpenRepoInBrowser - Open a repository's provider page through the link confirmation flow.
-OpenTerminalsManagerWindow - Show the standalone terminal profile manager.
 RedetectProfiles - Detect terminals and shells and return the refreshed config.
 RefreshAIHarnesses - Refresh available harnesses where the clone workflows run.
-SaveTerminalProfilesDTO - Persist terminal apps, shells and profiles from the terminal manager.
+SaveTerminalProfilesDTO - Persist terminal apps, shells and profiles from the Terminals page of a local session.
 
 # Remote hosts and windows
 AddRemote - Save a new SSH host in the remote host list.

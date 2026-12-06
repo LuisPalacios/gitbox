@@ -81,15 +81,16 @@ func TestConfigChangedConflict(t *testing.T) {
 	}
 }
 
-// TestFilePrefsUpdateUnderLock: a preference store on the file (the
-// terminals window) racing domain saves keeps every change (#241).
+// TestFilePrefsUpdateUnderLock: a preference store on the file (a remote
+// window) racing domain saves keeps every change (#241).
 func TestFilePrefsUpdateUnderLock(t *testing.T) {
-	// Start the launcher editor in a second process. Both processes have already
-	// loaded the same file before either begins writing.
+	// Save terminal profiles from a second process with a store on the file.
+	// Both processes have already loaded the same file before either begins
+	// writing.
 	const envPath = "GITBOX_TEST_TERMINALS_CONFIG"
 	if path := os.Getenv(envPath); path != "" {
 		child := newTestApp(withCfgPath(path))
-		child.useOwnPrefsFile()
+		child.prefs = newFilePrefs(path)
 		fmt.Println("ready")
 		if _, err := io.ReadAll(os.Stdin); err != nil {
 			t.Fatal(err)

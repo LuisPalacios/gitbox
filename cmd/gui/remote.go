@@ -1100,8 +1100,8 @@ func (a *App) RemoveRemote(alias string) RemoteResultDTO {
 // which opens it as a tab beside its own; otherwise in the process that
 // owns it, or in the main window, reached through its single-instance lock
 // with --open-session; otherwise in a window of its own: a new GitboxApp
-// process, spawned like the terminals manager but independent of this one. It gets no --parent-pid and this window's
-// shutdown leaves it running. A second Connect reaches the single-instance
+// process, independent of this one: this window's shutdown leaves it
+// running. A second Connect reaches the single-instance
 // lock of that alias, which focuses the open window.
 func (a *App) ConnectRemote(alias string) RemoteResultDTO { return a.connectRemote(alias, dialSSH) }
 
@@ -1181,8 +1181,8 @@ func (a *App) ShowLocalWindow() RemoteResultDTO {
 }
 
 // startWindow starts this binary with args, independent of this process.
-// No git.HideWindow: the child is a Wails GUI, and SW_HIDE would start its
-// window hidden (see OpenTerminalsManagerWindow).
+// No git.HideWindow: the child is a Wails GUI, and SW_HIDE would translate
+// through STARTUPINFO and start its window hidden.
 var startWindow = func(args []string) error {
 	exe, err := os.Executable()
 	if err != nil {

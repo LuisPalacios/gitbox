@@ -805,12 +805,6 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     } catch (e) { console.error(e); }
   }
 
-  // watchProfiles calls reload when the Go side re-synced the terminal
-  // profiles (the terminals window).
-  function watchProfiles(reload: () => void) {
-    onEvent('profiles:reloaded', () => { reload(); });
-  }
-
   // noteDisconnect marks a Fetch all that was running when a remote
   // window's connection dropped.
   function noteDisconnect() {
@@ -941,7 +935,8 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     }
   }
 
-  // reloadConfigFromDisk re-reads the config alone (the terminals window).
+  // reloadConfigFromDisk re-reads the config alone (the Terminals page,
+  // after a re-detection).
   async function reloadConfigFromDisk() {
     await bridge.reloadConfig();
     const snapshot = await bridge.getStartupSnapshot();
@@ -1300,7 +1295,6 @@ export function createSessionController({ bridge, subscribe, host, stores }: Ses
     startFresh,
     listen,
     loadRemoteTint,
-    watchProfiles,
     runFetchAll,
     executePullAll,
     failPullAll,

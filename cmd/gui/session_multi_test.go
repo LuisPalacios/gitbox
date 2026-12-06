@@ -127,13 +127,10 @@ func TestTabsAreTheMainWindowDefault(t *testing.T) {
 	if _, err := a.OpenSession("remote:nope"); codeOf(err) != "remote.unknown_alias" {
 		t.Errorf("opening an unconfigured remote in the main window = %v, want remote.unknown_alias", err)
 	}
-	for _, mode := range []string{"remote", "terminals"} {
-		a.windowMode = mode
-		if a.MultiSessionEnabled() || a.presenceOwner().MultiSession {
-			t.Errorf("the %s window reports tabs", mode)
-		}
-	}
 	a.windowMode = "remote"
+	if a.MultiSessionEnabled() || a.presenceOwner().MultiSession {
+		t.Error("the remote window reports tabs")
+	}
 	_, err := a.OpenSession("remote:r1")
 	if codeOf(err) != "session.unknown" || !isWindowJSON(a.formatError(err)) {
 		t.Errorf("opening remote:r1 in a window without tabs = %v (%v), want session.unknown with its code", err, a.formatError(err))

@@ -373,7 +373,7 @@ func TestOwnerArgs(t *testing.T) {
 		{test, config.PresenceOwner{LockID: remoteLockID("my.box", true)}, remoteWindowArgs("my.box", true, "/tmp/test/gitbox.json")},
 		{test, config.PresenceOwner{LockID: remoteLockID("my", false)}, nil},
 		{test, config.PresenceOwner{LockID: mainLockID(false)}, nil},
-		{prod, config.PresenceOwner{LockID: terminalsLock}, nil},
+		{prod, config.PresenceOwner{LockID: mainLock + ".terminals"}, nil},
 		{prod, config.PresenceOwner{LockID: remoteLockID("-oProxyCommand=x", false)}, nil},
 		{prod, config.PresenceOwner{}, nil},
 	} {

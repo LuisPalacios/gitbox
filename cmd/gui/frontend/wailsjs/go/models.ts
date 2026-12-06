@@ -2647,6 +2647,7 @@ export namespace main {
 	    sharedPrefs: boolean;
 	    savesLayout: boolean;
 	    sshLaunch: boolean;
+	    terminalProfiles: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new SessionCapabilities(source);
@@ -2666,6 +2667,7 @@ export namespace main {
 	        this.sharedPrefs = source["sharedPrefs"];
 	        this.savesLayout = source["savesLayout"];
 	        this.sshLaunch = source["sshLaunch"];
+	        this.terminalProfiles = source["terminalProfiles"];
 	    }
 	}
 	export class SessionDTO {

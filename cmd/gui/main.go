@@ -62,11 +62,6 @@ func main() {
 	// its own). Additional startup options include:
 	//   --print-timing      : print observed startup milestones in milliseconds.
 	//   --test-mode         : route config through a temp dir for the test fixture.
-	//   --terminals-window  : run as the dedicated Terminals editor sub-process
-	//                         (issue #69 — opens the Profile manager in its
-	//                         own OS window so the editor can scroll on its
-	//                         own and the parent window stays interactive).
-	parentPID := 0
 	testLaunch := false
 	// --remote <alias> runs this process as the window of one remote
 	// (#239); see runRemoteWindow.
@@ -105,22 +100,10 @@ func main() {
 		if arg == "--print-timing" {
 			app.timing.print = true
 		}
-		if arg == "--terminals-window" {
-			app.windowMode = "terminals"
-		}
 		// --experimental-remote is retired (#336): remote mode is always
 		// on, and the argument is ignored so old shortcuts keep working.
 		// --multi-session is retired the same way (#389): the main window
 		// shows its sessions as tabs by default.
-		// --parent-pid=<PID> tells the Manager subprocess which GitboxApp.exe
-		// to watch. When that PID disappears, the watcher self-terminates
-		// — the safety net so the Manager can never outlive its parent
-		// regardless of how the parent died (issue #69).
-		if after, ok := strings.CutPrefix(arg, "--parent-pid="); ok {
-			if v, err := strconv.Atoi(after); err == nil {
-				parentPID = v
-			}
-		}
 	}
 
 	if remoteArgs.alias != "" {
@@ -128,33 +111,19 @@ func main() {
 		return
 	}
 	// A remote window in test mode reads the remotes of the test window
-	// that started it (--prefs-file) instead of a fixture; the main and
-	// Terminals windows prepare their own, unless a running test window of
-	// the same kind is going to receive this launch (#462).
+	// that started it (--prefs-file) instead of a fixture; the main window
+	// prepares its own, unless a running test window is going to receive
+	// this launch (#462).
 	if testLaunch {
-		kind, lockID := config.TestWindowMain, mainLockID(true)
-		if app.windowMode == "terminals" {
-			kind, lockID = config.TestWindowTerminals, terminalsLock
-		}
-		forward, err := app.prepareTestLaunch(kind)
+		forward, err := app.prepareTestLaunch(config.TestWindowMain)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "error: %v\n", err)
 			os.Exit(1)
 		}
 		if forward {
-			forwardLaunch(lockID)
+			forwardLaunch(mainLockID(true))
 			return
 		}
-	}
-
-	if app.windowMode == "terminals" {
-		// Watcher fires within ms of parent death on Windows
-		// (WaitForSingleObject) and within ~1s on macOS (signal-0 poll).
-		// Linux relies on PR_SET_PDEATHSIG set by the parent when it
-		// spawned us; this watcher is a no-op there.
-		go watchParent(parentPID)
-		runTerminalsWindow(app)
-		return
 	}
 	app.rememberMainLaunch(os.Args[1:], remoteArgs)
 
@@ -231,83 +200,6 @@ func main() {
 	})
 	if err != nil {
 		println("Error:", err.Error())
-	}
-}
-
-// runTerminalsWindow runs the dedicated Terminals manager subprocess
-// (issue #69). It reuses the same App struct + frontend bundle as the main
-// window, but:
-//   - Uses a distinct SingleInstanceLock id so it can coexist with the main
-//     gitbox process (and so launching a second Manager focuses the first
-//     instead of opening a duplicate).
-//   - Skips the default-window bootstrapping in domReady (no editor sync,
-//     no workspace discovery, no probe loops) — App.domReady checks
-//     a.windowMode and short-circuits when set to "terminals".
-//   - Opens a smaller window sized for the editor.
-//   - Writes only client preferences, through a store of its own
-//     (useOwnPrefsFile), so it never writes back the stale accounts, roots
-//     or preferences it loaded at launch (#240).
-//
-// The frontend reads a.GetWindowMode() on mount and renders only the
-// TerminalsModal contents in this mode (everything else is gated off).
-func runTerminalsWindow(app *App) {
-	app.useOwnPrefsFile()
-	const (
-		w, h       = 980, 720
-		minW, minH = 700, 480
-	)
-	err := wails.Run(&options.App{
-		Title:     "gitbox · Terminals",
-		Width:     w,
-		Height:    h,
-		MinWidth:  minW,
-		MinHeight: minH,
-		// StartHidden prevents the dark-empty-webview flash users see before
-		// Svelte mounts and paints the editor (issue #69 user feedback).
-		// domReady reveals the window once syncProfiles has populated the
-		// detected lists and the DOM is ready to render.
-		StartHidden: true,
-		// HideWindowOnClose makes the X button hide the editor instead of
-		// quitting the subprocess. Re-opening the Manager from the parent
-		// then takes the SingleInstanceLock fast-path
-		// (OnSecondInstanceLaunch → WindowShow) and appears instantly,
-		// instead of paying the full Wails+webview cold-start every time
-		// (issue #69 user feedback — close-then-reopen on Win/Linux
-		// flashed an init window before the real window finally arrived
-		// 1-2s later). The parent's shutdown still kills the subprocess
-		// so the user can't end up with an orphan when they quit gitbox.
-		HideWindowOnClose: true,
-		AssetServer: &assetserver.Options{
-			Assets: assets,
-		},
-		BackgroundColour: &options.RGBA{R: 9, G: 9, B: 11, A: 255},
-		SingleInstanceLock: &options.SingleInstanceLock{
-			UniqueId: terminalsLock,
-			OnSecondInstanceLaunch: func(_ options.SecondInstanceData) {
-				if app.ctx == nil {
-					return
-				}
-				// Re-detect before showing so a Manager window that
-				// was hidden 10 minutes ago doesn't show stale data
-				// after the user installed a new shell or edited
-				// wezterm.lua. Then nudge the frontend to reload from
-				// disk and reveal the window.
-				app.syncProfiles()
-				emit(app.newOperation(), "profiles:reloaded", any(nil))
-				wailsrt.WindowUnminimise(app.ctx)
-				wailsrt.WindowShow(app.ctx)
-			},
-		},
-		OnStartup:      app.startup,
-		OnShutdown:     app.shutdown,
-		OnDomReady:     app.domReady,
-		ErrorFormatter: app.formatError,
-		Bind: []any{
-			app,
-		},
-	})
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "terminals window: %v\n", err)
 	}
 }
 

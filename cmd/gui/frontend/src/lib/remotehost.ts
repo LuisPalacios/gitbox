@@ -11,7 +11,7 @@
 export type RemoteHost = { editors: string[]; editor: string } | null;
 
 // The reason a launcher is off in a remote window, or '' when it works.
-export type RemoteOff = '' | 'unavailable' | 'editor' | 'chosen';
+export type RemoteOff = '' | 'unavailable' | 'editor' | 'chosen' | 'terminals';
 
 // hostFromState turns the remote state of a remote window into its host.
 export function hostFromState(state: { remoteEditors?: string[] | null; editor?: string | null } | null | undefined): RemoteHost {
@@ -50,12 +50,20 @@ export function unavailableOff(host: RemoteHost): RemoteOff {
   return host ? 'unavailable' : '';
 }
 
+// terminalsOff: terminal profiles belong to this computer, so a session
+// without terminalProfiles (one that shows a remote host) does not open the
+// Terminals manager (#598).
+export function terminalsOff(capabilities: { terminalProfiles: boolean }): RemoteOff {
+  return capabilities.terminalProfiles ? '' : 'terminals';
+}
+
 // offTip is the catalog key of the tooltip of a control that is off.
 export function offTip(off: RemoteOff): string {
   switch (off) {
     case 'editor': return 'remote.editorNoRemoteTip';
     case 'chosen': return 'remote.editorNotChosenTip';
     case 'unavailable': return 'remote.notAvailableTip';
+    case 'terminals': return 'remote.terminalsLocalTip';
   }
   return '';
 }

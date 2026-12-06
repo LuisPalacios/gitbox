@@ -102,7 +102,7 @@ VS Code and VS Code Insiders open host folders and workspace files with `code --
 
 ### Terminals
 
-A terminal profile opens a local terminal that runs:
+The profiles are this computer's: a host's tab or window keeps **Preferences → Tools → Terminals → Manager** off, and the **This computer** tab edits them. A terminal profile opens a local terminal that runs:
 
 ```text
 ssh -t -- my-server 'cd -- '\''/srv/my repo'\'' && exec "$SHELL" -l'

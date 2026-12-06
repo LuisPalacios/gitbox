@@ -24,7 +24,7 @@ func launchedIn(t *testing.T, path, mode, alias string) (*App, *recordingSink) {
 // Each auxiliary window keeps its own session.
 func TestMultiSessionFollowsTheWindow(t *testing.T) {
 	for _, view := range []string{"", viewTabs, viewPill, "windows", "compact"} {
-		for _, mode := range []string{"", "remote", "terminals"} {
+		for _, mode := range []string{"", "remote"} {
 			a := newTestApp()
 			a.windowMode = mode
 			a.loadViewMode(view)

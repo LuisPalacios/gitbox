@@ -1,33 +1,23 @@
 <script lang="ts">
-  // TerminalsModal — modal dialog that owns the v2.1 Terminal Profile editor
-  // (issue #69). Replaces the inline expandable Gear-panel section: the
-  // Profile table can grow to 20+ rows on a developer host (Windows
-  // Terminal × N WT profiles + WezTerm × launch_menu entries + composed
-  // terminal × shell pairs) and embedding that vertically inside the
-  // settings panel made the panel itself unscrollable. Modal body has its
-  // own overflow.
+  // The Terminals manager (#69, #598): the editor of this computer's
+  // terminal profiles, a page of the content view opened from Preferences ›
+  // Terminals. Its back action returns to Preferences. The Profile table can
+  // grow to 20+ rows on a developer host (Windows Terminal × N WT profiles +
+  // WezTerm × launch_menu entries + composed terminal × shell pairs), so
+  // the body scrolls on its own under a fixed header and toolbar.
 
-  import type { TerminalAppInfo, ShellInfo, TerminalProfileInfo } from './types';
-  import { bridge } from './bridge';
-  import { fade, slide } from 'svelte/transition';
-  import { dismiss } from './dismiss';
-  import BrandIcon, { terminalLogo } from './BrandIcon.svelte';
-  import { t, type Vars } from './i18n';
-  import Rich from './Rich.svelte';
+  import type { TerminalAppInfo, ShellInfo, TerminalProfileInfo } from '../../types';
+  import { bridge } from '../../bridge';
+  import BrandIcon, { terminalLogo } from '../../BrandIcon.svelte';
+  import { t, type Vars } from '../../i18n';
+  import Rich from '../../Rich.svelte';
 
-  export let open = false;
-  // mode='overlay' renders the editor as an in-app modal with a scrim
-  // (the original behaviour). mode='window' assumes the host is a
-  // dedicated OS window (the GitboxApp.exe --terminals-window sub-process)
-  // and skips the overlay/close-button — the OS window chrome already
-  // provides the close affordance.
-  export let mode: 'overlay' | 'window' = 'overlay';
   export let apps: TerminalAppInfo[] = [];
   export let shells: ShellInfo[] = [];
   export let profiles: TerminalProfileInfo[] = [];
   export let onSave: (apps: TerminalAppInfo[], shells: ShellInfo[], profiles: TerminalProfileInfo[]) => Promise<void>;
-  export let onConfigReloaded: () => void = () => {};
-  export let onClose: () => void = () => {};
+  export let onConfigReloaded: () => void | Promise<void> = () => {};
+  export let onBack: () => void;
 
   let busy = false;
   // Status line after an action: a catalog key plus its placeholders, so it
@@ -195,7 +185,7 @@
     statusKey = '';
     try {
       await bridge.redetectProfiles();
-      onConfigReloaded();
+      await onConfigReloaded();
       statusKey = 'terminals.redetected';
       statusVars = {};
     } catch (e: any) {
@@ -211,227 +201,195 @@
     node.focus();
   }
 
-  function close() {
+  // Escape leaves an open edit or add row first, then the page.
+  function onKey(event: KeyboardEvent) {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
     if (addDraft) addDraft = null;
-    if (editingId) editingId = null;
-    onClose();
+    else if (editingId) editingId = null;
+    else onBack();
   }
 </script>
 
-{#if open}
-  <div
-    class:overlay={mode === 'overlay'}
-    class:tp-window-host={mode === 'window'}
-    use:dismiss={mode === 'overlay' ? close : undefined}
-    transition:fade={{ duration: 120 }}
-  >
-    <div
-      class="modal modal-tprofiles"
-      class:tp-modal-window={mode === 'window'}
-      role="dialog"
-      aria-modal="true"
-      transition:slide={{ duration: 180 }}
-    >
-      {#if mode === 'overlay'}
-        <div class="modal-head">
-          <h3>{$t('terminals.title')}</h3>
-          <button class="btn-x" on:click={close} aria-label={$t('common.close')}>&#10005;</button>
-        </div>
-      {/if}
-      <!-- Toolbar lives outside .tp-body so the scrollable area cannot
-           render under it (issue #69 user feedback — sticky-inside-scroller
-           let rows bleed behind the buttons). -->
-      <div class="tp-toolbar">
-        <button class="tp-btn" type="button" on:click={redetect} disabled={busy}>{$t('terminals.redetect')}</button>
-        <button class="tp-btn" type="button" on:click={startAdd} disabled={busy || !!addDraft}>{$t('terminals.addProfile')}</button>
-        {#if statusKey}
-          <span class="tp-status">{$t(statusKey, statusVars)}</span>
-        {/if}
-      </div>
-      <div class="modal-body tp-body">
-        {#if missingModern}
-          <div class="tp-banner" role="status">
-            <Rich key="terminals.modernBanner" />
-          </div>
-        {/if}
-        <h4 class="tp-h4 tp-h4-first">{$t('terminals.detectedTerminals')}</h4>
-        {#if draftApps.length === 0}
-          <p class="tp-empty"><Rich key="terminals.noApps" /></p>
-        {:else}
-          <table class="tp-table tp-table-rotw">
-            <thead><tr><th>{$t('terminals.colName')}</th><th>{$t('terminals.colCommand')}</th></tr></thead>
-            <tbody>
-              {#each draftApps as app (app.id)}
-                <tr>
-                  <td><span class="tp-named"><BrandIcon name={terminalLogo(app.id)} size={22} />{app.name}</span></td>
-                  <td class="tp-mono">{app.command}</td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-        {/if}
-
-        <h4 class="tp-h4">{$t('terminals.detectedShells')}</h4>
-        {#if draftShells.length === 0}
-          <p class="tp-empty">{$t('terminals.noShells')}</p>
-        {:else}
-          <table class="tp-table tp-table-rotw">
-            <thead><tr><th>{$t('terminals.colName')}</th><th>{$t('terminals.colCommand')}</th><th>{$t('terminals.colArgs')}</th></tr></thead>
-            <tbody>
-              {#each draftShells as shell (shell.id)}
-                <tr>
-                  <td>{shell.name}</td>
-                  <td class="tp-mono">{shell.command}</td>
-                  <td class="tp-mono">{(shell.args || []).join(' ')}</td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-        {/if}
-
-        <h4 class="tp-h4">{$t('terminals.profiles')}</h4>
-        {#if draftProfiles.length === 0 && !addDraft}
-          <p class="tp-empty"><Rich key="terminals.noProfiles" /></p>
-        {:else}
-          <table class="tp-table">
-            <thead>
-              <tr>
-                <th class="tp-th-icon" title={$t('terminals.defaultTip')}>●</th>
-                <th class="tp-th-icon" title={$t('terminals.preferredTip')}>★</th>
-                <th>{$t('terminals.colName')}</th>
-                <th>{$t('terminals.colTerminal')}</th>
-                <th>{$t('terminals.colShell')}</th>
-                <th class="tp-th-icon" title={$t('terminals.hiddenTip')}>👁</th>
-                <th class="tp-th-actions">{$t('terminals.colActions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {#each draftProfiles as p (p.id)}
-                <tr class:tp-row-hidden={p.hidden}>
-                  <td class="tp-td-icon">
-                    <input type="radio" name="tp-default" checked={p.default} disabled={busy} on:change={() => setDefault(p.id)} />
-                  </td>
-                  <td class="tp-td-icon">
-                    <button class="tp-icon-btn" class:tp-on={p.preferred} type="button" disabled={busy} on:click={() => togglePreferred(p.id)} title={$t('terminals.togglePreferred')}>★</button>
-                  </td>
-                  {#if editingId === p.id}
-                    <td><input class="tp-input" bind:value={editName} placeholder={$t('terminals.colName')} /></td>
-                    <td>
-                      <select class="tp-input" bind:value={editTerminal}>
-                        {#each draftApps as a (a.id)}
-                          <option value={a.id}>{a.name}</option>
-                        {/each}
-                      </select>
-                    </td>
-                    <td>
-                      <select class="tp-input" bind:value={editShell}>
-                        {#if !isWindows}
-                          <option value="">{$t('terminals.loginShellOption')}</option>
-                        {/if}
-                        {#each draftShells as s (s.id)}
-                          <option value={s.id}>{s.name}</option>
-                        {/each}
-                      </select>
-                    </td>
-                    <td class="tp-td-icon">
-                      <button class="tp-icon-btn" type="button" disabled={busy} on:click={() => toggleHidden(p.id)} title={$t('terminals.toggleHidden')}>{p.hidden ? '🙈' : '👁'}</button>
-                    </td>
-                    <td class="tp-actions">
-                      <button class="tp-btn tp-btn-small" type="button" disabled={busy} on:click={saveEdit}>{$t('common.save')}</button>
-                      <button class="tp-btn tp-btn-small tp-btn-ghost" type="button" disabled={busy} on:click={cancelEdit}>{$t('common.cancel')}</button>
-                    </td>
-                  {:else}
-                    <td><span class="tp-named"><BrandIcon name={terminalLogo(p.terminal, p.shell)} size={22} />{p.name}</span></td>
-                    <td class="tp-cell-dim">{appName(p.terminal)}</td>
-                    <td class="tp-cell-dim">{shellName(p.shell)}</td>
-                    <td class="tp-td-icon">
-                      <button class="tp-icon-btn" type="button" disabled={busy} on:click={() => toggleHidden(p.id)} title={$t('terminals.toggleHidden')}>{p.hidden ? '🙈' : '👁'}</button>
-                    </td>
-                    <td class="tp-actions">
-                      <button class="tp-icon-btn" type="button" disabled={busy} on:click={() => startEdit(p)} title={$t('terminals.edit')}>✎</button>
-                      {#if p.source === 'user'}
-                        <button class="tp-icon-btn tp-icon-danger" type="button" disabled={busy} on:click={() => deleteProfile(p)} title={$t('common.delete')}>🗑</button>
-                      {/if}
-                    </td>
-                  {/if}
-                </tr>
-              {/each}
-              {#if addDraft}
-                <tr class="tp-row-add">
-                  <td class="tp-td-icon">—</td>
-                  <td class="tp-td-icon">—</td>
-                  <td><input class="tp-input" bind:value={addDraft.name} placeholder={$t('terminals.displayName')} use:focusOnMount /></td>
-                  <td>
-                    <select class="tp-input" bind:value={addDraft.terminal}>
-                      {#each draftApps as a (a.id)}
-                        <option value={a.id}>{a.name}</option>
-                      {/each}
-                    </select>
-                  </td>
-                  <td>
-                    <select class="tp-input" bind:value={addDraft.shell}>
-                      {#if !isWindows}
-                        <option value="">{$t('terminals.loginShellOption')}</option>
-                      {/if}
-                      {#each draftShells as s (s.id)}
-                        <option value={s.id}>{s.name}</option>
-                      {/each}
-                    </select>
-                  </td>
-                  <td class="tp-td-icon">—</td>
-                  <td class="tp-actions">
-                    <button class="tp-btn tp-btn-small" type="button" disabled={busy || !addDraft.name.trim() || !addDraft.terminal || (isWindows && !addDraft.shell)} on:click={saveAdd}>{$t('common.add')}</button>
-                    <button class="tp-btn tp-btn-small tp-btn-ghost" type="button" disabled={busy} on:click={cancelAdd}>{$t('common.cancel')}</button>
-                  </td>
-                </tr>
-              {/if}
-            </tbody>
-          </table>
-        {/if}
-      </div>
-    </div>
+<!-- svelte-ignore a11y-no-static-element-interactions -->
+<div class="tp-page" on:keydown={onKey}>
+  <header class="tp-head">
+    <button type="button" class="tp-back" on:click={onBack}><span aria-hidden="true">←</span> {$t('prefs.title')}</button>
+    <h2 class="tp-title">{$t('terminals.title')}</h2>
+  </header>
+  <!-- Toolbar lives outside .tp-body so the scrollable area cannot
+       render under it (issue #69 user feedback — sticky-inside-scroller
+       let rows bleed behind the buttons). -->
+  <div class="tp-toolbar">
+    <button class="tp-btn" type="button" on:click={redetect} disabled={busy}>{$t('terminals.redetect')}</button>
+    <button class="tp-btn" type="button" on:click={startAdd} disabled={busy || !!addDraft}>{$t('terminals.addProfile')}</button>
+    {#if statusKey}
+      <span class="tp-status">{$t(statusKey, statusVars)}</span>
+    {/if}
   </div>
-{/if}
+  <div class="tp-body">
+    {#if missingModern}
+      <div class="tp-banner" role="status">
+        <Rich key="terminals.modernBanner" />
+      </div>
+    {/if}
+    <h4 class="tp-h4 tp-h4-first">{$t('terminals.detectedTerminals')}</h4>
+    {#if draftApps.length === 0}
+      <p class="tp-empty"><Rich key="terminals.noApps" /></p>
+    {:else}
+      <table class="tp-table tp-table-rotw">
+        <thead><tr><th>{$t('terminals.colName')}</th><th>{$t('terminals.colCommand')}</th></tr></thead>
+        <tbody>
+          {#each draftApps as app (app.id)}
+            <tr>
+              <td><span class="tp-named"><BrandIcon name={terminalLogo(app.id)} size={22} />{app.name}</span></td>
+              <td class="tp-mono">{app.command}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    {/if}
+
+    <h4 class="tp-h4">{$t('terminals.detectedShells')}</h4>
+    {#if draftShells.length === 0}
+      <p class="tp-empty">{$t('terminals.noShells')}</p>
+    {:else}
+      <table class="tp-table tp-table-rotw">
+        <thead><tr><th>{$t('terminals.colName')}</th><th>{$t('terminals.colCommand')}</th><th>{$t('terminals.colArgs')}</th></tr></thead>
+        <tbody>
+          {#each draftShells as shell (shell.id)}
+            <tr>
+              <td>{shell.name}</td>
+              <td class="tp-mono">{shell.command}</td>
+              <td class="tp-mono">{(shell.args || []).join(' ')}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    {/if}
+
+    <h4 class="tp-h4">{$t('terminals.profiles')}</h4>
+    {#if draftProfiles.length === 0 && !addDraft}
+      <p class="tp-empty"><Rich key="terminals.noProfiles" /></p>
+    {:else}
+      <table class="tp-table">
+        <thead>
+          <tr>
+            <th class="tp-th-icon" title={$t('terminals.defaultTip')}>●</th>
+            <th class="tp-th-icon" title={$t('terminals.preferredTip')}>★</th>
+            <th>{$t('terminals.colName')}</th>
+            <th>{$t('terminals.colTerminal')}</th>
+            <th>{$t('terminals.colShell')}</th>
+            <th class="tp-th-icon" title={$t('terminals.hiddenTip')}>👁</th>
+            <th class="tp-th-actions">{$t('terminals.colActions')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each draftProfiles as p (p.id)}
+            <tr class:tp-row-hidden={p.hidden}>
+              <td class="tp-td-icon">
+                <input type="radio" name="tp-default" checked={p.default} disabled={busy} on:change={() => setDefault(p.id)} />
+              </td>
+              <td class="tp-td-icon">
+                <button class="tp-icon-btn" class:tp-on={p.preferred} type="button" disabled={busy} on:click={() => togglePreferred(p.id)} title={$t('terminals.togglePreferred')}>★</button>
+              </td>
+              {#if editingId === p.id}
+                <td><input class="tp-input" bind:value={editName} placeholder={$t('terminals.colName')} /></td>
+                <td>
+                  <select class="tp-input" bind:value={editTerminal}>
+                    {#each draftApps as a (a.id)}
+                      <option value={a.id}>{a.name}</option>
+                    {/each}
+                  </select>
+                </td>
+                <td>
+                  <select class="tp-input" bind:value={editShell}>
+                    {#if !isWindows}
+                      <option value="">{$t('terminals.loginShellOption')}</option>
+                    {/if}
+                    {#each draftShells as s (s.id)}
+                      <option value={s.id}>{s.name}</option>
+                    {/each}
+                  </select>
+                </td>
+                <td class="tp-td-icon">
+                  <button class="tp-icon-btn" type="button" disabled={busy} on:click={() => toggleHidden(p.id)} title={$t('terminals.toggleHidden')}>{p.hidden ? '🙈' : '👁'}</button>
+                </td>
+                <td class="tp-actions">
+                  <button class="tp-btn tp-btn-small" type="button" disabled={busy} on:click={saveEdit}>{$t('common.save')}</button>
+                  <button class="tp-btn tp-btn-small tp-btn-ghost" type="button" disabled={busy} on:click={cancelEdit}>{$t('common.cancel')}</button>
+                </td>
+              {:else}
+                <td><span class="tp-named"><BrandIcon name={terminalLogo(p.terminal, p.shell)} size={22} />{p.name}</span></td>
+                <td class="tp-cell-dim">{appName(p.terminal)}</td>
+                <td class="tp-cell-dim">{shellName(p.shell)}</td>
+                <td class="tp-td-icon">
+                  <button class="tp-icon-btn" type="button" disabled={busy} on:click={() => toggleHidden(p.id)} title={$t('terminals.toggleHidden')}>{p.hidden ? '🙈' : '👁'}</button>
+                </td>
+                <td class="tp-actions">
+                  <button class="tp-icon-btn" type="button" disabled={busy} on:click={() => startEdit(p)} title={$t('terminals.edit')}>✎</button>
+                  {#if p.source === 'user'}
+                    <button class="tp-icon-btn tp-icon-danger" type="button" disabled={busy} on:click={() => deleteProfile(p)} title={$t('common.delete')}>🗑</button>
+                  {/if}
+                </td>
+              {/if}
+            </tr>
+          {/each}
+          {#if addDraft}
+            <tr class="tp-row-add">
+              <td class="tp-td-icon">—</td>
+              <td class="tp-td-icon">—</td>
+              <td><input class="tp-input" bind:value={addDraft.name} placeholder={$t('terminals.displayName')} use:focusOnMount /></td>
+              <td>
+                <select class="tp-input" bind:value={addDraft.terminal}>
+                  {#each draftApps as a (a.id)}
+                    <option value={a.id}>{a.name}</option>
+                  {/each}
+                </select>
+              </td>
+              <td>
+                <select class="tp-input" bind:value={addDraft.shell}>
+                  {#if !isWindows}
+                    <option value="">{$t('terminals.loginShellOption')}</option>
+                  {/if}
+                  {#each draftShells as s (s.id)}
+                    <option value={s.id}>{s.name}</option>
+                  {/each}
+                </select>
+              </td>
+              <td class="tp-td-icon">—</td>
+              <td class="tp-actions">
+                <button class="tp-btn tp-btn-small" type="button" disabled={busy || !addDraft.name.trim() || !addDraft.terminal || (isWindows && !addDraft.shell)} on:click={saveAdd}>{$t('common.add')}</button>
+                <button class="tp-btn tp-btn-small tp-btn-ghost" type="button" disabled={busy} on:click={cancelAdd}>{$t('common.cancel')}</button>
+              </td>
+            </tr>
+          {/if}
+        </tbody>
+      </table>
+    {/if}
+  </div>
+</div>
 
 
 <style>
-  /* Modal scaffolding mirrors .overlay / .modal / .modal-head / .modal-body
-     conventions in App.svelte so theme tokens stay consistent. */
-
-  .modal-tprofiles {
-    width: min(960px, 96vw);
-    max-height: 88vh;
-    display: flex;
-    flex-direction: column;
-    min-height: 0;          /* allow inner flex child to shrink + scroll */
-  }
-  .modal-tprofiles :global(.modal-head) {
+  /* The page fills the content view like Preferences (#475): a fixed
+     header and toolbar over a body that scrolls on its own. */
+  .tp-page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .tp-head {
     flex: 0 0 auto;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 4px 24px 12px; border-bottom: 1px solid var(--border);
   }
-
-  /* Window mode: the host is an OS-native window already, so let the
-     editor fill the whole viewport. Removes the modal "card" framing
-     since there's no scrim to contrast against. */
-  .tp-window-host {
-    position: fixed;
-    inset: 0;
-    background: var(--bg-base);
-    overflow: hidden;
-    z-index: 1;
+  .tp-back {
+    padding: 4px 10px; font: inherit; font-size: 12px; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--border-hover); background: transparent; color: var(--text-primary);
   }
-  .tp-modal-window {
-    width: 100% !important;
-    max-width: none !important;
-    height: 100% !important;
-    max-height: none !important;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-  }
+  .tp-back:hover { background: var(--bg-hover); }
+  .tp-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--text-primary); }
 
   .tp-body {
     overflow-y: auto;
-    padding: 12px 16px 16px;
+    padding: 12px 24px 16px;
     flex: 1 1 auto;
     min-height: 0;          /* mandatory for the auto-overflow child to scroll */
   }
@@ -442,8 +400,7 @@
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-    background: var(--bg-card);
-    padding: 10px 16px;
+    padding: 10px 24px;
     border-bottom: 1px solid var(--border);
   }
   .tp-status { font-size: 11px; color: var(--text-dim); margin-left: 4px; }

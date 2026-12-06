@@ -302,6 +302,7 @@ export interface SessionCapabilities {
   sharedPrefs: boolean;
   savesLayout: boolean;
   sshLaunch: boolean;
+  terminalProfiles: boolean;
 }
 
 export interface SessionDTO {
@@ -381,7 +382,6 @@ export interface EventPayloads {
   "harnesses:updated": AIHarnessEntry[] | null;
   "network:state": networkStateDTO;
   "pr:refreshed": PRAccountUpdateDTO;
-  "profiles:reloaded": null;
   "pull:alldone": pullAllDoneDTO;
   "pull:allstart": pullAllStartDTO;
   "pull:done": pullDoneDTO;

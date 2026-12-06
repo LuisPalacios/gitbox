@@ -6,7 +6,6 @@ import (
 	"go/parser"
 	"go/token"
 	"io"
-	"os/exec"
 	"reflect"
 	"slices"
 	"strings"
@@ -16,12 +15,11 @@ import (
 	"github.com/LuisPalacios/gitbox/pkg/update"
 )
 
-// shellParts are the types only a window builds: the App itself, the
-// updater's recovery and the terminals window's process.
+// shellParts are the types only a window builds: the App itself and the
+// updater's recovery.
 var shellParts = map[reflect.Type]string{
 	reflect.TypeFor[App]():             "App",
 	reflect.TypeFor[update.Recovery](): "update.Recovery",
-	reflect.TypeFor[exec.Cmd]():        "exec.Cmd",
 }
 
 // windowGeometry names the other shell part: a window position held by the
@@ -103,8 +101,8 @@ func reachedShellParts(v reflect.Value) []string {
 
 // TestServerBuildsNoShellParts: gitbox-server serves a session on a
 // headless shell (#372). With its config loaded and its checks started, no
-// update check is scheduled, and nothing it holds is an App, an updater, a
-// terminals window or a window geometry. On a daemon the
+// update check is scheduled, and nothing it holds is an App, an updater or
+// a window geometry. On a daemon the
 // fleet checks join the host's tool detection, still with no updater.
 func TestServerBuildsNoShellParts(t *testing.T) {
 	// The walk finds every shell part in a window's App.

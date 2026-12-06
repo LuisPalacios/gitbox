@@ -170,10 +170,9 @@ test('listen subscribes the session events and destroy leaves none', async t => 
   const s = await session(t)
   assert.equal(s.listeners.size, 0, 'nothing is subscribed before listen')
   s.controller.listen()
-  s.controller.watchProfiles(() => {})
   const names = [...s.listeners.keys()].sort()
-  assert.equal(names.length, 30)
-  for (const name of ['status:batch', 'status:action', 'fetch:alldone', 'pull:done', 'update:quit', 'pr:refreshed', 'profiles:reloaded', 'session:focus']) {
+  assert.equal(names.length, 29)
+  for (const name of ['status:batch', 'status:action', 'fetch:alldone', 'pull:done', 'update:quit', 'pr:refreshed', 'session:focus']) {
     assert.ok(names.includes(name), name)
   }
   assert.ok(!names.includes('remote:state'), 'only a remote session follows the connection')
@@ -655,7 +654,7 @@ test('config, reconcile, discovery, network and PR events reach their stores and
   assert.deepEqual(s.seen.filter(([name]) => name === 'showSession'), [['showSession', 'remote:box']])
 })
 
-test('the window watchers follow the tint and the profiles', async t => {
+test('the window watcher follows the tint', async t => {
   let read
   const s = await session(t, { bridge: { getRemoteTint: () => new Promise(resolve => { read = resolve }) } })
   const loading = s.controller.loadRemoteTint()
@@ -663,10 +662,6 @@ test('the window watchers follow the tint and the profiles', async t => {
   read('#8b5cf6')
   await loading
   assert.equal(s.value(s.controller.remoteTint), '#22c55e', 'a change during the read wins over it')
-  let reloads = 0
-  s.controller.watchProfiles(() => { reloads++ })
-  s.emit('profiles:reloaded', 111, null)
-  assert.equal(reloads, 1)
 })
 
 test('each host tab of the main window follows the tint Go sends on its own session (#466)', async t => {

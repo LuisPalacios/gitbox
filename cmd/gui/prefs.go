@@ -33,7 +33,7 @@ func (a *App) clientPrefs() prefsStore {
 
 // sharedPrefs is local mode: the preferences are the client keys of the one
 // in-memory config, saved to the one file. Other processes on this machine
-// save to that file too (a remote window, the terminals window), so a
+// save to that file too (a remote window), so a
 // preference change starts from the preferences on disk and a domain save
 // keeps them (savePrefs, saveConfig): neither reverts what another process
 // saved (#240).
@@ -60,17 +60,6 @@ func (s sharedPrefs) Update(change func(*config.ClientPrefs)) error {
 		change(p)
 		return config.ValidateRemotes(p.Remotes)
 	})
-}
-
-// useOwnPrefsFile gives a process that writes no domain data, the terminals
-// window, a preference store of its own on this machine's gitbox.json: each
-// change reloads the file and writes only the preference keys (#240).
-func (a *App) useOwnPrefsFile() {
-	path := a.cfgPath
-	if path == "" {
-		path = config.DefaultV2Path()
-	}
-	a.prefs = newFilePrefs(path)
 }
 
 // filePrefs keeps the preferences in the client's own gitbox.json, apart

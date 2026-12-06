@@ -99,10 +99,8 @@ type App struct {
 	// exits (prepareTestLaunch).
 	testWindow *config.TestWindowLock
 	// windowMode selects which UI the frontend should render. Empty (or
-	// "main") = the full gitbox app. "terminals" = the standalone Profile
-	// editor sub-process spawned by OpenTerminalsManagerWindow (issue #69
-	// — keeps the editor in its own OS window so the parent stays
-	// interactive and the editor scrolls on its own).
+	// "main") = the full gitbox app; "remote" = the window of one remote
+	// (#239).
 	windowMode string
 	// instanceLock is the id of the window's single-instance lock, which
 	// its sessions' presence records for other processes (#377).
@@ -118,16 +116,6 @@ type App struct {
 	windowAwayMu sync.Mutex
 	windowAway   bool
 	windowAwayAt float64
-
-	// terminalsCmd tracks the Profile-editor subprocess spawned by
-	// OpenTerminalsManagerWindow (issue #69). Captured so the parent's
-	// shutdown can tear it down — otherwise the editor window survives the
-	// main app and an orphaned binary keeps holding the
-	// com.luispalacios.gitbox.terminals SingleInstanceLock, which would
-	// confuse a fresh launch. Guarded by terminalsMu to keep concurrent
-	// click handlers safe.
-	terminalsMu  sync.Mutex
-	terminalsCmd *exec.Cmd
 
 	toolsOnce      sync.Once
 	toolsWG        sync.WaitGroup

@@ -13,10 +13,10 @@ function settingsProps() {
   return {
     onClose: noop, onRecipeImported: noop, configPath: '/fixture/gitbox.json', languageChoice: 'en',
     themeChoice: 'system', fetchInterval: 'off', lastFetchTime: '', autostartSupported: true, autostartOn: false,
-    checkGitignorePref: false, doctorSummary: '', terminalsManagerOpening: false, appVersion: 'test',
+    checkGitignorePref: false, doctorSummary: '', appVersion: 'test',
     openRoots: noop, setLanguage: later, setTheme: noop, setFetchInterval: noop, toggleAutostart: later,
     setPRBadgesEnabled: later, setPRIncludeDrafts: later, setCheckGitignorePref: later,
-    openTerminalsManagerWindow: later,
+    openTerminals: noop,
   }
 }
 

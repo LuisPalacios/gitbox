@@ -17,9 +17,6 @@ import (
 	wailsrt "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-// terminalsLock is the single-instance lock of the Terminals window.
-const terminalsLock = mainLock + ".terminals"
-
 // prepareTestLaunch readies a test-mode launch of a window of kind (#462).
 // It first takes the test window lock of kind. When a running test window
 // holds it, this launch goes to that window through its single-instance

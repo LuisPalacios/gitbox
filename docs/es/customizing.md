@@ -95,13 +95,15 @@ En Windows, los perfiles que abren un shell sin app de terminal (`pwsh.exe`, `po
 
 ### El gestor de terminales
 
-**Preferencias → Herramientas → Terminales → Gestor** abre el editor de perfiles en su propia ventana, que se cierra con la ventana principal. Muestra los terminales y shells detectados y los perfiles. Para cada perfil:
+**Preferencias → Herramientas → Terminales → Gestor** abre el editor de perfiles como una página en lugar de Preferencias. **Preferencias**, arriba en la página, o Escape vuelve atrás. La página muestra los terminales y shells detectados y los perfiles. Para cada perfil:
 
 - Márcalo como **Predeterminado** (el botón de terminal de la fila), **Preferido** (aparece en **Abrir con**) u **Oculto**.
 - Edita su nombre, su terminal y su shell, añade perfiles con **+ Añadir perfil** o borra los añadidos. En macOS y Linux el shell es por defecto **(shell de inicio de sesión)**; en Windows el shell es obligatorio.
 - Haz clic en **Volver a detectar** para recoger terminales, shells o entradas de WezTerm nuevos sin reiniciar.
 
-La nueva detección conserva los indicadores, los cambios de nombre, los argumentos editados y los perfiles añadidos. Para pasar indicadores extra, edita los `args` del perfil en `global.terminal_profiles`.
+Cada cambio se guarda al momento, y los botones de las filas, los menús **Abrir con** y los lanzamientos de harnesses de IA lo usan enseguida. La nueva detección conserva los indicadores, los cambios de nombre, los argumentos editados y los perfiles añadidos. Para pasar indicadores extra, edita los `args` del perfil en `global.terminal_profiles`.
+
+Los perfiles de terminal son de este ordenador. En la pestaña o la ventana de un host remoto, **Gestor** queda desactivado y lo explica: edita los perfiles desde la pestaña **Este ordenador**.
 
 ### Perfiles de Windows Terminal y WezTerm
 

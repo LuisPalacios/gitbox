@@ -95,13 +95,15 @@ On Windows, profiles that open a bare shell without a terminal app (`pwsh.exe`, 
 
 ### The Terminals Manager
 
-**Preferences → Tools → Terminals → Manager** opens the profile editor in its own window, which closes with the main window. It lists the detected terminals and shells and the profiles. For each profile:
+**Preferences → Tools → Terminals → Manager** opens the profile editor as a page in place of Preferences. **Preferences** at the top of the page, or Escape, goes back. The page lists the detected terminals and shells and the profiles. For each profile:
 
 - Mark it **Default** (the row's terminal button), **Preferred** (listed under **Open with**) or **Hidden**.
 - Edit its name, terminal and shell, add profiles with **+ Add profile**, or delete the added ones. On macOS and Linux the shell defaults to **(login shell)**; on Windows a shell is required.
 - Click **Re-detect** to pick up new terminals, shells or WezTerm entries without restarting.
 
-Re-detection keeps flags, renames, edited arguments and added profiles. To pass extra flags, edit the profile's `args` in `global.terminal_profiles`.
+Each change saves at once, and the row buttons, the **Open with** menus and the AI harness launches use it right away. Re-detection keeps flags, renames, edited arguments and added profiles. To pass extra flags, edit the profile's `args` in `global.terminal_profiles`.
+
+Terminal profiles belong to this computer. In a remote host's tab or window, **Manager** stays off and says so: edit the profiles from the **This computer** tab.
 
 ### Windows Terminal and WezTerm profiles
 
