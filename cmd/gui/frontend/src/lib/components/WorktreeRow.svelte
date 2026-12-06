@@ -78,13 +78,17 @@
   }
 </script>
 
-<div class="worktree-row" class:missing={row.state === 'missing'} class:calm style="--depth: {depth}"
-  title={tip}>
+<div class="worktree-row" class:missing={row.state === 'missing'} class:calm class:agent={!!row.agent}
+  class:menu-open={actionMenuRepo === menuKey} style="--depth: {depth}" title={tip}>
   <span class="glyph" aria-hidden="true">⎇</span>
   <!-- The folder sits under the name, from ~ inside the home folder, so it
-       never takes room from the row and stays at every width. -->
+       never takes room from the row and stays at every width. A coding
+       agent's worktree (#601) carries a small AI pill after its name. -->
   <span class="names">
-    <span class="name">{row.name}</span>
+    <span class="name-line">
+      <span class="name">{row.name}</span>
+      {#if row.agent}<span class="ai-pill" title={$t('worktree.agentTip', { name: row.agent })}>{$t('worktree.agentPill')}</span>{/if}
+    </span>
     <span class="path" translate="no">{w.shortPath || w.path}</span>
   </span>
   {#if w.detached}
@@ -92,7 +96,6 @@
   {:else if w.branch}
     <span class="branch-badge" translate="no">{w.branch}</span>
   {/if}
-  {#if row.agent}<span class="tag agent" translate="no" title={$t('worktree.agentTip', { name: row.agent })}>{row.agent}</span>{/if}
   {#if w.locked}<span class="tag" title={$t('worktree.lockedTip')}>{$t('worktree.locked')}</span>{/if}
   {#if row.state === 'missing'}
     <span class="words gone" style="color: {sc('error')}">{$t('worktree.missing')}</span>
@@ -165,14 +168,23 @@
      adds no width (width 0, stretched to the column) and ends in an
      ellipsis when the name's column is narrower. */
   .names { flex: 1 1 0; min-width: 3rem; display: flex; flex-direction: column; justify-content: center; line-height: 1.3; }
-  .name { font-size: 12.5px; color: var(--text-repo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .name-line { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .name { flex: 0 1 auto; min-width: 0; font-size: 12.5px; color: var(--text-repo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* A coding agent's worktree (#601) takes Primer's purple, which no state
+     of the list uses, and a light pill that says AI; its hover help names
+     the agent. */
+  .worktree-row.agent .name, .worktree-row.agent .glyph { color: var(--state-done); }
+  .ai-pill {
+    flex: none; padding: 0 5px; border-radius: 7px; cursor: help;
+    background: rgba(var(--state-done-rgb), 0.14); color: var(--state-done);
+    font-size: 9px; font-weight: 700; letter-spacing: 0.04em; line-height: 14px;
+  }
   .path { width: 0; min-width: 100%; font-size: 10.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .missing .name { color: var(--text-muted); text-decoration: line-through; }
   .branch-badge { font-size: 10px; padding: 1px 5px; border-radius: 3px; background: var(--bg-hover); color: var(--text-muted); white-space: nowrap; flex: none; }
   .branch-badge.detached { color: var(--state-danger); }
   .branch-badge .short { display: none; }
   .tag { font-size: 10px; color: var(--text-secondary); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; white-space: nowrap; flex: none; }
-  .tag.agent { border-style: dashed; color: var(--text-muted); }
   .words { font-size: 12px; font-weight: 600; white-space: nowrap; flex: none; }
   .words.muted { color: var(--text-muted); font-weight: 500; }
   .sbadge { font-size: 11px; font-weight: 600; white-space: nowrap; flex: none; }
@@ -182,9 +194,10 @@
   .btn-launch { color: var(--text-secondary); }
   .fetch-slot { flex: none; width: var(--icon-btn); }
   .action-menu-container { position: relative; }
-  /* Same fade as a calm clone row, so the launchers look alike. */
+  /* Same fade as a calm clone row, so the launchers look alike, and lifted
+     the same way while the row's ⋯ menu is open (#600). */
   .worktree-row.calm > :not(.names) { opacity: 0.75; }
-  .worktree-row.calm:hover > *, .worktree-row.calm:focus-within > * { opacity: 1; }
+  .worktree-row.calm:hover > *, .worktree-row.calm:focus-within > *, .worktree-row.calm.menu-open > * { opacity: 1; }
   @container content (max-width: 620px) {
     .worktree-row { gap: 4px; --indent: 12px; }
     /* As in a clone row: the words give way before the launchers, and a

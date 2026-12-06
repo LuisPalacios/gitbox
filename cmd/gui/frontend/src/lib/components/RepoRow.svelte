@@ -101,12 +101,6 @@
   // Healthy rows fade until hovered, so problems stand out; the view sets
   // it only when some row in it needs me.
   export let fadeHealthy = false;
-  // The linked worktrees coding agents created for this clone (#597): the
-  // list hides them under a small mark that says how many, and a click on
-  // it shows them under the row. Zero hides the mark.
-  export let agentWorktrees = 0;
-  export let agentWorktreesShown = false;
-  export let onToggleAgentWorktrees: () => void = () => {};
   // Shared with the whole list (RowProps; the detail fields go to RepoTree).
   export let deleteMode: boolean;
   export let folderDeleteFailures: Record<string, string> = {};
@@ -327,14 +321,6 @@
   {/if}
 {/snippet}
 
-<!-- The mark of the agents' hidden worktrees (#597), right after the name
-     so it reads as part of the clone, not as one of its actions. -->
-{#snippet agentMark()}
-  {@const agentTip = $t(agentWorktreesShown ? (agentWorktrees === 1 ? 'worktree.agentHideOne' : 'worktree.agentHide') : (agentWorktrees === 1 ? 'worktree.agentShowOne' : 'worktree.agentShow'), { n: agentWorktrees })}
-  <button class="agent-worktrees" class:shown={agentWorktreesShown} aria-pressed={agentWorktreesShown} title={agentTip} aria-label={agentTip}
-    on:click|stopPropagation={onToggleAgentWorktrees} on:keydown|stopPropagation><span aria-hidden="true">⎇</span>{agentWorktrees}</button>
-{/snippet}
-
 <!-- A parent clone shows its fold chevron in the dot's place, so its name
      stays in line with its siblings'; the status words still say how it is. -->
 {#snippet foldChevron()}
@@ -456,7 +442,7 @@
 {/snippet}
 
 <div class="repo-row" class:repo-row-clickable={rowOpensDetail}
-  class:repo-row-nested={depth > 0} class:calm class:repo-row-open={open}
+  class:repo-row-nested={depth > 0} class:calm class:menu-open={actionMenuRepo === repoKey} class:repo-row-open={open}
   data-repo-key={repoKey} aria-current={open ? 'true' : undefined}
   style="--depth: {depth}"
   role="button"
@@ -469,9 +455,7 @@
   {/if}
   {#if rowSourceKey !== sourceKey && !showAccount}<span class="container-badge" title={rowSourceKey}>{rowAccountKey}</span>{/if}
   {#if childCount > 0}{@render foldChevron()}{:else}<span class="dot" class:spinning={busy} style="color: {sc(presentation.colour)}">{rowGlyph(state.status, busy)}</span>{/if}
-  <!-- With a mark, the name and the mark share the name's room: the name
-       keeps its text first and the mark follows it. -->
-  {#if agentWorktrees > 0}<span class="name-cell">{@render nameText()}{@render agentMark()}</span>{:else}{@render nameText()}{/if}
+  {@render nameText()}
   {@render rowTags()}
   {#if isContainer}
     {@render containerIcon()}
@@ -612,28 +596,13 @@
     font-size: 10.5px; color: var(--text-muted); white-space: nowrap; cursor: pointer; line-height: 1.5;
   }
   .acct-pill:hover { color: var(--text-primary); border-color: var(--border-hover); }
-  /* The name and the agents' mark (#597): the cell takes the name's room,
-     and the name inside it gives way before the mark does. */
-  .name-cell { flex: 1 1 0; display: flex; align-items: center; gap: 6px; }
-  .name-cell > .repo-name { flex: 0 1 auto; }
-  /* The mark itself: a pill like the PR badges, in a faint tint of the
-     attention tone (something to look at, nothing wrong), dashed as
-     temporary as the worktrees are; solid while they show. */
-  .agent-worktrees {
-    flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 0 6px;
-    border: 1px dashed rgba(var(--state-attention-rgb), 0.35); border-radius: 10px;
-    background: rgba(var(--state-attention-rgb), 0.07); color: rgba(var(--state-attention-rgb), 0.85);
-    font-size: 10.5px; font-weight: 600; line-height: 1.5; white-space: nowrap; cursor: pointer;
-    transition: background 0.1s, border-color 0.1s, color 0.1s;
-  }
-  .agent-worktrees:hover { background: rgba(var(--state-attention-rgb), 0.14); color: var(--state-attention); }
-  .agent-worktrees.shown { border-style: solid; background: rgba(var(--state-attention-rgb), 0.12); }
   /* Healthy rows step back until hovered or focused, so problems stand
      out: their status and launchers fade, never the name, which stays as
-     crisp as the open clone's (#580). */
-  .repo-row.calm > :not(.repo-name):not(.name-cell), .repo-row.calm .agent-worktrees { opacity: 0.75; }
-  .repo-row.calm:hover > *, .repo-row.calm:focus-within > *,
-  .repo-row.calm:hover .agent-worktrees, .repo-row.calm:focus-within .agent-worktrees { opacity: 1; }
+     crisp as the open clone's (#580). A row whose ⋯ menu is open never
+     fades (#600): a faded block is a layer of its own, and the menu inside
+     it would sit under the rows that follow. */
+  .repo-row.calm > :not(.repo-name) { opacity: 0.75; }
+  .repo-row.calm:hover > *, .repo-row.calm:focus-within > *, .repo-row.calm.menu-open > * { opacity: 1; }
   .btn-action {
     display: inline-flex; align-items: center; gap: 4px;
     padding: 3px 10px; background: transparent; border: 1px solid var(--border);

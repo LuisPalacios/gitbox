@@ -19,7 +19,7 @@ const worktrees = [
 
 const called = (native, name) => native.calls.filter((c) => c.name === name).map((c) => c.args)
 
-async function show(t, { actionMenuRepo = null, showWorktrees = true, omitted = 0, fadeHealthy = false, list = worktrees } = {}) {
+async function show(t, { actionMenuRepo = null, showWorktrees = true, omitted = 0, fadeHealthy = false, list = worktrees, expandedRepo = null } = {}) {
   const ui = await mount(t)
   const native = ui.fakeBridge(ui.window, {
     OpenInAIHarness: async () => {}, OpenInApp: async () => {}, OpenProfile: async () => {}, OpenInExplorer: async () => {},
@@ -31,7 +31,7 @@ async function show(t, { actionMenuRepo = null, showWorktrees = true, omitted = 
   const rowProps = {
     deleteMode: false, folderDeleteFailures: {}, fetchingRepos: {}, collapsedRepos: new Set(), workspaceChoices: new Set(),
     revealLabel: 'Reveal in Finder', configEditors: editors, configProfiles: profiles, configAIHarnesses: harnesses,
-    actionMenuRepo, openPRPopover: null, expandedRepo: null, repoDetail: null, detailLoading: false,
+    actionMenuRepo, openPRPopover: null, expandedRepo, repoDetail: null, detailLoading: false,
     repoActions: () => ({}), credentialStatuses: {}, fixProofCredential: () => {}, activateRepoRow: () => {}, askDelete: () => {},
     syncRepo: () => {}, cloneRepo: () => {}, fetchRepo: () => {}, toggleActionMenu: (key) => toggled.push(key), closeActionMenu: () => {},
     togglePRPopover: () => {}, sweepBranches: () => {}, toggleContainer: async () => {}, rescanContainer: async () => {},
@@ -240,9 +240,9 @@ test('a worktree compacts with the clone rows, stage by stage, and its hover hel
   assert.equal(review.title, 'Linked worktree of this clone at /clones/app-review · detached HEAD · locked · no local changes')
 })
 
-// Coding agents' worktrees (#597) hide under a small mark on the clone row
-// that says how many; a click shows them, labelled and faded, under the
-// clone, and another hides them. The user's own worktrees always show.
+// Coding agents' worktrees (#601) show only under the open clone, after
+// the user's own, in their own colour with an AI pill that names the agent
+// on hover. Nothing on the clone row hints at them.
 const agentWorktrees = [
   ...worktrees,
   { path: '/clones/app/.claude/worktrees/brave-cat', branch: 'claude/brave-cat', changesKnown: true },
@@ -250,42 +250,79 @@ const agentWorktrees = [
 ]
 const shownNames = (ui) => [...ui.window.document.querySelectorAll('.worktree-row .name')].map((el) => el.textContent)
 
-test("an agent's worktrees hide under a mark on the clone row until I click it", async (t) => {
+test("an agent's worktrees stay hidden while its clone is not open, with no mark on the row", async (t) => {
   const { ui } = await show(t, { list: agentWorktrees })
   assert.deepEqual(shownNames(ui), ['app-feature', 'app-gone', 'app-review', 'app-slow'])
-  const mark = ui.screen.getByRole('button', { name: '2 temporary AI worktrees: click to show them' })
-  assert.ok(mark.closest('.repo-row'), 'the mark sits on the clone row')
-  assert.ok(mark.previousElementSibling.classList.contains('repo-name'), 'right after the name')
-  assert.equal(mark.closest('.row-end'), null, "away from the clone's actions")
-  assert.equal(mark.textContent, '⎇2')
-  assert.equal(mark.getAttribute('aria-pressed'), 'false')
-  await ui.fireEvent.click(mark)
-  assert.deepEqual(shownNames(ui), ['app', 'app-feature', 'app-gone', 'app-review', 'app-slow', 'brave-cat'])
-  assert.equal(mark.getAttribute('aria-pressed'), 'true')
-  assert.equal(mark.title, 'Hide the 2 temporary AI worktrees')
+  const clone = ui.window.document.querySelector('.repo-row')
+  assert.ok(clone, 'positive control: the clone row shows')
+  assert.equal(clone.querySelector('.agent-worktrees'), null)
+  assert.equal(ui.window.document.querySelector('.ai-pill'), null)
+  assert.equal(ui.screen.queryByRole('button', { name: /temporary AI worktree/ }), null)
+})
+
+test("opening the clone shows its agents' worktrees last, tinted and marked AI", async (t) => {
+  const { ui } = await show(t, { list: agentWorktrees, expandedRepo: repoKey })
+  assert.deepEqual(shownNames(ui), ['app-feature', 'app-gone', 'app-review', 'app-slow', 'app', 'brave-cat'])
   const claude = rowOf(ui, 'brave-cat')
-  assert.ok(claude.q.getByText('Claude Code', { selector: '.tag.agent' }))
+  const pill = claude.el.querySelector('.ai-pill')
+  assert.equal(pill.textContent, 'AI')
+  assert.equal(pill.title, 'Temporary worktree that Claude Code created')
+  assert.ok(claude.el.classList.contains('agent'))
   assert.ok(claude.el.classList.contains('calm'), 'an agent worktree steps back')
-  assert.ok(rowOf(ui, 'app').q.getByText('Codex', { selector: '.tag.agent' }))
-  assert.ok(rowOf(ui, 'app').el.classList.contains('calm'), 'even with changes')
-  assert.equal(rowOf(ui, 'app-feature').el.querySelector('.tag.agent'), null, "the user's own worktree has no agent label")
-  await ui.fireEvent.click(mark)
+  const codex = rowOf(ui, 'app')
+  assert.equal(codex.el.querySelector('.ai-pill').title, 'Temporary worktree that Codex created')
+  assert.ok(codex.el.classList.contains('calm'), 'even with changes')
+  const own = rowOf(ui, 'app-feature').el
+  assert.ok(!own.classList.contains('agent'))
+  assert.equal(own.querySelector('.ai-pill'), null, "the user's own worktree has no AI pill")
+  const colour = (el) => ui.window.getComputedStyle(el.querySelector('.name')).color
+  assert.notEqual(colour(claude.el), colour(own), 'an agent worktree has its own colour')
+})
+
+test("another clone open keeps this clone's agent worktrees hidden", async (t) => {
+  const { ui } = await show(t, { list: agentWorktrees, expandedRepo: 'src/me/other' })
   assert.deepEqual(shownNames(ui), ['app-feature', 'app-gone', 'app-review', 'app-slow'])
 })
 
-test('one agent worktree reads in the singular', async (t) => {
-  const { ui } = await show(t, { list: [worktrees[0], agentWorktrees[4]] })
-  assert.ok(ui.screen.getByRole('button', { name: '1 temporary AI worktree: click to show it' }))
-})
-
-test('a clone without agent worktrees shows no mark', async (t) => {
-  const { ui } = await show(t)
-  assert.ok(ui.window.document.querySelector('.worktree-row'), 'positive control: its own worktrees show')
-  assert.equal(ui.window.document.querySelector('.agent-worktrees'), null)
-})
-
-test('a view without worktrees shows no agent mark either', async (t) => {
-  const { ui } = await show(t, { list: agentWorktrees, showWorktrees: false })
+test('a view without worktrees shows no agent worktree even with the clone open', async (t) => {
+  const { ui } = await show(t, { list: agentWorktrees, showWorktrees: false, expandedRepo: repoKey })
   assert.ok(ui.window.document.querySelector('.repo-row'))
-  assert.equal(ui.window.document.querySelector('.agent-worktrees'), null)
+  assert.equal(ui.window.document.querySelectorAll('.worktree-row').length, 0)
+})
+
+// A calm row fades its launchers; an opacity below 1 makes a layer of its
+// own, so a ⋯ menu inside a faded block would open under the rows that
+// follow (#600). A row whose menu is open does not fade.
+const opacity = (ui, el) => ui.window.getComputedStyle(el).opacity
+
+test('a calm row fades its launchers while no menu is open', async (t) => {
+  const { ui } = await show(t, { fadeHealthy: true })
+  const worktree = rowOf(ui, 'app-review').el
+  assert.ok(!worktree.classList.contains('menu-open'))
+  assert.equal(opacity(ui, worktree.querySelector('.launch-group')), '0.75')
+  const clone = ui.window.document.querySelector('.repo-row')
+  assert.ok(clone.classList.contains('calm') && !clone.classList.contains('menu-open'))
+  assert.equal(opacity(ui, clone.querySelector('.row-end')), '0.75')
+})
+
+test("a calm worktree's open menu is not faded, so it sits above the next rows", async (t) => {
+  const menuKey = `${repoKey}@worktree:/clones/app-review`
+  const { ui } = await show(t, { fadeHealthy: true, actionMenuRepo: menuKey })
+  const row = rowOf(ui, 'app-review').el
+  assert.ok(row.classList.contains('calm') && row.classList.contains('menu-open'))
+  assert.ok(row.querySelector('.launcher-menu'), 'the menu is open')
+  for (let el = row.querySelector('.launcher-menu'); el && el !== row; el = el.parentElement) {
+    assert.equal(opacity(ui, el), '1', `${el.className} is not faded`)
+  }
+})
+
+test("a calm clone row's open menu is not faded either", async (t) => {
+  const { ui } = await show(t, { fadeHealthy: true, actionMenuRepo: repoKey })
+  const row = ui.window.document.querySelector('.repo-row')
+  assert.ok(row.classList.contains('calm') && row.classList.contains('menu-open'))
+  const menu = row.querySelector('.launcher-menu')
+  assert.ok(menu, 'the menu is open')
+  for (let el = menu; el && el !== row; el = el.parentElement) {
+    assert.equal(opacity(ui, el), '1', `${el.className} is not faded`)
+  }
 })
