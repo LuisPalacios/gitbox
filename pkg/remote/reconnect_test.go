@@ -3,6 +3,7 @@ package remote
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 )
@@ -97,4 +98,27 @@ func (b *bytesBuffer) Read(p []byte) (int, error) {
 	n := copy(p, b.data)
 	b.data = b.data[n:]
 	return n, nil
+}
+
+// TestLinkLost: only an ssh that stopped answering or ended by itself is a
+// lost link, whose control master the next connect ends. A server that
+// ended, a refused login or an error of another kind keeps the master.
+func TestLinkLost(t *testing.T) {
+	for _, tc := range []struct {
+		err  error
+		want bool
+	}{
+		{newError(CodeSSHTimeout, "the host stopped answering"), true},
+		{newError(CodeSSHFailed, "ssh ended"), true},
+		{fmt.Errorf("attempt: %w", newError(CodeSSHTimeout, "x")), true},
+		{newError(CodeServerCrashed, "the server ended"), false},
+		{newError(CodeSSHAuth, "denied"), false},
+		{newError(CodeSSHAgent, "not signed"), false},
+		{errors.New("the server ended the connection"), false},
+		{nil, false},
+	} {
+		if got := LinkLost(tc.err); got != tc.want {
+			t.Errorf("LinkLost(%v) = %v, want %v", tc.err, got, tc.want)
+		}
+	}
 }

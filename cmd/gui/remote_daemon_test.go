@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -61,6 +62,14 @@ type daemonDialer struct {
 	links []*daemonLink
 	dials int
 	fail  bool
+	// drops is Options.DropMaster of each dial, in order.
+	drops []bool
+}
+
+func (d *daemonDialer) dropped() []bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return slices.Clone(d.drops)
 }
 
 func (d *daemonDialer) last() *daemonLink {
@@ -85,6 +94,7 @@ func (d *daemonDialer) dialer(env func(clientID string) proxyEnv) remoteDialer {
 	return func(ctx context.Context, alias string, o remote.Options) (remoteConn, error) {
 		d.mu.Lock()
 		d.dials++
+		d.drops = append(d.drops, o.DropMaster)
 		fail := d.fail
 		d.mu.Unlock()
 		if !o.Daemon {
@@ -287,6 +297,11 @@ func TestRemoteWindowGivesUpAfterTheAttempts(t *testing.T) {
 	st := waitState(t, a, remoteFailed)
 	if dialer.count() != 4 || st.Code != string(remote.CodeSSHTimeout) {
 		t.Errorf("after %d dials the state is %+v, want three attempts that failed with ssh_timeout", dialer.count(), st)
+	}
+	// Only the first attempt after the lost link ends the control master:
+	// the next ones would end the one a later attempt opened.
+	if got := dialer.dropped(); !slices.Equal(got, []bool{false, true, false, false}) {
+		t.Errorf("DropMaster per dial = %v, want only the first attempt after the lost link", got)
 	}
 	waitFor(t, "the pull to fail in the window", func() bool { return len(sink.named("pull:done")) == 1 })
 	a.shutdown(context.Background())
