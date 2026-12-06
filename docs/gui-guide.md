@@ -12,7 +12,7 @@ Gitbox speaks in plain words first. With **Git terms** on, it shows the Git word
 
 The window shows every account and clone, and what each one needs. The numbers match the callouts in the image:
 
-1. The logo bar. The **GitBox** logo folds the sidebar. On the right sit **Pull all**, **Fetch all**, **Delete mode** (the trash icon), the theme button and **Preferences** (the gear icon). The theme button cycles through System, Light and Dark. An [update pill](customizing.md#updates-and-rollback) appears next to the title when a new version is out.
+1. The logo bar. The **GitBox** logo folds the sidebar. On the right sit **Pull all**, **Fetch all**, **Delete mode** (the trash icon), the theme button and **Preferences** (the gear icon). The theme button cycles through System, Light and Dark. Preferences opens in place of the clone list, and so does its [Terminals manager](customizing.md#the-terminals-manager). An [update pill](customizing.md#updates-and-rollback) appears next to the title when a new version is out.
 2. The session tabs. **This computer** comes first, then each remote host the window has open. The next launch reopens those hosts. [Remote mode](remote-mode.md) covers hosts, tabs and the host colour. Everything in this guide works the same in a host's tab.
 3. The sidebar, which picks the view on its right. A thin band tops the sidebar and the view: grey on this computer, the host's colour on a remote host.
 4. The account card, with the account's health and its buttons.
