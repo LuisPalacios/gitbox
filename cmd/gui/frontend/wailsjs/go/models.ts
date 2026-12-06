@@ -8,6 +8,7 @@ export namespace config {
 	    missing?: boolean;
 	    default?: boolean;
 	    hidden?: boolean;
+	    kind?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new AIHarnessEntry(source);
@@ -22,6 +23,7 @@ export namespace config {
 	        this.missing = source["missing"];
 	        this.default = source["default"];
 	        this.hidden = source["hidden"];
+	        this.kind = source["kind"];
 	    }
 	}
 	export class CredentialTransition {
