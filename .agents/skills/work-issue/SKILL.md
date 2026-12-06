@@ -50,7 +50,7 @@ Each phase begins by reading current git state (`wt_access.py find --issue <N>`,
 
 `.agents/skills/work-issue/scripts/wt_access.py` holds the fragile parts. It needs only `uv` and the Python standard library (no packages, no network), following the zero-footprint rule. Run it as `uv run -q .agents/skills/work-issue/scripts/wt_access.py <command>`:
 
-- `root --repo <repo> [--create]` prints the worktree root `~/.wt/<repo>` for this OS, with forward slashes.
+- `root --repo <repo> [--create]` prints the worktree root `~/.wt/<repo>` for this OS, with forward slashes. The `GITBOX_WT_ROOT` environment variable replaces `~/.wt` with another absolute folder, such as one on a Dev Drive; the grants then name that folder.
 - `find --issue <N>` prints `main <MAIN>` and each worktree whose branch is `<type>/<N>-…`, including one stopped in a rebase. Exit 0 means one usable match, 4 none, 5 attention (several matches, prunable or locked).
 - `check --harness claude|codex` reports whether the one-time user-level grant is present (exit 0) or missing (exit 3).
 - `apply --harness claude|codex --dry-run` prints the exact diff of the grant; `apply --harness codex --yes` writes it.

@@ -51,6 +51,7 @@ class IsolatedHome(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         os.environ.pop("CODEX_HOME", None)
+        os.environ.pop(access.ROOT_ENV, None)
         go = patch.object(access, "go_cache_roots", return_value=[])
         go.start()
         self.addCleanup(go.stop)
@@ -85,6 +86,34 @@ class RootTest(IsolatedHome):
     def test_rejects_unsafe_repo_names(self):
         for name in ("../x", "a/b", ""):
             self.assertEqual(self.run_main("root", "--repo", name)[0], 1, name)
+
+    def test_environment_names_another_root(self):
+        other = self.home / "disk" / "wt"
+        with patch.dict(os.environ, {access.ROOT_ENV: str(other)}):
+            code, out, _ = self.run_main("root", "--repo", "gitbox", "--create")
+        self.assertEqual(code, 0)
+        self.assertEqual(out.strip(), (other / "gitbox").as_posix())
+        self.assertTrue((other / "gitbox").is_dir())
+        self.assertFalse((self.home / ".wt").exists())
+
+    def test_environment_root_must_be_absolute(self):
+        with patch.dict(os.environ, {access.ROOT_ENV: "relative/wt"}):
+            code, _, err = self.run_main("root", "--repo", "gitbox")
+        self.assertEqual(code, 1)
+        self.assertIn(access.ROOT_ENV, err)
+
+    def test_environment_root_refuses_a_link_on_the_way(self):
+        real = self.home / "real"
+        real.mkdir()
+        link = self.home / "link"
+        try:
+            link.symlink_to(real, target_is_directory=True)
+        except OSError:
+            self.skipTest("this account cannot create symbolic links")
+        with patch.dict(os.environ, {access.ROOT_ENV: str(link)}):
+            code, _, err = self.run_main("root", "--repo", "gitbox")
+        self.assertEqual(code, 1)
+        self.assertIn("link or junction", err)
 
 
 class FindTest(IsolatedHome):
@@ -192,6 +221,22 @@ class ClaudeGrantTest(IsolatedHome):
         self.assertIn('"model": "x"', out)
         self.assertEqual(self.settings().read_text(encoding="utf-8"), before)
 
+    def test_another_root_is_granted_by_its_absolute_path(self):
+        other = self.home / "disk" / "wt"
+        with patch.dict(os.environ, {access.ROOT_ENV: str(other)}):
+            code, out, _ = self.run_main("check", "--harness", "claude")
+            self.assertEqual(code, 3)
+            self.assertIn(f"additionalDirectories {other.as_posix()}", out)
+            rule = access.claude_absolute_rule(other)
+            self.assertIn(f"allow {rule}", out)
+            self.assertNotIn("Edit(~/.wt/**)", out)
+            self.write({"permissions": {"additionalDirectories": [other.as_posix()], "allow": [rule]}})
+            self.assertEqual(self.run_main("check", "--harness", "claude")[0], 0)
+
+    def test_absolute_rule_takes_the_posix_form_of_a_windows_path(self):
+        self.assertEqual(access.claude_absolute_rule(Path("H:/dev/.wt")), "Edit(//h/dev/.wt/**)")
+        self.assertEqual(access.claude_absolute_rule(Path("/home/me/.wt")), "Edit(//home/me/.wt/**)")
+
     def test_script_never_writes_claude_settings(self):
         self.write({})
         code, _, err = self.run_main("apply", "--harness", "claude", "--yes")
@@ -226,6 +271,16 @@ class CodexGrantTest(IsolatedHome):
         self.assertEqual(data["sandbox_workspace_write"]["writable_roots"], ["~/.wt"])
         self.assertTrue((self.home / ".wt").is_dir())
         self.assertEqual(self.run_main("check", "--harness", "codex")[0], 0)
+
+    def test_another_root_goes_into_writable_roots(self):
+        other = self.home / "disk" / "wt"
+        with patch.dict(os.environ, {access.ROOT_ENV: str(other)}):
+            code, _, err = self.run_main("apply", "--harness", "codex", "--yes")
+            self.assertEqual(code, 0, err)
+            data = tomllib.loads(self.config().read_text(encoding="utf-8"))
+            self.assertEqual(data["sandbox_workspace_write"]["writable_roots"], [other.as_posix()])
+            self.assertTrue(other.is_dir())
+            self.assertEqual(self.run_main("check", "--harness", "codex")[0], 0)
 
     def test_apply_is_idempotent(self):
         self.run_main("apply", "--harness", "codex", "--yes")

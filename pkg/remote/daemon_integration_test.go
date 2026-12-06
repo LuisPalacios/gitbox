@@ -43,6 +43,12 @@ type daemonDial struct {
 	onDead func(error)
 	// dropMaster is Options.DropMaster: the connect follows a lost link.
 	dropMaster bool
+	// pingEvery replaces rpc.PingInterval for the session; zero keeps it.
+	pingEvery time.Duration
+	// firstAttemptLimit bounds the first attempt of reconnect, the one a
+	// test makes over a link it knows is down; zero means 20 seconds, the
+	// bound of every other attempt.
+	firstAttemptLimit time.Duration
 }
 
 // dialDaemon starts a session and its handshake, and fails unless the
@@ -55,7 +61,7 @@ func (s *session) dialDaemon(ctx context.Context, o daemonDial) (connected, erro
 		return connected{}, fmt.Errorf("Dial: %w", err)
 	}
 	conn := sess.Conn()
-	opts := rpc.ClientOptions{Version: it.version, Commit: it.commit, Log: s.log, Resume: o.resume, OnDead: o.onDead}
+	opts := rpc.ClientOptions{Version: it.version, Commit: it.commit, Log: s.log, Resume: o.resume, OnDead: o.onDead, PingEvery: o.pingEvery}
 	if o.events != nil {
 		opts.OnEvent = o.events.record
 	}
@@ -95,7 +101,11 @@ func (s *session) reconnect(t *testing.T, o daemonDial, before func(n int)) (con
 		if before != nil {
 			before(n)
 		}
-		actx, cancel := context.WithTimeout(ctx, 20*time.Second)
+		limit := 20 * time.Second
+		if n == 1 && o.firstAttemptLimit > 0 {
+			limit = o.firstAttemptLimit
+		}
+		actx, cancel := context.WithTimeout(ctx, limit)
 		defer cancel()
 		o.dropMaster = n == 1
 		t0 := time.Now()
@@ -361,9 +371,10 @@ func TestResumeInFlightClone(t *testing.T) {
 	}
 }
 
-// TestPeriodicSyncWhileDisconnected sets the daemon's interval to 15
-// seconds with SetFreshness (the e2e build accepts 10 seconds or more), leaves until the
-// daemon has fetched on its own twice, and comes back: it kept the runs.
+// TestPeriodicSyncWhileDisconnected sets the daemon's interval to four
+// seconds with SetFreshness (the e2e build accepts one second or more),
+// leaves until the daemon has fetched on its own twice, and comes back: it
+// kept the runs.
 func TestPeriodicSyncWhileDisconnected(t *testing.T) {
 	t.Parallel()
 	c := startContainer(t, ctOpts{gitDaemon: true})
@@ -372,8 +383,8 @@ func TestPeriodicSyncWhileDisconnected(t *testing.T) {
 	conn := s.connectDaemon(t, daemonDial{})
 	// The e2e build takes the short interval through testFleetInterval;
 	// the sweep stays off, so only the fleet checks fetch.
-	fifteen := map[string]any{"periodicSync": "15s", "maxFetchAge": "24h", "idleSweep": "off"}
-	if err := conn.client.Call(testCtx(t), "SetFreshness", []any{fifteen}, nil); err != nil {
+	short := map[string]any{"periodicSync": "4s", "maxFetchAge": "24h", "idleSweep": "off"}
+	if err := conn.client.Call(testCtx(t), "SetFreshness", []any{short}, nil); err != nil {
 		t.Fatalf("SetFreshness: %v", err)
 	}
 	point := conn.client.ResumePoint()
@@ -509,27 +520,37 @@ func TestSocketPermissions(t *testing.T) {
 // the link dead within three missed pings and a margin, then connects
 // again once the link is back: on the first attempt after that, within
 // seconds, on a new connection instead of the control master of the lost
-// link, which would not answer before the kernel's next retry.
+// link, which would not answer before the kernel's next retry. The session
+// pings every two seconds instead of rpc.PingInterval, and the attempt over
+// the dead link gets five seconds instead of twenty: the count of missed
+// pings and the order of the attempts are a window's, only the waits are
+// shorter. TestClient_HeartbeatDeclaresADeadLink of pkg/rpc holds the real
+// interval, on a fake clock.
 func TestHeartbeatDeadLink(t *testing.T) {
 	t.Parallel()
+	const pingEvery = 2 * time.Second
 	c := startContainer(t, ctOpts{netAdmin: true})
 	s := c.daemonClient(t, "client-heartbeat")
 	var dead atomic.Int64
-	conn := s.connectDaemon(t, daemonDial{onDead: func(error) { dead.CompareAndSwap(0, time.Now().UnixNano()) }})
+	conn := s.connectDaemon(t, daemonDial{pingEvery: pingEvery, onDead: func(error) { dead.CompareAndSwap(0, time.Now().UnixNano()) }})
 	point := conn.client.ResumePoint()
 	docker(t, "exec", c.id, "tc", "qdisc", "add", "dev", "eth0", "root", "netem", "loss", "100%")
 	dropped := time.Now()
-	limit := time.Duration(rpc.MaxMissedPings)*rpc.PingInterval + 15*time.Second
+	limit := time.Duration(rpc.MaxMissedPings)*pingEvery + 15*time.Second
 	if !waitFor(limit, func() bool { return dead.Load() != 0 }) {
 		t.Fatalf("the link was not declared dead within %v", limit)
 	}
 	took := time.Unix(0, dead.Load()).Sub(dropped)
 	t.Logf("declared dead after %v", took.Round(time.Second))
 	point = conn.client.ResumePoint()
+	// Nothing answers the goodbye of a clean close over a dead link, and
+	// waiting it out proves nothing here: end the ssh first.
+	remote.KillSession(conn.sess)
 	conn.close()
+	t.Logf("closed the dead session %v after the drop", time.Since(dropped).Round(time.Second))
 
 	var restored time.Time
-	conn2, attempts := s.reconnect(t, daemonDial{resume: &point}, func(n int) {
+	conn2, attempts := s.reconnect(t, daemonDial{resume: &point, firstAttemptLimit: 5 * time.Second}, func(n int) {
 		if n == 2 && restored.IsZero() {
 			docker(t, "exec", c.id, "tc", "qdisc", "del", "dev", "eth0", "root")
 			restored = time.Now()

@@ -2,7 +2,7 @@
 
 > Para contribuidores que trabajan con Claude Code o Codex: qué escribo, apruebo y fusiono cuando varias sesiones de agente trabajan en varios issues a la vez, cada una en su propio worktree.
 
-Cada issue tiene su propia sesión, su rama y su worktree bajo `~/.wt/<repo>/<N>-<slug>` (`%USERPROFILE%\.wt` en Windows). Las skills ejecutan cada comando `gh` como la cuenta dueña de `origin` mediante `scripts/gh-as-owner.sh`, sin cambiar la cuenta activa de `gh` para otras sesiones, se detienen antes de cada push, PR y merge, y se encargan de la mecánica. Escribo `/skill` en Claude Code y `$skill` en Codex.
+Cada issue tiene su propia sesión, su rama y su worktree bajo `~/.wt/<repo>/<N>-<slug>` (`%USERPROFILE%\.wt` en Windows). La variable de entorno `GITBOX_WT_ROOT` mueve esa raíz a otra carpeta absoluta, como una de un [Dev Drive](multiplatform.md#un-dev-drive-en-windows); debe ser una carpeta real, sin enlaces ni junctions en el camino. Las skills ejecutan cada comando `gh` como la cuenta dueña de `origin` mediante `scripts/gh-as-owner.sh`, sin cambiar la cuenta activa de `gh` para otras sesiones, se detienen antes de cada push, PR y merge, y se encargan de la mecánica. Escribo `/skill` en Claude Code y `$skill` en Codex.
 
 ## Issues independientes y work units
 
@@ -21,7 +21,7 @@ Un plan existente va en el segundo argumento: una ruta de archivo, una URL o `is
 
 ## Acceso único
 
-`~/.wt` queda fuera de la carpeta de la sesión, así que cada herramienta necesita un permiso una vez por máquina. La skill muestra el cambio exacto y solo lo aplica si digo que sí:
+`~/.wt` queda fuera de la carpeta de la sesión, así que cada herramienta necesita un permiso una vez por máquina. Con `GITBOX_WT_ROOT` definida, el permiso nombra esa carpeta. La skill muestra el cambio exacto y solo lo aplica si digo que sí:
 
 - **Claude Code:** `~/.wt` en `permissions.additionalDirectories` y `Edit(~/.wt/**)` en `~/.claude/settings.json`. Claude Code me pide confirmar esa escritura.
 - **Codex:** con acceso completo al sistema de archivos no hace falta nada. En modo `workspace-write`, `~/.wt` y las cachés de Go van en `writable_roots` de `~/.codex/config.toml`, más reglas de permiso en `~/.codex/rules/default.rules` para `git add`, `git fetch origin` y un commit sin hooks. Relanzo Codex tras el permiso.

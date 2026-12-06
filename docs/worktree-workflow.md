@@ -2,7 +2,7 @@
 
 > For contributors who work with Claude Code or Codex: what I type, approve and merge when agent sessions work on several issues at once, each in its own worktree.
 
-Each issue gets its own session, branch and worktree under `~/.wt/<repo>/<N>-<slug>` (`%USERPROFILE%\.wt` on Windows). The skills run each `gh` command as the account that owns `origin` through `scripts/gh-as-owner.sh`, without switching `gh`'s active account for other sessions, pause before every push, PR and merge, and hold the mechanics. I type `/skill` in Claude Code and `$skill` in Codex.
+Each issue gets its own session, branch and worktree under `~/.wt/<repo>/<N>-<slug>` (`%USERPROFILE%\.wt` on Windows). The `GITBOX_WT_ROOT` environment variable moves that root to another absolute folder, such as one on a [Dev Drive](multiplatform.md#a-dev-drive-on-windows); it must be a real folder, with no link or junction on the way. The skills run each `gh` command as the account that owns `origin` through `scripts/gh-as-owner.sh`, without switching `gh`'s active account for other sessions, pause before every push, PR and merge, and hold the mechanics. I type `/skill` in Claude Code and `$skill` in Codex.
 
 ## Independent issues and work units
 
@@ -21,7 +21,7 @@ An existing plan goes in the second argument: a file path, a URL, or `issue` for
 
 ## One-time access
 
-`~/.wt` lies outside the session's folder, so each tool needs a grant once per machine. The skill shows the exact change and applies it only on my yes:
+`~/.wt` lies outside the session's folder, so each tool needs a grant once per machine. With `GITBOX_WT_ROOT` set, the grant names that folder instead. The skill shows the exact change and applies it only on my yes:
 
 - **Claude Code:** `~/.wt` in `permissions.additionalDirectories` and `Edit(~/.wt/**)` in `~/.claude/settings.json`. Claude Code asks me to confirm that write.
 - **Codex:** with full filesystem access nothing is needed. In `workspace-write` mode, `~/.wt` and the Go caches go in `writable_roots` of `~/.codex/config.toml`, plus allow rules in `~/.codex/rules/default.rules` for `git add`, `git fetch origin` and a hook-free commit. I relaunch Codex after the grant.

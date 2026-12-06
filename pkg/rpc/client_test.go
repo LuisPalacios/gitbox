@@ -117,6 +117,31 @@ func TestClient_HeartbeatDeclaresADeadLink(t *testing.T) {
 	})
 }
 
+// PingEvery sets the pace of one connection: the dead link is declared
+// after the same number of missed pings, each that much shorter.
+func TestClient_PingEverySetsThePace(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		const every = 2 * time.Second
+		in, out, stop := silentServer(t)
+		deadCh := make(chan error, 1)
+		client, err := Dial(in, out, ClientOptions{Version: testVersion, Commit: testCommit, PingEvery: every, OnDead: func(err error) { deadCh <- err }})
+		if err != nil {
+			t.Fatal(err)
+		}
+		started := time.Now()
+		dead := <-deadCh
+		spent := time.Since(started)
+		if !IsCode(dead, ErrCodeDisconnected) {
+			t.Errorf("OnDead got %v", dead)
+		}
+		if spent > every*MaxMissedPings+every || spent < every*(MaxMissedPings-1) {
+			t.Errorf("the link was declared dead after %v, want about %v", spent, every*MaxMissedPings)
+		}
+		stop()
+		_ = client.Close()
+	})
+}
+
 // A healthy link stays up however long it idles.
 func TestClient_HeartbeatKeepsAHealthyLink(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {

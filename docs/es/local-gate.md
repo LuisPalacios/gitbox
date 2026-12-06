@@ -32,7 +32,7 @@ Todos los carriles salvo remote-it compilan como un release: el frontend, los tr
 - **mac**: `HEALTH_FUZZ=1 ./scripts/health.sh` (todos los checkers, incluidos los nueve objetivos fuzz y la comprobación de deriva del harness) y las tres suites de coordinación. El build apunta a macOS 13.
 - **linux**: `go vet ./...`, `go test -short ./...` y `bash scripts/test-bootstrap.sh`, y después el build con `-tags webkit2_41`.
 - **win**: las tres suites de coordinación, `go test -short ./...` y los fixtures de bootstrap, y después el build. Fija `core.autocrlf=false` y `core.longpaths=true` solo mediante `GIT_CONFIG_COUNT`, así que la config global de Git del host nunca cambia.
-- **remote-it**: `scripts/remote-it.sh` en el host linux, en `GITBOX_SHARDS` procesos (3 por defecto), cada prueba contra un contenedor nuevo. No compila ninguna GUI. Consulta [Pruebas › Pruebas del modo remoto](testing.md#pruebas-del-modo-remoto).
+- **remote-it**: `scripts/remote-it.sh` en el host linux, en `GITBOX_SHARDS` procesos (5 por defecto), cada prueba contra un contenedor nuevo. Da a cada proceso más o menos los mismos segundos de pruebas, a partir de los tiempos medidos en `scripts/remote-it-weights.txt`, y comprueba que entre todos los procesos ejecutan cada prueba una vez. No compila ninguna GUI. Consulta [Pruebas › Pruebas del modo remoto](testing.md#pruebas-del-modo-remoto).
 
 La comprobación de salud ejecuta sus checks de Go y sus checks de frontend, scripts y documentación como dos flujos a la vez, después del check de build del frontend, porque toda compilación Go de `cmd/gui` incrusta `frontend/dist`.
 
@@ -50,6 +50,25 @@ SSH_MAC_ARM_HOST=""                  # carril mac; vacío cuando el gate se ejec
 
 Un worktree enlazado usa el `.env` del clon principal. Cada host necesita SSH por clave sin preguntas, `git`, Go, Node con npm, `ssh-keygen` de OpenSSH 8.2 o posterior y `bash` (Git Bash en Windows). Los carriles mac y win necesitan `uv`, y el carril mac las [herramientas de la comprobación de salud](testing.md#comprobación-de-salud). El host Linux necesita `libgtk-3-dev libwebkit2gtk-4.1-dev`; Debian funciona igual que Ubuntu. El carril remote-it necesita Docker allí, con el usuario SSH en el grupo `docker`; Docker Desktop en macOS no alcanza las IP de los contenedores, así que solo funciona en Linux. La primera ejecución en un host llena las cachés de Go, npm y Wails.
 
+### Lanzar el gate desde Windows
+
+Lanzo el gate desde Git Bash en la estación de trabajo Windows con el mismo comando. Su `.env` deja vacío el host de Windows y nombra los otros dos:
+
+```bash
+SSH_WIN_INTEL_HOST=""               # carril win; vacío cuando el gate se ejecuta en este PC
+SSH_MAC_ARM_HOST="user@mac-host"    # carril mac, por SSH
+SSH_LINUX_HOST="user@linux-host"    # carriles linux y remote-it
+```
+
+El carril win se ejecuta aquí y los otros tres por SSH. El alcance, los marcadores, `--only`, `--skip`, `--full` y `--report` funcionan igual que desde el Mac. Lo que cambia:
+
+- Los scripts usan el cliente OpenSSH de Windows, porque el de Git Bash no alcanza un agente SSH en Windows ([Multiplataforma › Resolución de problemas](multiplatform.md#resolución-de-problemas)).
+- El carril mac se ejecuta en una sesión SSH, que se salta el perfil de inicio de sesión y encuentra bloqueado el llavero de inicio de sesión. El carril añade él mismo Homebrew, Go y las carpetas de herramientas del usuario al `PATH`, y nada en él lee el llavero.
+- `--report` ejecuta `gh` en la máquina que lanza el gate, así que esa máquina necesita la sesión de `gh` del dueño del repositorio.
+- Un marcador vive en el clon de la máquina que ejecutó el gate. Otra máquina solo ve el resultado como el estado `local-gate` que publica `--report`.
+
+Desde Windows, un gate completo tarda unos 4m30s cuando la caché de pruebas de Go del carril win está vacía y unos 1m50s cuando está caliente. El `go test -short ./...` del carril win pasa de 232 a unos 20 segundos entre los dos. [Multiplataforma › Un Dev Drive en Windows](multiplatform.md#un-dev-drive-en-windows) explica adónde va ese tiempo.
+
 ### Carpeta de trabajo en otro disco
 
 Cada carril trabaja bajo `~/.cache/gitbox-gate` en su host. Para llevar ese trabajo a un disco más rápido, fijo la clave de la plataforma en `.env`:
@@ -62,7 +81,7 @@ Las claves siguen los nombres de los hosts SSH: `CACHE_ROOT_MAC_ARM`, `CACHE_ROO
 
 La clave mueve juntos el repositorio de caché, el clon y la carpeta temporal, porque el clon enlaza con hardlinks los objetos del repositorio de caché. El bundle y el script del carril siguen llegando a `~/.cache/gitbox-gate/in/`. El valor debe ser una ruta absoluta formada por letras, dígitos, `_`, `-`, `.`, `/` y `:`, porque viaja dentro de un comando SSH. También debe nombrar una carpeta real: las pruebas comparan las rutas que construyen con las que informan Git y el sistema, y un enlace simbólico o una junction de Windows en el camino hace que difieran, así que el carril se niega a empezar. Mantengo la ruta corta, porque las pruebas construyen rutas de socket bajo la carpeta temporal.
 
-En Windows, un Dev Drive excluido del análisis antivirus en tiempo real reduce a menos de la mitad el paso `go test -short` del carril win.
+En Windows la apunto a un Dev Drive. [Multiplataforma › Un Dev Drive en Windows](multiplatform.md#un-dev-drive-en-windows) tiene la configuración y lo que ahorra.
 
 ## Alcance: ejecutar solo lo que cambió
 

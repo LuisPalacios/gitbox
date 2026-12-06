@@ -7,6 +7,7 @@
 
 Commands:
   root  --repo NAME [--create]        print the absolute worktree root ~/.wt/NAME
+                                      (GITBOX_WT_ROOT replaces ~/.wt)
   find  --issue N                     find the issue's worktree from the current clone
   check --harness claude|codex        report whether the user-level grant is present
   apply --harness claude|codex --dry-run | --yes
@@ -37,6 +38,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT_NAME = ".wt"
+ROOT_ENV = "GITBOX_WT_ROOT"  # another folder for the worktrees, such as one on a faster disk
 NO_HOOKS = ".no-hooks"  # never created; lives under ~/.codex, which the sandbox cannot write
 REPO_NAME = re.compile(r"^[A-Za-z0-9._-]+$")
 
@@ -59,8 +61,28 @@ def same_path(a: Path | str, b: Path | str) -> bool:
     return os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))
 
 
-def wt_root() -> Path:
+def default_root() -> Path:
     return home() / ROOT_NAME
+
+
+def wt_root() -> Path:
+    """~/.wt, or the folder GITBOX_WT_ROOT names."""
+    override = os.environ.get(ROOT_ENV, "").strip()
+    if not override:
+        return default_root()
+    path = Path(override)
+    if not path.is_absolute():
+        raise AccessError(f"{ROOT_ENV} must be an absolute path, not {override!r}")
+    # The tests compare the paths they build with the ones git and the system
+    # report, which differ when a link or junction sits on the way.
+    if path.exists() and os.path.normcase(os.path.realpath(path)) != os.path.normcase(os.path.abspath(path)):
+        raise AccessError(f"{ROOT_ENV} crosses a link or junction ({posix(path)}); name the real folder")
+    return path
+
+
+def root_label(root: Path) -> str:
+    """How a grant names the root: ~/.wt by default, the absolute path otherwise."""
+    return "~/" + ROOT_NAME if same_path(root, default_root()) else posix(root)
 
 
 # ---------------------------------------------------------------- root
@@ -215,6 +237,16 @@ def claude_settings() -> Path:
 
 
 CLAUDE_EDIT_RULES = ("Edit(~/.wt/**)",)
+DRIVE = re.compile(r"^([A-Za-z]):/")
+
+
+def claude_absolute_rule(root: Path) -> str:
+    """The Edit rule for an absolute folder: `//` anchors it at the filesystem root.
+
+    Claude Code matches Windows paths in POSIX form, C:\\Users as /c/Users.
+    """
+    path = DRIVE.sub(lambda m: f"/{m.group(1).lower()}/", posix(root))
+    return f"Edit(//{path.lstrip('/')}/**)"
 
 
 def claude_plan() -> Plan:
@@ -243,9 +275,11 @@ def claude_plan() -> Plan:
     allow = permissions.setdefault("allow", [])
     if not isinstance(allow, list):
         raise AccessError(f"{posix(target)}: permissions.allow must be a list")
-    absolute_rule = f"Edit(//{posix(root).lstrip('/')}/**)"  # `//` anchors an absolute path
-    for rule in CLAUDE_EDIT_RULES:
-        if rule not in allow and absolute_rule not in allow:
+    absolute_rule = claude_absolute_rule(root)
+    drive_rule = f"Edit(//{posix(root).lstrip('/')}/**)"  # the form with the drive letter, from older grants
+    rules = CLAUDE_EDIT_RULES if same_path(root, default_root()) else (absolute_rule,)
+    for rule in rules:
+        if not {rule, absolute_rule, drive_rule} & set(a for a in allow if isinstance(a, str)):
             allow.append(rule)
             missing.append(f"allow {rule}")
 
@@ -325,7 +359,7 @@ def codex_plan() -> Plan:
         raise AccessError(f"{posix(target)} is not valid TOML ({exc}); fix it by hand first") from exc
     if "permissions" in data or "default_permissions" in data:
         raise AccessError(
-            f"{posix(target)} uses permission profiles; add '~/.wt' = \"write\" and the Go caches "
+            f"{posix(target)} uses permission profiles; add '{root_label(wt_root())}' = \"write\" and the Go caches "
             "to the active profile by hand, then rerun check"
         )
     mode = data.get("sandbox_mode")
@@ -338,7 +372,11 @@ def codex_plan() -> Plan:
     if not isinstance(current, list):
         raise AccessError(f"{posix(target)}: writable_roots must be a list")
     have = [os.path.expanduser(r) for r in current if isinstance(r, str)]
-    wanted = [r for r in ["~/.wt", *go_cache_roots()] if not any(same_path(os.path.expanduser(r), h) for h in have)]
+    wanted = [
+        r
+        for r in [root_label(wt_root()), *go_cache_roots()]
+        if not any(same_path(os.path.expanduser(r), h) for h in have)
+    ]
     missing = [f"writable_roots {r}" for r in wanted]
     if wanted and f"{SECTION}." in before.replace(" ", "") and not any(HEADER.match(l) for l in before.splitlines()):
         raise AccessError(f"{posix(target)} sets {SECTION} with dotted keys; add the roots by hand")
@@ -352,7 +390,7 @@ def codex_plan() -> Plan:
     rules_after = rules_before
     if new_rules:
         rules_after = (rules_before.rstrip("\n") + "\n" if rules_before.strip() else "")
-        rules_after += "# work-issue: local git writes in ~/.wt worktrees (never push)\n" + "\n".join(new_rules) + "\n"
+        rules_after += "# work-issue: local git writes in its worktrees (never push)\n" + "\n".join(new_rules) + "\n"
     plan = Plan("codex", target, before, after, missing)
     plan.extra_files[rules_path] = (rules_before, rules_after)
     return plan

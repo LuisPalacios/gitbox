@@ -98,6 +98,57 @@ La GUI necesita la sesión de escritorio de cada destino, así que los scripts i
 
 Copia mi `~/.config/gitbox/gitbox.json` a un remoto y sobrescribe la config de ese remoto, así que muestra un diff y pregunta antes. Acepta un único destino y rechaza `all`.
 
+## Un Dev Drive en Windows
+
+En mi estación de trabajo Windows el clon, las cachés y los archivos temporales de Go viven en un Dev Drive: un volumen ReFS que Microsoft Defender analiza en segundo plano en lugar de hacerlo con cada archivo que abre. Acelera los pasos que escriben muchos archivos. No acelera el arranque de un proceso, y en arrancar procesos es en lo que gastan su tiempo las pruebas de Go.
+
+Creo el volumen en la configuración de Windows, en Sistema, Almacenamiento, Discos y volúmenes, Crear Dev Drive. Después lo compruebo desde un terminal con privilegios elevados:
+
+```powershell
+fsutil devdrv query D:
+```
+
+Dice si el volumen es de confianza y qué filtros tiene asociados. Un Dev Drive que no es de confianza conserva el análisis en tiempo real, así que la comprobación importa.
+
+Estas variables de entorno de usuario llevan el trabajo allí. Fijo cada una una sola vez, y solo las ven los terminales nuevos:
+
+```powershell
+New-Item -ItemType Directory -Force 'D:\dev\.cache\go-tmp', 'D:\dev\.wt'
+[Environment]::SetEnvironmentVariable('GOCACHE', 'D:\dev\.cache\go-build', 'User')
+[Environment]::SetEnvironmentVariable('GOMODCACHE', 'D:\dev\.cache\go-mod', 'User')
+[Environment]::SetEnvironmentVariable('GOTMPDIR', 'D:\dev\.cache\go-tmp', 'User')
+[Environment]::SetEnvironmentVariable('npm_config_cache', 'D:\dev\.cache\npm', 'User')
+[Environment]::SetEnvironmentVariable('GITBOX_WT_ROOT', 'D:\dev\.wt', 'User')
+```
+
+- `GOCACHE` guarda la caché de compilación y de pruebas de Go, y `GOMODCACHE` los módulos y las toolchains que Go descarga.
+- `GOTMPDIR` guarda la carpeta en la que Go compila y enlaza, y los binarios de prueba que ejecuta. `go test` también se la pasa a las pruebas como su carpeta temporal. La carpeta debe existir, y el valor necesita barras invertidas: con barras normales fallan las pruebas que comparan rutas con las que informa Windows.
+- `npm_config_cache` guarda la caché de npm.
+- `GITBOX_WT_ROOT` pone allí los worktrees de `/work-issue` en lugar de bajo la carpeta de usuario ([Flujo de trabajo con worktrees](worktree-workflow.md)).
+
+Dejo `TEMP` y `TMP` como están, porque los leen todos los demás programas. También mantengo el propio clon en el Dev Drive y fijo `CACHE_ROOT_WIN_INTEL` en `.env`, para que el carril win del gate trabaje allí también ([Gate local › Carpeta de trabajo en otro disco](local-gate.md#carpeta-de-trabajo-en-otro-disco)). Una sesión SSH hacia la estación de trabajo recibe las mismas variables de usuario, lo que importa cuando otra máquina lanza el gate:
+
+```bash
+ssh user@windows-host 'go env GOCACHE GOMODCACHE GOTMPDIR'
+```
+
+Imprime las tres rutas del Dev Drive.
+
+Medí un commit con el clon, las cachés y los archivos temporales todos en NTFS, y después todos en el Dev Drive, en Windows 11 con la protección en tiempo real de Defender activada. Segundos:
+
+| Paso | NTFS | Dev Drive |
+| --- | --- | --- |
+| `npm ci` | 3.7 | 1.9 |
+| Build del frontend | 3.3 | 2.7 |
+| `wails build`, caché de Go vacía | 16.0 | 14.3 |
+| `wails build`, en caliente | 3.1 | 2.5 |
+| `go test -short ./...`, caché de Go vacía | 200 | 192 |
+| `go test -short ./...`, todos los resultados en caché | 40.1 | 17.5 |
+| `go test -short -count=1 ./cmd/gui/` | 123 a 129 | 115 a 127 |
+| `go test -short -count=1 ./pkg/git/` | 153 a 154 | 139 a 147 |
+
+Los pasos con muchos archivos tardan más o menos la mitad. Las ejecuciones de pruebas apenas cambian, porque arrancan Git miles de veces y cada arranque de proceso cuesta de 35 a 47 ms en esa máquina sea cual sea el disco: `git --version` tarda 35 ms y `cmd /c exit` 40 ms. Lo que ahorra ese tiempo es la caché de pruebas de Go, así que el gate mantiene fijas las rutas de cada carril de una ejecución a otra ([Gate local › Slots de trabajo](local-gate.md#slots-de-trabajo)).
+
 ## Scripts
 
 | Script | Qué hace |
