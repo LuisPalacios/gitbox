@@ -41,7 +41,8 @@
   $: branchWord = w.detached ? $t('worktree.detached') : w.branch || '';
   $: stateWord = row.state === 'changes' ? $t('worktree.changes') : row.state === 'unknown' ? $t('worktree.unknown') : $t('worktree.clean');
   $: tip = row.state === 'missing' ? $t('worktree.missingTip') : [$t('worktree.tip', { path: w.path }), branchWord, w.locked ? $t('worktree.locked') : '', stateWord].filter(Boolean).join(' · ');
-  $: calm = fadeHealthy && row.state === 'clean';
+  // A coding agent's worktree (#597) always steps back, as a calm row does.
+  $: calm = (fadeHealthy && row.state === 'clean') || !!row.agent;
   $: sc = (s: string) => statusColor(s, $themeStore);
   $: quickHarness = configAIHarnesses[0] || null;
   $: quickEditor = configEditors[0] || null;
@@ -91,6 +92,7 @@
   {:else if w.branch}
     <span class="branch-badge" translate="no">{w.branch}</span>
   {/if}
+  {#if row.agent}<span class="tag agent" translate="no" title={$t('worktree.agentTip', { name: row.agent })}>{row.agent}</span>{/if}
   {#if w.locked}<span class="tag" title={$t('worktree.lockedTip')}>{$t('worktree.locked')}</span>{/if}
   {#if row.state === 'missing'}
     <span class="words gone" style="color: {sc('error')}">{$t('worktree.missing')}</span>
@@ -170,6 +172,7 @@
   .branch-badge.detached { color: var(--state-danger); }
   .branch-badge .short { display: none; }
   .tag { font-size: 10px; color: var(--text-secondary); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; white-space: nowrap; flex: none; }
+  .tag.agent { border-style: dashed; color: var(--text-muted); }
   .words { font-size: 12px; font-weight: 600; white-space: nowrap; flex: none; }
   .words.muted { color: var(--text-muted); font-weight: 500; }
   .sbadge { font-size: 11px; font-weight: 600; white-space: nowrap; flex: none; }

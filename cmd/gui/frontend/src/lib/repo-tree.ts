@@ -96,11 +96,41 @@ export function groupTreeRows(keys: string[], sources: Record<string, SourceDTO>
     .map(sourceKey => ({ sourceKey, rows: tree[sourceKey], count: new Set(tree[sourceKey].flatMap(row => [row.key, ...row.descendants])).size }));
 }
 
+// The folders where coding agents put the worktrees they create (#597), as
+// consecutive path segments in lower case, and the agent's product name.
+// A worktree is an agent's when one of these sits above its own folder.
+export const AGENT_WORKTREE_FOLDERS: readonly { segments: readonly string[]; agent: string }[] = [
+  { segments: ['.claude', 'worktrees'], agent: 'Claude Code' },
+  { segments: ['.codex', 'worktrees'], agent: 'Codex' },
+  { segments: ['.cursor', 'worktrees'], agent: 'Cursor' },
+  { segments: ['.gemini', 'worktrees'], agent: 'Gemini CLI' },
+  { segments: ['conductor', 'workspaces'], agent: 'Conductor' },
+  { segments: ['.superset', 'worktrees'], agent: 'Superset' },
+  { segments: ['.claude-squad', 'worktrees'], agent: 'Claude Squad' },
+  { segments: ['.vibe-kanban-workspaces'], agent: 'Vibe Kanban' },
+];
+
+// The coding agent whose worktree folder holds path, or '' for any other
+// worktree. Either separator and any case match, so a Windows host's path
+// in remote mode reads the same.
+export function agentOf(path: string): string {
+  const parts = path.split(/[\\/]/).filter(Boolean).map((p) => p.toLowerCase());
+  for (const { segments, agent } of AGENT_WORKTREE_FOLDERS) {
+    // The worktree's own folder comes after the agent's folder.
+    for (let i = 0; i + segments.length < parts.length; i++) {
+      if (segments.every((seg, j) => parts[i + j] === seg)) return agent;
+    }
+  }
+  return '';
+}
+
 // One linked worktree under its clone (#521): the folder's last segment as
-// its name, and what the row says about it.
+// its name, and what the row says about it. agent names the coding agent
+// that created it (#597), empty for the user's own.
 export interface WorktreeRow {
   name: string;
   worktree: WorktreeInfo;
+  agent: string;
   // 'missing': its folder is gone; 'changes': local changes; 'clean': none;
   // 'unknown': its changes were not read.
   state: 'missing' | 'changes' | 'clean' | 'unknown';
@@ -118,7 +148,7 @@ export function worktreeRows(worktrees: WorktreeInfo[] | undefined): WorktreeRow
     .map((worktree) => {
       const changes = (worktree.modified || 0) + (worktree.untracked || 0) + (worktree.conflicts || 0);
       const state: WorktreeRow['state'] = worktree.missing ? 'missing' : !worktree.changesKnown ? 'unknown' : changes > 0 ? 'changes' : 'clean';
-      return { name: folderName(worktree.path), worktree, state };
+      return { name: folderName(worktree.path), worktree, agent: agentOf(worktree.path), state };
     })
     .sort((a, b) => collator.compare(a.name, b.name) || collator.compare(a.worktree.path, b.worktree.path));
 }

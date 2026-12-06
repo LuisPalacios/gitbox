@@ -5,7 +5,7 @@ import ts from 'typescript';
 
 const sourceCode = await readFile(new URL('./repo-tree.ts', import.meta.url), 'utf8');
 const { outputText } = ts.transpileModule(sourceCode, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
-const { repoTreeRows, compareRepoKeys, groupTreeRows, worktreeRows, folderName } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+const { repoTreeRows, compareRepoKeys, groupTreeRows, worktreeRows, folderName, agentOf } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 const source = (names, account = 'account-A') => ({ account, repos: Object.fromEntries(names.map(name => [name, {}])), repoOrder: names });
 test('I group cross-source children with retained action ownership and no duplicate rows', () => {
   const tree = repoTreeRows({ a: source(['parent', 'other']), b: source(['child'], 'account-B') }, { 'b/child': 'a/parent' }, new Set());
@@ -72,4 +72,23 @@ test('worktree rows sort by folder name and say what each one holds (#521)', () 
   assert.deepEqual(worktreeRows(undefined), []);
   assert.equal(folderName('/a/b/'), 'b');
   assert.equal(folderName('D:\\x\\y'), 'y');
+});
+test('I recognise the worktrees coding agents create by their folder, with either separator and any case (#597)', () => {
+  const cases = [
+    ['/Users/me/src/app/.claude/worktrees/brave-cat', 'Claude Code'],
+    ['C:\\Users\\me\\.codex\\worktrees\\a1b2\\app', 'Codex'],
+    ['/home/me/.cursor/worktrees/app/x9', 'Cursor'],
+    ['/src/app/.Gemini/Worktrees/feature', 'Gemini CLI'],
+    ['/Users/me/conductor/workspaces/app/lima', 'Conductor'],
+    ['/Users/me/.superset/worktrees/app/ws', 'Superset'],
+    ['/Users/me/.claude-squad/worktrees/task', 'Claude Squad'],
+    ['/src/app/.vibe-kanban-workspaces/t1', 'Vibe Kanban'],
+  ];
+  for (const [path, agent] of cases) assert.equal(agentOf(path), agent, path);
+  // The agent's folder itself, a look-alike name and a plain worktree are no agent's.
+  for (const path of ['/src/app/.claude/worktrees', '/src/app/claude/worktrees/x', '/src/app/.claude/worktree/x', '/wt/app/42-fix', '/src/worktrees/.claude/x']) {
+    assert.equal(agentOf(path), '', path);
+  }
+  const rows = worktreeRows([{ path: '/w/mine', changesKnown: true }, { path: '/r/.claude/worktrees/temp', changesKnown: true }]);
+  assert.deepEqual(rows.map(r => [r.name, r.agent]), [['mine', ''], ['temp', 'Claude Code']]);
 });

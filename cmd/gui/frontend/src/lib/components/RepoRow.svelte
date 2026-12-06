@@ -101,6 +101,12 @@
   // Healthy rows fade until hovered, so problems stand out; the view sets
   // it only when some row in it needs me.
   export let fadeHealthy = false;
+  // The linked worktrees coding agents created for this clone (#597): the
+  // list hides them under a small mark that says how many, and a click on
+  // it shows them under the row. Zero hides the mark.
+  export let agentWorktrees = 0;
+  export let agentWorktreesShown = false;
+  export let onToggleAgentWorktrees: () => void = () => {};
   // Shared with the whole list (RowProps; the detail fields go to RepoTree).
   export let deleteMode: boolean;
   export let folderDeleteFailures: Record<string, string> = {};
@@ -306,6 +312,11 @@
     <span class="collapse-summary collapse-summary-row">
       {$t('collapse.below', { n: descendants.length + placeholders })}{#if belowNeed > 0}{' · '}<span style="color:{sc('dirty')}">{$t(belowNeed === 1 ? 'collapse.needYouOne' : 'collapse.needYou', { n: belowNeed })}</span>{/if}
     </span>
+  {/if}
+  {#if agentWorktrees > 0}
+    {@const agentTip = $t(agentWorktreesShown ? (agentWorktrees === 1 ? 'worktree.agentHideOne' : 'worktree.agentHide') : (agentWorktrees === 1 ? 'worktree.agentShowOne' : 'worktree.agentShow'), { n: agentWorktrees })}
+    <button class="agent-worktrees" class:shown={agentWorktreesShown} aria-pressed={agentWorktreesShown} title={agentTip} aria-label={agentTip}
+      on:click|stopPropagation={onToggleAgentWorktrees} on:keydown|stopPropagation><span aria-hidden="true">⎇</span>{agentWorktrees}</button>
   {/if}
 {/snippet}
 
@@ -592,6 +603,15 @@
     font-size: 10.5px; color: var(--text-muted); white-space: nowrap; cursor: pointer; line-height: 1.5;
   }
   .acct-pill:hover { color: var(--text-primary); border-color: var(--border-hover); }
+  /* The mark of the agents' hidden worktrees (#597): small and dashed, as
+     temporary as they are; solid while they show. */
+  .agent-worktrees {
+    flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 0 5px;
+    border: 1px dashed var(--border); border-radius: 8px; background: none;
+    font-size: 10px; line-height: 1.5; color: var(--text-muted); white-space: nowrap; cursor: pointer;
+  }
+  .agent-worktrees:hover { color: var(--text-primary); border-color: var(--border-hover); }
+  .agent-worktrees.shown { border-style: solid; background: var(--bg-hover); }
   /* Healthy rows step back until hovered or focused, so problems stand
      out: their status and launchers fade, never the name, which stays as
      crisp as the open clone's (#580). */
