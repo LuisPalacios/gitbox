@@ -28,7 +28,6 @@
   import TopBar from './lib/components/TopBar.svelte';
   import SessionTabs from './lib/components/SessionTabs.svelte';
   import PreferencesPage from './lib/components/prefs/PreferencesPage.svelte';
-  import TerminalsPage from './lib/components/prefs/TerminalsPage.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
   import AttentionView from './lib/components/AttentionView.svelte';
   import AccountView from './lib/components/AccountView.svelte';
@@ -1626,9 +1625,12 @@
         {openRoots} {setLanguage} {setTheme} {setFetchInterval} {toggleAutostart} {setPRBadgesEnabled}
         {setPRIncludeDrafts} {setCheckGitignorePref} {openTerminals} />
     {:else if page === 'terminals'}
-      <!-- ── TERMINALS MANAGER (#598): this computer's terminal profiles ── -->
-      <TerminalsPage apps={configApps} shells={configShells} profiles={configProfiles}
-        onSave={saveTerminalProfilesAndReload} onConfigReloaded={reloadConfigFromDisk} onBack={backToPreferences} />
+      <!-- ── TERMINALS MANAGER (#598): this computer's terminal profiles,
+           loaded on first open so the main bundle does not carry it ── -->
+      {#await import('./lib/components/prefs/TerminalsPage.svelte') then terminals}
+        <svelte:component this={terminals.default} apps={configApps} shells={configShells} profiles={configProfiles}
+          onSave={saveTerminalProfilesAndReload} onConfigReloaded={reloadConfigFromDisk} onBack={backToPreferences} />
+      {/await}
     {:else}
     <!-- ── CLONES: the list, and an opened clone's page over it or beside it (#547);
          under both, the dock of a version's full-width detail (#580) ── -->

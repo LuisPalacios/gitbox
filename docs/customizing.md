@@ -95,7 +95,7 @@ On Windows, profiles that open a bare shell without a terminal app (`pwsh.exe`, 
 
 ### The Terminals Manager
 
-**Preferences → Tools → Terminals → Manager** opens the profile editor as a page in place of Preferences. **← Preferences** or Escape goes back. The page lists the detected terminals and shells and the profiles. For each profile:
+**Preferences → Tools → Terminals → Manager** opens the profile editor as a page in place of Preferences. **Preferences** at the top of the page, or Escape, goes back. The page lists the detected terminals and shells and the profiles. For each profile:
 
 - Mark it **Default** (the row's terminal button), **Preferred** (listed under **Open with**) or **Hidden**.
 - Edit its name, terminal and shell, add profiles with **+ Add profile**, or delete the added ones. On macOS and Linux the shell defaults to **(login shell)**; on Windows a shell is required.

@@ -95,7 +95,7 @@ En Windows, los perfiles que abren un shell sin app de terminal (`pwsh.exe`, `po
 
 ### El gestor de terminales
 
-**Preferencias → Herramientas → Terminales → Gestor** abre el editor de perfiles como una página en lugar de Preferencias. **← Preferencias** o Escape vuelve atrás. La página muestra los terminales y shells detectados y los perfiles. Para cada perfil:
+**Preferencias → Herramientas → Terminales → Gestor** abre el editor de perfiles como una página en lugar de Preferencias. **Preferencias**, arriba en la página, o Escape vuelve atrás. La página muestra los terminales y shells detectados y los perfiles. Para cada perfil:
 
 - Márcalo como **Predeterminado** (el botón de terminal de la fila), **Preferido** (aparece en **Abrir con**) u **Oculto**.
 - Edita su nombre, su terminal y su shell, añade perfiles con **+ Añadir perfil** o borra los añadidos. En macOS y Linux el shell es por defecto **(shell de inicio de sesión)**; en Windows el shell es obligatorio.
