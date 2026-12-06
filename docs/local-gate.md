@@ -12,11 +12,18 @@ Hosted runners queued the macOS job for up to 15 minutes, and self-hosted runner
 
 1. The gate refuses uncommitted changes to tracked files: it tests the committed `HEAD`, never the working tree.
 2. It bundles `HEAD` and its tags and copies the bundle and `scripts/gate-lane.sh` to each lane's host under `~/.cache/gitbox-gate/in/`.
-3. All lanes run at once, each in a clean clone at `~/.cache/gitbox-gate/work-<lane>-<sha>`, with temporary files under `~/.cache/gitbox-gate/t-<lane>-<sha>` instead of `/tmp`. A [work root](#work-folder-on-another-disk) moves both to another disk.
-4. The gate prints one line per lane and keeps each log at `${TMPDIR:-/tmp}/gitbox-gate/<sha>/<lane>.log`.
-5. When every lane passes, it records a marker for the SHA.
+3. It picks the [scope](#scope-run-only-what-changed): the lanes the commit can change, and the lanes that inherit a pass from a gated ancestor.
+4. The lanes run at once, each in a work slot at `~/.cache/gitbox-gate/slot-<lane>-<n>`, with temporary files under `~/.cache/gitbox-gate/t-<lane>-<n>` instead of `/tmp`. A [work root](#work-folder-on-another-disk) moves both to another disk.
+5. The gate prints one line per lane and keeps each log at `${TMPDIR:-/tmp}/gitbox-gate/<sha>/<lane>.log`.
+6. When every lane passes, it records a marker for the SHA.
 
-A lane deletes its clone after a pass (`GATE_KEEP=1` keeps it) and keeps it after a failure. Leftovers older than a day go on the next run.
+### Work slots
+
+A lane reuses its slot from run to run. Before the checks, it forces the checkout of the commit and deletes every untracked and ignored file with `git clean -ffdx`, then checks that `git status --porcelain --ignored` is empty: the slot is as clean as a fresh clone. The fixed paths matter because Go keys its build, vet and test caches on the package directory and on the environment the tests read, `TMPDIR` among them. In a new folder per commit, every run recompiled the module and ran every test again. In a slot, a package whose inputs did not change gets its cached result.
+
+A lock folder holds a slot for one run, so gates of the same lane from several worktrees take the next free slot. A failed run leaves its clone in the slot until the next run of that slot. A slot unused for two weeks goes on the next run of its lane.
+
+`./scripts/gate.sh --fresh` runs every Go test again (`GOFLAGS=-count=1`) and inherits nothing. I use it when something outside the repository changed on a host, such as Git, Go or the system, because Go's test cache does not see what a test reads through another program.
 
 ## Lanes
 
@@ -26,6 +33,8 @@ Every lane but remote-it builds like a release: the frontend, the three `gitbox-
 - **linux**: `go vet ./...`, `go test -short ./...` and `bash scripts/test-bootstrap.sh`, then the build with `-tags webkit2_41`.
 - **win**: the three coordination suites, `go test -short ./...` and the bootstrap fixtures, then the build. It sets `core.autocrlf=false` and `core.longpaths=true` through `GIT_CONFIG_COUNT` only, so the host's global Git config never changes.
 - **remote-it**: `scripts/remote-it.sh` on the linux host, in `GITBOX_SHARDS` processes (default 3), each test against a fresh container. It builds no GUI. See [Testing › Remote mode tests](testing.md#remote-mode-tests).
+
+The health check runs its Go checks and its frontend, script and documentation checks as two streams at once, after the frontend build check, because every Go compile of `cmd/gui` embeds `frontend/dist`.
 
 The real-host tests (`scripts/remote-host-it.sh`) need a disposable Mac account, so they are not a lane. I run them by hand when a change touches the host side of remote mode, and say so in the PR.
 
@@ -55,21 +64,34 @@ The key moves the cache repository, the clone and the temporary folder together,
 
 On Windows, a Dev Drive excluded from real-time antivirus scanning cuts the win lane's `go test -short` step by more than half.
 
+## Scope: run only what changed
+
+A lane whose inputs did not change since a commit that passed it adds nothing. The gate looks for the gated base: the nearest first-parent ancestor of `HEAD`, `HEAD` included, whose tree has a full `pass` marker (`scripts/gate-scope.sh --base`). A marker vouches for its tree, so the squash merge of a gated PR head is a gated base too. Then:
+
+- **Same tree as the base:** the base's pass covers `HEAD`. No lane runs, and the gate records the marker at once.
+- **Documentation only since the base** (`scripts/gate-scope.sh --docs`): the mac lane runs the health checks that read documentation (`markdown`, `docs-parity`, `ui-labels`, `harness`) and the coordination suites, and the win lane runs the coordination suites. The linux and remote-it lanes inherit the base's pass. Documentation is anything under `docs/`, a Markdown file outside `cmd/`, `pkg/`, `internal/`, `test/`, `scripts/` and `ai/scripts/`, a screenshot under `assets/` other than the app icon and `assets/svg/`, and the screenshot manifest `scripts/demo-fleet/shots/manifest.json`. No build, Go test, frontend test or script reads those paths.
+- **Anything else:** the mac, linux and win lanes run in full. remote-it inherits the base's pass when `scripts/gate-scope.sh` says the diff cannot change it: nothing under `pkg/remote/`, `test/sshd/` or `test/fakeforge/`, `go.mod`, `go.sum`, the gate scripts, or a non-test Go file the lane compiles. Any doubt counts as needed.
+
+An inherited lane ran on the base, and its inputs on `HEAD` are the same, so the marker stays a full `pass`. It records `scope`, `base` and `inherited`. Without a gated base in the last 200 commits, every lane runs.
+
 ## Running the gate
 
 ```bash
-./scripts/gate.sh                  # every lane
+./scripts/gate.sh                  # what changed since the gated base
+./scripts/gate.sh --full           # every lane, inheriting nothing
+./scripts/gate.sh --fresh          # every lane, and every Go test again
 ./scripts/gate.sh --only linux     # one lane (repeatable)
 ./scripts/gate.sh --skip win       # every lane but one (repeatable)
-./scripts/gate.sh --auto           # skip remote-it when the diff cannot affect it
 ./scripts/gate.sh --report         # publish the HEAD marker as a commit status
 ```
 
-`--only` and `--skip` record a **partial** marker, for when a host is down; the PR says so.
+A commit whose own marker already says `pass` stops at once; `--full` runs it again.
 
-`--auto` asks `scripts/gate-scope.sh` whether the diff against `origin/main` can change the remote-it lane: anything under `pkg/remote/`, `test/sshd/` or `test/fakeforge/`, `go.mod`, `go.sum`, the gate scripts, or a non-test Go file the lane compiles. Any doubt counts as needed. Otherwise it skips the lane and records a partial marker with `auto_skip=remote-it`, which `/merge-pr` accepts after re-checking the scope. Any other partial marker needs my explicit acceptance.
+`--only` and `--skip` record a **partial** marker, for when a host is down; the PR says so. They inherit nothing.
 
-`--report` posts the marker of a pushed commit as a `local-gate` status: `success` for a full pass, `pending` for a partial one.
+`--auto` used to skip remote-it against `origin/main` and record a partial marker with `auto_skip=remote-it`. The scope does that now with a full pass, so `--auto` stays accepted and changes nothing. `/merge-pr` still accepts an older `auto_skip=remote-it` partial after re-checking the scope. Any other partial marker needs my explicit acceptance.
+
+`--report` posts the marker of a pushed commit as a `local-gate` status: `success` for a full pass, `pending` for a partial one. The description ends with the scope and base when a lane was inherited.
 
 ## Markers and the pre-push hook
 
@@ -107,7 +129,7 @@ Neither the gate nor CI launches the GUI; I check that by hand on each desktop.
 ## Replicating the gate in another repository
 
 1. Copy `scripts/gate.sh`, `scripts/gate-lane.sh` and the helpers they use from `scripts/_common.sh`.
-2. Edit the lane steps in `gate-lane.sh` for the project's build, tests and smoke. Keep the clean clone, the per-SHA paths and the subshell in `step()`, because bash ignores `set -e` inside a function called from an `if`.
+2. Edit the lane steps in `gate-lane.sh` for the project's build, tests and smoke. Keep the cleaned work slot, its fixed paths and the subshell in `step()`, because bash ignores `set -e` inside a function called from an `if`.
 3. Create a `.env` with one SSH host per platform, check `ssh -o BatchMode=yes <host> true`, install the toolchain and warm the caches with one run.
 4. Add the marker check to the `pre-push` hook and the merge procedure.
 5. Remove GitHub's required status checks, keep deletion and force-push protection, and keep native jobs only where a release needs them.
@@ -116,5 +138,6 @@ Neither the gate nor CI launches the GUI; I check that by hand on each desktop.
 
 - **"host unreachable" right away:** the gate checks SSH with a 10-second timeout and `BatchMode`. I wake the host or fix its key, or use `--skip <lane>` and accept a partial marker.
 - **"uncommitted changes to tracked files":** I commit first.
-- **A lane fails:** the summary shows the tail of its log and the log path; the clone stays on that host.
+- **A lane fails:** the summary shows the tail of its log and the log path; the clone stays in its slot on that host until the next run of that slot.
+- **"every work slot of lane … is locked":** 32 runs of that lane hold a slot, or killed runs left their locks. A lock older than three hours goes on the next run; I remove a younger `lock-<lane>-<n>` folder by hand only when no gate runs.
 - **Windows tests fail on locked files:** an open handle blocks temp cleanup. I close the handle explicitly.

@@ -186,7 +186,7 @@ Run in this order from `WT` (the commands below are relative to it), stop on fir
    cmd/gui/build/bin/GitboxApp --version   # GitboxApp.exe on Windows, GitboxApp.app/Contents/MacOS/GitboxApp on macOS
    ```
 
-4. Once the work is committed, run the local gate on the final commit. It verifies the committed `HEAD` on macOS, Linux and Windows and replaces waiting for GitHub CI (see `docs/local-gate.md`). Doc-only changes run it too, because its health check lints Markdown and the harness mirror:
+4. Once the work is committed, run the local gate on the final commit. It verifies the committed `HEAD` on macOS, Linux and Windows and replaces waiting for GitHub CI (see `docs/local-gate.md`). Doc-only changes run it too: it scopes itself to the docs checks, and reuses an earlier pass of the same tree:
 
    ```bash
    ./scripts/gate.sh
