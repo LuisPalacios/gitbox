@@ -58,7 +58,7 @@ Click an account's header in **All repos** or **Needs attention** to fold its cl
 
 ## See which clones need me
 
-![Clone rows in the common states (behind, up to date, not cloned, local changes, local branch, ahead and diverged), with a callout on a branch badge](../assets/annotated-statuses.png)
+![Clone rows in the common states (behind, up to date, not cloned, local changes, local branch, ahead and diverged), with a callout on a status segment](../assets/annotated-statuses.png)
 
 Each row ends in one block at its right edge: pull request badges, a status segment, **Pull** or **Clone**, and the buttons that open the clone. The segment reads like a shell prompt, such as `(main ↓3)`, so one glance shows the branch and its state. The clone page, further down, uses plain words for the same states.
 
@@ -211,11 +211,13 @@ When **You are here** lies in history not read yet, clicking the control reads o
 
 ### Load older history
 
-![The end of a long history: the last versions loaded and the Load older history button below them](../assets/screenshot-load-older.png)
+![The end of a long history: the last versions loaded, the control that points up to You are here, and the Load older history button below them](../assets/screenshot-load-older.png)
 
 The tab first reads the latest 200 versions. At the end of the graph, **Load older history** reads the next 200, up to the latest 10,000. Only the rows in view are drawn, so long histories scroll smoothly. The graph's width follows the branches of the rows in view.
 
 ## Open a version's detail
+
+![The detail of a merge open to the right of the History graph: Published and Merge with its short id, Copy and View on GitHub, its title, Who and when with a warning that the author's email differs from the clone's, Where it is with the branches that contain it, What changed with one file, and Comes from with the two versions it joins](../assets/screenshot-version-detail.png)
 
 A click on a version in **History** opens its detail, and its row stays highlighted. A click on another row shows that version instead. A right-click still opens the version's menu, a branch label still opens the branch's menu, and a click on **Unsaved changes** opens the save form, not the detail. Like the graph, the detail only reads: it never changes the clone, never fetches and never downloads missing files.
 

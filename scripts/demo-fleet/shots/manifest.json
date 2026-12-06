@@ -23,7 +23,7 @@
       "steps": [{ "click": "@nav.all" }, { "click": { "text": "acme-corp/web-portal" } }, { "wait": ".graph-row" }],
       "annotations": [
         { "target": ".history-head .next, .history-head > :first-child", "side": "left" },
-        { "target": { "css": "label.terms" }, "side": "left" },
+        { "target": { "css": "label.terms" }, "side": "top" },
         { "target": { "css": ".graph-row.unsaved" }, "side": "left" },
         { "target": { "css": ".graph-row.head" }, "side": "left" },
         { "target": { "text": "@history.unpublished", "css": ".graph-row span", "match": "prefix" }, "side": "left" },
@@ -85,6 +85,17 @@
         { "click": "@nav.all" }, { "click": { "text": "tools/dotfiles" } }, { "wait": ".graph-row" },
         { "wait": { "text": "@history.loadOlder", "css": "button" } },
         { "scroll": { "text": "@history.loadOlder", "css": "button" }, "block": "end" }
+      ]
+    },
+    {
+      "id": "version-detail",
+      "about": "A version's detail beside the History graph: a merge with its state, who made it, where it is, what changed and where it comes from",
+      "out": { "en": "screenshot-version-detail.png", "es": "es/screenshot-version-detail.png" },
+      "state": "full", "size": [1360, 1000], "layout": "page",
+      "steps": [
+        { "click": "@nav.all" }, { "click": { "text": "acme-corp/web-portal" } }, { "wait": ".graph-row" },
+        { "click": { "text": "Merge branch 'feature/dark-mode'", "css": ".graph-row *" } },
+        { "wait": ".version-detail .vd-block" }
       ]
     },
     {
@@ -168,7 +179,7 @@
       "steps": [{ "click": "@nav.all" }],
       "clip": { "target": { "css": ".acct-group", "all": true }, "pad": 8 },
       "annotations": [
-        { "target": { "text": "feature/dark-mode", "css": ".repo-row *" }, "side": "left", "label": { "en": "branch badge", "es": "insignia de rama" } }
+        { "target": { "css": "button.seg", "within": { "text": "alexdev/notes", "closest": ".repo-row" } }, "side": "left", "label": { "en": "status segment", "es": "segmento de estado" } }
       ]
     },
     {

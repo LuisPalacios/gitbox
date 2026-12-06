@@ -58,7 +58,7 @@ Haz clic en la cabecera de una cuenta en **Todos los repos** o **Requiere atenci
 
 ## Ver qué clones me necesitan
 
-![Filas de clones en los estados habituales (por detrás, al día, no clonado, cambios locales, rama local, por delante y divergido), con una anotación sobre una insignia de rama](../../assets/es/annotated-statuses.png)
+![Filas de clones en los estados habituales (por detrás, al día, no clonado, cambios locales, rama local, por delante y divergido), con una anotación sobre un segmento de estado](../../assets/es/annotated-statuses.png)
 
 Cada fila termina en un bloque junto a su borde derecho: las insignias de pull requests, un segmento de estado, **Pull** o **Clonar**, y los botones que abren el clon. El segmento se lee como el prompt de una shell, por ejemplo `(main ↓3)`, así que un vistazo basta para ver la rama y su estado. La página del clon, más abajo, usa palabras sencillas para los mismos estados.
 
@@ -211,11 +211,13 @@ Cuando **Estás aquí** está en historial aún no leído, al pulsar el control 
 
 ### Cargar historial anterior
 
-![El final de un historial largo: las últimas versiones cargadas y el botón Cargar historial anterior debajo](../../assets/es/screenshot-load-older.png)
+![El final de un historial largo: las últimas versiones cargadas, el control que apunta hacia arriba a Estás aquí, y el botón Cargar historial anterior debajo](../../assets/es/screenshot-load-older.png)
 
 La pestaña lee primero las últimas 200 versiones. Al final del grafo, **Cargar historial anterior** lee las 200 siguientes, hasta las últimas 10.000. Solo se dibujan las filas visibles, así que los historiales largos se desplazan con fluidez. El ancho del grafo sigue a las ramas de las filas visibles.
 
 ## Abrir el detalle de una versión
+
+![El detalle de una unión abierto a la derecha del grafo de Historial: Publicada y Unión con su id corto, Copiar y Ver en GitHub, su título, Quién y cuándo con un aviso de que el correo del autor difiere del del clon, Dónde está con las ramas que la contienen, Qué cambió con un archivo, y Viene de con las dos versiones que une](../../assets/es/screenshot-version-detail.png)
 
 Un clic en una versión de **Historial** abre su detalle, y su fila queda resaltada. Un clic en otra fila muestra esa versión. El clic derecho sigue abriendo el menú de la versión, la etiqueta de una rama sigue abriendo el menú de la rama, y un clic en **Cambios sin guardar** abre el formulario de guardar, no el detalle. Como el grafo, el detalle solo lee: nunca cambia el clon, nunca hace fetch y nunca descarga archivos que faltan.
 

@@ -6,7 +6,7 @@
 
 ## Preferencias
 
-![La página de Preferencias con el índice de secciones, el campo de búsqueda y las opciones General y Este ordenador](../../assets/es/screenshot-preferences.png)
+![La página de Preferencias con el índice de secciones, el campo de búsqueda y las opciones de Apariencia, de Idioma a Detalle de versión](../../assets/es/screenshot-preferences.png)
 
 El icono del engranaje abre **Preferencias** en lugar de la vista actual; **Volver**, el engranaje o **Esc** regresan. El índice salta a cada sección, **Buscar en preferencias** filtra las opciones por nombre y significado, y cada botón **?** explica su opción.
 
