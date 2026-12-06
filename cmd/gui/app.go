@@ -1249,6 +1249,32 @@ func (s *localSession) saveAIHarnesses(list []config.AIHarnessEntry) error {
 	return nil
 }
 
+// RedetectAIHarnesses probes this computer for the catalog's AI tools now,
+// for the AI tools page's Re-detect (#610), and returns the list. Unlike
+// the focus refresh it skips the cooldown and waits for the probe; harnessMu
+// still serializes it with the periodic harness task. The sync keeps the
+// default and hidden flags and the user's tools. A session that shows a
+// remote host refuses it: the list belongs to this computer.
+func (a *App) RedetectAIHarnesses() ([]config.AIHarnessEntry, error) {
+	if !a.capabilities().AITools {
+		return nil, errAIToolsLocalOnly
+	}
+	return a.localSession.redetectAIHarnessesNow()
+}
+
+// redetectAIHarnessesNow runs one detection pass and returns the list.
+func (s *localSession) redetectAIHarnessesNow() ([]config.AIHarnessEntry, error) {
+	if err := s.detectHarnesses(s.refreshContext()); err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.cfg == nil {
+		return nil, nil
+	}
+	return cloneHarnesses(s.cfg.Global.AIHarnesses), nil
+}
+
 // detectHarnesses publishes a changed catalog after the host probe finishes.
 // It syncs this session's own catalog: the harness task runs only where the
 // backend is the local one (a local window, gitbox-server and its daemon).

@@ -1,9 +1,12 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"os"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
 	"github.com/LuisPalacios/gitbox/pkg/harness"
@@ -210,6 +213,113 @@ func TestSaveAIHarnessesRefusedKeepsList(t *testing.T) {
 		}
 		if got := loadConfig(t, a.cfgPath).Global.AIHarnesses; len(got) != 1 || got[0].Name != "Keep" {
 			t.Errorf("%s: a refused save reached the file: %+v", refuse.name, got)
+		}
+	}
+}
+
+// Re-detect from the AI tools page (#610) probes at once, every time: two
+// calls back to back both reach the host, with no focus cooldown. It keeps
+// the default and hidden flags and the user's tools, and returns the list.
+func TestRedetectAIHarnessesSkipsCooldownAndKeepsFlags(t *testing.T) {
+	first := knownAIHarnesses[0]
+	stored := "/bin/" + first.Command
+	probes := stubHarnessLookup(t, map[string]string{stored: stored})
+	a := aiToolsApp(t, []config.AIHarnessEntry{
+		{Name: first.Name, Command: stored, Source: harness.SourceDetected, Missing: true, Default: true, Hidden: true},
+		{Name: "Mine", Command: "mine", Args: []string{"--model", "a b"}, Source: harness.SourceUser},
+	})
+	list, err := a.RedetectAIHarnesses()
+	if err != nil {
+		t.Fatal(err)
+	}
+	after := len(*probes)
+	if after == 0 {
+		t.Fatal("re-detect did not probe the host")
+	}
+	if _, err := a.RedetectAIHarnesses(); err != nil {
+		t.Fatal(err)
+	}
+	if len(*probes) <= after {
+		t.Error("the second re-detect in a row did not probe: a cooldown applied")
+	}
+	var got, mine *config.AIHarnessEntry
+	for i := range list {
+		switch list[i].Name {
+		case first.Name:
+			got = &list[i]
+		case "Mine":
+			mine = &list[i]
+		}
+	}
+	if got == nil || got.Missing || !got.Default || !got.Hidden {
+		t.Errorf("re-detected entry = %+v, want installed with default and hidden kept", got)
+	}
+	if mine == nil || len(mine.Args) != 2 || mine.Args[1] != "a b" {
+		t.Errorf("the user's tool = %+v, want it unchanged", mine)
+	}
+}
+
+// A re-detect that starts while the periodic harness task probes waits for
+// it: harnessMu serializes them, so they never probe at the same time.
+func TestRedetectAIHarnessesWaitsForRunningProbe(t *testing.T) {
+	a := aiToolsApp(t, nil)
+	probing, release := make(chan struct{}), make(chan struct{})
+	prev := harnessLookupFn
+	t.Cleanup(func() { harnessLookupFn = prev })
+	var mu sync.Mutex
+	calls, blocked := 0, false
+	harnessLookupFn = func(string, []string) string {
+		mu.Lock()
+		calls++
+		first := !blocked
+		blocked = true
+		mu.Unlock()
+		if first {
+			close(probing)
+			<-release
+		}
+		return ""
+	}
+	periodic := make(chan error)
+	go func() { periodic <- a.localSession.detectHarnesses(context.Background()) }()
+	<-probing
+	mu.Lock()
+	before := calls
+	mu.Unlock()
+	redetect := make(chan error)
+	go func() { _, err := a.RedetectAIHarnesses(); redetect <- err }()
+	select {
+	case <-redetect:
+		t.Fatal("re-detect finished while the periodic probe still held the host")
+	case <-time.After(100 * time.Millisecond):
+	}
+	mu.Lock()
+	during := calls
+	mu.Unlock()
+	if during != before {
+		t.Errorf("re-detect probed %d times while the periodic probe ran", during-before)
+	}
+	close(release)
+	if err := <-periodic; err != nil {
+		t.Fatal(err)
+	}
+	if err := <-redetect; err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A window that shows a remote host refuses re-detect, and the host serves
+// no such call (#610).
+func TestRemoteSessionRefusesRedetectAIHarnesses(t *testing.T) {
+	w := newCrossWindow(t)
+	win := newTestApp(withCfgPath(w.path), withBackend(&RemoteBackend{}))
+	win.prefs = w.remote
+	if _, err := win.RedetectAIHarnesses(); !errors.Is(err, errAIToolsLocalOnly) {
+		t.Errorf("RedetectAIHarnesses = %v, want errAIToolsLocalOnly", err)
+	}
+	for _, name := range servedMethods {
+		if name == "RedetectAIHarnesses" {
+			t.Error("the server serves RedetectAIHarnesses")
 		}
 	}
 }

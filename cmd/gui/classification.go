@@ -147,6 +147,7 @@ var methodClass = map[string]methodInfo{
 	"PullRepo":                 {classRemote, "P5", true},
 	"PushBranch":               {classRemote, "#550", true},
 	"Reconcile":                {classRemote, "P5", true},
+	"RedetectAIHarnesses":      {classLocal, "P6", false},
 	"RedetectProfiles":         {classMixed, "P1b", false},
 	"RefreshAIHarnesses":       {classRemote, "P6", false}, // not Mutating: see the harness detection note
 	"RefreshStatus":            {classRemote, "P4", false},
