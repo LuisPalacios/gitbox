@@ -182,10 +182,13 @@ checkout() {
     # Per-SHA clones and temporary folders from before the work slots.
     find "$cache" -maxdepth 1 \( -name 'work-*' -o -name 't-*-???????' \) -mtime +1 \
         -exec rm -rf {} + 2>/dev/null || true
-    # Slots of this lane unused for two weeks, unless a run holds them.
+    # Slots of this lane unused for two weeks, unless a run holds them. A
+    # file beside the slot records its last use: touching the slot itself
+    # would change a folder some tests stat, and miss Go's test cache.
     for s in "$cache/slot-$lane-"*; do
         [[ -d "$s" && "$s" != "$work" && ! -d "$cache/lock-$lane-${s##*-}" ]] || continue
-        [[ -z "$(find "$s" -maxdepth 0 -mtime +14)" ]] || rm -rf "$s"
+        [[ -z "$(find "$cache/used-${s##*/slot-}" -mtime -14 2>/dev/null)" ]] || continue
+        rm -rf "$s" "$cache/used-${s##*/slot-}"
     done
     # Inbox files of a run killed before its exit trap, older than a day.
     find "$inbox" -maxdepth 1 -type f -name 'gate-*' -mtime +1 -delete 2>/dev/null || true
@@ -211,7 +214,7 @@ checkout() {
         # A detached auto gc would keep working in the slot during the steps.
         git -C "$work" config gc.autoDetach false
     fi
-    touch "$work"
+    touch "$cache/used-$lane-$slot"
     git -C "$work" checkout -q --force --detach "$sha"
     git -C "$work" clean -ffdxq
     git -C "$repo" update-ref -d "refs/heads/gate-$sha"
