@@ -137,6 +137,15 @@ Cada cambio se guarda al momento, y los botones de las filas y los menús **Abri
 
 Los harnesses de IA son de este ordenador. En la pestaña o la ventana de un host remoto, **Gestor** queda desactivado y lo explica: cámbialos desde la pestaña **Este ordenador**. Para dar a un harness su propia carpeta en cada cuenta, consulta [Carpetas de harness por cuenta](#carpetas-de-harness-por-cuenta).
 
+### Apps de escritorio de IA
+
+Gitbox también detecta las apps de escritorio de IA de su catálogo, como Claude Desktop y ChatGPT con Codex. Una app de escritorio se abre desde el botón de la fila, los menús **Abrir con** y el menú de la cuenta como un harness de línea de comandos, y puede ser la predeterminada. Nunca se ejecuta en un terminal. El catálogo da a cada app un modo de lanzamiento por sistema operativo:
+
+- Carpeta: la app se abre en la carpeta del clon, del worktree o de la cuenta. ChatGPT en Windows funciona así.
+- Abrir: la app se abre, o pasa al frente si ya estaba abierta, y un aviso breve dice que la carpeta no se ha pasado. Elijo la carpeta dentro de la app. Claude Desktop en todos los sistemas y ChatGPT en macOS funcionan así.
+
+En Windows Gitbox inicia la app por su entrada de paquete con `explorer.exe`, en macOS con `open`, y en Linux con `gtk-launch`, o `gio launch` sobre el archivo `.desktop` detectado cuando falta `gtk-launch`. Un lanzamiento fallido muestra el aviso de error habitual. Las carpetas de harness por cuenta no se aplican a las apps de escritorio, y la comprobación de la CLI de GitHub se sigue ejecutando después del lanzamiento. Las apps de escritorio solo se ejecutan en este ordenador: la pestaña o la ventana de un host remoto no las lista.
+
 ### Carpetas de harness por cuenta
 
 Claude Code, Codex, GitHub Copilot CLI y Mistral Vibe guardan su sesión, sus ajustes y su historial en una carpeta que una variable puede mover: `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME` y `VIBE_HOME`. Para mantener una sesión por cuenta, abre **Editar cuenta → Carpetas de los harnesses de IA** y da a un harness una carpeta absoluta, como `/Users/me/.claude-work`. Cuando ese harness se abre desde los clones o la carpeta de la cuenta, Gitbox asigna la carpeta a la variable para ese harness. Sin carpeta, el harness arranca con el entorno sin cambios.

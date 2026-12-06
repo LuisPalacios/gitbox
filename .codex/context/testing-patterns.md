@@ -248,6 +248,7 @@ Add a new lifecycle step as another numbered `t.Run("NN_name", ...)` in order, n
 - Never fall through to the real `~/.config/gitbox/gitbox.json` or `~/.ssh`
 - The pre-push hook scrubs `GIT_DIR` and friends before running tests; tests that shell out to git must not depend on them either
 - AI harness detection is stubbed: `cmd/gui` tests swap `harnessLookupFn` via `stubHarnessLookup(t, map)` and `pkg/harness.Sync` tests use a map-backed `fakeLookup` — never let a test probe the real host for harness binaries.
+- AI desktop app launches are stubbed: `cmd/gui` tests call `recordDesktop(t, goos)`, which swaps `startDesktop` for a recorder and sets `desktopGOOS` so every OS branch runs on every host; the Linux fallback swaps `desktopLookPath` and `desktopProbeFn`. `pkg/harness` tests check `DesktopApp.LaunchArgv` per OS with no process at all. Never start a real desktop app from a test.
 
 ## Naming conventions
 

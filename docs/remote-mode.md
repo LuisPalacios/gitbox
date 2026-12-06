@@ -116,6 +116,8 @@ A harness detected on the host runs there, in the folder, in a terminal of the d
 
 A [harness folder](customizing.md#per-account-harness-folders) comes from the account in the host's `gitbox.json` and must be an absolute folder of the host. The variable name comes from this computer's catalog, never from the host. After a terminal or harness opens, the [GitHub CLI check](customizing.md#github-cli-account) asks the host's `gh`.
 
+[AI desktop apps](customizing.md#ai-desktop-apps) run only on this computer. A remote window lists none of them, neither the host's nor this computer's, and a call that tries to start one fails with `not_available_remote`.
+
 ## What is installed on the host
 
 Everything lives in the server root: the host's `server_dir`, or `~/.gitbox-server`.

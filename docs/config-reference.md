@@ -108,7 +108,7 @@ Changing a source's root or the default root pins existing clones to their root,
 | `ai_harnesses[].missing` | Binary not found; hidden until it returns. |
 | `ai_harnesses[].default` | The AI harness the row's harness button and the menus' first entry open. At most one; with none, the first visible installed harness. |
 | `ai_harnesses[].hidden` | Hidden from rows and menus but kept in the config. |
-| `ai_harnesses[].kind` | Absent for a command-line tool; `desktop` for an AI desktop app detected from the catalog's desktop table. Its `command` records where the app was found. Desktop apps stay out of rows and menus for now. |
+| `ai_harnesses[].kind` | Absent for a command-line tool; `desktop` for an AI desktop app detected from the catalog's desktop table. Its `command` records where the app was found. Desktop apps reach the rows and menus of a local window and open with their catalog launch mode ([AI desktop apps](customizing.md#ai-desktop-apps)). |
 | `local`, `remotes[]` | Session settings and remote hosts (below). |
 
 [customizing.md](customizing.md) explains editors, terminal profiles and AI harness actions.
