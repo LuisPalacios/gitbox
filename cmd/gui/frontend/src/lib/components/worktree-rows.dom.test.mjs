@@ -19,14 +19,14 @@ const worktrees = [
 
 const called = (native, name) => native.calls.filter((c) => c.name === name).map((c) => c.args)
 
-async function show(t, { actionMenuRepo = null, showWorktrees = true, omitted = 0, fadeHealthy = false } = {}) {
+async function show(t, { actionMenuRepo = null, showWorktrees = true, omitted = 0, fadeHealthy = false, list = worktrees } = {}) {
   const ui = await mount(t)
   const native = ui.fakeBridge(ui.window, {
     OpenInAIHarness: async () => {}, OpenInApp: async () => {}, OpenProfile: async () => {}, OpenInExplorer: async () => {},
     CheckGitHubCLIAccount: async () => ({ mismatch: false }),
   })
   ui.defaultBundle.configStore.set({ accounts: { 'github-me': { provider: 'github' } }, sources: { src: { account: 'github-me', repos: { 'me/app': {} } } } })
-  ui.repoStates.set({ [repoKey]: { status: 'clean', path: '/clones/app', progress: 0, behind: 0, ahead: 0, modified: 0, untracked: 0, worktrees, worktreesOmitted: omitted } })
+  ui.repoStates.set({ [repoKey]: { status: 'clean', path: '/clones/app', progress: 0, behind: 0, ahead: 0, modified: 0, untracked: 0, worktrees: list, worktreesOmitted: omitted } })
   const toggled = []
   const rowProps = {
     deleteMode: false, folderDeleteFailures: {}, fetchingRepos: {}, collapsedRepos: new Set(), workspaceChoices: new Set(),
@@ -238,4 +238,54 @@ test('a worktree compacts with the clone rows, stage by stage, and its hover hel
   // The hover help holds the folder, the branch, the lock and the state.
   assert.equal(feature.title, 'Linked worktree of this clone at /clones/app-feature · feature/login · local changes')
   assert.equal(review.title, 'Linked worktree of this clone at /clones/app-review · detached HEAD · locked · no local changes')
+})
+
+// Coding agents' worktrees (#597) hide under a small mark on the clone row
+// that says how many; a click shows them, labelled and faded, under the
+// clone, and another hides them. The user's own worktrees always show.
+const agentWorktrees = [
+  ...worktrees,
+  { path: '/clones/app/.claude/worktrees/brave-cat', branch: 'claude/brave-cat', changesKnown: true },
+  { path: 'C:\\Users\\me\\.codex\\worktrees\\a1b2\\app', branch: 'codex/task', changesKnown: true, modified: 1 },
+]
+const shownNames = (ui) => [...ui.window.document.querySelectorAll('.worktree-row .name')].map((el) => el.textContent)
+
+test("an agent's worktrees hide under a mark on the clone row until I click it", async (t) => {
+  const { ui } = await show(t, { list: agentWorktrees })
+  assert.deepEqual(shownNames(ui), ['app-feature', 'app-gone', 'app-review', 'app-slow'])
+  const mark = ui.screen.getByRole('button', { name: '2 temporary AI worktrees: click to show them' })
+  assert.ok(mark.closest('.repo-row'), 'the mark sits on the clone row')
+  assert.ok(mark.previousElementSibling.classList.contains('repo-name'), 'right after the name')
+  assert.equal(mark.closest('.row-end'), null, "away from the clone's actions")
+  assert.equal(mark.textContent, '⎇2')
+  assert.equal(mark.getAttribute('aria-pressed'), 'false')
+  await ui.fireEvent.click(mark)
+  assert.deepEqual(shownNames(ui), ['app', 'app-feature', 'app-gone', 'app-review', 'app-slow', 'brave-cat'])
+  assert.equal(mark.getAttribute('aria-pressed'), 'true')
+  assert.equal(mark.title, 'Hide the 2 temporary AI worktrees')
+  const claude = rowOf(ui, 'brave-cat')
+  assert.ok(claude.q.getByText('Claude Code', { selector: '.tag.agent' }))
+  assert.ok(claude.el.classList.contains('calm'), 'an agent worktree steps back')
+  assert.ok(rowOf(ui, 'app').q.getByText('Codex', { selector: '.tag.agent' }))
+  assert.ok(rowOf(ui, 'app').el.classList.contains('calm'), 'even with changes')
+  assert.equal(rowOf(ui, 'app-feature').el.querySelector('.tag.agent'), null, "the user's own worktree has no agent label")
+  await ui.fireEvent.click(mark)
+  assert.deepEqual(shownNames(ui), ['app-feature', 'app-gone', 'app-review', 'app-slow'])
+})
+
+test('one agent worktree reads in the singular', async (t) => {
+  const { ui } = await show(t, { list: [worktrees[0], agentWorktrees[4]] })
+  assert.ok(ui.screen.getByRole('button', { name: '1 temporary AI worktree: click to show it' }))
+})
+
+test('a clone without agent worktrees shows no mark', async (t) => {
+  const { ui } = await show(t)
+  assert.ok(ui.window.document.querySelector('.worktree-row'), 'positive control: its own worktrees show')
+  assert.equal(ui.window.document.querySelector('.agent-worktrees'), null)
+})
+
+test('a view without worktrees shows no agent mark either', async (t) => {
+  const { ui } = await show(t, { list: agentWorktrees, showWorktrees: false })
+  assert.ok(ui.window.document.querySelector('.repo-row'))
+  assert.equal(ui.window.document.querySelector('.agent-worktrees'), null)
 })
