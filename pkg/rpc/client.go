@@ -42,6 +42,10 @@ type ClientOptions struct {
 	// (#247). When the server is that instance, Dial delivers the events
 	// the client missed before any live one.
 	Resume *ResumePoint
+	// PingEvery replaces PingInterval for this connection; zero keeps it.
+	// MaxMissedPings stays the same. Only a test sets it, to see a dead
+	// link declared without waiting out the interval of a window.
+	PingEvery time.Duration
 }
 
 // resumeWait bounds the $/resume call of Dial.
@@ -402,12 +406,17 @@ func (c *Client) deliverLocked(params json.RawMessage) bool {
 	return true
 }
 
-// heartbeat checks the link every PingInterval. A ping still unanswered when
-// the next one is due counts as missed; MaxMissedPings in a row declare the
-// link dead, which fails every pending call.
+// heartbeat checks the link every PingInterval, or every PingEvery of the
+// options. A ping still unanswered when the next one is due counts as
+// missed; MaxMissedPings in a row declare the link dead, which fails every
+// pending call.
 func (c *Client) heartbeat() {
 	defer close(c.pingClosed)
-	ticker := time.NewTicker(PingInterval)
+	every := PingInterval
+	if c.opts.PingEvery > 0 {
+		every = c.opts.PingEvery
+	}
+	ticker := time.NewTicker(every)
 	defer ticker.Stop()
 	missed := 0
 	var outstanding chan error
@@ -415,7 +424,7 @@ func (c *Client) heartbeat() {
 		ch := make(chan error, 1)
 		outstanding = ch
 		go func() {
-			ctx, cancel := context.WithTimeout(context.Background(), PingInterval*time.Duration(MaxMissedPings+1))
+			ctx, cancel := context.WithTimeout(context.Background(), every*time.Duration(MaxMissedPings+1))
 			defer cancel()
 			ch <- c.ping(ctx)
 		}()

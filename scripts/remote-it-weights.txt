@@ -1,0 +1,25 @@
+# Seconds each slow sshd integration test takes, for scripts/remote-it.sh,
+# which gives every shard about the same sum. One "<seconds> <test>" per
+# line, whole seconds. A test that is not listed weighs two seconds, so only
+# the tests of three seconds or more need a line.
+#
+# A wrong or missing weight never drops a test: it only makes one shard
+# longer. To refresh the list, take the "slowest tests" block that
+# remote-it.sh prints at the end of a run (the remote-it log of the gate).
+27 TestHeartbeatDeadLink
+43 TestKillSSHDuringFetchAll
+27 TestRemoteTerminalOverSSH
+24 TestCutSSHMidClone
+21 TestLatency300ms
+17 TestResumeInFlightClone
+12 TestPeriodicSyncWhileDisconnected
+8 TestCutSSHMidSave
+6 TestLoginLimitStopsUninstall
+9 TestMutationsOverSSH
+6 TestTokenCanary
+6 TestReadsLeaveTheDomainUntouched
+5 TestCancelEndsAStalledLogin
+3 TestAgentReport
+3 TestConcurrentInstall
+3 TestSSHAccountOnRemote
+3 TestSlowLoginNamesTheAgent

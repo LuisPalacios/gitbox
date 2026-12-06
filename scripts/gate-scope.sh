@@ -50,7 +50,8 @@ static_match() {
     case "$1" in
         pkg/remote/*|test/sshd/*|test/fakeforge/*) return 0 ;;
         go.mod|go.sum) return 0 ;;
-        scripts/remote-it.sh|scripts/gate.sh|scripts/gate-lane.sh|scripts/gate-scope.sh) return 0 ;;
+        scripts/remote-it.sh|scripts/remote-it-weights.txt) return 0 ;;
+        scripts/gate.sh|scripts/gate-lane.sh|scripts/gate-scope.sh) return 0 ;;
         scripts/stamp.sh|scripts/_common.sh) return 0 ;;
     esac
     return 1
@@ -71,7 +72,9 @@ doc_path() {
 # Repo-relative files of every package the lane compiles, one per line.
 lane_sources() {
     local root
-    root="$(pwd)"
+    # On Windows go prints C:\dir paths, so take the root in that form
+    # (pwd -W, Git Bash only) and compare both with forward slashes.
+    root="$(pwd -W 2>/dev/null || pwd)"
     # The lane runs on linux/amd64, so list that platform's files.
     export GOOS=linux GOARCH=amd64 CGO_ENABLED=0
     {
@@ -80,6 +83,7 @@ lane_sources() {
         go list -deps -tags sshd_integration \
             -f '{{.Dir}}{{"\t"}}{{join .GoFiles " "}} {{join .EmbedFiles " "}}' ./pkg/remote ./test/fakeforge
     } | awk -F'\t' -v root="$root/" '
+        { gsub(/\\/, "/", $1) }
         index($1, root) == 1 {
             dir = substr($1, length(root) + 1)
             n = split($2, f, " ")

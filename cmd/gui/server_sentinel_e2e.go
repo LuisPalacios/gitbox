@@ -38,6 +38,6 @@ func init() {
 func init() {
 	testFleetInterval = func(v string) (time.Duration, bool) {
 		d, err := time.ParseDuration(v)
-		return d, err == nil && d >= 10*time.Second
+		return d, err == nil && d >= time.Second
 	}
 }
