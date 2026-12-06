@@ -37,10 +37,11 @@ done
 alias=$1; shift
 case $mode in
   G) [ "$alias" = broken ] && { echo "Bad configuration option: x" >&2; exit 255; }
-     echo "hostname $alias"; echo "controlpath none"
+     echo "hostname $alias"; echo "controlpath ${FAKE_SSH_CONTROL:-none}"
      [ -n "$FAKE_SSH_AGENT" ] && echo "identityagent $FAKE_SSH_AGENT"
      exit 0 ;;
-  O) exit 255 ;;
+  O) [ -n "$FAKE_SSH_CONTROL" ] && exit 0
+     exit 255 ;;
 esac
 if [ "$alias" = untrusted ]; then echo "Host key verification failed." >&2; exit 255; fi
 [ -n "$FAKE_SSH_DELAY" ] && sleep "$FAKE_SSH_DELAY"
@@ -753,6 +754,65 @@ func TestSlowDenialWithOnePasswordIsTheAgent(t *testing.T) {
 			_, err := Uninstall(ctx(t), "denied", o, false)
 			if codeOf(err) != tc.want {
 				t.Errorf("Uninstall = %v (%s), want %s", err, codeOf(err), tc.want)
+			}
+		})
+	}
+}
+
+// TestDropMasterEndsOnlyTheClientsMaster: the first connect after a lost
+// link ends the client's own control master, with its own control path on
+// the command line, before any ssh goes to the host. Without DropMaster
+// nothing is ended, and neither is a master of the user's ssh config that
+// answers.
+func TestDropMasterEndsOnlyTheClientsMaster(t *testing.T) {
+	f := newFake(t, fakeServer)
+	for _, tc := range []struct {
+		name, userMaster string
+		drop, want       bool
+	}{
+		{name: "lost link, the client's master", drop: true, want: true},
+		{name: "no lost link"},
+		{name: "lost link, the user's master", userMaster: "/tmp/user-%C", drop: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			record := filepath.Join(t.TempDir(), "argv")
+			t.Setenv("FAKE_SSH_ARGV", record)
+			t.Setenv("FAKE_SSH_CONTROL", tc.userMaster)
+			o := f.opts
+			o.ControlDir = t.TempDir()
+			o.DropMaster = tc.drop
+			s, err := Dial(ctx(t), "host", o)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_ = s.Close()
+			data, err := os.ReadFile(record)
+			if err != nil {
+				t.Fatal(err)
+			}
+			own := "ControlPath=" + filepath.Join(o.ControlDir, "cm-%C")
+			exits, firstRun := 0, -1
+			for i, call := range strings.Split(strings.TrimSuffix(string(data), "\x00\n"), "\x00\n") {
+				argv := strings.Split(call, "\x00")
+				n := slices.Index(argv, "-O")
+				switch {
+				case n >= 0 && argv[n+1] == "exit":
+					exits++
+					if !slices.Contains(argv, own) || argv[len(argv)-1] != "host" {
+						t.Errorf("ssh -O exit does not name the client's own master of the host: %q", argv)
+					}
+					if firstRun >= 0 {
+						t.Errorf("ssh -O exit is call %d, after the first ssh to the host (call %d)", i, firstRun)
+					}
+				case n < 0 && !slices.Contains(argv, "-G") && firstRun < 0:
+					firstRun = i
+				}
+			}
+			if want := map[bool]int{true: 1}[tc.want]; exits != want {
+				t.Errorf("ssh -O exit ran %d times, want %d", exits, want)
+			}
+			if firstRun < 0 {
+				t.Error("no ssh went to the host")
 			}
 		})
 	}

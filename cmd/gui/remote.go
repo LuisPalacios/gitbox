@@ -203,6 +203,10 @@ type remoteSession struct {
 	attempt chan struct{}
 	// policy paces the attempts after the link to a daemon dropped.
 	policy remote.ReconnectPolicy
+	// dropMaster is set when the connection to the host was lost
+	// (remote.LinkLost): the next connect ends gitbox's own ssh control
+	// master first, whose connection no longer answers, and clears it.
+	dropMaster bool
 	// tasks are the fleet checks the window drives on this host, unless
 	// the host's daemon runs them (managedSession.applyFreshness).
 	tasks taskRegistry
@@ -415,6 +419,9 @@ func (s *remoteSession) connectOnce(ctx context.Context, gen int) error {
 			}
 		})
 	}
+	s.mu.Lock()
+	o.DropMaster, s.dropMaster = s.dropMaster, false
+	s.mu.Unlock()
 	conn, err := s.dial(ctx, s.alias, o)
 	if err != nil {
 		return err
@@ -601,7 +608,8 @@ func (s *remoteSession) watch(gen int, conn remoteConn) {
 	// closing it may wait for ssh to end, which must not delay the attempts.
 	go func() { _ = conn.Close() }()
 	s.backend.detach()
-	code, _, detail := remoteFailure(endError(conn, 0))
+	ended := endError(conn, 0)
+	code, _, detail := remoteFailure(ended)
 	s.log.Printf("connect: the link dropped: %s (%s); connecting again", detail, code)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -611,6 +619,7 @@ func (s *remoteSession) watch(gen int, conn remoteConn) {
 		return
 	}
 	s.cancel = cancel
+	s.dropMaster = remote.LinkLost(ended)
 	s.mu.Unlock()
 	err := s.policy.Run(ctx, func(ctx context.Context, n int) error {
 		if n > 1 {

@@ -44,6 +44,12 @@ type Options struct {
 	// ControlDir is where the client keeps its ssh control sockets when the
 	// user's ssh_config has no master to reuse. Empty never adds one.
 	ControlDir string
+	// DropMaster ends the client's own control master before the first ssh.
+	// The caller sets it for the first connect after a lost link (LinkLost):
+	// that master's connection no longer answers, and an ssh sent through it
+	// would wait on it instead of reaching the host. The user's own master
+	// is never ended.
+	DropMaster bool
 	// OnInstall is called when the server is missing and the install
 	// starts.
 	OnInstall func()
@@ -245,6 +251,36 @@ func (r *runner) setupControl(ctx context.Context) {
 		// needs no new signature, which an approving agent would ask for.
 		"-o", "ControlPersist=600",
 		"-o", "ControlPath=" + filepath.Join(r.o.ControlDir, "cm-%C"),
+	}
+	if r.o.DropMaster {
+		r.dropMaster(ctx)
+	}
+}
+
+// masterExitWait bounds ssh -O exit, which only talks to a local socket.
+const masterExitWait = 5 * time.Second
+
+// dropMaster ends the client's own control master of the alias, if one is
+// running, so the next ssh opens a new connection. The master of a lost
+// link keeps its TCP connection, which the kernel retries ever more
+// slowly: an ssh sent through it waits for the next retry although the
+// host answers a new connection at once. The new connection logs in again,
+// which an approving agent may ask about. The control path on the command
+// line is the client's own, so this never reaches a master of the user's
+// ssh config.
+func (r *runner) dropMaster(ctx context.Context) {
+	ctx, cancel := context.WithTimeout(ctx, masterExitWait)
+	defer cancel()
+	args := append(r.o.configArgs(), r.o.control...)
+	args = append(args, "-o", "BatchMode=yes", "-O", "exit", r.alias)
+	_, err := outputCtx(ctx, r.command(args...))
+	switch {
+	case err == nil:
+		r.log.Printf("ssh: the link was lost: ended the control master to connect anew")
+	case ctx.Err() != nil:
+		r.log.Printf("ssh: the control master did not end within %s", masterExitWait)
+	default:
+		r.log.Printf("ssh: the link was lost: no control master to end")
 	}
 }
 

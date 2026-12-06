@@ -41,12 +41,16 @@ type daemonDial struct {
 	events *eventLog
 	resume *rpc.ResumePoint
 	onDead func(error)
+	// dropMaster is Options.DropMaster: the connect follows a lost link.
+	dropMaster bool
 }
 
 // dialDaemon starts a session and its handshake, and fails unless the
 // daemon serves it.
 func (s *session) dialDaemon(ctx context.Context, o daemonDial) (connected, error) {
-	sess, err := remote.Dial(ctx, alias, s.opts)
+	ro := s.opts
+	ro.DropMaster = o.dropMaster
+	sess, err := remote.Dial(ctx, alias, ro)
 	if err != nil {
 		return connected{}, fmt.Errorf("Dial: %w", err)
 	}
@@ -79,8 +83,9 @@ func (s *session) connectDaemon(t *testing.T, o daemonDial) connected {
 }
 
 // reconnect connects again the way a remote window does after its link
-// dropped: remote.DefaultReconnect's attempts, each bounded. before runs
-// ahead of each attempt.
+// dropped: remote.DefaultReconnect's attempts, each bounded, the first one
+// ending the control master of the lost link. before runs ahead of each
+// attempt.
 func (s *session) reconnect(t *testing.T, o daemonDial, before func(n int)) (connected, int) {
 	t.Helper()
 	var conn connected
@@ -92,8 +97,11 @@ func (s *session) reconnect(t *testing.T, o daemonDial, before func(n int)) (con
 		}
 		actx, cancel := context.WithTimeout(ctx, 20*time.Second)
 		defer cancel()
+		o.dropMaster = n == 1
+		t0 := time.Now()
 		var err error
 		conn, err = s.dialDaemon(actx, o)
+		t.Logf("attempt %d took %v: %v", n, time.Since(t0).Round(time.Millisecond), err)
 		return err
 	})
 	if err != nil {
@@ -499,7 +507,9 @@ func TestSocketPermissions(t *testing.T) {
 
 // TestHeartbeatDeadLink drops every packet with tc. The client declares
 // the link dead within three missed pings and a margin, then connects
-// again once the link is back.
+// again once the link is back: on the first attempt after that, within
+// seconds, on a new connection instead of the control master of the lost
+// link, which would not answer before the kernel's next retry.
 func TestHeartbeatDeadLink(t *testing.T) {
 	t.Parallel()
 	c := startContainer(t, ctOpts{netAdmin: true})
@@ -518,16 +528,21 @@ func TestHeartbeatDeadLink(t *testing.T) {
 	point = conn.client.ResumePoint()
 	conn.close()
 
-	restored := false
+	var restored time.Time
 	conn2, attempts := s.reconnect(t, daemonDial{resume: &point}, func(n int) {
-		if n == 2 && !restored {
+		if n == 2 && restored.IsZero() {
 			docker(t, "exec", c.id, "tc", "qdisc", "del", "dev", "eth0", "root")
-			restored = true
+			restored = time.Now()
 		}
 	})
 	defer conn2.close()
-	if attempts < 2 || !conn2.client.Resumed().Resumed {
-		t.Errorf("connected again on attempt %d, resumed %+v; want a failed attempt while the link was down, then the same daemon", attempts, conn2.client.Resumed())
+	back := time.Since(restored)
+	t.Logf("connected again on attempt %d, %v after the link came back", attempts, back.Round(time.Millisecond))
+	if attempts != 2 || !conn2.client.Resumed().Resumed {
+		t.Errorf("connected again on attempt %d, resumed %+v; want a failed attempt while the link was down, then the same daemon on the next one", attempts, conn2.client.Resumed())
+	}
+	if limit := 10 * time.Second; back > limit {
+		t.Errorf("connected again %v after the link came back, want within %v", back, limit)
 	}
 }
 

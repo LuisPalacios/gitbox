@@ -17,6 +17,17 @@ type ReconnectPolicy struct {
 // dead link, plus the time each connect takes.
 var DefaultReconnect = ReconnectPolicy{Backoff: []time.Duration{2 * time.Second, 5 * time.Second, 10 * time.Second}}
 
+// LinkLost reports whether a session that ended with err lost its
+// connection to the host, as opposed to a server that ended on a link
+// that works: ssh stopped answering, or ended by itself. The first connect
+// after such an end sets Options.DropMaster, so it does not wait on the
+// lost connection of the control master. A server that ended keeps the
+// master, and with it a reconnect without a new login.
+func LinkLost(err error) bool {
+	e, ok := errors.AsType[*Error](err)
+	return ok && (e.Code == CodeSSHTimeout || e.Code == CodeSSHFailed)
+}
+
 // Attempts is how many attempts the policy makes.
 func (p ReconnectPolicy) Attempts() int { return len(p.Backoff) }
 

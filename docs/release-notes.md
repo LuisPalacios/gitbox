@@ -1,3 +1,3 @@
 # Upcoming release notes
 
-No notable changes since v2.21.0. The [v2.21.0 release](https://github.com/LuisPalacios/gitbox/releases/tag/v2.21.0) lists what it shipped.
+- On macOS and Linux, a remote window connects again within seconds once the network is back after a lost link. Each attempt waited on the lost SSH connection, for tens of seconds, although the host already answered.
