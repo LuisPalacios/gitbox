@@ -255,6 +255,8 @@ test("an agent's worktrees hide under a mark on the clone row until I click it",
   assert.deepEqual(shownNames(ui), ['app-feature', 'app-gone', 'app-review', 'app-slow'])
   const mark = ui.screen.getByRole('button', { name: '2 temporary AI worktrees: click to show them' })
   assert.ok(mark.closest('.repo-row'), 'the mark sits on the clone row')
+  assert.ok(mark.previousElementSibling.classList.contains('repo-name'), 'right after the name')
+  assert.equal(mark.closest('.row-end'), null, "away from the clone's actions")
   assert.equal(mark.textContent, '⎇2')
   assert.equal(mark.getAttribute('aria-pressed'), 'false')
   await ui.fireEvent.click(mark)
