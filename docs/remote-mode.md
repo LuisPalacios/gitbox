@@ -200,4 +200,4 @@ The window shows a sentence; the log shows the code.
 
 ## SSH connections on each client OS
 
-On macOS and Linux, GitboxApp reuses one SSH connection for its commands. It uses the user's own control master for the alias, or its own, with the socket in the Gitbox config folder, kept 10 minutes. A reconnect then needs no new signature, so an approving agent asks once. Windows OpenSSH has no control master, so each command signs in: two per connection, a few more during an install.
+On macOS and Linux, GitboxApp reuses one SSH connection for its commands. It uses the user's own control master for the alias, or its own, with the socket in the Gitbox config folder, kept 10 minutes. A reconnect then needs no new signature, so an approving agent asks once. After a lost link, GitboxApp ends its own control master before it connects again, so the attempt opens a new connection instead of waiting on the lost one. That reconnect signs in again, and an approving agent may ask once more. GitboxApp never ends the user's own control master. Windows OpenSSH has no control master, so each command signs in: two per connection, a few more during an install.
