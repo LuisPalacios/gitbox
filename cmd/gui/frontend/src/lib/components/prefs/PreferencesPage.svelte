@@ -12,7 +12,7 @@
   import { activeSession, configStore, prSettings, remoteHost, capabilities } from '../../stores';
   import { t } from '../../i18n';
   import { ro, remoteOff } from '../../ro';
-  import { unavailableOff, terminalsOff } from '../../remotehost';
+  import { unavailableOff, terminalsOff, aiToolsOff } from '../../remotehost';
   import type { ConfigDTO, CredentialFinding } from '../../types';
   import { openExternal } from '../../external';
   import { historyDetail, changeHistoryDetail } from '../../historydetail';
@@ -52,6 +52,8 @@
   export let setCheckGitignorePref: (enabled: boolean) => Promise<void>;
   // openTerminals shows the Terminals manager page (#598).
   export let openTerminals: () => void;
+  // openAITools shows the AI tools manager page (#610).
+  export let openAITools: () => void = () => {};
 
   $: roots = ($configStore?.global?.roots || []) as string[];
 
@@ -341,6 +343,12 @@
                           <!-- Terminal profiles belong to this computer: a session
                                that shows a remote host does not edit them (#598). -->
                           <button use:remoteOff={terminalsOff($capabilities)} class="act-btn" on:click={openTerminals}>{$t('settings.manager')}</button>
+                        </PrefOption>
+                      {:else if opt.id === 'aiTools'}
+                        <PrefOption option={opt}>
+                          <!-- The AI tool list belongs to this computer: a session
+                               that shows a remote host does not edit it (#610). -->
+                          <button use:remoteOff={aiToolsOff($capabilities)} class="act-btn" on:click={openAITools}>{$t('settings.manager')}</button>
                         </PrefOption>
                       {:else if opt.id === 'systemCheck'}
                         <PrefOption option={opt}>

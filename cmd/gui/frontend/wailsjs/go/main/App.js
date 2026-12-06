@@ -438,6 +438,10 @@ export function Reconcile() {
   return window['go']['main']['App']['Reconcile']();
 }
 
+export function RedetectAIHarnesses() {
+  return window['go']['main']['App']['RedetectAIHarnesses']();
+}
+
 export function RedetectProfiles() {
   return window['go']['main']['App']['RedetectProfiles']();
 }

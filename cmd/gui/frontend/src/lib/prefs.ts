@@ -75,6 +75,9 @@ export const PREF_SECTIONS: PrefSection[] = [
       { id: 'terminals', title: 'prefs.group.terminals', options: [
         option('terminals', 'settings.terminals', ['terminal', 'shell', 'profile', 'console', 'perfil']),
       ] },
+      { id: 'aiTools', title: 'prefs.group.aiTools', options: [
+        option('aiTools', 'settings.aiTools', ['ai', 'agent', 'harness', 'claude', 'codex', 'gemini', 'ia', 'agente']),
+      ] },
       { id: 'diagnostics', title: 'prefs.group.diagnostics', options: [
         option('systemCheck', 'settings.systemCheck', ['doctor', 'tools', 'export', 'diagnostics', 'health', 'herramientas', 'diagnóstico']),
       ] },

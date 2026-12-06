@@ -12,7 +12,7 @@ Gitbox speaks in plain words first. With **Git terms** on, it shows the Git word
 
 The window shows every account and clone, and what each one needs. The numbers match the callouts in the image:
 
-1. The logo bar. The **GitBox** logo folds the sidebar. On the right sit **Pull all**, **Fetch all**, **Delete mode** (the trash icon), the theme button and **Preferences** (the gear icon). The theme button cycles through System, Light and Dark. Preferences opens in place of the clone list, and so does its [Terminals manager](customizing.md#the-terminals-manager). An [update pill](customizing.md#updates-and-rollback) appears next to the title when a new version is out.
+1. The logo bar. The **GitBox** logo folds the sidebar. On the right sit **Pull all**, **Fetch all**, **Delete mode** (the trash icon), the theme button and **Preferences** (the gear icon). The theme button cycles through System, Light and Dark. Preferences opens in place of the clone list, and so do its [Terminals manager](customizing.md#the-terminals-manager) and its [AI tools manager](customizing.md#the-ai-tools-manager). An [update pill](customizing.md#updates-and-rollback) appears next to the title when a new version is out.
 2. The session tabs. **This computer** comes first, then each remote host the window has open. The next launch reopens those hosts. [Remote mode](remote-mode.md) covers hosts, tabs and the host colour. Everything in this guide works the same in a host's tab.
 3. The sidebar, which picks the view on its right. A thin band tops the sidebar and the view: grey on this computer, the host's colour on a remote host.
 4. The account card, with the account's health and its buttons.
@@ -393,7 +393,7 @@ If Gitbox cannot repair an adopted clone's settings, **Needs attention** says wh
 
 ## Clone actions
 
-A cloned row has three launch buttons: the default AI harness, the first editor and the default terminal profile. Its ⋯ menu holds:
+A cloned row has three launch buttons: the default AI harness ([AI tools manager](customizing.md#the-ai-tools-manager)), the first editor and the default terminal profile. Its ⋯ menu holds:
 
 1. **Open**: **Navigate to repo**, **Reveal in Finder** (**Reveal in Explorer** on Windows, **Reveal in files** on Linux) and **Copy path**, which puts the clone's full path on the clipboard and confirms it in the status bar. On a remote host it copies the path on that host. A row not cloned yet has no **Copy path**.
 2. **Open with**: every harness and editor, the default terminal profile and the preferred ones. The row button's tool carries a **default** tag. On a row not cloned yet, these entries say to clone first.

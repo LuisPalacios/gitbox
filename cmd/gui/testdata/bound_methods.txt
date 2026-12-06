@@ -135,6 +135,7 @@ OpenInBrowser - Open an external link through the link confirmation flow.
 OpenInExplorer - Reveal a local path in the file manager.
 OpenProfile - Launch a terminal profile at a selected path.
 OpenRepoInBrowser - Open a repository's provider page through the link confirmation flow.
+RedetectAIHarnesses - Detect the AI tools of this computer now and return the list, from a local session.
 RedetectProfiles - Detect terminals and shells and return the refreshed config.
 RefreshAIHarnesses - Refresh available harnesses where the clone workflows run.
 SaveAIHarnessesDTO - Persist the AI tool list, with its default and hidden flags, from a local session.

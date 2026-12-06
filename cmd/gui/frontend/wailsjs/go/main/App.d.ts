@@ -226,6 +226,8 @@ export function PushBranch(arg1:string,arg2:string,arg3:boolean):Promise<main.Pu
 
 export function Reconcile():Promise<main.ReconcileDTO>;
 
+export function RedetectAIHarnesses():Promise<Array<config.AIHarnessEntry>>;
+
 export function RedetectProfiles():Promise<main.ConfigDTO>;
 
 export function RefreshAIHarnesses():Promise<void>;
