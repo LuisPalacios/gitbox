@@ -14,12 +14,11 @@ eval "$(scripts/stamp.sh)"                         # development: git describe -
 
 The commit is always the full SHA, shown with seven characters. An unstamped build asks `git describe` at runtime, or shows `dev-none` outside a repository.
 
-## Release lines
+## Release line
 
-- `main` carries v2 and later, tagged `v2.y.z`. v2 is GUI-only.
-- `release/v1` carries the v1 CLI and TUI, with critical and security fixes only, tagged `v1.7.z`.
+`main` carries every release, tagged `v2.y.z`.
 
-The GUI updater follows the release GitHub marks as latest, and `scripts/sign-release.sh` marks one latest only when no higher major version exists. A `v1.7.z` published after `v2.0.0` therefore never hijacks the updater of v2 apps.
+The GUI updater follows the release GitHub marks as latest, and `scripts/sign-release.sh` marks one latest only when no higher major version exists. A maintenance release of an older major line therefore never hijacks the updater.
 
 ## Release procedure
 
@@ -78,12 +77,12 @@ After publishing, an installed copy of the previous release offers the update at
 
 ## Release assets
 
-The updater and the bootstrap script look these assets up by name, including from v1 installs, so I never rename them.
+The updater and the bootstrap script look these assets up by name, so I never rename them.
 
 | Asset | Contents |
 | --- | --- |
 | `gitbox-win-amd64.zip` | `GitboxApp.exe` |
-| `gitbox-win-amd64-setup.exe` | Inno Setup installer: `GitboxApp.exe`, Start menu entry, nothing on PATH; removes a v1 `gitbox.exe` and its PATH entry |
+| `gitbox-win-amd64-setup.exe` | Inno Setup installer: `GitboxApp.exe`, Start menu entry, nothing on PATH |
 | `gitbox-macos-arm64.zip`, `gitbox-macos-amd64.zip` | `GitboxApp.app` |
 | `gitbox-macos-arm64.dmg`, `gitbox-macos-amd64.dmg` | `GitboxApp.app`, `Install Gitbox.command` and `README.txt` |
 | `gitbox-linux-amd64.zip` | `GitboxApp`, `register-gitbox.sh` and `appicon.png` |
@@ -175,7 +174,7 @@ There is one release key and no backup. Lost, installed apps refuse every new re
 
 The signature proves I approved a release's exact `checksums.sha256`, not that the artifacts are free of malicious code: if a build machine or CI were compromised, I would sign its tampered checksum like any other. Signing closes the gap between "the build produced it" and "the updater installs it", where a stolen upload token or a replaced asset would otherwise go unnoticed.
 
-v2.2.0 is the first signed release. Older apps, v1 included, update to a signed release normally; from v2.2.0 on, an unsigned release is refused. Older 1.x maintenance releases are unsigned, and the v1 updater checks only the SHA-256. The bootstrap script refuses any unsigned release, so `--cli-only` installs only a signed 1.x.
+v2.2.0 is the first signed release. Older apps update to a signed release normally; from v2.2.0 on, an unsigned release is refused. The bootstrap script refuses any unsigned release.
 
 ## macOS signing and notarization
 

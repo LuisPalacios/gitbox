@@ -285,7 +285,7 @@ func TestRenameAccount_Rejects(t *testing.T) {
 }
 
 // GCM accounts may hold a companion PAT for API discovery. Deleting the
-// credential must remove it too (behavior carried over from the TUI).
+// credential must remove it too.
 func TestDeleteCredential_GCMRemovesCompanionPAT(t *testing.T) {
 	_, cfg := isolate(t)
 	acct := testAccount("gcm")

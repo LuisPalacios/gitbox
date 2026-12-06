@@ -15,7 +15,7 @@ const (
 	CredTypeToken = "token"
 )
 
-// CredentialPrecheck is the shape point-of-use callers (GUI/TUI) get when
+// CredentialPrecheck is the shape point-of-use callers (the GUI) get when
 // they ask "am I ready to pick this credential type?". Missing is empty when
 // everything required is installed.
 type CredentialPrecheck struct {

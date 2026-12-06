@@ -112,7 +112,7 @@ func main() {
 		// on, and the argument is ignored so old shortcuts keep working.
 		// --multi-session is retired the same way (#389): the main window
 		// shows its sessions as tabs by default.
-		// --parent-pid=<PID> tells the Manager subprocess which gitbox.exe
+		// --parent-pid=<PID> tells the Manager subprocess which GitboxApp.exe
 		// to watch. When that PID disappears, the watcher self-terminates
 		// — the safety net so the Manager can never outlive its parent
 		// regardless of how the parent died (issue #69).

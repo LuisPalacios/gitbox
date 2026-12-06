@@ -274,7 +274,6 @@ I launch with the commands that `./scripts/run-commands.sh` (real config) or `./
 - [ ] With a newer signed release, the update pill verifies, applies and restarts on it
 - [ ] On Windows, updating under `Program Files` shows a User Account Control prompt naming `GitboxApp.exe` and leaves no `.cmd` file
 - [ ] The Linux AppImage pill opens the release page instead of updating
-- [ ] A v1 install upgrades to v2 and keeps its `gitbox.json`
 
 The `pkg/update` tests cover the fail-closed paths: a missing or invalid signature, and a missing checksum.
 

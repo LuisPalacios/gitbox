@@ -274,7 +274,6 @@ Lanzo con los comandos que imprimen `./scripts/run-commands.sh` (configuración 
 - [ ] Con una release firmada más nueva, la píldora de actualización verifica, aplica y reinicia en ella
 - [ ] En Windows, actualizar bajo `Program Files` muestra un aviso de Control de cuentas de usuario que nombra `GitboxApp.exe` y no deja ningún archivo `.cmd`
 - [ ] La píldora de la AppImage de Linux abre la página de la release en lugar de actualizar
-- [ ] Una instalación v1 pasa a v2 y mantiene su `gitbox.json`
 
 Las pruebas de `pkg/update` cubren las rutas que fallan de forma segura: una firma ausente o no válida, y un checksum ausente.
 

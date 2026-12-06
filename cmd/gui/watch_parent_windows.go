@@ -10,7 +10,7 @@ import (
 )
 
 // watchParent runs in the Manager subprocess. It opens a handle to the
-// parent gitbox.exe and blocks on WaitForSingleObject — when the parent
+// parent GitboxApp.exe and blocks on WaitForSingleObject — when the parent
 // process exits (graceful, crash, taskkill, anything), the kernel
 // signals the handle, the wait returns, and we self-terminate. Single
 // kernel syscall, no polling, fires within milliseconds of parent

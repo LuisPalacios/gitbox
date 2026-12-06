@@ -10,7 +10,7 @@ import (
 // catalog Terminals all host shells natively, so the banner never fires
 // there.
 //
-// The check reads from cfg, not from a fresh detect — the GUI/TUI call this
+// The check reads from cfg, not from a fresh detect — the GUI calls this
 // after Sync has populated the persisted lists, so the answer is consistent
 // with what the Manager renders.
 func MissingModernTerminal(cfg *config.Config, goos string) bool {

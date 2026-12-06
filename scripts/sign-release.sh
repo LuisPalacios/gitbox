@@ -180,9 +180,9 @@ sign_and_verify "$work/message"
 mv "$work/message.sig" "$work/checksums.sha256.sig"
 ok "signed and verified against allowed_signers"
 
-# Only the highest major line may become "latest": a v1.x maintenance
-# release published after v2.0.0 must not hijack releases/latest, which
-# every v2 GUI's updater follows.
+# Only the highest major line may become "latest": a maintenance release of
+# an older major line must not hijack releases/latest, which every
+# installed app's updater follows.
 major="${tag#v}"; major="${major%%.*}"
 top="$(gh release list --repo "$repo" --limit 100 --exclude-drafts --json tagName -q '.[].tagName' \
          | sed -E 's/^v([0-9]+)\..*/\1/' | grep -E '^[0-9]+$' | sort -n | tail -1 || true)"

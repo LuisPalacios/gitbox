@@ -51,9 +51,4 @@ AFTER INSTALLATION
 
   open /Applications/GitboxApp.app   Launch gitbox
 
-The gitbox command-line tool and terminal UI ship only in 1.x
-releases. To install the latest 1.x CLI:
-
-  bash <(curl -fsSL https://raw.githubusercontent.com/LuisPalacios/gitbox/main/scripts/bootstrap.sh) --cli-only
-
 Full documentation: https://github.com/LuisPalacios/gitbox#readme

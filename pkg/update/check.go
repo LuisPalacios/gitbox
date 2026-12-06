@@ -13,12 +13,10 @@ import (
 
 // ReleaseInfo holds metadata about a GitHub release.
 type ReleaseInfo struct {
-	TagName    string `json:"tag_name"`
-	HTMLURL    string `json:"html_url"`
-	Published  string `json:"published_at"`
-	Draft      bool   `json:"draft"`
-	Prerelease bool   `json:"prerelease"`
-	Assets     []struct {
+	TagName   string `json:"tag_name"`
+	HTMLURL   string `json:"html_url"`
+	Published string `json:"published_at"`
+	Assets    []struct {
 		Name               string `json:"name"`
 		BrowserDownloadURL string `json:"browser_download_url"`
 	} `json:"assets"`
@@ -34,14 +32,9 @@ type CheckResult struct {
 
 // Options configures the updater.
 type Options struct {
-	CurrentVersion string       // e.g. "v1.2.0" from ldflags
+	CurrentVersion string       // e.g. "v2.19.2" from ldflags
 	Repo           string       // e.g. "LuisPalacios/gitbox"
 	HTTPClient     *http.Client // nil = default with 10s timeout
-	// MaxMajor caps the major version this binary may update to (0 = no
-	// cap). The v1 CLI sets 1 so it never "updates" to a v2 release, which
-	// ships the GUI only. With a cap, the release list is scanned instead
-	// of trusting releases/latest.
-	MaxMajor int
 }
 
 func (o *Options) defaults() {
@@ -62,21 +55,9 @@ func CheckLatest(ctx context.Context, opts Options) (*CheckResult, error) {
 }
 
 func checkLatestAPI(ctx context.Context, opts Options) (*CheckResult, error) {
-	var (
-		release *ReleaseInfo
-		err     error
-	)
-	if opts.MaxMajor > 0 {
-		release, err = fetchNewestWithinMajor(ctx, opts)
-	} else {
-		release, err = fetchLatest(ctx, opts)
-	}
+	release, err := fetchLatest(ctx, opts)
 	if err != nil {
 		return nil, err
-	}
-	if release == nil {
-		// No release within the allowed major line: nothing to offer.
-		return &CheckResult{Current: opts.CurrentVersion}, nil
 	}
 
 	// Compare versions. If the current version is unparseable (a dev build
@@ -102,40 +83,6 @@ func fetchLatest(ctx context.Context, opts Options) (*ReleaseInfo, error) {
 		return nil, err
 	}
 	return &release, nil
-}
-
-// fetchNewestWithinMajor returns the highest published, non-prerelease
-// release whose major version is <= opts.MaxMajor, or nil if none exists.
-func fetchNewestWithinMajor(ctx context.Context, opts Options) (*ReleaseInfo, error) {
-	var releases []ReleaseInfo
-	if err := getJSON(ctx, opts, "releases?per_page=100", &releases); err != nil {
-		return nil, err
-	}
-	return newestWithinMajor(releases, opts.MaxMajor), nil
-}
-
-// newestWithinMajor picks the highest stable release with major <= maxMajor.
-// Tags that don't parse as semver are ignored.
-func newestWithinMajor(releases []ReleaseInfo, maxMajor int) *ReleaseInfo {
-	var best *ReleaseInfo
-	for i := range releases {
-		r := &releases[i]
-		if r.Draft || r.Prerelease {
-			continue
-		}
-		v, err := ParseVersion(r.TagName)
-		if err != nil || v.Major > maxMajor {
-			continue
-		}
-		if best == nil {
-			best = r
-			continue
-		}
-		if newer, err := IsNewer(best.TagName, r.TagName); err == nil && newer {
-			best = r
-		}
-	}
-	return best
 }
 
 // getJSON GETs https://api.github.com/repos/<repo>/<path> and decodes it.

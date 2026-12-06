@@ -14,12 +14,11 @@ eval "$(scripts/stamp.sh)"                         # desarrollo: git describe --
 
 El commit es siempre el SHA completo, mostrado con siete caracteres. Una compilación sin sello pregunta a `git describe` en tiempo de ejecución, o muestra `dev-none` fuera de un repositorio.
 
-## Líneas de release
+## Línea de release
 
-- `main` lleva la v2 y posteriores, con etiquetas `v2.y.z`. La v2 es solo GUI.
-- `release/v1` lleva la CLI y la TUI de la v1, solo con correcciones críticas y de seguridad, con etiquetas `v1.7.z`.
+`main` lleva todas las releases, con etiquetas `v2.y.z`.
 
-El actualizador de la GUI sigue la release que GitHub marca como la última, y `scripts/sign-release.sh` marca una como la última solo cuando no existe una versión mayor superior. Por eso una `v1.7.z` publicada después de `v2.0.0` nunca secuestra el actualizador de las apps v2.
+El actualizador de la GUI sigue la release que GitHub marca como la última, y `scripts/sign-release.sh` marca una como la última solo cuando no existe una versión mayor superior. Por eso una release de mantenimiento de una línea mayor anterior nunca secuestra el actualizador.
 
 ## Procedimiento de release
 
@@ -78,12 +77,12 @@ Después de publicar, una copia instalada de la release anterior ofrece la actua
 
 ## Assets de la release
 
-El actualizador y el script de bootstrap buscan estos assets por nombre, también desde instalaciones v1, así que nunca les cambio el nombre.
+El actualizador y el script de bootstrap buscan estos assets por nombre, así que nunca les cambio el nombre.
 
 | Asset | Contenido |
 | --- | --- |
 | `gitbox-win-amd64.zip` | `GitboxApp.exe` |
-| `gitbox-win-amd64-setup.exe` | Instalador Inno Setup: `GitboxApp.exe`, entrada en el menú Inicio, nada en el PATH; elimina un `gitbox.exe` de la v1 y su entrada en el PATH |
+| `gitbox-win-amd64-setup.exe` | Instalador Inno Setup: `GitboxApp.exe`, entrada en el menú Inicio, nada en el PATH |
 | `gitbox-macos-arm64.zip`, `gitbox-macos-amd64.zip` | `GitboxApp.app` |
 | `gitbox-macos-arm64.dmg`, `gitbox-macos-amd64.dmg` | `GitboxApp.app`, `Install Gitbox.command` y `README.txt` |
 | `gitbox-linux-amd64.zip` | `GitboxApp`, `register-gitbox.sh` y `appicon.png` |
@@ -175,7 +174,7 @@ Hay una sola clave de release y ninguna copia de seguridad. Si se pierde, las ap
 
 La firma demuestra que aprobé el `checksums.sha256` exacto de una release, no que los artefactos estén libres de código malicioso: si una máquina de compilación o CI estuvieran comprometidos, firmaría su checksum manipulado como cualquier otro. La firma cierra el hueco entre «la compilación lo produjo» y «el actualizador lo instala», donde un token de subida robado o un asset sustituido pasarían desapercibidos.
 
-La v2.2.0 es la primera release firmada. Las apps anteriores, incluida la v1, se actualizan a una release firmada con normalidad; desde la v2.2.0, una release sin firmar se rechaza. Las releases de mantenimiento 1.x anteriores no están firmadas, y el actualizador de la v1 solo comprueba el SHA-256. El script de bootstrap rechaza cualquier release sin firmar, así que `--cli-only` solo instala una 1.x firmada.
+La v2.2.0 es la primera release firmada. Las apps anteriores se actualizan a una release firmada con normalidad; desde la v2.2.0, una release sin firmar se rechaza. El script de bootstrap rechaza cualquier release sin firmar.
 
 ## Firma y notarización de macOS
 

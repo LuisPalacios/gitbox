@@ -26,7 +26,7 @@ Expected result: `go version go1.26` or newer, `v20.19` or `v22.12` or newer, an
 
 ## Building from source
 
-Gitbox builds one binary, the `GitboxApp` desktop app. The v1 CLI and TUI live only on the `release/v1` branch.
+Gitbox builds one binary, the `GitboxApp` desktop app.
 
 The Go code embeds the compiled frontend from `cmd/gui/frontend/dist`. So `go vet ./...`, `go test ./...` and `go build ./...` need that folder first. `wails build` creates it; without a full build I create it alone:
 
