@@ -156,7 +156,7 @@ body {
   --ring-bg: #27272a; --ring-accent: #3fb950; --overlay: rgba(0,0,0,0.6);
   /* The marker of the open clone and the open version: solid where the
      keyboard is, soft in the other panel. */
-  --marker: #4b95e9; --marker-soft: rgba(75, 149, 233, 0.45);
+  --marker: var(--state-accent); --marker-soft: rgba(var(--state-accent-rgb), 0.45);
   --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   --spin-color: #0AFFFF;
   /* State colours from GitHub's Primer palette (lib/palette.ts holds the
@@ -188,7 +188,7 @@ body {
   --text-repo: #18181b; --text-workspace: #0969da;
   --logo-dark: #1c5566; --logo-light: #2e9fc0;
   --ring-bg: #e4e4e7; --ring-accent: #1a7f37; --overlay: rgba(0,0,0,0.3);
-  --marker: #2f7fe0; --marker-soft: rgba(47, 127, 224, 0.45);
+  --marker: var(--state-accent); --marker-soft: rgba(var(--state-accent-rgb), 0.45);
   --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   --spin-color: #0000ff;
   --state-success: #1a7f37; --state-accent: #0969da; --state-done: #8250df;

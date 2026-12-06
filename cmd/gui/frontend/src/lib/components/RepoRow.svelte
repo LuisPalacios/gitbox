@@ -506,7 +506,7 @@
 {/if}
 
 <style>
-  .folder-delete-failure { color: var(--status-error); font-size: 11px; }
+  .folder-delete-failure { color: var(--state-danger); font-size: 11px; }
   .repair-warning { display: flex; align-items: flex-start; gap: 12px; padding: 2px 6px 8px; font-size: 12px; color: var(--text-primary); }
   .repair-warning ul { margin: 3px 0 0; padding-left: 16px; overflow-wrap: anywhere; }
   .repair-warning button { margin-left: auto; flex: none; }
