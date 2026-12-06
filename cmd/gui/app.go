@@ -1101,6 +1101,10 @@ var knownAIHarnesses = harness.KnownTools()
 // tests can swap in a deterministic fake instead of probing the real host.
 var harnessLookupFn harness.LookupFunc = harness.DefaultLookup
 
+// desktopProbeFn builds the AI desktop app probe of one sync pass (#611).
+// Package-level so tests can return a fake, or nil to probe no desktop app.
+var desktopProbeFn = harness.NewDesktopProbe
+
 // syncAIHarnessesLocal is the local backend's SyncAIHarnesses. It reconciles
 // config's global.ai_harnesses with the embedded catalog and the host (see
 // pkg/harness.Sync for the rules: catalog order, missing flag instead of
@@ -1120,7 +1124,7 @@ func (s *localSession) syncAIHarnessesLocal() bool {
 	snapshot := cloneHarnesses(s.cfg.Global.AIHarnesses)
 	s.mu.Unlock()
 
-	result, changed := harness.Sync(snapshot, harnessLookupFn)
+	result, changed := harness.Sync(snapshot, harnessLookupFn, desktopProbeFn())
 	if !changed {
 		return false
 	}

@@ -38,7 +38,7 @@ func TestSyncDetectsCatalogToolsOnFreshConfig(t *testing.T) {
 		first.Command:  "/usr/local/bin/" + first.Command,
 		second.Command: "/usr/local/bin/" + second.Command,
 	}}
-	out, changed := Sync(nil, lk.fn)
+	out, changed := Sync(nil, lk.fn, nil)
 	if !changed {
 		t.Fatal("fresh detection must report a change")
 	}
@@ -60,7 +60,7 @@ func TestSyncFlagsUninstalledDetectedEntryAndKeepsArgs(t *testing.T) {
 		Args: []string{"--flag"}, Source: SourceDetected,
 	}}
 	lk := &fakeLookup{have: map[string]string{}}
-	out, changed := Sync(in, lk.fn)
+	out, changed := Sync(in, lk.fn, nil)
 	if !changed || len(out) != 1 {
 		t.Fatalf("changed=%v out=%+v", changed, out)
 	}
@@ -71,7 +71,7 @@ func TestSyncFlagsUninstalledDetectedEntryAndKeepsArgs(t *testing.T) {
 		t.Errorf("missing entry must keep command/args: %+v", out[0])
 	}
 	// Second pass with nothing changed on the host is a no-op.
-	again, changed2 := Sync(out, lk.fn)
+	again, changed2 := Sync(out, lk.fn, nil)
 	if changed2 {
 		t.Errorf("idempotent pass reported change: %+v", again)
 	}
@@ -84,7 +84,7 @@ func TestSyncReinstallClearsMissingAndUpdatesPath(t *testing.T) {
 		Args: []string{"--keep"}, Source: SourceDetected, Missing: true,
 	}}
 	lk := &fakeLookup{have: map[string]string{first.Command: "/new/" + first.Command}}
-	out, changed := Sync(in, lk.fn)
+	out, changed := Sync(in, lk.fn, nil)
 	if !changed || len(out) != 1 {
 		t.Fatalf("changed=%v out=%+v", changed, out)
 	}
@@ -107,7 +107,7 @@ func TestSyncUserEntryFlaggedButNeverRewritten(t *testing.T) {
 	// The catalog binary IS installed, but the user entry must not be
 	// re-pointed at it.
 	lk := &fakeLookup{have: map[string]string{first.Command: "/usr/bin/" + first.Command}}
-	out, _ := Sync(in, lk.fn)
+	out, _ := Sync(in, lk.fn, nil)
 	if len(out) != 2 {
 		t.Fatalf("out=%+v", out)
 	}
@@ -139,7 +139,7 @@ func TestSyncClassifiesLegacyEntries(t *testing.T) {
 		in[1].Command: in[1].Command,
 		in[2].Command: in[2].Command,
 	}}
-	out, changed := Sync(in, lk.fn)
+	out, changed := Sync(in, lk.fn, nil)
 	if !changed {
 		t.Fatal("classification must be persisted as a change")
 	}
@@ -175,7 +175,7 @@ func TestSyncDropsRetiredAndDedupsByName(t *testing.T) {
 		"/a/" + first.Command: "/a/" + first.Command,
 		"/bin/dup1":           "/bin/dup1",
 	}}
-	out, _ := Sync(in, lk.fn)
+	out, _ := Sync(in, lk.fn, nil)
 	var names []string
 	for _, h := range out {
 		names = append(names, h.Name+":"+h.Command)
@@ -198,7 +198,7 @@ func TestSyncOrdersKnownByCatalogThenCustom(t *testing.T) {
 	for _, h := range in {
 		lk.have[h.Command] = h.Command
 	}
-	out, _ := Sync(in, lk.fn)
+	out, _ := Sync(in, lk.fn, nil)
 	var names []string
 	for _, h := range out {
 		names = append(names, h.Name)
@@ -335,7 +335,7 @@ func TestSyncKeepsDefaultAndHiddenAcrossDetection(t *testing.T) {
 	out := in
 	for i := range 3 {
 		var changed bool
-		out, changed = Sync(out, installed.fn)
+		out, changed = Sync(out, installed.fn, nil)
 		if changed {
 			t.Fatalf("pass %d with everything installed changed the list: %+v", i, out)
 		}
@@ -343,7 +343,7 @@ func TestSyncKeepsDefaultAndHiddenAcrossDetection(t *testing.T) {
 	}
 
 	gone := &fakeLookup{have: map[string]string{}}
-	out, changed := Sync(out, gone.fn)
+	out, changed := Sync(out, gone.fn, nil)
 	if !changed {
 		t.Fatal("uninstalling every tool must report a change")
 	}
@@ -353,7 +353,7 @@ func TestSyncKeepsDefaultAndHiddenAcrossDetection(t *testing.T) {
 		}
 	}
 	flags(t, "missing", out)
-	if out, changed = Sync(out, gone.fn); changed {
+	if out, changed = Sync(out, gone.fn, nil); changed {
 		t.Fatalf("a second pass while missing changed the list: %+v", out)
 	}
 
@@ -361,7 +361,7 @@ func TestSyncKeepsDefaultAndHiddenAcrossDetection(t *testing.T) {
 		first.Command: "/new/" + first.Command, second.Command: "/new/" + second.Command,
 		"/opt/custom": "/opt/custom",
 	}}
-	out, _ = Sync(out, back.fn)
+	out, _ = Sync(out, back.fn, nil)
 	for _, h := range out {
 		if h.Missing {
 			t.Errorf("%s should be back: %+v", h.Name, h)

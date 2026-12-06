@@ -118,6 +118,7 @@ export interface AIHarnessEntry {
   missing?: boolean;
   default?: boolean;
   hidden?: boolean;
+  kind?: string;
 }
 
 export interface networkStateDTO {

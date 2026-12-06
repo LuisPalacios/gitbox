@@ -5,17 +5,21 @@
 // tool; with no visible installed default, the first visible installed tool
 // is, as before default existed. The order of the list in gitbox.json never
 // picks it: the background sync re-applies the catalog order.
+//
+// Desktop apps (kind "desktop", #611) are listed on the AI tools page but
+// never reach rows or menus here: gitbox does not launch them yet.
 
 export interface AITool {
   missing?: boolean;
   hidden?: boolean;
   default?: boolean;
+  kind?: string;
 }
 
 // launchableAITools returns the installed, visible tools with the default
 // first and the rest in their config order.
 export function launchableAITools<T extends AITool>(list: readonly T[] | null | undefined): T[] {
-  const visible = (list || []).filter((h) => !h.missing && !h.hidden);
+  const visible = (list || []).filter((h) => !h.missing && !h.hidden && h.kind !== 'desktop');
   const i = visible.findIndex((h) => h.default);
   if (i <= 0) return visible;
   return [visible[i], ...visible.slice(0, i), ...visible.slice(i + 1)];

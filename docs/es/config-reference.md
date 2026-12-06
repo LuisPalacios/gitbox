@@ -108,6 +108,7 @@ Cambiar la raíz de una fuente o la raíz por defecto fija los clones existentes
 | `ai_harnesses[].missing` | Binario no encontrado; oculto hasta que vuelva. |
 | `ai_harnesses[].default` | El harness de IA que abren el botón de harness de la fila y la primera entrada de los menús. Como mucho uno; sin ninguno, el primer harness visible e instalado. |
 | `ai_harnesses[].hidden` | Oculto en filas y menús, pero se queda en la configuración. |
+| `ai_harnesses[].kind` | Ausente en una herramienta de línea de comandos; `desktop` en una app de escritorio de IA detectada desde la tabla de escritorio del catálogo. Su `command` guarda dónde se encontró la app. Por ahora, las apps de escritorio quedan fuera de las filas y los menús. |
 | `local`, `remotes[]` | Ajustes de sesión y hosts remotos (más abajo). |
 
 [customizing.md](customizing.md) explica los editores, los perfiles de terminal y las acciones de harness de IA.

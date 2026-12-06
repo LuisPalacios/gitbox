@@ -42,3 +42,10 @@ test('With two defaults the first one wins', () => {
   assert.equal(quickAITool(list).name, 'Aider');
   assert.deepEqual(names(launchableAITools(list)), ['Aider', 'Claude Code', 'Codex CLI']);
 });
+
+test('Desktop apps stay out of rows and menus until gitbox launches them', () => {
+  const desktop = { name: 'Claude Desktop', command: 'Claude_pzs8sxrjxfjjc', source: 'detected', kind: 'desktop' };
+  assert.deepEqual(names(launchableAITools([claude, desktop, aider])), ['Claude Code', 'Aider']);
+  assert.equal(quickAITool([{ ...desktop, default: true }, codex]).name, 'Codex CLI');
+  assert.equal(quickAITool([desktop]), null);
+});

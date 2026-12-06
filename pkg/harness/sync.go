@@ -54,28 +54,51 @@ func DefaultLookup(command string, extraDirs []string) string {
 //     every entry keeps both through re-detection, reinstall and missing.
 //     The catalog order above is re-applied on every pass, so the order of
 //     the list never picks the quick tool; Default does.
-func Sync(entries []config.AIHarnessEntry, lookup LookupFunc) ([]config.AIHarnessEntry, bool) {
-	known := KnownTools()
+//   - Desktop apps (#611) follow the command-line tools, in the order of the
+//     catalog's desktop table, with Kind "desktop". An entry is one when its
+//     Kind says so and its Name is a desktop row; desktop probes the host.
+//     The rules above hold for them too: a detected app gone from its
+//     place is retried and moved, a missing one is flagged, never deleted.
+//     A hand-written entry that holds a desktop row's name keeps it, and no
+//     second entry with that name is added. A nil desktop probe probes no
+//     desktop app and leaves desktop entries as they are.
+func Sync(entries []config.AIHarnessEntry, lookup LookupFunc, desktop DesktopProbe) ([]config.AIHarnessEntry, bool) {
+	return syncCatalog(entries, KnownTools(), RetiredTools(), KnownDesktopApps(), lookup, desktop)
+}
+
+// syncCatalog is the testable core of Sync, with the catalog passed in.
+func syncCatalog(entries []config.AIHarnessEntry, known, retiredTools []Tool, apps []DesktopApp,
+	lookup LookupFunc, desktop DesktopProbe) ([]config.AIHarnessEntry, bool) {
 	knownIndex := make(map[string]int, len(known))
 	for i, t := range known {
 		knownIndex[t.Name] = i
 	}
+	appIndex := make(map[string]int, len(apps))
+	for i, a := range apps {
+		appIndex[a.Name] = i
+	}
 	retired := make(map[string]bool)
-	for _, t := range RetiredTools() {
+	for _, t := range retiredTools {
 		retired[t.Name] = true
 	}
 
 	seen := make(map[string]bool, len(entries))
 	existing := make(map[string]config.AIHarnessEntry, len(entries))
+	existingApps := make(map[string]config.AIHarnessEntry)
 	var custom []config.AIHarnessEntry
 	for _, h := range entries {
 		if h.Name == "" || seen[h.Name] || retired[h.Name] {
 			continue
 		}
 		seen[h.Name] = true
-		if _, ok := knownIndex[h.Name]; ok {
+		_, isTool := knownIndex[h.Name]
+		_, isApp := appIndex[h.Name]
+		switch {
+		case h.Kind == config.AIHarnessKindDesktop && isApp:
+			existingApps[h.Name] = h
+		case h.Kind != config.AIHarnessKindDesktop && isTool:
 			existing[h.Name] = h
-		} else {
+		default:
 			custom = append(custom, h)
 		}
 	}
@@ -94,7 +117,30 @@ func Sync(entries []config.AIHarnessEntry, lookup LookupFunc) ([]config.AIHarnes
 			})
 		}
 	}
+	for _, app := range apps {
+		if h, ok := existingApps[app.Name]; ok {
+			out = append(out, probeExistingApp(h, app, desktop))
+			continue
+		}
+		if seen[app.Name] || desktop == nil {
+			continue
+		}
+		if where := desktop(app); where != "" {
+			out = append(out, config.AIHarnessEntry{
+				Name:    app.Name,
+				Command: where,
+				Source:  SourceDetected,
+				Kind:    config.AIHarnessKindDesktop,
+			})
+		}
+	}
 	for _, h := range custom {
+		if h.Kind == config.AIHarnessKindDesktop {
+			// A desktop app outside the catalog has nothing to probe it by.
+			h.Args = cloneArgs(h.Args)
+			out = append(out, h)
+			continue
+		}
 		out = append(out, probeExisting(h, nil, lookup))
 	}
 
@@ -120,6 +166,25 @@ func probeExisting(h config.AIHarnessEntry, tool *Tool, lookup LookupFunc) confi
 		}
 	}
 	h.Missing = found == ""
+	return h
+}
+
+// probeExistingApp re-checks one desktop app entry against its catalog
+// row. Only the sync writes desktop entries, so one with no Source is a
+// detected one. A user entry keeps its Command.
+func probeExistingApp(h config.AIHarnessEntry, app DesktopApp, desktop DesktopProbe) config.AIHarnessEntry {
+	h.Args = cloneArgs(h.Args)
+	if desktop == nil {
+		return h
+	}
+	if h.Source == "" {
+		h.Source = SourceDetected
+	}
+	where := desktop(app)
+	if where != "" && h.Source == SourceDetected {
+		h.Command = where
+	}
+	h.Missing = where == ""
 	return h
 }
 
@@ -164,7 +229,7 @@ func commandBase(command string) string {
 
 // Equal reports whether two harness lists are identical in every field the
 // sync or a save can change (Name, Command, Args, Source, Missing, Default,
-// Hidden).
+// Hidden, Kind).
 func Equal(a, b []config.AIHarnessEntry) bool {
 	if len(a) != len(b) {
 		return false
@@ -172,7 +237,8 @@ func Equal(a, b []config.AIHarnessEntry) bool {
 	for i := range a {
 		if a[i].Name != b[i].Name || a[i].Command != b[i].Command ||
 			a[i].Source != b[i].Source || a[i].Missing != b[i].Missing ||
-			a[i].Default != b[i].Default || a[i].Hidden != b[i].Hidden {
+			a[i].Default != b[i].Default || a[i].Hidden != b[i].Hidden ||
+			a[i].Kind != b[i].Kind {
 			return false
 		}
 		if len(a[i].Args) != len(b[i].Args) {

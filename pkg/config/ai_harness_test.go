@@ -40,7 +40,7 @@ func TestAIHarnessEntryOmitsZeroSourceAndMissing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
-	for _, unwanted := range []string{`"source"`, `"missing"`, `"default"`, `"hidden"`} {
+	for _, unwanted := range []string{`"source"`, `"missing"`, `"default"`, `"hidden"`, `"kind"`} {
 		if strings.Contains(string(raw), unwanted) {
 			t.Errorf("zero-value %s must be omitted so old configs stay byte-identical: %s", unwanted, raw)
 		}
@@ -80,5 +80,24 @@ func TestConfigWithoutHarnessFlagsSavesUnchanged(t *testing.T) {
 	}
 	if string(first) != string(second) || again.Version != CurrentVersion {
 		t.Fatalf("round trip changed the file or the version (%d)", again.Version)
+	}
+}
+
+// A desktop app entry keeps its kind through a save and a load (#611).
+func TestAIHarnessEntryRoundTripsKind(t *testing.T) {
+	in := AIHarnessEntry{Name: "Claude Desktop", Command: "Claude_pzs8sxrjxfjjc", Source: "detected", Kind: AIHarnessKindDesktop}
+	raw, err := json.Marshal(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(raw), `"kind":"desktop"`) {
+		t.Fatalf("kind not saved: %s", raw)
+	}
+	var out AIHarnessEntry
+	if err := json.Unmarshal(raw, &out); err != nil {
+		t.Fatal(err)
+	}
+	if out.Kind != AIHarnessKindDesktop || out.Command != in.Command {
+		t.Errorf("round trip = %+v", out)
 	}
 }
