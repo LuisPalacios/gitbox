@@ -38,10 +38,7 @@ func serverBuildIncludes(t *testing.T, file string, src []string) bool {
 // is this package built with -tags gitboxserver and CGO off, so every file
 // that imports Wails must carry the !gitboxserver constraint.
 func TestWailsImportsTagged(t *testing.T) {
-	files, err := filepath.Glob("*.go")
-	if err != nil {
-		t.Fatal(err)
-	}
+	files := goSources(t, "*.go")
 	fset := token.NewFileSet()
 	checked, tagged := 0, 0
 	for _, file := range files {

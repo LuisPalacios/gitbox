@@ -6,7 +6,6 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -151,10 +150,7 @@ func windowKindChecks(t *testing.T, name string, src []byte) []string {
 // capabilities of its session (#376), never whether the process is a
 // remote window.
 func TestNoWindowKindCheckOutsideTheSessionLayer(t *testing.T) {
-	files, err := filepath.Glob("*.go")
-	if err != nil {
-		t.Fatal(err)
-	}
+	files := goSources(t, "*.go")
 	scanned := 0
 	for _, name := range files {
 		if strings.HasSuffix(name, "_test.go") {

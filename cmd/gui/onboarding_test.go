@@ -110,6 +110,28 @@ func TestOnboardingAdoptsOnlyTheReviewedClone(t *testing.T) {
 	}
 }
 
+// chdirForTest moves the process into dir until the test ends, as t.Chdir
+// does, but remembers the old folder by name. t.Chdir keeps it open, and Go's
+// test cache keys an opened folder on the stat of every entry, so it tied the
+// cached result of cmd/gui to frontend/, build/ and the other folders the
+// local gate regenerates on every run (#592).
+func chdirForTest(t *testing.T, dir string) {
+	t.Helper()
+	old, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(dir); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PWD", dir)
+	t.Cleanup(func() {
+		if err := os.Chdir(old); err != nil {
+			t.Errorf("restore working directory: %v", err)
+		}
+	})
+}
+
 func TestOnboardingTestFixtureStartsInIsolation(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
@@ -125,7 +147,7 @@ func TestOnboardingTestFixtureStartsInIsolation(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(dir, "test-gitbox.json"), []byte(data), 0600); err != nil {
 			t.Fatal(err)
 		}
-		t.Chdir(dir)
+		chdirForTest(t, dir)
 		if !first {
 			path, cleanup, err := config.SetupTestMode()
 			if err != nil {

@@ -293,3 +293,5 @@ Las pruebas de `pkg/update` cubren las rutas que fallan de forma segura: una fir
 ## Añadir comprobaciones nuevas
 
 Para una función nueva añado su prueba automatizada junto al código y un paso manual en la lista de comprobación correspondiente. Cuando se comporta de forma distinta según el sistema operativo, añado una fila a la tabla de plataformas.
+
+Una prueba nueva no debe listar ni abrir una carpeta del repositorio que un build regenera, como `cmd/gui`: la caché de pruebas de Go indexa entonces el paquete por cada entrada de esa carpeta, y el paquete nunca sale de la caché. En `cmd/gui` recorro las fuentes con `goSources` (`cmd/gui/sources_test.go`), que las lee del binario de pruebas, y cambio de carpeta con `chdirForTest` en lugar de `t.Chdir`, que mantiene abierta la carpeta anterior.

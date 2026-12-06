@@ -6,7 +6,6 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -196,10 +195,7 @@ func launchReads(t *testing.T, name string, src []byte) []string {
 // them, when it builds the sessions (#375). Everything else resolves the
 // session through the manager, under its lock.
 func TestOnlyTheManagerReadsTheLaunchFields(t *testing.T) {
-	files, err := filepath.Glob("*.go")
-	if err != nil {
-		t.Fatal(err)
-	}
+	files := goSources(t, "*.go")
 	scanned := 0
 	for _, name := range files {
 		if strings.HasSuffix(name, "_test.go") {

@@ -5,7 +5,6 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"path/filepath"
 	"testing"
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
@@ -73,10 +72,7 @@ func withWindowMode(mode string) testAppOption { return func(a *App) { a.windowM
 // so a literal breaks as soon as a field moves into an embedded struct. The
 // parser ignores build constraints, so the scan covers every tagged file too.
 func TestNoAppLiteralsInTests(t *testing.T) {
-	files, err := filepath.Glob("*_test.go")
-	if err != nil {
-		t.Fatal(err)
-	}
+	files := goSources(t, "*_test.go")
 	if len(files) == 0 {
 		t.Fatal("found no test files to scan")
 	}

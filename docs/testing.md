@@ -293,3 +293,5 @@ The `pkg/update` tests cover the fail-closed paths: a missing or invalid signatu
 ## Adding new checks
 
 For a new feature I add its automated test next to the code and a manual step to the matching checklist. When it behaves differently per OS, I add a row to the platform table.
+
+A new test must not list or open a folder of the repository that a build regenerates, such as `cmd/gui`: Go's test cache then keys the package on every entry there, and the package never comes from the cache. In `cmd/gui` I scan sources with `goSources` (`cmd/gui/sources_test.go`), which reads them from the test binary, and I change folders with `chdirForTest` instead of `t.Chdir`, which keeps the old folder open.

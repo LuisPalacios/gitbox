@@ -201,10 +201,7 @@ func TestErrorsLeaveThroughTheBoundary(t *testing.T) {
 		"prefs.go":   "f.loadErr = err.Error()",
 		"refresh.go": `return CredentialStatus{Status: "offline", Message: context.Canceled.Error()}`,
 	}
-	files, err := filepath.Glob("*.go")
-	if err != nil {
-		t.Fatal(err)
-	}
+	files := goSources(t, "*.go")
 	seen := 0
 	for _, file := range files {
 		if strings.HasSuffix(file, "_test.go") {

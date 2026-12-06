@@ -54,6 +54,9 @@ type networkGuard struct {
 	ops        map[string]map[*networkOp]bool
 	watching   bool
 	monitoring bool
+	// idle is closed when the last op ends, so the monitor stops at once
+	// instead of on its next tick. Nil while no monitor waits on it.
+	idle chan struct{}
 }
 
 type networkFlight struct {
@@ -263,6 +266,10 @@ func (s *localSession) beginNetworkOp(parent context.Context, addr string) (ctx 
 		if len(g.ops[addr]) == 0 {
 			delete(g.ops, addr)
 		}
+		if len(g.ops) == 0 && g.idle != nil {
+			close(g.idle)
+			g.idle = nil
+		}
 		g.mu.Unlock()
 		cancel()
 	}, true
@@ -282,17 +289,23 @@ func (s *localSession) monitorNetwork() {
 		return
 	}
 	g.monitoring = true
+	g.idle = make(chan struct{})
+	idle := g.idle
 	g.mu.Unlock()
 	ctx := s.refreshContextLocked()
 	s.refreshWG.Go(func() {
 		for {
+			woke := false
 			select {
 			case <-ctx.Done():
 				// The next refresh run starts its own monitor (#373).
 				g.mu.Lock()
 				g.monitoring = false
+				g.idle = nil
 				g.mu.Unlock()
 				return
+			case <-idle:
+				woke = true
 			case <-time.After(networkMonitorInterval):
 			}
 			g.mu.Lock()
@@ -302,10 +315,18 @@ func (s *localSession) monitorNetwork() {
 			}
 			if len(addrs) == 0 {
 				g.monitoring = false
+				g.idle = nil
 				g.mu.Unlock()
 				return
 			}
+			if g.idle == nil {
+				g.idle = make(chan struct{}) // new work began after the last ended
+			}
+			idle = g.idle
 			g.mu.Unlock()
+			if woke {
+				continue // new work arrived before the monitor woke: wait a full interval
+			}
 			var wg sync.WaitGroup
 			for _, addr := range addrs {
 				wg.Go(func() { s.confirmReachable(ctx, addr) })

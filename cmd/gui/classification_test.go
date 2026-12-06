@@ -6,7 +6,6 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"path/filepath"
 	"reflect"
 	"sort"
 	"strconv"
@@ -83,10 +82,7 @@ func emittedEventNames(t *testing.T) map[string][]string {
 			t.Errorf("%s has %d Emit calls with a name that is not a literal, want the host relay and client failure publication", eventRelayFile, relays)
 		}
 	}()
-	files, err := filepath.Glob("*.go")
-	if err != nil {
-		t.Fatal(err)
-	}
+	files := goSources(t, "*.go")
 	fset := token.NewFileSet()
 	names := map[string][]string{}
 	for _, file := range files {

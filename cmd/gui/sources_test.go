@@ -1,0 +1,34 @@
+package main
+
+import (
+	"embed"
+	"io/fs"
+	"testing"
+)
+
+// guiSources holds the Go files of cmd/gui and its sub-packages, compiled
+// into the test binary. Tests that scan source list them here instead of
+// listing folders on disk (#592). Go's test cache keys a folder listing on
+// the stat of every entry, and the local gate rebuilds frontend/, build/ and
+// the server archives on every run, so a listing of cmd/gui made the whole
+// package miss the cache each time. Embedded, a change to any of these files
+// changes the test binary, so a cached result never comes from a stale scan.
+//
+//go:embed *.go serverbin/*.go serverbin/gen/*.go
+var guiSources embed.FS
+
+// goSources returns the embedded files that match pattern, a path.Match
+// pattern relative to cmd/gui such as "*.go" or "serverbin/*.go". The names
+// are paths relative to cmd/gui, so os.ReadFile and the parser open them as
+// a listing of the folder would have.
+func goSources(t *testing.T, pattern string) []string {
+	t.Helper()
+	names, err := fs.Glob(guiSources, pattern)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(names) == 0 {
+		t.Fatalf("no embedded Go source matches %s", pattern)
+	}
+	return names
+}

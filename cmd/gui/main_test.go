@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
+	"github.com/LuisPalacios/gitbox/pkg/git"
 )
 
 // TestMain gives the tests a home folder of their own. The SSH setup writes
@@ -44,6 +45,9 @@ func runTests(m *testing.M) int {
 	// folder outside the home, and a test that moves its home would still
 	// share it with the rest (#374).
 	_ = os.Unsetenv("XDG_CONFIG_HOME")
+	// The app removes its Git inspection folder on exit; the tests must too,
+	// or every run leaves one in TMPDIR.
+	defer git.CloseInspectionProfile()
 	return m.Run()
 }
 

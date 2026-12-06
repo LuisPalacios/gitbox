@@ -110,9 +110,15 @@ func loadCommandGraph(t *testing.T) commandGraph {
 	t.Helper()
 	graph := commandGraph{}
 	for _, dir := range []string{".", "../../pkg/git", "../../pkg/ops"} {
-		files, err := filepath.Glob(filepath.Join(dir, "*.go"))
-		if err != nil {
-			t.Fatal(err)
+		// cmd/gui's own files come from the embedded list (sources_test.go).
+		var files []string
+		if dir == "." {
+			files = goSources(t, "*.go")
+		} else {
+			var err error
+			if files, err = filepath.Glob(filepath.Join(dir, "*.go")); err != nil {
+				t.Fatal(err)
+			}
 		}
 		for _, name := range files {
 			if strings.HasSuffix(name, "_test.go") {
