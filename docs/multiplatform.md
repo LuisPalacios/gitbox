@@ -98,6 +98,57 @@ The GUI needs each target's desktop session, so the scripts print the commands a
 
 It copies my `~/.config/gitbox/gitbox.json` to one remote and overwrites the remote's config, so it shows a diff and asks first. It takes a single target and refuses `all`.
 
+## A Dev Drive on Windows
+
+On my Windows workstation the clone, the caches and Go's temporary files live on a Dev Drive: a ReFS volume that Microsoft Defender scans in the background instead of on every file it opens. It makes the steps that write many files faster. It does not make a process start faster, and process starts are what the Go tests spend their time on.
+
+I create the volume in the Windows settings, under System, Storage, Disks & volumes, Create Dev Drive. Then I check it from an elevated terminal:
+
+```powershell
+fsutil devdrv query D:
+```
+
+It says whether the volume is trusted and which filters are attached to it. A Dev Drive that is not trusted keeps the real-time scan, so the check matters.
+
+These user environment variables move the work there. I set each one once, and only new terminals see it:
+
+```powershell
+New-Item -ItemType Directory -Force 'D:\dev\.cache\go-tmp', 'D:\dev\.wt'
+[Environment]::SetEnvironmentVariable('GOCACHE', 'D:\dev\.cache\go-build', 'User')
+[Environment]::SetEnvironmentVariable('GOMODCACHE', 'D:\dev\.cache\go-mod', 'User')
+[Environment]::SetEnvironmentVariable('GOTMPDIR', 'D:\dev\.cache\go-tmp', 'User')
+[Environment]::SetEnvironmentVariable('npm_config_cache', 'D:\dev\.cache\npm', 'User')
+[Environment]::SetEnvironmentVariable('GITBOX_WT_ROOT', 'D:\dev\.wt', 'User')
+```
+
+- `GOCACHE` holds Go's build and test cache, and `GOMODCACHE` the modules and the toolchains Go downloads.
+- `GOTMPDIR` holds the folder Go compiles and links in, and the test binaries it runs. `go test` also hands it to the tests as their temporary folder. The folder must exist, and the value needs backslashes: with forward slashes, the tests that compare paths with what Windows reports fail.
+- `npm_config_cache` holds the npm cache.
+- `GITBOX_WT_ROOT` puts the worktrees of `/work-issue` there instead of under the home folder ([Worktree workflow](worktree-workflow.md)).
+
+I leave `TEMP` and `TMP` alone, because every other program reads them. I also keep the clone itself on the Dev Drive and set `CACHE_ROOT_WIN_INTEL` in `.env`, so the win lane of the gate works there too ([Local gate › Work folder on another disk](local-gate.md#work-folder-on-another-disk)). An SSH session into the workstation gets the same user variables, which matters when another machine starts the gate:
+
+```bash
+ssh user@windows-host 'go env GOCACHE GOMODCACHE GOTMPDIR'
+```
+
+It prints the three Dev Drive paths.
+
+I measured one commit with the clone, the caches and the temporary files all on NTFS, then all on the Dev Drive, on Windows 11 with Defender's real-time protection on. Seconds:
+
+| Step | NTFS | Dev Drive |
+| --- | --- | --- |
+| `npm ci` | 3.7 | 1.9 |
+| Frontend build | 3.3 | 2.7 |
+| `wails build`, empty Go cache | 16.0 | 14.3 |
+| `wails build`, warm | 3.1 | 2.5 |
+| `go test -short ./...`, empty Go cache | 200 | 192 |
+| `go test -short ./...`, every result cached | 40.1 | 17.5 |
+| `go test -short -count=1 ./cmd/gui/` | 123 to 129 | 115 to 127 |
+| `go test -short -count=1 ./pkg/git/` | 153 to 154 | 139 to 147 |
+
+The file-heavy steps take about half the time. The test runs barely change, because they start Git thousands of times and each process start costs 35 to 47 ms on that machine whatever the disk: `git --version` takes 35 ms and `cmd /c exit` 40 ms. Go's test cache is what saves that time, so the gate keeps each lane's paths fixed from run to run ([Local gate › Work slots](local-gate.md#work-slots)).
+
 ## Scripts
 
 | Script | What it does |

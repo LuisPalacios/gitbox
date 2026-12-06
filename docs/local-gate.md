@@ -32,7 +32,7 @@ Every lane but remote-it builds like a release: the frontend, the three `gitbox-
 - **mac**: `HEALTH_FUZZ=1 ./scripts/health.sh` (every checker, including the nine fuzz targets and the harness drift check) and the three coordination suites. The build targets macOS 13.
 - **linux**: `go vet ./...`, `go test -short ./...` and `bash scripts/test-bootstrap.sh`, then the build with `-tags webkit2_41`.
 - **win**: the three coordination suites, `go test -short ./...` and the bootstrap fixtures, then the build. It sets `core.autocrlf=false` and `core.longpaths=true` through `GIT_CONFIG_COUNT` only, so the host's global Git config never changes.
-- **remote-it**: `scripts/remote-it.sh` on the linux host, in `GITBOX_SHARDS` processes (default 3), each test against a fresh container. It builds no GUI. See [Testing › Remote mode tests](testing.md#remote-mode-tests).
+- **remote-it**: `scripts/remote-it.sh` on the linux host, in `GITBOX_SHARDS` processes (default 5), each test against a fresh container. It gives every process about the same seconds of tests, from the measured times in `scripts/remote-it-weights.txt`, and checks that the processes together run every test once. It builds no GUI. See [Testing › Remote mode tests](testing.md#remote-mode-tests).
 
 The health check runs its Go checks and its frontend, script and documentation checks as two streams at once, after the frontend build check, because every Go compile of `cmd/gui` embeds `frontend/dist`.
 
@@ -50,6 +50,25 @@ SSH_MAC_ARM_HOST=""                  # mac lane; empty when the gate runs on tha
 
 A linked worktree uses the main clone's `.env`. Each host needs key-based SSH without prompts, `git`, Go, Node with npm, `ssh-keygen` from OpenSSH 8.2 or later and `bash` (Git Bash on Windows). The mac and win lanes need `uv`, and the mac lane the [health check tools](testing.md#health-check). The Linux host needs `libgtk-3-dev libwebkit2gtk-4.1-dev`; Debian works as well as Ubuntu. The remote-it lane needs Docker there with the SSH user in the `docker` group; Docker Desktop on macOS cannot reach container IPs, so it is Linux-only. The first run on a host fills the Go, npm and Wails caches.
 
+### Starting the gate from Windows
+
+I start the gate from Git Bash on the Windows workstation with the same command. Its `.env` leaves the Windows host empty and names the other two:
+
+```bash
+SSH_WIN_INTEL_HOST=""               # win lane; empty when the gate runs on this PC
+SSH_MAC_ARM_HOST="user@mac-host"    # mac lane, over SSH
+SSH_LINUX_HOST="user@linux-host"    # linux and remote-it lanes
+```
+
+The win lane runs here and the other three over SSH. The scope, the markers, `--only`, `--skip`, `--full` and `--report` work as they do from the Mac. What differs:
+
+- The scripts use the Windows OpenSSH client, because the one in Git Bash cannot reach an SSH agent on Windows ([Multiplatform › Troubleshooting](multiplatform.md#troubleshooting)).
+- The mac lane runs in an SSH session, which skips the login profile and finds the login keychain locked. The lane adds Homebrew, Go and the per-user tool folders to `PATH` itself, and nothing in it reads the keychain.
+- `--report` runs `gh` on the machine that starts the gate, so that machine needs the `gh` login of the repository's owner.
+- A marker lives in the clone of the machine that ran the gate. Another machine sees the result only as the `local-gate` status that `--report` posts.
+
+From Windows, a full gate takes about 4m30s when the win lane's Go test cache is empty and about 1m50s when it is warm. The win lane's `go test -short ./...` goes from 232 to about 20 seconds between the two. [Multiplatform › A Dev Drive on Windows](multiplatform.md#a-dev-drive-on-windows) explains where that time goes.
+
 ### Work folder on another disk
 
 Each lane works under `~/.cache/gitbox-gate` on its host. To put that work on a faster disk, I set the platform's key in `.env`:
@@ -62,7 +81,7 @@ The keys follow the SSH host names: `CACHE_ROOT_MAC_ARM`, `CACHE_ROOT_MAC_INTEL`
 
 The key moves the cache repository, the clone and the temporary folder together, because the clone hardlinks its objects from the cache repository. The bundle and the lane script still arrive in `~/.cache/gitbox-gate/in/`. The value must be an absolute path made of letters, digits, `_`, `-`, `.`, `/` and `:`, because it travels inside an SSH command. It must also name a real folder: the tests compare the paths they build with the paths Git and the system report, and a symbolic link or a Windows junction on the way makes them differ, so the lane refuses to start. I keep the path short, because the tests build socket paths under the temporary folder.
 
-On Windows, a Dev Drive excluded from real-time antivirus scanning cuts the win lane's `go test -short` step by more than half.
+On Windows I point it at a Dev Drive. [Multiplatform › A Dev Drive on Windows](multiplatform.md#a-dev-drive-on-windows) has the setup and what it saves.
 
 ## Scope: run only what changed
 
