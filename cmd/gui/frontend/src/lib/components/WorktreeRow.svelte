@@ -13,6 +13,7 @@
   import { remoteOff } from '../ro';
   import { editorOff } from '../remotehost';
   import { quickAITool } from '../aitools';
+  import { openAITool } from '../ailaunch';
   import LauncherMenu from '../LauncherMenu.svelte';
   import BrandIcon, { terminalLogo, harnessLogo, editorLogo } from '../BrandIcon.svelte';
   import UIIcon from '../UIIcon.svelte';
@@ -74,7 +75,7 @@
   async function openHarness(harness: AIHarnessInfo) {
     closeActionMenu();
     const path = w.path;
-    try { await launchWithGitHubCLICheck(accountKey, () => bridge.openInAIHarness(accountKey, path, harness.command, harness.args || [])); }
+    try { await openAITool(accountKey, path, harness); }
     catch (e) { pushNotice('error', $t('notice.openFailed', { name: harness.name }), [errorText(e)]); }
   }
 </script>

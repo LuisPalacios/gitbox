@@ -19,10 +19,11 @@ const worktrees = [
 
 const called = (native, name) => native.calls.filter((c) => c.name === name).map((c) => c.args)
 
-async function show(t, { actionMenuRepo = null, showWorktrees = true, omitted = 0, fadeHealthy = false, list = worktrees, expandedRepo = null, aiTools = harnesses } = {}) {
+async function show(t, { actionMenuRepo = null, showWorktrees = true, omitted = 0, fadeHealthy = false, list = worktrees, expandedRepo = null, aiTools = harnesses, desktop = async () => ({ folderPassed: false }) } = {}) {
   const ui = await mount(t)
   const native = ui.fakeBridge(ui.window, {
     OpenInAIHarness: async () => {}, OpenInApp: async () => {}, OpenProfile: async () => {}, OpenInExplorer: async () => {},
+    OpenInAIDesktopApp: desktop,
     CheckGitHubCLIAccount: async () => ({ mismatch: false }),
   })
   ui.defaultBundle.configStore.set({ accounts: { 'github-me': { provider: 'github' } }, sources: { src: { account: 'github-me', repos: { 'me/app': {} } } } })
@@ -341,4 +342,49 @@ test('the clone and worktree quick buttons open the default AI tool', async (t) 
   const [args] = called(native, 'OpenInAIHarness')
   assert.equal(args[1], '/clones/app-feature')
   assert.equal(args[2], 'codex')
+})
+
+// A desktop app set as default is the quick tool of the clone and worktree
+// rows (#612): it opens through its own launch, never a terminal, with the
+// gh check, and says once per launch that the folder was not passed.
+const claudeDesktop = { name: 'Claude Desktop', command: 'Claude_pzs8sxrjxfjjc', source: 'detected', kind: 'desktop', default: true }
+
+test('a desktop default opens from the quick buttons and says once when the folder was not passed', async (t) => {
+  const { ui, native } = await show(t, { aiTools: [harnesses[0], claudeDesktop] })
+  const notices = () => ui.get(ui.defaultBundle.notices).filter((n) => n.title === 'Claude Desktop opened without the folder')
+  const feature = rowOf(ui, 'app-feature')
+  await ui.fireEvent.click(feature.q.getByRole('button', { name: 'Open with Claude Desktop' }))
+  await ui.waitFor(() => assert.equal(called(native, 'CheckGitHubCLIAccount').length, 1))
+  assert.deepEqual(called(native, 'OpenInAIDesktopApp'), [['github-me', '/clones/app-feature', 'Claude Desktop']])
+  assert.equal(called(native, 'OpenInAIHarness').length, 0)
+  await ui.waitFor(() => assert.equal(notices().length, 1))
+  assert.equal(notices()[0].kind, 'info')
+
+  const clone = ui.window.document.querySelector('.repo-row')
+  await ui.fireEvent.click(ui.within(clone).getByRole('button', { name: 'Open with Claude Desktop' }))
+  await ui.waitFor(() => assert.equal(called(native, 'OpenInAIDesktopApp').length, 2))
+  assert.deepEqual(called(native, 'OpenInAIDesktopApp')[1], ['github-me', '/clones/app', 'Claude Desktop'])
+  await ui.waitFor(() => assert.equal(notices().length, 2), 'one notice per launch')
+})
+
+test('a desktop app that takes the folder opens with no notice, and a refusal shows the failure notice', async (t) => {
+  let fail = false
+  const { ui, native } = await show(t, {
+    aiTools: [{ ...claudeDesktop, name: 'ChatGPT', command: 'OpenAI.Codex_2p2nqsd0c76g0' }],
+    desktop: async () => { if (fail) throw new Error('aiTools.desktopLaunchFailed'); return { folderPassed: true } },
+  })
+  const before = ui.get(ui.defaultBundle.notices).length
+  const feature = rowOf(ui, 'app-feature')
+  await ui.fireEvent.click(feature.q.getByRole('button', { name: 'Open with ChatGPT' }))
+  await ui.waitFor(() => assert.equal(called(native, 'OpenInAIDesktopApp').length, 1))
+  await ui.waitFor(() => assert.equal(called(native, 'CheckGitHubCLIAccount').length, 1))
+  assert.equal(ui.get(ui.defaultBundle.notices).length, before)
+
+  fail = true
+  await ui.fireEvent.click(feature.q.getByRole('button', { name: 'Open with ChatGPT' }))
+  await ui.waitFor(() => assert.equal(ui.get(ui.defaultBundle.notices).length, before + 1))
+  const notice = ui.get(ui.defaultBundle.notices).at(-1)
+  assert.equal(notice.kind, 'error')
+  assert.equal(notice.title, "Couldn't open ChatGPT")
+  assert.deepEqual(notice.lines, ['The operating system did not start the app.'])
 })

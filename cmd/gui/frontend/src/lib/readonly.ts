@@ -49,9 +49,9 @@ export const REMOTE_CAPABILITIES: Readonly<Capabilities> = Object.freeze({
 // not_available_remote), and autostart, which a remote session keeps off.
 // Terminal profiles belong to this computer, so a remote session neither
 // saves nor re-detects them (#598), and it never saves the AI tool list
-// (#608) nor re-detects it (#610). A mutation a remote server does not
-// serve would need allCalls. The
-// editor, terminal and AI harness launches open the host's folders over
+// (#608) nor re-detects it (#610), and it never starts an AI desktop app,
+// which runs only on this computer (#612). A mutation a remote server does
+// not serve would need allCalls. The editor, terminal and AI harness launches open the host's folders over
 // ssh (#243), and the harness refresh is a read. Every other call is a
 // read, a served mutation or a client preference.
 export const BLOCKED_WITHOUT: Readonly<Record<string, keyof Capabilities>> = Object.freeze({
@@ -64,6 +64,7 @@ export const BLOCKED_WITHOUT: Readonly<Record<string, keyof Capabilities>> = Obj
   redetectProfiles: 'terminalProfiles',
   saveAIHarnesses: 'aiTools',
   redetectAIHarnesses: 'aiTools',
+  openInAIDesktopApp: 'aiTools',
 });
 
 // READ_ONLY_BLOCKED are the calls a session can refuse.

@@ -99,6 +99,10 @@ const callsOf = (app: Bindings) => ({
   // accountKey is the folder's account: its harness profile sets the
   // harness's config folder variable (#520). '' launches without one.
   openInAIHarness: (accountKey: string, path: string, command: string, args: string[]): Promise<void> => app.OpenInAIHarness(accountKey, path, command, args),
+  // An AI desktop app of this computer, on path or, with path '', on the
+  // account's folder (#612). folderPassed is false when the app was only
+  // opened or brought to the front.
+  openInAIDesktopApp: (accountKey: string, path: string, name: string): Promise<{ folderPassed: boolean }> => app.OpenInAIDesktopApp(accountKey, path, name),
   // The GitHub CLI check of #520, on the host that holds the clones.
   checkGitHubCLIAccount: (accountKey: string): Promise<GitHubCLICheck> => app.CheckGitHubCLIAccount(accountKey) as Promise<GitHubCLICheck>,
   // The catalog harnesses that take a per-account config folder (#520).

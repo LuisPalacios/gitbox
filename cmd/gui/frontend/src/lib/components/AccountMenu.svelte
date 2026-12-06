@@ -8,6 +8,7 @@
   import type { CallName } from '../bridge';
   import { openAccountExternal } from '../external';
   import { launchWithGitHubCLICheck } from '../ghcheck';
+  import { openAITool } from '../ailaunch';
   import { pushNotice, errorText } from '../notices';
   import { accounts } from '../stores';
   import { canDiscoverWith, canCreateWith, DISCOVER_DISABLED, CREATE_DISABLED } from '../status';
@@ -51,7 +52,7 @@
 
   async function openAccountInAIHarness(harness: AIHarnessInfo) {
     try {
-      await launchWithGitHubCLICheck(accountKey, () => bridge.openAccountInAIHarness(accountKey, harness.command, harness.args || []));
+      await openAITool(accountKey, '', harness);
     } catch (e) {
       pushNotice('error', $t('notice.openFailed', { name: harness.name }), [errorText(e)]);
     }

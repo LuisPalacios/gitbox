@@ -1181,3 +1181,27 @@ test('every quick launcher uses the default AI tool and falls back while it is h
   }
   await finish()
 })
+
+// #612: a desktop app opens from the account menu on the account's folder
+// (an empty path). The remote filter is covered in aitools.test.mjs.
+const desktopTools = () => [
+  { name: 'Claude Code', command: 'claude', source: 'detected' },
+  { name: 'Claude Desktop', command: 'Claude_pzs8sxrjxfjjc', source: 'detected', kind: 'desktop', default: true },
+]
+
+test('the account menu opens a desktop app on the account folder and says the folder was not passed (#612)', async t => {
+  const launched = []
+  const { hydrate, screen, within, fireEvent, waitFor, window, finish } = await dashboard(t,
+    { collapsed: { view: `account:${account}` }, ai_harnesses: desktopTools() },
+    { responses: {
+      OpenInAIDesktopApp: async (key, path, name) => { launched.push([key, path, name]); return { folderPassed: false } },
+      CheckGitHubCLIAccount: async () => ({ mismatch: false }),
+    } })
+  await hydrate()
+  await fireEvent.click(screen.getByRole('button', { name: 'Account actions' }))
+  const menu = await screen.findByRole('menu')
+  await fireEvent.click(within(menu).getByRole('menuitem', { name: /Claude Desktop/ }))
+  await waitFor(() => assert.deepEqual(launched, [[account, '', 'Claude Desktop']]))
+  await waitFor(() => assert.ok(window.document.body.textContent.includes('Claude Desktop opened without the folder')))
+  await finish()
+})

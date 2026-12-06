@@ -22,7 +22,7 @@
   export function harnessLogo(h: { name: string; command: string }): string {
     const k = `${h.name} ${h.command}`.toLowerCase();
     if (k.includes('claude')) return 'claude';
-    if (k.includes('codex') || k.includes('openai')) return 'openai';
+    if (k.includes('codex') || k.includes('openai') || k.includes('chatgpt')) return 'openai';
     if (k.includes('gemini')) return 'gemini';
     if (k.includes('cursor')) return 'cursor';
     return 'ai';
