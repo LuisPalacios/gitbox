@@ -187,3 +187,29 @@ func TestSaveDuringHarnessProbeWins(t *testing.T) {
 		t.Errorf("flags on disk = %v, want %v", got, want)
 	}
 }
+
+// A refused save leaves the list in memory and on disk as it was: a
+// read-only window, and a window whose config did not load.
+func TestSaveAIHarnessesRefusedKeepsList(t *testing.T) {
+	keep := []config.AIHarnessEntry{{Name: "Keep", Command: "keep", Source: harness.SourceUser}}
+	list := []config.AIHarnessEntry{{Name: "Codex CLI", Command: "codex", Source: harness.SourceUser, Default: true}}
+	for _, refuse := range []struct {
+		name string
+		set  func(*App)
+	}{
+		{"read-only", func(a *App) { a.readOnly = true }},
+		{"config not loaded", func(a *App) { a.cfgLoaded = false }},
+	} {
+		a := aiToolsApp(t, keep)
+		refuse.set(a)
+		if err := a.SaveAIHarnessesDTO(list); err == nil {
+			t.Fatalf("%s: the save was not refused", refuse.name)
+		}
+		if got := a.localSession.globalConfig().AIHarnesses; len(got) != 1 || got[0].Name != "Keep" || got[0].Default {
+			t.Errorf("%s: a refused save changed the list in memory: %+v", refuse.name, got)
+		}
+		if got := loadConfig(t, a.cfgPath).Global.AIHarnesses; len(got) != 1 || got[0].Name != "Keep" {
+			t.Errorf("%s: a refused save reached the file: %+v", refuse.name, got)
+		}
+	}
+}

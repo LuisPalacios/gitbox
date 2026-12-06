@@ -1231,24 +1231,21 @@ func cloneArgs(args []string) []string {
 	return append([]string(nil), args...)
 }
 
-// saveAIHarnesses replaces the list and saves the config, then tells every
-// window. A background probe that started before the save discards its
-// result (syncAIHarnessesLocal compares the list it probed), so the saved
-// flags win; the next pass keeps them.
+// saveAIHarnesses replaces the list and saves the config through
+// commitConfig, then tells every window. A refused or failed save restores
+// the list in memory, and a conflict reloads the file. A background probe
+// that started before the save discards its result (syncAIHarnessesLocal
+// compares the list it probed), so the saved flags win; the next pass
+// keeps them.
 func (s *localSession) saveAIHarnesses(list []config.AIHarnessEntry) error {
-	s.mu.Lock()
-	if s.cfg == nil {
-		s.mu.Unlock()
-		return errAIToolInvalid
-	}
-	s.cfg.Global.AIHarnesses = list
-	err := s.saveConfig()
-	saved := cloneHarnesses(s.cfg.Global.AIHarnesses)
-	s.mu.Unlock()
+	saved, err := s.commitConfig(func(cfg *config.Config) error {
+		cfg.Global.AIHarnesses = list
+		return nil
+	})
 	if err != nil {
 		return err
 	}
-	emit(s.shell.newOperation(), "harnesses:updated", saved)
+	emit(s.shell.newOperation(), "harnesses:updated", cloneHarnesses(saved.Global.AIHarnesses))
 	return nil
 }
 
