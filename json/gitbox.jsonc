@@ -168,11 +168,17 @@
         //              at most one, none means the first visible installed.
         //   "hidden":  kept in config but left out of rows and menus.
         //   The sync never changes "default" or "hidden".
+        //   "kind":    absent for a command-line tool; "desktop" for an AI
+        //              desktop app found from the catalog's desktop table.
+        //              Its "command" records where it was found (package
+        //              family, bundle path or .desktop file); it is listed
+        //              but not offered in rows or launch menus yet.
         "ai_harnesses": [
             { "name": "Claude Code", "command": "claude", "source": "detected" },
             { "name": "Codex CLI",   "command": "codex",  "source": "detected", "default": true },
             { "name": "Antigravity CLI", "command": "agy", "source": "detected", "missing": true },
-            { "name": "Aider",       "command": "aider",  "source": "user", "args": ["--model", "sonnet-4.6"], "hidden": true }
+            { "name": "Aider",       "command": "aider",  "source": "user", "args": ["--model", "sonnet-4.6"], "hidden": true },
+            { "name": "Claude Desktop", "command": "Claude_pzs8sxrjxfjjc", "source": "detected", "kind": "desktop" }
         ]
     },
 

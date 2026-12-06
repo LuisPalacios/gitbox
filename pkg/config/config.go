@@ -292,6 +292,14 @@ type TerminalProfile struct {
 // (the first visible installed entry is used then). Hidden keeps the entry
 // in config but leaves it out of rows and menus. The sync never writes
 // either flag, so both survive re-detection, reinstalls and missing tools.
+//
+// Kind tells a command-line tool from an AI desktop app (#611). Absent means
+// a command-line tool, so configs written before desktop apps existed load
+// and save unchanged; AIHarnessKindDesktop marks an app the sync found from
+// the catalog's desktop table. A desktop entry's Command holds where the
+// app was found (a Windows package family name, a macOS bundle path or a
+// Linux .desktop file) for display only: launch data comes from the
+// catalog row with the entry's Name, never from this file.
 type AIHarnessEntry struct {
 	Name    string   `json:"name"`
 	Command string   `json:"command"`
@@ -300,7 +308,11 @@ type AIHarnessEntry struct {
 	Missing bool     `json:"missing,omitempty"`
 	Default bool     `json:"default,omitempty"`
 	Hidden  bool     `json:"hidden,omitempty"`
+	Kind    string   `json:"kind,omitempty"`
 }
+
+// AIHarnessKindDesktop is the Kind of an AI desktop app entry.
+const AIHarnessKindDesktop = "desktop"
 
 // WindowState stores the GUI window position and size for session persistence.
 type WindowState struct {
