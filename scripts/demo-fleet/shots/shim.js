@@ -123,7 +123,6 @@
     TitleBarDoubleClick: nothing,
     // A sidebar or section fold is the window's layout; the screenshot keeps it.
     SetCollapsed: nothing,
-    ShowWindow: nothing,
   };
 
   async function server(method, args) {

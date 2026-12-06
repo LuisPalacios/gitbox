@@ -14,8 +14,8 @@ import (
 )
 
 // The guard across processes (#241). Several processes write one
-// gitbox.json: the local window, every remote window, the terminals window
-// and, on a host, one gitbox-server per client. Each writer remembers the
+// gitbox.json: the local window, every remote window and, on a host, one
+// gitbox-server per client. Each writer remembers the
 // domain it last read or wrote (Hash) and saves only when the file still
 // holds that domain; otherwise it gets ChangedError and reloads. Client
 // preferences and UI state are left out of the hash: they are merged from

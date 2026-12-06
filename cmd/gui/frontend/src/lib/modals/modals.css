@@ -5,8 +5,7 @@
    winning exactly as it did when all of it lived in App.svelte.
 
    Every selector is prefixed with .app, which adds the same specificity as
-   Svelte's scoping class did, and keeps these rules off the standalone
-   Terminals window (TerminalsModal reuses some of these class names). */
+   Svelte's scoping class did. */
 
 @keyframes spin { to { transform: rotate(360deg); } }
 

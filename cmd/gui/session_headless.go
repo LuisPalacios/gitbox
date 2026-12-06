@@ -12,7 +12,7 @@ import (
 // from its process: an event stream, the sink that carries the events (the
 // RPC server), and the read-only flag. The host's checks are the session's
 // own (startTasks, #374): a host has no process-wide check.
-// It builds no shell part of a window: no updater, no terminals window, no
+// It builds no shell part of a window: no updater, no
 // window geometry, no diagnostics activity (TestServerBuildsNoShellParts).
 type headlessShell struct {
 	*localSession

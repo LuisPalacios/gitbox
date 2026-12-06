@@ -14,10 +14,10 @@ function prefsProps(extra = {}) {
   return {
     onClose: noop, onRecipeImported: noop, configPath: '/fixture/gitbox.json', languageChoice: 'en',
     themeChoice: 'system', cloneLayout: 'split', fetchInterval: 'off', lastFetchTime: '', autostartSupported: true, autostartOn: false,
-    checkGitignorePref: false, doctorSummary: '', terminalsManagerOpening: false, appVersion: 'test',
+    checkGitignorePref: false, doctorSummary: '', appVersion: 'test',
     openRoots: noop, setLanguage: later, setTheme: noop, setCloneLayout: noop, setFetchInterval: noop, toggleAutostart: later,
     setPRBadgesEnabled: later, setPRIncludeDrafts: later, setCheckGitignorePref: later,
-    openTerminalsManagerWindow: later,
+    openTerminals: noop,
     ...extra,
   }
 }

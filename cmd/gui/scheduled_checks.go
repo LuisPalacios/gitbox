@@ -111,7 +111,7 @@ func (a *App) runTaskOn(s *managedSession, name string) (string, error) {
 		}
 		return "finished", nil
 	}
-	if a.ctx != nil && a.windowMode != "terminals" {
+	if a.ctx != nil {
 		a.ensureWindowTasks()
 	}
 	if name == taskUpdate {

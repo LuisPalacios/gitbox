@@ -390,10 +390,6 @@ export function OpenSession(arg1) {
   return window['go']['main']['App']['OpenSession'](arg1);
 }
 
-export function OpenTerminalsManagerWindow() {
-  return window['go']['main']['App']['OpenTerminalsManagerWindow']();
-}
-
 export function PickFolder(arg1) {
   return window['go']['main']['App']['PickFolder'](arg1);
 }
@@ -644,10 +640,6 @@ export function ShowLocalWindow() {
 
 export function ShowRemoteLog(arg1) {
   return window['go']['main']['App']['ShowRemoteLog'](arg1);
-}
-
-export function ShowWindow() {
-  return window['go']['main']['App']['ShowWindow']();
 }
 
 export function StopTrackingRepo(arg1, arg2) {

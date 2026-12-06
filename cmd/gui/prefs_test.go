@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"errors"
 	"math"
 	"os"
 	"path/filepath"
@@ -419,30 +420,64 @@ func TestLocalPrefChangeKeepsAnotherWindowsPrefs(t *testing.T) {
 	}
 }
 
-// The terminals window writes only preferences: a save there keeps what
-// the local window changed since the terminals window loaded the file,
-// accounts and roots as well as preferences.
-func TestTerminalsWindowWritesOnlyPrefs(t *testing.T) {
+// The Terminals page saves through the window's own preference store
+// (#598): a save there keeps the accounts, roots and preferences other
+// windows saved since this one loaded the file (#240), and the window's
+// memory follows the file, so its menus use the new profiles at once.
+func TestTerminalsPageSaveKeepsOtherChanges(t *testing.T) {
 	w := newCrossWindow(t)
-	term := newTestApp(withCfgPath(w.path), withWindowMode("terminals"))
-	term.useOwnPrefsFile()
-	term.be().Init(context.Background())
+	other := windowOn(t, w.path)
 
 	root := t.TempDir()
-	if err := w.local.AddRoot(root); err != nil {
+	if err := other.AddRoot(root); err != nil {
 		t.Fatal(err)
 	}
-	if err := w.local.SetTheme("dark"); err != nil {
-		t.Fatal(err)
-	}
-	apps := []config.TerminalApp{{ID: "wezterm", Name: "WezTerm", Command: "/opt/wezterm"}}
-	profiles := []config.TerminalProfile{{ID: "p1", Name: "WezTerm", TerminalID: "wezterm", Default: true}}
-	if err := term.saveTerminalProfiles(apps, nil, profiles); err != nil {
+	w.remoteSets(t, func(p *config.ClientPrefs) { p.Theme = "dark" })
+
+	apps := []TerminalAppInfo{{ID: "wezterm", Name: "WezTerm", Command: "/opt/wezterm"}}
+	profiles := []TerminalProfileInfo{{ID: "p1", Name: "WezTerm", TerminalID: "wezterm", Default: true, Source: "user"}}
+	if err := w.local.SaveTerminalProfilesDTO(apps, nil, profiles); err != nil {
 		t.Fatal(err)
 	}
 	disk := loadConfig(t, w.path).Global
 	if !slices.Contains(disk.Roots, root) || disk.Theme != "dark" || len(disk.TerminalApps) != 1 || len(disk.TerminalProfiles) != 1 {
-		t.Errorf("after the terminals window's save: roots %v, theme %q, %d apps, %d profiles", disk.Roots, disk.Theme, len(disk.TerminalApps), len(disk.TerminalProfiles))
+		t.Errorf("after the Terminals page's save: roots %v, theme %q, %d apps, %d profiles", disk.Roots, disk.Theme, len(disk.TerminalApps), len(disk.TerminalProfiles))
+	}
+	if got := w.local.localSession.globalConfig().TerminalProfiles; len(got) != 1 || got[0].ID != "p1" {
+		t.Errorf("the window's launches see profiles %+v, want the saved one", got)
+	}
+}
+
+// A session that shows a remote host never saves terminal profiles (#598):
+// neither a save nor a re-detection writes this computer's file, and the
+// host serves no such call.
+func TestRemoteSessionRefusesTerminalProfiles(t *testing.T) {
+	w := newCrossWindow(t)
+	before, err := os.ReadFile(w.path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	win := newTestApp(withCfgPath(w.path), withBackend(&RemoteBackend{}))
+	win.prefs = w.remote
+	if win.capabilities().TerminalProfiles {
+		t.Fatal("a remote session offers terminal profile editing")
+	}
+	profiles := []TerminalProfileInfo{{ID: "p1", Name: "WezTerm", TerminalID: "wezterm", Default: true, Source: "user"}}
+	if err := win.SaveTerminalProfilesDTO(nil, nil, profiles); !errors.Is(err, errTerminalsLocalOnly) {
+		t.Errorf("SaveTerminalProfilesDTO = %v, want errTerminalsLocalOnly", err)
+	}
+	if _, err := win.RedetectProfiles(); !errors.Is(err, errTerminalsLocalOnly) {
+		t.Errorf("RedetectProfiles = %v, want errTerminalsLocalOnly", err)
+	}
+	after, err := os.ReadFile(w.path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(after) != string(before) {
+		t.Error("a refused terminal profile call changed the file")
+	}
+	if !w.local.capabilities().TerminalProfiles {
+		t.Error("the local session does not offer terminal profile editing")
 	}
 }
 

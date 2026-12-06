@@ -23,8 +23,7 @@ import (
 	wailsrt "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-// startup is called by Wails at application start. It also runs in the
-// terminals subprocess.
+// startup is called by Wails at application start.
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 	a.events = wailsSink{ctx}
@@ -58,20 +57,6 @@ func (a *App) shutdown(_ context.Context) {
 	a.tasks.shutdown()
 	if a.recoveryExpiry != nil {
 		a.recoveryExpiry.Stop()
-	}
-	// Tear down the Profile-editor subprocess (issue #69) so the user can't
-	// end up with an orphaned terminals window after closing the main app.
-	// Only fires in the parent process — the subprocess never spawns its
-	// own subprocess, so terminalsCmd stays nil there.
-	a.terminalsMu.Lock()
-	cmd := a.terminalsCmd
-	a.terminalsCmd = nil
-	a.terminalsMu.Unlock()
-	if cmd != nil && cmd.Process != nil {
-		_ = cmd.Process.Kill()
-		// Reap to release the OS handle; ignore the error from a process we
-		// just killed.
-		_, _ = cmd.Process.Wait()
 	}
 	// Close every session. A remote session stops its server: closing its
 	// input is the signal. The local backend's Close stops its workers
@@ -139,11 +124,6 @@ func (a *App) domReady(_ context.Context) {
 	// Only Wails calls domReady, on a real window: the page hears each
 	// activation of the app from here on (#436).
 	a.watchAppActivation(a.ctx)
-	// Terminals subprocess (issue #69 — see runTerminalsWindow in main.go)
-	// only renders the Profile editor and shouldn't spin up the full app's
-	// background workers. syncProfiles still runs so the editor sees a
-	// fresh terminal/shell list, but upstream probing,
-	// update checks and editor/terminal sync are skipped.
 	// A remote window (#239) shows itself at once and connects in the
 	// background: startup did no network work, so the window is never
 	// held up by ssh. It runs none of the local window's workers.
@@ -178,33 +158,6 @@ func (a *App) domReady(_ context.Context) {
 		s.start()
 		return
 	}
-	if a.windowMode == "terminals" {
-		// Refresh the detected terminal/shell list before painting so the
-		// editor opens with a real table on first show.
-		a.syncProfiles()
-		// runTerminalsWindow sets StartHidden so the user doesn't see a
-		// dark-empty-webview flash before Svelte paints. We *don't*
-		// reveal the window here — domReady fires before the browser
-		// has actually rasterised the first frame, so calling
-		// WindowShow here still leaks a flash on Windows + Linux (the
-		// macOS WebKit happens to paint synchronously and so it's fine
-		// there). Instead, App.svelte calls bridge.showWindow() from
-		// onMount after tick() + two requestAnimationFrames, which is
-		// the canonical "after paint" point.
-		//
-		// Safety net: if the frontend bundle ever fails to load (JS
-		// error, hung script), the user would be stranded with an
-		// invisible window and no way to dismiss it. After 1.5s we
-		// reveal anyway — by then either the frontend has already
-		// shown it (no-op) or we accept a brief flash to recover from
-		// a broken state.
-		go func(ctx context.Context) {
-			time.Sleep(1500 * time.Millisecond)
-			wailsrt.WindowShow(ctx)
-		}(a.ctx)
-		return
-	}
-
 	// The local session's owner lock (#377), the remote one's twin.
 	if err := a.claimActive(); err != nil {
 		fmt.Fprintf(os.Stderr, "warning: presence not recorded: %s\n", userMsg(err))
@@ -249,11 +202,6 @@ func (a *App) domReady(_ context.Context) {
 		a.openRequested(a.launchArgs, dialSSH)
 		a.restoreSessions(dialSSH)
 	}()
-}
-
-// ShowWindow reveals the Terminals window after its first frame.
-func (a *App) ShowWindow() {
-	wailsrt.WindowShow(a.ctx)
 }
 
 // CheckUpdateRecovery runs only after a bridge call from the main frontend.

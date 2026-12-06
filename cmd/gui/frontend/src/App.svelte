@@ -28,6 +28,7 @@
   import TopBar from './lib/components/TopBar.svelte';
   import SessionTabs from './lib/components/SessionTabs.svelte';
   import PreferencesPage from './lib/components/prefs/PreferencesPage.svelte';
+  import TerminalsPage from './lib/components/prefs/TerminalsPage.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
   import AttentionView from './lib/components/AttentionView.svelte';
   import AccountView from './lib/components/AccountView.svelte';
@@ -116,8 +117,8 @@
   // in config but never reach the launcher menus (issue #81).
   $: configAIHarnesses = (($configStore?.global?.ai_harnesses || []) as AIHarnessInfo[]).filter(h => !h.missing);
   // v2.1 Terminal Profile model (issue #69). configProfiles drives the
-  // per-row launcher's terminal section; configApps + configShells are
-  // referenced by the Gear-panel TerminalsSection for editing.
+  // per-row launcher's terminal section; the Terminals page edits all
+  // three (#598).
   $: configApps = ($configStore?.global?.terminal_apps || []) as TerminalAppInfo[];
   $: configShells = ($configStore?.global?.shells || []) as ShellInfo[];
   $: configProfiles = ($configStore?.global?.terminal_profiles || []) as TerminalProfileInfo[];
@@ -489,9 +490,9 @@
     actionMenuAccount = null;
   }
 
-  // saveTerminalProfilesAndReload pipes the TerminalsSection draft back to
+  // saveTerminalProfilesAndReload pipes the Terminals page's draft back to
   // disk and reloads the in-memory config so every consumer (kebab menus,
-  // detail views) sees the new flags on the next tick.
+  // detail views, harness launches) sees the new profiles on the next tick.
   async function saveTerminalProfilesAndReload(apps: TerminalAppInfo[], shells: ShellInfo[], profiles: TerminalProfileInfo[]) {
     await bridge.saveTerminalProfiles(apps, shells, profiles);
     const fresh = await bridge.reloadConfig();
@@ -505,32 +506,6 @@
       if (refs.has(account.url + '/' + account.username)) $credStatuses[key] = {status: 'none'} as CredentialStatus;
     }
     sessionStores.configStore.set(cfg);
-  }
-
-  // openTerminalsManagerWindow asks the Go side to spawn a sub-process of
-  // GitboxApp.exe with --terminals-window, which renders the standalone
-  // Profile editor in its own OS window. Fire-and-forget; the parent
-  // window stays interactive and refreshes config on focus when the user
-  // clicks back here.
-  let terminalsManagerOpening = false;
-  let terminalsManagerHasOpened = false;
-  async function openTerminalsManagerWindow() {
-    if (terminalsManagerOpening) return;
-    terminalsManagerOpening = true;
-    // Cold-start of a Wails subprocess + WebView2/WebKitGTK + first paint
-    // takes ~1.5s on Win/Linux. Subsequent re-opens go through
-    // HideWindowOnClose + SingleInstanceLock and appear instantly, so
-    // we cap the "Opening…" affordance shorter once we know the
-    // subprocess is already alive (issue #69 user feedback).
-    const cooldown = terminalsManagerHasOpened ? 250 : 1500;
-    try {
-      await bridge.openTerminalsManagerWindow();
-      terminalsManagerHasOpened = true;
-    } catch (e: any) {
-      pushNotice('error', $t('notice.terminalsFailed'), [errorText(e)]);
-    } finally {
-      setTimeout(() => { terminalsManagerOpening = false; }, cooldown);
-    }
   }
 
   // revealLabel is the OS-aware "Reveal in <file manager>" string passed to
@@ -1194,28 +1169,25 @@
   }
 
   // ── Settings ──
-  let page: 'dashboard' | 'preferences' | 'remoteHosts' = 'dashboard';
+  // 'terminals' is the Terminals manager (#598), a page of Preferences.
+  let page: 'dashboard' | 'preferences' | 'terminals' | 'remoteHosts' = 'dashboard';
   // Window calls this only on This computer, once that session is active.
   export function openRemoteHosts() { page = 'remoteHosts'; }
   const closePage = () => { page = 'dashboard'; };
-  const toggleSettings = () => { page = page === 'preferences' ? 'dashboard' : 'preferences'; };
+  const toggleSettings = () => { page = page === 'preferences' || page === 'terminals' ? 'dashboard' : 'preferences'; };
+  const openTerminals = () => { page = 'terminals'; };
+  const backToPreferences = () => { page = 'preferences'; };
   let appVersion = '';
   // The system of this computer, "darwin" | "windows" | "linux"; the
   // session's serverOS is the host's whose data the window shows (#240).
   let hostOS = '';
   $: setLinkNoticeTitle($t('link.notOpened'));
   // windowMode tells the frontend which UI to render. The default "main"
-  // shows the full gitbox app; "terminals" hides everything except the
-  // standalone Profile editor window spawned by openTerminalsManagerWindow
-  // (issue #69 — keeps the editor in its own OS window so the parent
-  // stays interactive).
-  // "remote" is the window of one remote (#239).
-  let windowMode: 'main' | 'terminals' | 'remote' = 'main';
+  // shows the full gitbox app; "remote" is the window of one remote (#239).
+  let windowMode: 'main' | 'remote' = 'main';
   // The remote view loads only in a remote window, so the main bundle
   // does not carry it.
   let RemoteConnected: typeof import('./lib/components/RemoteConnected.svelte').default | null = null;
-  // Likewise the Profile editor loads only in the terminals window.
-  let TerminalsModal: typeof import('./lib/TerminalsModal.svelte').default | null = null;
   // A remote window (#240) shows the connection card until the host's data
   // first arrives, then the full UI, limited to what its server serves
   // (#294). After a disconnect it keeps
@@ -1486,19 +1458,14 @@
 
   onMount(async () => {
     session.markStartup('mount');
-    // Load the window mode before anything else — the terminals sub-process
-    // skips most of the heavy init below and renders only the Profile
-    // editor. A tab of a remote host renders as a remote window does.
+    // Load the window mode before anything else. A tab of a remote host
+    // renders as a remote window does.
     if (info) {
       windowMode = info.kind === 'remote' ? 'remote' : 'main';
     } else {
       try {
         const mode = await bridge.getWindowMode();
-        if (mode === 'terminals') {
-          windowMode = 'terminals';
-        } else if (mode === 'remote') {
-          windowMode = 'remote';
-        }
+        if (mode === 'remote') windowMode = 'remote';
       } catch { /* fall back to main mode */ }
     }
 
@@ -1517,51 +1484,6 @@
       // Go side tells of a change any process saves (#331).
       await session.loadRemoteTint();
       RemoteConnected = (await import('./lib/components/RemoteConnected.svelte')).default;
-    }
-
-    if (windowMode === 'terminals') {
-      // Terminals sub-process: just hydrate the bits the editor needs.
-      // reloadConfig re-reads the file, so preferences another window saved
-      // since this one opened show up too (#240).
-      const hydrate = async () => {
-        try {
-          const cfg = await bridge.reloadConfig();
-          sessionStores.configStore.set(cfg);
-          themeChoice = themeChoiceOf(cfg.global?.theme);
-        } catch (e) { console.error(e); }
-        applyTheme();
-      };
-      try { hostOS = await bridge.getOS(); } catch (e) { console.error(e); }
-      TerminalsModal = (await import('./lib/TerminalsModal.svelte')).default;
-      await hydrate();
-      if (lifetime.signal.aborted) return;
-      session.markStartup('finished');
-      // The parent uses HideWindowOnClose, so a "second open" of the
-      // Manager just re-shows this same hidden window. Re-hydrate the
-      // config on focus so the table reflects any wezterm.lua /
-      // installed-shell changes the user made between visits. The Go
-      // side also emits 'profiles:reloaded' from the
-      // OnSecondInstanceLaunch hook after running SyncProfiles —
-      // listen for that explicitly so we pick the refresh up even if
-      // the focus event timing is flaky on Linux/Windows.
-      window.addEventListener('focus', () => { hydrate(); }, { signal: lifetime.signal });
-      session.watchProfiles(() => { hydrate(); });
-      // The Wails subprocess starts hidden so the user never sees a
-      // dark-empty-webview flash before Svelte mounts. Reveal the
-      // window only after Svelte has flushed the DOM AND the browser
-      // has rasterised the first frame — the canonical "after paint"
-      // point is tick() + two requestAnimationFrames (the first RAF
-      // runs before paint, the second runs after). Without this the
-      // window appears black for a few frames on Windows + Linux.
-      // (Issue #69 user feedback. macOS WebKit happens to paint
-      // synchronously so it never showed the flash there.)
-      await tick();
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          bridge.showWindow();
-        });
-      });
-      return;
     }
 
     if (lifetime.signal.aborted) return;
@@ -1631,27 +1553,11 @@
 <!--  TEMPLATE                                                   -->
 <!-- ════════════════════════════════════════════════════════════ -->
 
-<!-- ── TERMINALS SUB-PROCESS WINDOW (issue #69) ── -->
-{#if windowMode === 'terminals' && TerminalsModal}
-  <div class="terminals-window-host">
-    <svelte:component this={TerminalsModal}
-      open={true}
-      mode="window"
-      apps={configApps}
-      shells={configShells}
-      profiles={configProfiles}
-      onSave={saveTerminalProfilesAndReload}
-      onConfigReloaded={reloadConfigFromDisk}
-      onClose={() => { /* no-op — closing happens via the OS window chrome */ }}
-    />
-  </div>
-{/if}
-
 <!-- ── WINDOW FRAME (#474): the logo bar and, below it, the tab bar ── -->
 {#if active && framed}
   <!-- svelte-ignore a11y-no-static-element-interactions -->
   <div class="frame-head" on:dblclick={zoomFromFrame}>
-    <TopBar bare={!dashboard} dimmed={dashboard && remoteOffline} syncing={$syncing} pullPlanBusy={loadingPullPlan || !!pullPlan} fetchingAll={$fetchingAll} {themeChoice} bind:deleteMode showSettings={page === 'preferences'} {toggleSettings} remote={windowMode === 'remote' ? $remoteState : null}
+    <TopBar bare={!dashboard} dimmed={dashboard && remoteOffline} syncing={$syncing} pullPlanBusy={loadingPullPlan || !!pullPlan} fetchingAll={$fetchingAll} {themeChoice} bind:deleteMode showSettings={page === 'preferences' || page === 'terminals'} {toggleSettings} remote={windowMode === 'remote' ? $remoteState : null}
       {syncAll} runFetchAll={() => runFetchAll(true)} {cycleTheme} {rail} {sidebarShortcut} {toggleSidebar}>
       <UpdatePill bind:updateInfo={$updateInfo} bind:updateApplying={$updateApplying} bind:updateError bind:updateDismissed={$updateDismissed} updateProgress={$updateProgress} updateDone={$updateDone} />
     </TopBar>
@@ -1716,9 +1622,13 @@
       <!-- ── PREFERENCES (#475) ── -->
       <PreferencesPage bind:page={prefsPage} onClose={closePage} {onRecipeImported} configPath={$configPath}
         {languageChoice} {themeChoice} {cloneLayout} {setCloneLayout} {fetchInterval} lastFetchTime={$lastFetchTime} {autostartSupported} {autostartOn}
-        {checkGitignorePref} bind:doctorSummary bind:credentialFindings={$credentialFindings} {terminalsManagerOpening} {appVersion}
+        {checkGitignorePref} bind:doctorSummary bind:credentialFindings={$credentialFindings} {appVersion}
         {openRoots} {setLanguage} {setTheme} {setFetchInterval} {toggleAutostart} {setPRBadgesEnabled}
-        {setPRIncludeDrafts} {setCheckGitignorePref} {openTerminalsManagerWindow} />
+        {setPRIncludeDrafts} {setCheckGitignorePref} {openTerminals} />
+    {:else if page === 'terminals'}
+      <!-- ── TERMINALS MANAGER (#598): this computer's terminal profiles ── -->
+      <TerminalsPage apps={configApps} shells={configShells} profiles={configProfiles}
+        onSave={saveTerminalProfilesAndReload} onConfigReloaded={reloadConfigFromDisk} onBack={backToPreferences} />
     {:else}
     <!-- ── CLONES: the list, and an opened clone's page over it or beside it (#547);
          under both, the dock of a version's full-width detail (#580) ── -->
@@ -1769,10 +1679,6 @@
 
   <!-- ── DISCOVER MODAL ── -->
   <DiscoverModal bind:this={discoverDialog} {reloadFromDisk} {cloneRepos} {openCredChange} onNeedsToken={(acctKey) => sshTokenDialog.openFor(acctKey)} />
-
-  <!-- ── TERMINALS & SHELLS (issue #69) ──
-       The Manager opens in its own OS window via openTerminalsManagerWindow
-       (subprocess spawn), so no in-app modal is mounted here. -->
 
   <!-- ── SSH DISCOVERY TOKEN MODAL ── -->
   <SshTokenModal bind:this={sshTokenDialog} {openDiscover} />

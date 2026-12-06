@@ -18,32 +18,34 @@ import (
 func TestSessionCapabilitiesOfEachKind(t *testing.T) {
 	want := map[sessionKind]SessionCapabilities{
 		sessionLocal: {
-			FileManager:  true,
-			LocalEditor:  true,
-			FolderPicker: true,
-			GCM:          true,
-			Autostart:    true,
-			Recipes:      true,
-			Diagnostics:  true,
-			AllCalls:     true,
-			UpdateCheck:  true,
-			SharedPrefs:  true,
-			SavesLayout:  true,
-			SSHLaunch:    false,
+			FileManager:      true,
+			LocalEditor:      true,
+			FolderPicker:     true,
+			GCM:              true,
+			Autostart:        true,
+			Recipes:          true,
+			Diagnostics:      true,
+			AllCalls:         true,
+			UpdateCheck:      true,
+			SharedPrefs:      true,
+			SavesLayout:      true,
+			SSHLaunch:        false,
+			TerminalProfiles: true,
 		},
 		sessionRemote: {
-			FileManager:  false,
-			LocalEditor:  false,
-			FolderPicker: false,
-			GCM:          false,
-			Autostart:    false,
-			Recipes:      false,
-			Diagnostics:  false,
-			AllCalls:     false,
-			UpdateCheck:  false,
-			SharedPrefs:  false,
-			SavesLayout:  false,
-			SSHLaunch:    true,
+			FileManager:      false,
+			LocalEditor:      false,
+			FolderPicker:     false,
+			GCM:              false,
+			Autostart:        false,
+			Recipes:          false,
+			Diagnostics:      false,
+			AllCalls:         false,
+			UpdateCheck:      false,
+			SharedPrefs:      false,
+			SavesLayout:      false,
+			SSHLaunch:        true,
+			TerminalProfiles: false,
 		},
 	}
 
@@ -170,7 +172,7 @@ func TestNoWindowKindCheckOutsideTheSessionLayer(t *testing.T) {
 func (a *App) one() bool { return a.remoteWindow() }
 func (a *App) two() error { return a.refuseInRemote() }
 func (a *App) three() bool { return "remote" != a.windowMode }
-func (a *App) fine() bool { return a.windowMode == "terminals" || a.capabilities().SSHLaunch }
+func (a *App) fine() bool { return a.windowMode == "" || a.capabilities().SSHLaunch }
 `)
 	found := windowKindChecks(t, "fixture.go", bad)
 	if len(found) != 3 || !strings.Contains(found[0], "remoteWindow") ||

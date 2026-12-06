@@ -59,13 +59,18 @@ type SessionCapabilities struct {
 	// SSHLaunch: editors, terminals and AI harnesses open the session's
 	// folders over ssh from this computer (remote_launch.go).
 	SSHLaunch bool `json:"sshLaunch"`
+	// TerminalProfiles: the session edits this computer's terminal
+	// profiles (SaveTerminalProfilesDTO, RedetectProfiles). They belong to
+	// this computer, so only the local session's Terminals page edits
+	// them (#598).
+	TerminalProfiles bool `json:"terminalProfiles"`
 }
 
 var (
 	localCapabilities = SessionCapabilities{
 		FileManager: true, LocalEditor: true, FolderPicker: true, GCM: true,
 		Autostart: true, Recipes: true, Diagnostics: true, AllCalls: true,
-		UpdateCheck: true, SharedPrefs: true, SavesLayout: true,
+		UpdateCheck: true, SharedPrefs: true, SavesLayout: true, TerminalProfiles: true,
 	}
 	remoteCapabilities = SessionCapabilities{SSHLaunch: true}
 )

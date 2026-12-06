@@ -8,12 +8,9 @@ import (
 	"strconv"
 )
 
-// The kinds of test-mode window that prepare a fixture of their own, each
-// with its own test window lock.
-const (
-	TestWindowMain      = "main"
-	TestWindowTerminals = "terminals"
-)
+// TestWindowMain is the kind of test-mode window that prepares a fixture of
+// its own, with its own test window lock.
+const TestWindowMain = "main"
 
 // ErrTestWindowHeld reports that a running test-mode window of that kind
 // holds its lock: a launch of the same kind is going to be handed to it by
@@ -35,7 +32,7 @@ type TestWindowLock struct {
 // caller keeps the lock until it exits; the system frees it with the
 // process, together with the single-instance lock.
 func HoldTestWindow(kind string) (*TestWindowLock, error) {
-	if kind != TestWindowMain && kind != TestWindowTerminals {
+	if kind != TestWindowMain {
 		return nil, fmt.Errorf("unknown test window kind %q", kind)
 	}
 	name := "com.luispalacios.gitbox.test." + kind

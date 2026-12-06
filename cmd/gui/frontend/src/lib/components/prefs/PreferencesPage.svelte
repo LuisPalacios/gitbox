@@ -12,7 +12,7 @@
   import { activeSession, configStore, prSettings, remoteHost, capabilities } from '../../stores';
   import { t } from '../../i18n';
   import { ro, remoteOff } from '../../ro';
-  import { unavailableOff } from '../../remotehost';
+  import { unavailableOff, terminalsOff } from '../../remotehost';
   import type { ConfigDTO, CredentialFinding } from '../../types';
   import { openExternal } from '../../external';
   import { historyDetail, changeHistoryDetail } from '../../historydetail';
@@ -39,7 +39,6 @@
   export let checkGitignorePref: boolean;
   export let doctorSummary = '';
   export let credentialFindings: CredentialFinding[] = [];
-  export let terminalsManagerOpening: boolean;
   export let appVersion: string;
   export let openRoots: () => void;
   export let setLanguage: (lang: 'en' | 'es') => Promise<void>;
@@ -51,7 +50,8 @@
   export let setPRBadgesEnabled: (enabled: boolean) => Promise<void>;
   export let setPRIncludeDrafts: (include: boolean) => Promise<void>;
   export let setCheckGitignorePref: (enabled: boolean) => Promise<void>;
-  export let openTerminalsManagerWindow: () => Promise<void>;
+  // openTerminals shows the Terminals manager page (#598).
+  export let openTerminals: () => void;
 
   $: roots = ($configStore?.global?.roots || []) as string[];
 
@@ -338,13 +338,9 @@
                         </PrefOption>
                       {:else if opt.id === 'terminals'}
                         <PrefOption option={opt}>
-                          <button class="act-btn" on:click={openTerminalsManagerWindow} disabled={terminalsManagerOpening}>
-                            {#if terminalsManagerOpening}
-                              <span class="act-spinner" aria-hidden="true"></span>{$t('settings.opening')}
-                            {:else}
-                              {$t('settings.manager')}
-                            {/if}
-                          </button>
+                          <!-- Terminal profiles belong to this computer: a session
+                               that shows a remote host does not edit them (#598). -->
+                          <button use:remoteOff={terminalsOff($capabilities)} class="act-btn" on:click={openTerminals}>{$t('settings.manager')}</button>
                         </PrefOption>
                       {:else if opt.id === 'systemCheck'}
                         <PrefOption option={opt}>
@@ -433,12 +429,6 @@
   }
   .act-btn:hover:enabled { background: rgba(var(--state-accent-rgb), 0.18); border-color: rgba(var(--state-accent-rgb), 0.44); }
   .act-btn:disabled { opacity: 0.7; cursor: progress; }
-  .act-spinner {
-    display: inline-block; width: 9px; height: 9px; margin-right: 6px; vertical-align: -1px;
-    border: 1.5px solid rgba(var(--state-accent-rgb), 0.30); border-top-color: rgb(59, 130, 246); border-radius: 50%;
-    animation: prefs-spin 0.85s linear infinite;
-  }
-  @keyframes prefs-spin { to { transform: rotate(360deg); } }
   .pref-value { font: 12px ui-monospace, Menlo, Consolas, monospace; color: var(--text-secondary); min-width: 0; overflow-wrap: anywhere; }
   .pref-value-text { font-size: 12px; color: var(--text-secondary); }
   .pref-note { font-size: 11px; color: var(--text-muted); font-style: italic; }

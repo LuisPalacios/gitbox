@@ -10,6 +10,8 @@ export { get } from 'svelte/store'
 export { default as HostSwitcher } from '../components/HostSwitcher.svelte'
 export { default as RemoteHostsPage } from '../components/RemoteHostsPage.svelte'
 export { default as PreferencesPage } from '../components/prefs/PreferencesPage.svelte'
+// The Terminals manager, a page of Preferences (#598).
+export { default as TerminalsPage } from '../components/prefs/TerminalsPage.svelte'
 export { default as RemoteConnected } from '../components/RemoteConnected.svelte'
 export { default as OrphansModal } from '../modals/OrphansModal.svelte'
 // The repo tree with linked worktrees (#521).
