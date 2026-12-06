@@ -33,48 +33,51 @@ var execAllowed = map[string]string{
 // a process, when a listed file runs git directly, or when the list names a
 // file that no longer starts one.
 func TestProcessesStartOnlyWhereAllowed(t *testing.T) {
-	root := filepath.Join("..", "..")
+	root := repoPath()
 	found := make(map[string]int)
-	for _, dir := range []string{"pkg", "cmd"} {
-		err := filepath.WalkDir(filepath.Join(root, dir), func(path string, d fs.DirEntry, err error) error {
-			if err != nil {
-				return err
-			}
-			if d.IsDir() {
-				if name := d.Name(); name == "node_modules" || name == "frontend" || name == "build" {
-					return filepath.SkipDir
-				}
-				return nil
-			}
-			if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
-				return nil
-			}
-			data, err := os.ReadFile(path)
-			if err != nil {
-				return err
-			}
-			rel, err := filepath.Rel(root, path)
-			if err != nil {
-				return err
-			}
-			rel = filepath.ToSlash(rel)
-			for i, line := range strings.Split(string(data), "\n") {
-				code, _, _ := strings.Cut(line, "//")
-				if !strings.Contains(code, "exec.Command(") && !strings.Contains(code, "exec.CommandContext(") {
-					continue
-				}
-				found[rel]++
-				if _, ok := execAllowed[rel]; !ok {
-					t.Errorf("%s:%d starts a process; run git through pkg/git, or add the file to execAllowed with its reason:\n\t%s", rel, i+1, strings.TrimSpace(line))
-				}
-				if rel != "pkg/git/runner.go" && strings.Contains(code, "GitBin(") {
-					t.Errorf("%s:%d runs git outside the runner; use git.Run:\n\t%s", rel, i+1, strings.TrimSpace(line))
-				}
-			}
-			return nil
-		})
+	// scan checks one non-test Go file; rel is its path from the repository root.
+	scan := func(rel string) {
+		if !strings.HasSuffix(rel, ".go") || strings.HasSuffix(rel, "_test.go") {
+			return
+		}
+		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
 		if err != nil {
 			t.Fatal(err)
+		}
+		for i, line := range strings.Split(string(data), "\n") {
+			code, _, _ := strings.Cut(line, "//")
+			if !strings.Contains(code, "exec.Command(") && !strings.Contains(code, "exec.CommandContext(") {
+				continue
+			}
+			found[rel]++
+			if _, ok := execAllowed[rel]; !ok {
+				t.Errorf("%s:%d starts a process; run git through pkg/git, or add the file to execAllowed with its reason:\n\t%s", rel, i+1, strings.TrimSpace(line))
+			}
+			if rel != "pkg/git/runner.go" && strings.Contains(code, "GitBin(") {
+				t.Errorf("%s:%d runs git outside the runner; use git.Run:\n\t%s", rel, i+1, strings.TrimSpace(line))
+			}
+		}
+	}
+	err := filepath.WalkDir(filepath.Join(root, "pkg"), func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		rel, err := filepath.Rel(root, path)
+		if err != nil {
+			return err
+		}
+		scan(filepath.ToSlash(rel))
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// cmd/ holds only cmd/gui and its sub-packages, whose files come from
+	// the embedded list (sources_test.go): walking cmd/gui would list
+	// frontend/ and build/, which the gate rebuilds on every run.
+	for _, pattern := range []string{"*.go", "serverbin/*.go", "serverbin/gen/*.go"} {
+		for _, name := range goSources(t, pattern) {
+			scan("cmd/gui/" + name)
 		}
 	}
 	for file := range execAllowed {
@@ -91,7 +94,7 @@ func TestProcessesStartOnlyWhereAllowed(t *testing.T) {
 // packages does not hide its console window: each exec.Command there is
 // followed, in the same function, by git.HideWindow on the same command.
 func TestNoBareExecCommand(t *testing.T) {
-	root := filepath.Join("..", "..")
+	root := repoPath()
 	var files []string
 	for _, dir := range []string{"pkg/remote"} {
 		matches, err := filepath.Glob(filepath.Join(root, dir, "*.go"))

@@ -38,17 +38,14 @@ func serverBuildIncludes(t *testing.T, file string, src []string) bool {
 // is this package built with -tags gitboxserver and CGO off, so every file
 // that imports Wails must carry the !gitboxserver constraint.
 func TestWailsImportsTagged(t *testing.T) {
-	files, err := filepath.Glob("*.go")
-	if err != nil {
-		t.Fatal(err)
-	}
+	files := goSources(t, "*.go")
 	fset := token.NewFileSet()
 	checked, tagged := 0, 0
 	for _, file := range files {
 		if strings.HasSuffix(file, "_test.go") {
 			continue
 		}
-		parsed, err := parser.ParseFile(fset, file, nil, parser.ImportsOnly|parser.ParseComments)
+		parsed, err := parser.ParseFile(fset, file, readSource(t, file), parser.ImportsOnly|parser.ParseComments)
 		if err != nil {
 			t.Fatalf("parse %s: %v", file, err)
 		}
@@ -88,7 +85,7 @@ func TestWailsImportsTagged(t *testing.T) {
 // server for users: only the integration scripts, scripts/remote-it.sh and
 // scripts/remote-host-it.sh (#245), may use it.
 func TestSentinelOnlyInTests(t *testing.T) {
-	root := filepath.Join("..", "..")
+	root := repoPath()
 	paths := []string{
 		"scripts/build-server.sh", "scripts/ship.sh", "scripts/release-macos.sh",
 		"scripts/release-lane.sh", "scripts/gate-lane.sh", ".github/workflows/ci.yml", ".github/workflows/pr.yml",

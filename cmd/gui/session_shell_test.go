@@ -4,8 +4,6 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -89,19 +87,13 @@ func sessionWailsImports(t *testing.T, name string, src []byte) (session bool, w
 // calls it would need live in shell.go. The parser ignores build
 // constraints, so tagged files are checked too.
 func TestSessionFilesDoNotImportWails(t *testing.T) {
-	files, err := filepath.Glob("*.go")
-	if err != nil {
-		t.Fatal(err)
-	}
+	files := goSources(t, "*.go")
 	checked := 0
 	for _, name := range files {
 		if strings.HasSuffix(name, "_test.go") {
 			continue
 		}
-		src, err := os.ReadFile(name)
-		if err != nil {
-			t.Fatal(err)
-		}
+		src := readSource(t, name)
 		session, wails := sessionWailsImports(t, name, src)
 		if !session && !slices.Contains(sessionFiles, name) {
 			continue

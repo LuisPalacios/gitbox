@@ -573,7 +573,7 @@ func (l *lockedBuffer) String() string {
 // readOnlyCalls (#240) and the config mutations in mutationCalls (#294).
 // This keeps both lists in step with servedMethods.
 func TestIntegrationCallsEveryServedMethod(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "pkg", "remote", "integration_test.go"))
+	data, err := os.ReadFile(repoPath("pkg", "remote", "integration_test.go"))
 	if err != nil {
 		t.Fatal(err)
 	}

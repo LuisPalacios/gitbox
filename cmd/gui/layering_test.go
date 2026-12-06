@@ -71,7 +71,7 @@ func configSaves(t *testing.T, root string) []string {
 // (#173). Any file under pkg/ outside pkg/config that calls config.Save or
 // config.SaveWithBackup breaks the rule.
 func TestLayeringNoSaveInPkg(t *testing.T) {
-	if found := configSaves(t, filepath.Join("..", "..", "pkg")); len(found) > 0 {
+	if found := configSaves(t, repoPath("pkg")); len(found) > 0 {
 		t.Errorf("pkg/ saves the config, which only cmd/gui may do:\n%s", strings.Join(found, "\n"))
 	}
 

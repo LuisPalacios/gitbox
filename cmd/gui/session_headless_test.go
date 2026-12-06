@@ -7,7 +7,6 @@ import (
 	"go/token"
 	"io"
 	"os/exec"
-	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -153,16 +152,13 @@ func TestServerBuildsNoShellParts(t *testing.T) {
 // the non-test files of this package.
 func hostMethods(t *testing.T) map[string]map[string]bool {
 	t.Helper()
-	files, err := filepath.Glob("*.go")
-	if err != nil {
-		t.Fatal(err)
-	}
+	files := goSources(t, "*.go")
 	methods := map[string]map[string]bool{}
 	for _, name := range files {
 		if strings.HasSuffix(name, "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(token.NewFileSet(), name, nil, parser.SkipObjectResolution)
+		file, err := parser.ParseFile(token.NewFileSet(), name, readSource(t, name), parser.SkipObjectResolution)
 		if err != nil {
 			t.Fatal(err)
 		}

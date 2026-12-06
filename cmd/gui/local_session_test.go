@@ -4,7 +4,6 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -122,10 +121,7 @@ func appSessionReads(t *testing.T, name string, src []byte, fields map[string]bo
 func TestSessionFilesReadNoSessionStateThroughApp(t *testing.T) {
 	fields := sessionFieldNames()
 	for _, name := range sessionFiles {
-		src, err := os.ReadFile(name)
-		if err != nil {
-			t.Fatal(err)
-		}
+		src := readSource(t, name)
 		if found := appSessionReads(t, name, src, fields); len(found) > 0 {
 			t.Errorf("%s reads session state through *App:\n%s", name, strings.Join(found, "\n"))
 		}

@@ -99,6 +99,7 @@ I keep Go fuzz targets in `pkg/<package>/fuzz_test.go` and small checked-in corp
 - `pkg/` changes: add package-level tests. Account, credential, clone and discovery flows go in `pkg/ops` (helpers: `isolate`, `makeClone`, `gitRun`).
 - Flows that need real credentials or API calls: gate them with `requireIntegration(t)`, or extend `TestScenario_FullLifecycle` with a new step.
 - GUI binding changes: add `cmd/gui` tests that build an `App` and call the method.
+- Keep packages cacheable: a test that lists or opens a regenerated repository folder (such as `cmd/gui`, through `os.ReadDir`, `filepath.Glob` or `t.Chdir`) keys Go's test cache on every entry there, so the package reruns on every gate. The `cmd/gui` tests run from an empty folder of their own (`TestMain`): read cmd/gui's own files from the test binary with `goSources`, `readSource` and `readPkgFile` (`cmd/gui/sources_test.go`; the GUI build rewrites `frontend/wailsjs` with a new date), reach other repository files through `repoPath`, never set `exec.Cmd.Dir` to a repository folder (use `go -C`), and change folders with `chdirForTest`.
 
 ## Test infrastructure files
 

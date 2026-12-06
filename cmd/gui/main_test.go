@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
+	"github.com/LuisPalacios/gitbox/pkg/git"
 )
 
 // TestMain gives the tests a home folder of their own. The SSH setup writes
@@ -44,7 +45,44 @@ func runTests(m *testing.M) int {
 	// folder outside the home, and a test that moves its home would still
 	// share it with the rest (#374).
 	_ = os.Unsetenv("XDG_CONFIG_HOME")
+	// The app removes its Git inspection folder on exit; the tests must too,
+	// or every run leaves one in TMPDIR.
+	defer git.CloseInspectionProfile()
+	// The tests run from an empty folder of their own, not from cmd/gui
+	// (#592). Go's test cache keys a package on every path its tests touch
+	// inside the module, folders included: a relative path that resolved
+	// against cmd/gui tied the cached result to that folder and to the ones
+	// a build regenerates there. Tests reach the repository through pkgDir.
+	if pkgDir, err = os.Getwd(); err != nil {
+		fmt.Fprintln(os.Stderr, "package folder:", err)
+		return 1
+	}
+	if os.Getenv(testLaunchKindEnv) != "" {
+		return m.Run() // a launch child of testlaunch_test.go runs where its parent put it
+	}
+	work, err := os.MkdirTemp("", "gitbox-gui-cwd")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "test working folder:", err)
+		return 1
+	}
+	defer os.RemoveAll(work)
+	if err := os.Chdir(work); err != nil {
+		fmt.Fprintln(os.Stderr, "test working folder:", err)
+		return 1
+	}
+	// Windows cannot remove the current folder.
+	defer func() { _ = os.Chdir(home) }()
 	return m.Run()
+}
+
+// pkgDir is the absolute path of cmd/gui. The tests run from another folder
+// (TestMain): they read cmd/gui's own files from the test binary
+// (sources_test.go) and any other file of the repository through repoPath.
+var pkgDir string
+
+// repoPath returns the absolute path of a file of the repository.
+func repoPath(elem ...string) string {
+	return filepath.Join(append([]string{pkgDir, "..", ".."}, elem...)...)
 }
 
 // TestHomeIsTheTestsOwn: the home and config folders the tests see are the
