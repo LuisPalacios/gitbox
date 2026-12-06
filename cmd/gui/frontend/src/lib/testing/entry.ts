@@ -12,6 +12,8 @@ export { default as RemoteHostsPage } from '../components/RemoteHostsPage.svelte
 export { default as PreferencesPage } from '../components/prefs/PreferencesPage.svelte'
 // The Terminals manager, a page of Preferences (#598).
 export { default as TerminalsPage } from '../components/prefs/TerminalsPage.svelte'
+// The AI tools manager, a page of Preferences (#610).
+export { default as AIToolsPage } from '../components/prefs/AIToolsPage.svelte'
 export { default as RemoteConnected } from '../components/RemoteConnected.svelte'
 export { default as OrphansModal } from '../modals/OrphansModal.svelte'
 // The repo tree with linked worktrees (#521).

@@ -209,6 +209,8 @@ const callsOf = (app: Bindings) => ({
   redetectProfiles: (): Promise<ConfigDTO> => app.RedetectProfiles() as unknown as Promise<ConfigDTO>,
   // The AI tool list with its default and hidden flags (#608); a local session only.
   saveAIHarnesses: (entries: AIHarnessInfo[]): Promise<void> => app.SaveAIHarnessesDTO(entries as unknown as Parameters<Bindings['SaveAIHarnessesDTO']>[0]),
+  // Re-detect now from the AI tools page (#610): no cooldown, returns the list; a local session only.
+  redetectAIHarnesses: (): Promise<AIHarnessInfo[]> => app.RedetectAIHarnesses() as unknown as Promise<AIHarnessInfo[]>,
   missingModernTerminal: (): Promise<boolean> => app.MissingModernTerminal() as Promise<boolean>,
   // Window-mode + sub-process spawn (issue #69 — Terminals Manager opens
   // in its own OS window so the editor scrolls on its own and the parent

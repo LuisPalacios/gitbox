@@ -12,7 +12,7 @@ Gitbox habla primero con palabras sencillas. Con **Términos git** activado, mue
 
 La ventana muestra cada cuenta y cada clon, y lo que necesita cada uno. Los números coinciden con las llamadas de la imagen:
 
-1. La barra del logo. El logo **GitBox** pliega la barra lateral. A la derecha están **Pull de todo**, **Fetch de todo**, **Modo borrar** (el icono de la papelera), el botón del tema y **Preferencias** (el icono del engranaje). El botón del tema alterna entre Sistema, Claro y Oscuro. Preferencias se abre en lugar de la lista de clones, y también su [gestor de terminales](customizing.md#el-gestor-de-terminales). Una [píldora de actualización](customizing.md#actualizaciones-y-vuelta-atrás) aparece junto al título cuando hay una versión nueva.
+1. La barra del logo. El logo **GitBox** pliega la barra lateral. A la derecha están **Pull de todo**, **Fetch de todo**, **Modo borrar** (el icono de la papelera), el botón del tema y **Preferencias** (el icono del engranaje). El botón del tema alterna entre Sistema, Claro y Oscuro. Preferencias se abre en lugar de la lista de clones, y también sus [gestor de terminales](customizing.md#el-gestor-de-terminales) y [gestor de herramientas de IA](customizing.md#el-gestor-de-herramientas-de-ia). Una [píldora de actualización](customizing.md#actualizaciones-y-vuelta-atrás) aparece junto al título cuando hay una versión nueva.
 2. Las pestañas de sesión. **Este ordenador** va primero, y después cada host remoto que la ventana tiene abierto. El siguiente arranque vuelve a abrir esos hosts. [Modo remoto](remote-mode.md) cubre los hosts, las pestañas y el color del host. Todo lo de esta guía funciona igual en la pestaña de un host.
 3. La barra lateral, que elige la vista de su derecha. Una franja fina corona la barra lateral y la vista: gris en este ordenador, el color del host en un host remoto.
 4. La tarjeta de cuenta, con la salud de la cuenta y sus botones.
@@ -393,7 +393,7 @@ Si Gitbox no puede reparar la configuración de un clon adoptado, **Requiere ate
 
 ## Acciones del clon
 
-Una fila clonada tiene tres botones de lanzamiento: el harness de IA predeterminado, el primer editor y el perfil de terminal predeterminado. Su menú ⋯ contiene:
+Una fila clonada tiene tres botones de lanzamiento: el harness de IA predeterminado ([gestor de herramientas de IA](customizing.md#el-gestor-de-herramientas-de-ia)), el primer editor y el perfil de terminal predeterminado. Su menú ⋯ contiene:
 
 1. **Abrir**: **Ir al repo**, **Mostrar en Finder** (**Mostrar en el Explorador** en Windows, **Mostrar en el gestor de archivos** en Linux) y **Copiar ruta**, que pone la ruta completa del clon en el portapapeles y lo confirma en la barra de estado. En un host remoto copia la ruta en ese host. Una fila que aún no está clonada no tiene **Copiar ruta**.
 2. **Abrir con**: todos los harnesses y editores, el perfil de terminal predeterminado y los preferidos. La herramienta del botón de la fila lleva la etiqueta **predeterminado**. En una fila que aún no está clonada, estas entradas indican que primero hay que clonar.

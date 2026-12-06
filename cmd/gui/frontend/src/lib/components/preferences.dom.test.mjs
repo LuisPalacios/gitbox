@@ -74,12 +74,12 @@ test('every option reachable from the old panel has a home on the page', async (
   const ids = [...ui.window.document.querySelectorAll('[data-option]')].map((el) => el.dataset.option)
   assert.deepEqual(ids, ['language', 'theme', 'sessionView', 'cloneLayout', 'historyDetail', 'runAtStartup', 'configFile', 'fleetRecipe', 'roots',
     'quickCheck', 'maxFetchAge', 'idleSweep', 'pullPlan', 'prBadges', 'includeDrafts', 'globalGitignore',
-    'terminals', 'systemCheck', 'version', 'author'])
+    'terminals', 'aiTools', 'systemCheck', 'version', 'author'])
   assert.ok(screen.getByRole('button', { name: 'Open in Editor' }))
   assert.ok(screen.getByRole('button', { name: 'Export recipe' }))
   assert.ok(screen.getByRole('button', { name: 'Import recipe' }))
   assert.ok(screen.getByRole('button', { name: 'Change' }))
-  assert.ok(screen.getByRole('button', { name: 'Manager' }))
+  assert.equal(screen.getAllByRole('button', { name: 'Manager' }).length, 2, 'Terminals and AI tools')
   assert.ok(screen.getByRole('button', { name: 'Run' }))
 })
 

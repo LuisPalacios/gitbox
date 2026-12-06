@@ -501,6 +501,18 @@
     sessionStores.configStore.set(fresh);
   }
 
+  // saveAIToolsAndShow saves the AI tools page's list (#610) and puts it in
+  // the store at once, so every row and menu uses the new default and
+  // visibility without a restart; the harnesses:updated event that follows
+  // the save brings the list as Go stored it.
+  async function saveAIToolsAndShow(list: AIHarnessInfo[]) {
+    await bridge.saveAIHarnesses(list);
+    showAITools(list);
+  }
+  function showAITools(list: AIHarnessInfo[]) {
+    sessionStores.configStore.update((c) => c ? { ...c, global: { ...c.global, ai_harnesses: list } } : c);
+  }
+
   function onRecipeImported(cfg: ConfigDTO, added: string[]) {
     // Every account created by import still needs local sign-in.
     const refs = new Set(added);
@@ -1171,13 +1183,16 @@
   }
 
   // ── Settings ──
-  // 'terminals' is the Terminals manager (#598), a page of Preferences.
-  let page: 'dashboard' | 'preferences' | 'terminals' | 'remoteHosts' = 'dashboard';
+  // 'terminals' is the Terminals manager (#598) and 'aiTools' the AI tools
+  // manager (#610), pages of Preferences.
+  let page: 'dashboard' | 'preferences' | 'terminals' | 'aiTools' | 'remoteHosts' = 'dashboard';
+  $: prefsShown = page === 'preferences' || page === 'terminals' || page === 'aiTools';
   // Window calls this only on This computer, once that session is active.
   export function openRemoteHosts() { page = 'remoteHosts'; }
   const closePage = () => { page = 'dashboard'; };
-  const toggleSettings = () => { page = page === 'preferences' || page === 'terminals' ? 'dashboard' : 'preferences'; };
+  const toggleSettings = () => { page = prefsShown ? 'dashboard' : 'preferences'; };
   const openTerminals = () => { page = 'terminals'; };
+  const openAITools = () => { page = 'aiTools'; };
   const backToPreferences = () => { page = 'preferences'; };
   let appVersion = '';
   // The system of this computer, "darwin" | "windows" | "linux"; the
@@ -1559,7 +1574,7 @@
 {#if active && framed}
   <!-- svelte-ignore a11y-no-static-element-interactions -->
   <div class="frame-head" on:dblclick={zoomFromFrame}>
-    <TopBar bare={!dashboard} dimmed={dashboard && remoteOffline} syncing={$syncing} pullPlanBusy={loadingPullPlan || !!pullPlan} fetchingAll={$fetchingAll} {themeChoice} bind:deleteMode showSettings={page === 'preferences' || page === 'terminals'} {toggleSettings} remote={windowMode === 'remote' ? $remoteState : null}
+    <TopBar bare={!dashboard} dimmed={dashboard && remoteOffline} syncing={$syncing} pullPlanBusy={loadingPullPlan || !!pullPlan} fetchingAll={$fetchingAll} {themeChoice} bind:deleteMode showSettings={prefsShown} {toggleSettings} remote={windowMode === 'remote' ? $remoteState : null}
       {syncAll} runFetchAll={() => runFetchAll(true)} {cycleTheme} {rail} {sidebarShortcut} {toggleSidebar}>
       <UpdatePill bind:updateInfo={$updateInfo} bind:updateApplying={$updateApplying} bind:updateError bind:updateDismissed={$updateDismissed} updateProgress={$updateProgress} updateDone={$updateDone} />
     </TopBar>
@@ -1626,13 +1641,20 @@
         {languageChoice} {themeChoice} {cloneLayout} {setCloneLayout} {fetchInterval} lastFetchTime={$lastFetchTime} {autostartSupported} {autostartOn}
         {checkGitignorePref} bind:doctorSummary bind:credentialFindings={$credentialFindings} {appVersion}
         {openRoots} {setLanguage} {setTheme} {setFetchInterval} {toggleAutostart} {setPRBadgesEnabled}
-        {setPRIncludeDrafts} {setCheckGitignorePref} {openTerminals} />
+        {setPRIncludeDrafts} {setCheckGitignorePref} {openTerminals} {openAITools} />
     {:else if page === 'terminals'}
       <!-- ── TERMINALS MANAGER (#598): this computer's terminal profiles,
            loaded on first open so the main bundle does not carry it ── -->
       {#await import('./lib/components/prefs/TerminalsPage.svelte') then terminals}
         <svelte:component this={terminals.default} apps={configApps} shells={configShells} profiles={configProfiles}
           onSave={saveTerminalProfilesAndReload} onConfigReloaded={reloadConfigFromDisk} onBack={backToPreferences} />
+      {/await}
+    {:else if page === 'aiTools'}
+      <!-- ── AI TOOLS MANAGER (#610): every AI tool of this computer, with
+           the missing and hidden ones the rows and menus leave out ── -->
+      {#await import('./lib/components/prefs/AIToolsPage.svelte') then aiTools}
+        <svelte:component this={aiTools.default} tools={($configStore?.global?.ai_harnesses || [])}
+          onSave={saveAIToolsAndShow} onRedetected={showAITools} onBack={backToPreferences} />
       {/await}
     {:else}
     <!-- ── CLONES: the list, and an opened clone's page over it or beside it (#547);

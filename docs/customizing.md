@@ -31,7 +31,7 @@ The gear icon opens **Preferences** in place of the current view; **Back**, the 
 
 The **Updates** settings are per session; a session that never set them uses the general value or the default. [Using Gitbox](gui-guide.md#automatic-checks) explains each check.
 
-**Tools** holds **Terminals → Manager** (see [Terminal profiles](#terminal-profiles)) and **Diagnostics → System check**, whose **Run** opens the [System check](#system-check) and shows the last result beside the button.
+**Tools** holds **Terminals → Manager** (see [Terminal profiles](#terminal-profiles)), **AI tools → Manager** (see [The AI tools manager](#the-ai-tools-manager)) and **Diagnostics → System check**, whose **Run** opens the [System check](#system-check) and shows the last result beside the button.
 
 **About** shows the **Version** and the **Author**, with a link to the GitHub repository.
 
@@ -123,6 +123,19 @@ A harness opens in the default terminal profile, inside that profile's shell, in
 On macOS, Terminal and iTerm2 run the harness through AppleScript, so the first run may ask for Automation permission. Warp, Kitty, Ghostty and Alacritty cannot run a command at launch on macOS: as the default profile they show an error naming the profile. Mark iTerm2, Terminal or WezTerm as **Default** instead.
 
 Gitbox looks for harnesses two seconds after launch, every ten minutes and on focus (at most once a minute). Besides `PATH`, it searches `~/.local/bin`, the Homebrew prefixes on macOS, and per-tool folders such as `%LOCALAPPDATA%\agy\bin` for Antigravity on Windows. Each harness lands in `global.ai_harnesses` with a `name`, a `command` and optional `args`, such as `["--model", "sonnet-4.6"]`. An uninstalled harness disappears from the menu but stays in the config, so reinstalling it brings back its `args`. Gitbox never rewrites entries added by hand.
+
+### The AI tools manager
+
+**Preferences → Tools → AI tools → Manager** opens the list of this computer's AI harnesses as a page in place of Preferences. **Preferences** at the top of the page, or Escape, goes back. The page groups the harnesses into command-line tools and desktop apps, and marks each one **Detected**, **Not installed** or **Added by you**. For each harness:
+
+- Mark it as the default (the row's harness button), or choose **No default** so the first visible installed harness takes the button.
+- Hide it from the rows and the **Open with** menus, or show it again. A detected harness can be hidden but not deleted.
+- Add a harness with **+ Add tool**: a name, a command or full path, and its arguments, one per line, so an argument with spaces stays whole. Edit or delete the harnesses I added.
+- Click **Re-detect** to look for harnesses at once, without waiting for the next check.
+
+Each change saves at once, and the row buttons and the **Open with** menus use it right away. A save keeps any change another window made meanwhile to accounts, clone roots or other preferences. Re-detection keeps the default and hidden flags and the added harnesses.
+
+AI harnesses belong to this computer. In a remote host's tab or window, **Manager** stays off and says so: change them from the **This computer** tab. To give a harness its own folder for each account, see [Per-account harness folders](#per-account-harness-folders).
 
 ### Per-account harness folders
 

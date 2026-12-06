@@ -31,7 +31,7 @@ El icono del engranaje abre **Preferencias** en lugar de la vista actual; **Volv
 
 Los ajustes de **Actualizaciones** son por sesión; una sesión que nunca los fijó usa el valor general o el predeterminado. [Usar Gitbox](gui-guide.md#comprobaciones-automáticas) explica cada comprobación.
 
-**Herramientas** contiene **Terminales → Gestor** (consulta [Perfiles de terminal](#perfiles-de-terminal)) y **Diagnóstico → Comprobación del sistema**, cuyo botón **Ejecutar** abre la [Comprobación del sistema](#comprobación-del-sistema) y muestra el último resultado junto al botón.
+**Herramientas** contiene **Terminales → Gestor** (consulta [Perfiles de terminal](#perfiles-de-terminal)), **Herramientas de IA → Gestor** (consulta [El gestor de herramientas de IA](#el-gestor-de-herramientas-de-ia)) y **Diagnóstico → Comprobación del sistema**, cuyo botón **Ejecutar** abre la [Comprobación del sistema](#comprobación-del-sistema) y muestra el último resultado junto al botón.
 
 **Acerca de** muestra la **Versión** y el **Autor**, con un enlace al repositorio de GitHub.
 
@@ -123,6 +123,19 @@ Un harness se abre en el perfil de terminal predeterminado, dentro del shell de 
 En macOS, Terminal e iTerm2 ejecutan el harness mediante AppleScript, así que la primera ejecución puede pedir permiso de Automatización. Warp, Kitty, Ghostty y Alacritty no pueden ejecutar un comando al lanzarse en macOS: como perfil predeterminado muestran un error que nombra el perfil. Marca iTerm2, Terminal o WezTerm como **Predeterminado** en su lugar.
 
 Gitbox busca harnesses dos segundos después de arrancar, cada diez minutos y al recibir el foco (como mucho una vez por minuto). Además del `PATH`, busca en `~/.local/bin`, en los prefijos de Homebrew en macOS y en carpetas propias de cada herramienta, como `%LOCALAPPDATA%\agy\bin` para Antigravity en Windows. Cada harness queda en `global.ai_harnesses` con un `name`, un `command` y unos `args` opcionales, como `["--model", "sonnet-4.6"]`. Un harness desinstalado desaparece del menú pero se queda en la configuración, así que reinstalarlo recupera sus `args`. Gitbox nunca reescribe las entradas añadidas a mano.
+
+### El gestor de herramientas de IA
+
+**Preferencias → Herramientas → Herramientas de IA → Gestor** abre la lista de harnesses de IA de este ordenador como una página en lugar de Preferencias. **Preferencias**, arriba en la página, o Escape vuelve atrás. La página agrupa los harnesses en herramientas de línea de comandos y apps de escritorio, y marca cada uno como **Detectada**, **No instalada** o **Añadida por ti**. Para cada harness:
+
+- Márcalo como predeterminado (el botón de harness de la fila), o elige **Sin predeterminada** para que el primer harness visible e instalado ocupe el botón.
+- Ocúltalo de las filas y de los menús **Abrir con**, o muéstralo de nuevo. Un harness detectado se puede ocultar pero no borrar.
+- Añade un harness con **+ Añadir herramienta**: un nombre, un comando o una ruta completa, y sus argumentos, uno por línea, para que un argumento con espacios quede entero. Edita o borra los harnesses que añadí.
+- Haz clic en **Volver a detectar** para buscar harnesses al momento, sin esperar a la siguiente comprobación.
+
+Cada cambio se guarda al momento, y los botones de las filas y los menús **Abrir con** lo usan enseguida. Un guardado conserva cualquier cambio que otra ventana haya hecho mientras tanto en las cuentas, las raíces de clonado u otras preferencias. La nueva detección conserva los indicadores de predeterminado y oculto y los harnesses añadidos.
+
+Los harnesses de IA son de este ordenador. En la pestaña o la ventana de un host remoto, **Gestor** queda desactivado y lo explica: cámbialos desde la pestaña **Este ordenador**. Para dar a un harness su propia carpeta en cada cuenta, consulta [Carpetas de harness por cuenta](#carpetas-de-harness-por-cuenta).
 
 ### Carpetas de harness por cuenta
 
