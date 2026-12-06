@@ -137,6 +137,7 @@ OpenProfile - Launch a terminal profile at a selected path.
 OpenRepoInBrowser - Open a repository's provider page through the link confirmation flow.
 RedetectProfiles - Detect terminals and shells and return the refreshed config.
 RefreshAIHarnesses - Refresh available harnesses where the clone workflows run.
+SaveAIHarnessesDTO - Persist the AI tool list, with its default and hidden flags, from a local session.
 SaveTerminalProfilesDTO - Persist terminal apps, shells and profiles from the Terminals page of a local session.
 
 # Remote hosts and windows

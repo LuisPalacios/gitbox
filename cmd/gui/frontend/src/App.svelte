@@ -14,6 +14,7 @@
   import { createDetailLoader } from './lib/repo-detail';
   import { canCreateWith, type HealthFix } from './lib/status';
   import { editorOff } from './lib/remotehost';
+  import { launchableAITools } from './lib/aitools';
   import type { ErrorActions } from './lib/explain';
   import { commandKey, typingIn, dialogOnScreen } from './lib/keyboard';
   import { resolveView, viewAccount, accountView, attentionCounts } from './lib/views';
@@ -112,9 +113,11 @@
   let actionMenuRepo: string | null = null;
   let actionMenuAccount: string | null = null;
   $: configEditors = ($configStore?.global?.editors || []) as EditorInfo[];
-  // Harnesses the Go-side sync flagged `missing` (binary uninstalled) stay
-  // in config but never reach the launcher menus (issue #81).
-  $: configAIHarnesses = (($configStore?.global?.ai_harnesses || []) as AIHarnessInfo[]).filter(h => !h.missing);
+  // Harnesses the Go-side sync flagged `missing` (binary uninstalled, #81)
+  // and the ones the user hid stay in config but never reach the rows and
+  // menus; the default one comes first (#608). A remote window reads the
+  // host's flags from the host's config.
+  $: configAIHarnesses = launchableAITools(($configStore?.global?.ai_harnesses || []) as AIHarnessInfo[]);
   // v2.1 Terminal Profile model (issue #69). configProfiles drives the
   // per-row launcher's terminal section; the Terminals page edits all
   // three (#598).

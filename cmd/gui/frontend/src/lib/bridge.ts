@@ -17,7 +17,7 @@ import type { StoreBundle } from './session/bundle';
 import { SESSION_METHODS, SESSION_WINDOW_METHODS } from './session/methods';
 import type { SessionMethod, SessionWindowMethod } from './session/methods';
 
-import type { GitHubCLICheck, HarnessProfileTarget } from './types';
+import type { AIHarnessInfo, GitHubCLICheck, HarnessProfileTarget } from './types';
 import type { CredentialFinding, StartupSnapshot, ConfigDTO, CollapsedState, StatusResult, CredentialStatus, OrphanRepoDTO, ReconcileDTO, AccountDeletionImpactDTO, ConfigRepairResult, ConfigBackupInfo, PRSettingsDTO, RootDTO, RemoveRootDTO, TerminalAppInfo, ShellInfo, TerminalProfileInfo } from './types';
 
 import type { AgentReport } from './sshAgent';
@@ -207,6 +207,8 @@ const callsOf = (app: Bindings) => ({
   openAccountProfile: (accountKey: string, profileID: string): Promise<void> => app.OpenAccountProfile(accountKey, profileID),
   saveTerminalProfiles: (apps: TerminalAppInfo[], shells: ShellInfo[], profiles: TerminalProfileInfo[]): Promise<void> => app.SaveTerminalProfilesDTO(apps as any, shells as any, profiles as any),
   redetectProfiles: (): Promise<ConfigDTO> => app.RedetectProfiles() as unknown as Promise<ConfigDTO>,
+  // The AI tool list with its default and hidden flags (#608); a local session only.
+  saveAIHarnesses: (entries: AIHarnessInfo[]): Promise<void> => app.SaveAIHarnessesDTO(entries as unknown as Parameters<Bindings['SaveAIHarnessesDTO']>[0]),
   missingModernTerminal: (): Promise<boolean> => app.MissingModernTerminal() as Promise<boolean>,
   // Window-mode + sub-process spawn (issue #69 — Terminals Manager opens
   // in its own OS window so the editor scrolls on its own and the parent

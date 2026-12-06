@@ -6,6 +6,8 @@ export namespace config {
 	    args?: string[];
 	    source?: string;
 	    missing?: boolean;
+	    default?: boolean;
+	    hidden?: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new AIHarnessEntry(source);
@@ -18,6 +20,8 @@ export namespace config {
 	        this.args = source["args"];
 	        this.source = source["source"];
 	        this.missing = source["missing"];
+	        this.default = source["default"];
+	        this.hidden = source["hidden"];
 	    }
 	}
 	export class CredentialTransition {
@@ -2648,6 +2652,7 @@ export namespace main {
 	    savesLayout: boolean;
 	    sshLaunch: boolean;
 	    terminalProfiles: boolean;
+	    aiTools: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new SessionCapabilities(source);
@@ -2668,6 +2673,7 @@ export namespace main {
 	        this.savesLayout = source["savesLayout"];
 	        this.sshLaunch = source["sshLaunch"];
 	        this.terminalProfiles = source["terminalProfiles"];
+	        this.aiTools = source["aiTools"];
 	    }
 	}
 	export class SessionDTO {

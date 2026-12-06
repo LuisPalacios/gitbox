@@ -64,6 +64,11 @@ type SessionCapabilities struct {
 	// this computer, so only the local session's Terminals page edits
 	// them (#598).
 	TerminalProfiles bool `json:"terminalProfiles"`
+	// AITools: the session edits the AI tool list of the config it shows
+	// (SaveAIHarnessesDTO): names, commands, args, and the default and
+	// hidden flags. Only a local session edits it; a window that shows a
+	// remote host reads the host's flags and changes nothing (#608).
+	AITools bool `json:"aiTools"`
 }
 
 var (
@@ -71,6 +76,7 @@ var (
 		FileManager: true, LocalEditor: true, FolderPicker: true, GCM: true,
 		Autostart: true, Recipes: true, Diagnostics: true, AllCalls: true,
 		UpdateCheck: true, SharedPrefs: true, SavesLayout: true, TerminalProfiles: true,
+		AITools: true,
 	}
 	remoteCapabilities = SessionCapabilities{SSHLaunch: true}
 )

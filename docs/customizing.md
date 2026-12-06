@@ -81,7 +81,7 @@ Gitbox compares clone paths the way each file system does: Windows ignores case,
 
 Gitbox detects VS Code and Zed on the `PATH` at startup and saves them in `global.editors` with their full paths. Add any other editor there by hand with its `name` and `command`. Cursor and other agentic IDEs appear among the [AI harnesses](#ai-harnesses), not the editors.
 
-The first entry of `global.editors` is the row's editor button, and the first entry of `global.ai_harnesses` is its harness button. Reorder those arrays in `gitbox.json` to change the defaults; the **Open with** menu follows the same order.
+The first entry of `global.editors` is the row's editor button; reorder that array in `gitbox.json` to change it, and the **Open with** menu follows the same order. The row's harness button is the AI harness marked `default` in `global.ai_harnesses`, or the first visible installed one when none is; the background sync restores the catalog order of that array, so reordering it changes nothing.
 
 ## Terminal profiles
 
@@ -116,7 +116,7 @@ To make a profile match, name it like the Gitbox shell: `PowerShell 7`, or the W
 
 ## AI harnesses
 
-AI command-line harnesses (Claude Code, Codex, Antigravity, Aider, Cursor Agent, OpenCode and others) need a terminal. Each one Gitbox finds appears under **Open with** in the clone and account ⋯ menus, and the first is the row's harness button.
+AI command-line harnesses (Claude Code, Codex, Antigravity, Aider, Cursor Agent, OpenCode and others) need a terminal. Each one Gitbox finds appears under **Open with** in the clone and account ⋯ menus, and the default one, or the first visible one when none is default, is the row's harness button.
 
 A harness opens in the default terminal profile, inside that profile's shell, in the clone's folder. The shell's startup files and `PATH` apply (`nvm` and `npm` on macOS and Linux, Git Bash on Windows), and the shell stays open when the harness exits. To run harnesses in another terminal, mark a different profile **Default**.
 

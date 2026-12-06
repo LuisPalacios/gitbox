@@ -285,12 +285,21 @@ type TerminalProfile struct {
 // found on the host. Missing entries are hidden from menus but kept in
 // config so a reinstall restores the user's Args without editing anything.
 // The sync is the only writer of Missing; it never deletes entries.
+//
+// Default and Hidden are the user's choices, mirroring TerminalProfile.
+// Default marks the quick AI tool of every clone and worktree row and the
+// launcher's primary entry; at most one entry carries it and none is valid
+// (the first visible installed entry is used then). Hidden keeps the entry
+// in config but leaves it out of rows and menus. The sync never writes
+// either flag, so both survive re-detection, reinstalls and missing tools.
 type AIHarnessEntry struct {
 	Name    string   `json:"name"`
 	Command string   `json:"command"`
 	Args    []string `json:"args,omitempty"`
 	Source  string   `json:"source,omitempty"`
 	Missing bool     `json:"missing,omitempty"`
+	Default bool     `json:"default,omitempty"`
+	Hidden  bool     `json:"hidden,omitempty"`
 }
 
 // WindowState stores the GUI window position and size for session persistence.

@@ -1128,3 +1128,56 @@ test('too narrow for both panes, the opened clone covers the list until the wind
   assert.deepEqual(native.calls.filter(call => call.name === 'SetCloneLayout' || call.name === 'SetCloneSplit'), [])
   await finish()
 })
+
+// #608: the AI tool marked default is the quick tool of every clone row,
+// the primary entry of the clone's launcher menu and of the account menu;
+// hidden tools leave rows and menus, and a hidden or missing default falls
+// back to the first visible installed tool until it comes back.
+test('every quick launcher uses the default AI tool and falls back while it is hidden (#608)', async t => {
+  const tools = (codex = {}) => [
+    { name: 'Claude Code', command: 'claude', source: 'detected' },
+    { name: 'Codex CLI', command: 'codex', source: 'detected', default: true, ...codex },
+    { name: 'Aider', command: 'aider', source: 'user', hidden: true },
+  ]
+  const launched = []
+  const { hydrate, emit, screen, within, fireEvent, waitFor, window, finish } = await dashboard(t,
+    { collapsed: { view: `account:${account}` }, ai_harnesses: tools() },
+    { responses: {
+      OpenAccountInAIHarness: async (key, command) => { launched.push(['account', command]) },
+      OpenInAIHarness: async (key, path, command) => { launched.push(['clone', command]) },
+      CheckGitHubCLIAccount: async () => ({ mismatch: false }),
+    } })
+  await hydrate()
+  const cloneRow = () => window.document.querySelector(`.repo-row[data-repo-key="${source}/${target}"]`)
+  const aiEntries = menu => within(menu).getAllByRole('menuitem').map(item => item.textContent.replace(/\s+/g, ' ').trim())
+    .filter(text => /Claude Code|Codex CLI|Aider/.test(text))
+
+  // The account menu: Codex CLI first and tagged default, Aider hidden.
+  await fireEvent.click(screen.getByRole('button', { name: 'Account actions' }))
+  let menu = await screen.findByRole('menu')
+  assert.deepEqual(aiEntries(menu), ['Codex CLI default', 'Claude Code'])
+  await fireEvent.click(within(menu).getByRole('menuitem', { name: /Codex CLI/ }))
+  await waitFor(() => assert.deepEqual(launched, [['account', 'codex']]))
+
+  // The clone row: its quick button and its launcher menu.
+  const row = await waitFor(() => cloneRow())
+  assert.ok(within(row).getByRole('button', { name: 'Open with Codex CLI' }))
+  assert.equal(within(row).queryByRole('button', { name: 'Open with Claude Code' }), null)
+  await fireEvent.click(within(row).getByRole('button', { name: 'Actions' }))
+  menu = await waitFor(() => within(row).getByRole('menu'))
+  assert.deepEqual(aiEntries(menu), ['Codex CLI default', 'Claude Code'])
+  await fireEvent.click(within(row).getByRole('button', { name: 'Actions' }))
+  await fireEvent.click(within(row).getByRole('button', { name: 'Open with Codex CLI' }))
+  await waitFor(() => assert.deepEqual(launched.at(-1), ['clone', 'codex']))
+
+  // Hidden or missing default: the first visible installed tool, no error.
+  let sequence = 30
+  for (const change of [{ hidden: true }, { missing: true }]) {
+    emit('harnesses:updated', sequence++, '9', tools(change))
+    await waitFor(() => assert.ok(within(cloneRow()).getByRole('button', { name: 'Open with Claude Code' })))
+    assert.equal(within(cloneRow()).queryByRole('button', { name: 'Open with Codex CLI' }), null)
+    emit('harnesses:updated', sequence++, '9', tools())
+    await waitFor(() => assert.ok(within(cloneRow()).getByRole('button', { name: 'Open with Codex CLI' })))
+  }
+  await finish()
+})

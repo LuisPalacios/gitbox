@@ -255,6 +255,8 @@ func TestEqualSensitiveToSourceAndMissing(t *testing.T) {
 		{Name: "A", Command: "b", Args: []string{"1"}},
 		{Name: "A", Command: "a", Args: []string{"2"}},
 		{Name: "A", Command: "a"},
+		{Name: "A", Command: "a", Args: []string{"1"}, Default: true},
+		{Name: "A", Command: "a", Args: []string{"1"}, Hidden: true},
 	} {
 		if Equal(base, []config.AIHarnessEntry{variant}) {
 			t.Errorf("Equal missed a difference: %+v", variant)
@@ -300,6 +302,93 @@ func TestParseSevenColumnRowStillWorksAndNAYieldsNoDirs(t *testing.T) {
 		}
 		if len(tool.Commands) != 1 || tool.Commands[0] != tool.Command {
 			t.Errorf("%s: commands = %v command = %q", tool.Name, tool.Commands, tool.Command)
+		}
+	}
+}
+
+// The user's Default and Hidden flags survive every sync: repeated passes,
+// a detected tool that goes missing and comes back at a new path, and a
+// user entry outside the catalog (#608).
+func TestSyncKeepsDefaultAndHiddenAcrossDetection(t *testing.T) {
+	first, second := twoKnown(t)
+	in := []config.AIHarnessEntry{
+		{Name: first.Name, Command: "/bin/" + first.Command, Source: SourceDetected, Hidden: true},
+		{Name: second.Name, Command: "/bin/" + second.Command, Source: SourceDetected, Default: true},
+		{Name: "Custom", Command: "/opt/custom", Source: SourceUser, Hidden: true},
+	}
+	flags := func(t *testing.T, step string, out []config.AIHarnessEntry) {
+		t.Helper()
+		want := map[string][2]bool{first.Name: {false, true}, second.Name: {true, false}, "Custom": {false, true}}
+		if len(out) != len(want) {
+			t.Fatalf("%s: got %d entries, want %d: %+v", step, len(out), len(want), out)
+		}
+		for _, h := range out {
+			if got := [2]bool{h.Default, h.Hidden}; got != want[h.Name] {
+				t.Errorf("%s: %s default/hidden = %v, want %v", step, h.Name, got, want[h.Name])
+			}
+		}
+	}
+	installed := &fakeLookup{have: map[string]string{
+		"/bin/" + first.Command: "/bin/" + first.Command, "/bin/" + second.Command: "/bin/" + second.Command,
+		"/opt/custom": "/opt/custom",
+	}}
+	out := in
+	for i := range 3 {
+		var changed bool
+		out, changed = Sync(out, installed.fn)
+		if changed {
+			t.Fatalf("pass %d with everything installed changed the list: %+v", i, out)
+		}
+		flags(t, "installed", out)
+	}
+
+	gone := &fakeLookup{have: map[string]string{}}
+	out, changed := Sync(out, gone.fn)
+	if !changed {
+		t.Fatal("uninstalling every tool must report a change")
+	}
+	for _, h := range out {
+		if !h.Missing {
+			t.Errorf("%s should be missing: %+v", h.Name, h)
+		}
+	}
+	flags(t, "missing", out)
+	if out, changed = Sync(out, gone.fn); changed {
+		t.Fatalf("a second pass while missing changed the list: %+v", out)
+	}
+
+	back := &fakeLookup{have: map[string]string{
+		first.Command: "/new/" + first.Command, second.Command: "/new/" + second.Command,
+		"/opt/custom": "/opt/custom",
+	}}
+	out, _ = Sync(out, back.fn)
+	for _, h := range out {
+		if h.Missing {
+			t.Errorf("%s should be back: %+v", h.Name, h)
+		}
+	}
+	flags(t, "reinstalled", out)
+}
+
+func TestEnforceSingleDefault(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		in   []bool
+		want []bool
+	}{
+		{"none stays none", []bool{false, false}, []bool{false, false}},
+		{"one stays", []bool{false, true}, []bool{false, true}},
+		{"first of two wins", []bool{false, true, true}, []bool{false, true, false}},
+	} {
+		entries := make([]config.AIHarnessEntry, len(tc.in))
+		for i, d := range tc.in {
+			entries[i] = config.AIHarnessEntry{Name: string(rune('a' + i)), Default: d}
+		}
+		EnforceSingleDefault(entries)
+		for i, d := range tc.want {
+			if entries[i].Default != d {
+				t.Errorf("%s: entry %d default = %v, want %v", tc.name, i, entries[i].Default, d)
+			}
 		}
 	}
 }

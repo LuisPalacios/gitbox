@@ -106,6 +106,8 @@ Changing a source's root or the default root pins existing clones to their root,
 | `ai_harnesses[].name`, `.command`, `.args` | AI command-line tools for **Open with**. |
 | `ai_harnesses[].source` | Internal: `detected` or `user`. |
 | `ai_harnesses[].missing` | Binary not found; hidden until it returns. |
+| `ai_harnesses[].default` | The AI harness the row's harness button and the menus' first entry open. At most one; with none, the first visible installed harness. |
+| `ai_harnesses[].hidden` | Hidden from rows and menus but kept in the config. |
 | `local`, `remotes[]` | Session settings and remote hosts (below). |
 
 [customizing.md](customizing.md) explains editors, terminal profiles and AI harness actions.

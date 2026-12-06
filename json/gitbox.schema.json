@@ -488,7 +488,7 @@
                 },
                 "ai_harnesses": {
                     "type": "array",
-                    "description": "AI CLI harnesses (claude, codex, agy, aider, agent, opencode, ...) available in the GUI 'Open in' menus. Detected in the background (shortly after launch, every 10 minutes, and when the GUI window regains focus); edit or reorder entries freely. Launches run inside the default Terminal Profile's shell (terminal_profiles[].default).",
+                    "description": "AI CLI harnesses (claude, codex, agy, aider, agent, opencode, ...) available in the GUI 'Open in' menus. Detected in the background (shortly after launch, every 10 minutes, and when the GUI window regains focus); each sync restores the catalog order, so the order of this array never picks the quick tool: the entry marked 'default' does, else the first visible installed entry. Launches run inside the default Terminal Profile's shell (terminal_profiles[].default).",
                     "items": {
                         "type": "object",
                         "required": ["name", "command"],
@@ -515,6 +515,14 @@
                             "missing": {
                                 "type": "boolean",
                                 "description": "Set by the harness sync when the binary can no longer be found. Missing entries are hidden from menus but kept so a reinstall restores them with their args intact. Cleared automatically when the binary reappears."
+                            },
+                            "default": {
+                                "type": "boolean",
+                                "description": "The user's default AI tool: the quick button of every clone and worktree row and the first entry of the launcher and account menus. At most one entry sets it; none is valid. The harness sync never changes it. A hidden or missing default falls back to the first visible installed entry."
+                            },
+                            "hidden": {
+                                "type": "boolean",
+                                "description": "Set by the user to keep the entry out of rows and menus while it stays in the config. The harness sync never changes it."
                             }
                         }
                     }

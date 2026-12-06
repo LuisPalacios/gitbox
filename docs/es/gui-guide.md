@@ -393,7 +393,7 @@ Si Gitbox no puede reparar la configuración de un clon adoptado, **Requiere ate
 
 ## Acciones del clon
 
-Una fila clonada tiene tres botones de lanzamiento: el primer harness de IA, el primer editor y el perfil de terminal predeterminado. Su menú ⋯ contiene:
+Una fila clonada tiene tres botones de lanzamiento: el harness de IA predeterminado, el primer editor y el perfil de terminal predeterminado. Su menú ⋯ contiene:
 
 1. **Abrir**: **Ir al repo**, **Mostrar en Finder** (**Mostrar en el Explorador** en Windows, **Mostrar en el gestor de archivos** en Linux) y **Copiar ruta**, que pone la ruta completa del clon en el portapapeles y lo confirma en la barra de estado. En un host remoto copia la ruta en ese host. Una fila que aún no está clonada no tiene **Copiar ruta**.
 2. **Abrir con**: todos los harnesses y editores, el perfil de terminal predeterminado y los preferidos. La herramienta del botón de la fila lleva la etiqueta **predeterminado**. En una fila que aún no está clonada, estas entradas indican que primero hay que clonar.

@@ -1089,7 +1089,9 @@ type AIHarnessInfo struct {
 // read once at process start from pkg/harness/tools-directory.md. The
 // GUI only needs the names here (syncEditors uses them to
 // keep Cursor out of the editor list); detection itself lives in
-// harness.Sync.
+// harness.Sync, which re-applies the catalog order on every pass. The
+// order of global.ai_harnesses therefore never picks the quick tool: the
+// entry marked default does (#608).
 //
 // To add or remove an auto-detected harness, edit
 // pkg/harness/tools-directory.md rather than this file.
@@ -1102,12 +1104,13 @@ var harnessLookupFn harness.LookupFunc = harness.DefaultLookup
 // syncAIHarnessesLocal is the local backend's SyncAIHarnesses. It reconciles
 // config's global.ai_harnesses with the embedded catalog and the host (see
 // pkg/harness.Sync for the rules: catalog order, missing flag instead of
-// deletion, user entries untouched). The host probe runs outside s.mu on a
-// snapshot so PATH lookups never block other state reads; the result is
-// applied only if nobody replaced the list meanwhile (ReloadConfig /
-// RepairConfig / RestoreFromBackup swap s.cfg wholesale — in that case the
-// next pass simply re-syncs the new config). Returns whether config changed
-// and was saved.
+// deletion, user entries and the default and hidden flags untouched). The
+// host probe runs outside s.mu on a snapshot so PATH lookups never block
+// other state reads; the result is applied only if nobody replaced the list
+// meanwhile (ReloadConfig / RepairConfig / RestoreFromBackup swap s.cfg
+// wholesale, and SaveAIHarnessesDTO replaces the list — in that case the
+// saved list wins and the next pass re-syncs it). Returns whether config
+// changed and was saved.
 func (s *localSession) syncAIHarnessesLocal() bool {
 	s.mu.Lock()
 	if s.cfg == nil {
@@ -1149,6 +1152,104 @@ func cloneHarnesses(in []config.AIHarnessEntry) []config.AIHarnessEntry {
 		}
 	}
 	return out
+}
+
+// errAIToolsLocalOnly refuses an AI tool list change from a session that
+// shows a remote host: the list belongs to the computer whose config holds
+// it, and only that computer's local session edits it (#608).
+var errAIToolsLocalOnly = errors.New("aiTools.localOnly")
+
+// Validation refusals of SaveAIHarnessesDTO. Each text is the i18n key the
+// window shows, so no user-typed value reaches the message.
+var (
+	errAIToolNameRequired    = errors.New("aiTools.nameRequired")
+	errAIToolCommandRequired = errors.New("aiTools.commandRequired")
+	errAIToolDuplicateName   = errors.New("aiTools.duplicateName")
+	errAIToolInvalid         = errors.New("aiTools.invalid")
+)
+
+// SaveAIHarnessesDTO replaces global.ai_harnesses with the list the window
+// sends: names, commands, args, and the user's default and hidden flags.
+// At most one entry keeps the default flag (the first one); none is valid.
+// A session that shows a remote host refuses it, so neither this computer's
+// config nor the host's changes. The save goes through the guarded config
+// save, so a concurrent change made elsewhere is never overwritten.
+func (a *App) SaveAIHarnessesDTO(entries []config.AIHarnessEntry) error {
+	if !a.capabilities().AITools {
+		return errAIToolsLocalOnly
+	}
+	list, err := validAIHarnesses(entries)
+	if err != nil {
+		return err
+	}
+	return a.localSession.saveAIHarnesses(list)
+}
+
+// validAIHarnesses checks and copies a list from the window: every entry has
+// a name and a command, names are unique, the source is one the sync writes,
+// and no text carries control characters. The copy keeps a single default.
+func validAIHarnesses(entries []config.AIHarnessEntry) ([]config.AIHarnessEntry, error) {
+	out := make([]config.AIHarnessEntry, 0, len(entries))
+	seen := make(map[string]bool, len(entries))
+	for _, h := range entries {
+		h.Name = strings.TrimSpace(h.Name)
+		h.Command = strings.TrimSpace(h.Command)
+		switch {
+		case h.Name == "":
+			return nil, errAIToolNameRequired
+		case h.Command == "":
+			return nil, errAIToolCommandRequired
+		case seen[strings.ToLower(h.Name)]:
+			return nil, errAIToolDuplicateName
+		case h.Source != "" && h.Source != harness.SourceDetected && h.Source != harness.SourceUser:
+			return nil, errAIToolInvalid
+		case hasControl(h.Name) || hasControl(h.Command):
+			return nil, errAIToolInvalid
+		}
+		for _, arg := range h.Args {
+			if arg == "" || hasControl(arg) {
+				return nil, errAIToolInvalid
+			}
+		}
+		seen[strings.ToLower(h.Name)] = true
+		h.Args = cloneArgs(h.Args)
+		out = append(out, h)
+	}
+	harness.EnforceSingleDefault(out)
+	return out, nil
+}
+
+// hasControl reports whether s holds a control character.
+func hasControl(s string) bool {
+	return strings.ContainsFunc(s, func(r rune) bool { return r < 0x20 || r == 0x7f })
+}
+
+func cloneArgs(args []string) []string {
+	if len(args) == 0 {
+		return nil
+	}
+	return append([]string(nil), args...)
+}
+
+// saveAIHarnesses replaces the list and saves the config, then tells every
+// window. A background probe that started before the save discards its
+// result (syncAIHarnessesLocal compares the list it probed), so the saved
+// flags win; the next pass keeps them.
+func (s *localSession) saveAIHarnesses(list []config.AIHarnessEntry) error {
+	s.mu.Lock()
+	if s.cfg == nil {
+		s.mu.Unlock()
+		return errAIToolInvalid
+	}
+	s.cfg.Global.AIHarnesses = list
+	err := s.saveConfig()
+	saved := cloneHarnesses(s.cfg.Global.AIHarnesses)
+	s.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	emit(s.shell.newOperation(), "harnesses:updated", saved)
+	return nil
 }
 
 // detectHarnesses publishes a changed catalog after the host probe finishes.

@@ -116,6 +116,8 @@ export interface AIHarnessEntry {
   args?: string[];
   source?: string;
   missing?: boolean;
+  default?: boolean;
+  hidden?: boolean;
 }
 
 export interface networkStateDTO {
@@ -303,6 +305,7 @@ export interface SessionCapabilities {
   savesLayout: boolean;
   sshLaunch: boolean;
   terminalProfiles: boolean;
+  aiTools: boolean;
 }
 
 export interface SessionDTO {
