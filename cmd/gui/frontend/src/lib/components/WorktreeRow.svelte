@@ -170,13 +170,12 @@
   .names { flex: 1 1 0; min-width: 3rem; display: flex; flex-direction: column; justify-content: center; line-height: 1.3; }
   .name-line { display: flex; align-items: center; gap: 5px; min-width: 0; }
   .name { flex: 0 1 auto; min-width: 0; font-size: 12.5px; color: var(--text-repo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* A coding agent's worktree (#601) takes Primer's purple, which no state
-     of the list uses, and a light pill that says AI; its hover help names
-     the agent. */
-  .worktree-row.agent .name, .worktree-row.agent .glyph { color: var(--state-done); }
+  /* A coding agent's worktree (#601) takes a quiet brown that no state
+     uses, and a light pill that says AI; its hover help names the agent. */
+  .worktree-row.agent .name, .worktree-row.agent .glyph { color: var(--agent-tone); }
   .ai-pill {
     flex: none; padding: 0 5px; border-radius: 7px; cursor: help;
-    background: rgba(var(--state-done-rgb), 0.14); color: var(--state-done);
+    background: rgba(var(--agent-tone-rgb), 0.16); color: var(--agent-tone);
     font-size: 9px; font-weight: 700; letter-spacing: 0.04em; line-height: 14px;
   }
   .path { width: 0; min-width: 100%; font-size: 10.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

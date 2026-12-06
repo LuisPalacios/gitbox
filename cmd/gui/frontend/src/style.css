@@ -167,6 +167,9 @@ body {
   --state-success-rgb: 63, 185, 80; --state-accent-rgb: 68, 147, 248; --state-done-rgb: 171, 125, 248; --state-severe-rgb: 219, 109, 40;
   --state-attention-rgb: 210, 153, 34; --state-danger-rgb: 248, 81, 73; --state-muted-rgb: 145, 152, 161;
   --fill-accent: #1f6feb; --fill-success: #238636; --fill-attention: #9e6a03; --fill-danger: #da3633;
+  /* A coding agent's worktree (#601): Primer's display brown, a quiet tone
+     that no state uses. */
+  --agent-tone: #b69a6d; --agent-tone-rgb: 182, 154, 109;
   --alert: #f85149;
   /* Mixed colors, computed here because older WebKitGTK builds lack
      color-mix() (#340); lib/css-colors.test.mjs recomputes each one. */
@@ -196,6 +199,7 @@ body {
   --state-success-rgb: 26, 127, 55; --state-accent-rgb: 9, 105, 218; --state-done-rgb: 130, 80, 223; --state-severe-rgb: 188, 76, 0;
   --state-attention-rgb: 154, 103, 0; --state-danger-rgb: 209, 36, 47; --state-muted-rgb: 89, 99, 110;
   --fill-accent: #0969da; --fill-success: #1f883d; --fill-attention: #9a6700; --fill-danger: #cf222e;
+  --agent-tone: #755f43; --agent-tone-rgb: 117, 95, 67;
   --alert: #d1242f;
   --alert-rgb: 209, 36, 47;
   --acct-bad-bg: #fbebec; --acct-warn-bg: #faf1eb;
