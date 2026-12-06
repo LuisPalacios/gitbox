@@ -135,8 +135,8 @@
     word-break: break-all;
   }
   .cfg-error-detail {
-    background: rgba(216, 30, 91, 0.10);
-    border: 1px solid rgba(216, 30, 91, 0.45);
+    background: rgba(var(--state-danger-rgb), 0.10);
+    border: 1px solid rgba(var(--state-danger-rgb), 0.45);
     border-radius: 6px;
     padding: 10px 12px;
     margin: 0 0 14px;
@@ -150,8 +150,8 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
   .cfg-error-failure {
-    background: #D81E5B;
-    border: 1px solid #D81E5B;
+    background: var(--fill-danger);
+    border: 1px solid var(--fill-danger);
     border-radius: 6px;
     padding: 10px 12px;
     margin: 0 0 14px;
@@ -251,16 +251,16 @@
   }
   .cfg-error-btn-secondary {
     background: transparent;
-    color: #D81E5B;
-    border-color: #D81E5B;
+    color: var(--state-danger);
+    border-color: var(--state-danger);
   }
   .cfg-error-btn-secondary:hover:not(:disabled) {
-    background: rgba(216, 30, 91, 0.10);
+    background: rgba(var(--state-danger-rgb), 0.10);
   }
   .cfg-error-btn-primary {
-    background: #D81E5B;
+    background: var(--fill-danger);
     color: #ffffff;
-    border-color: #D81E5B;
+    border-color: var(--fill-danger);
   }
   .cfg-error-btn-primary:hover:not(:disabled) {
     filter: brightness(1.08);

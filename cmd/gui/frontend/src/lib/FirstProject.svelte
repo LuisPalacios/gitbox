@@ -192,10 +192,10 @@
   button { background: var(--bg-hover); color: var(--text-secondary); border: 1px solid var(--border); padding: 7px 10px; border-radius: 6px; cursor: pointer; }
   button:disabled { opacity: .5; cursor: default; }
   .routes { display: flex; gap: 6px; margin: 8px 0; }
-  button[aria-pressed=true] { border-color: #4b95e9; color: var(--text-primary); }
+  button[aria-pressed=true] { border-color: var(--state-accent); color: var(--text-primary); }
   .projects { overflow: auto; max-height: 200px; }
   label { display: flex; align-items: center; gap: 6px; padding: 4px; overflow-wrap: anywhere; }
-  .primary { background: #346fba; color: white; margin: 8px 0; }
+  .primary { background: var(--fill-accent); color: white; margin: 8px 0; }
   .skip { border: 0; background: transparent; text-decoration: underline; }
   [role=alert] { color: var(--alert); }
 </style>

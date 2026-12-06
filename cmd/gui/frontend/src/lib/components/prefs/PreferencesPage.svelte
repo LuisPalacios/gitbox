@@ -428,14 +428,14 @@
   .seg-btn:disabled { opacity: 0.5; cursor: default; }
   .act-btn {
     padding: 3px 12px; font: inherit; font-size: 12px; font-weight: 500; white-space: nowrap; flex-shrink: 0;
-    background: rgba(59, 130, 246, 0.10); border: 1px solid rgba(59, 130, 246, 0.28);
+    background: rgba(var(--state-accent-rgb), 0.10); border: 1px solid rgba(var(--state-accent-rgb), 0.28);
     color: var(--text-primary); border-radius: 5px; cursor: pointer; transition: background 0.12s, border-color 0.12s;
   }
-  .act-btn:hover:enabled { background: rgba(59, 130, 246, 0.18); border-color: rgba(59, 130, 246, 0.44); }
+  .act-btn:hover:enabled { background: rgba(var(--state-accent-rgb), 0.18); border-color: rgba(var(--state-accent-rgb), 0.44); }
   .act-btn:disabled { opacity: 0.7; cursor: progress; }
   .act-spinner {
     display: inline-block; width: 9px; height: 9px; margin-right: 6px; vertical-align: -1px;
-    border: 1.5px solid rgba(59, 130, 246, 0.30); border-top-color: rgb(59, 130, 246); border-radius: 50%;
+    border: 1.5px solid rgba(var(--state-accent-rgb), 0.30); border-top-color: rgb(59, 130, 246); border-radius: 50%;
     animation: prefs-spin 0.85s linear infinite;
   }
   @keyframes prefs-spin { to { transform: rotate(360deg); } }

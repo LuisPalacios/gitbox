@@ -41,5 +41,5 @@
 
 <style>
   .ssh-agent-note { margin: 8px 0 0; padding: 6px 8px; border-left: 3px solid var(--border, #444); font-size: 12px; color: var(--text-muted); }
-  .ssh-agent-warn { border-left-color: #d97706; color: var(--text-primary); }
+  .ssh-agent-warn { border-left-color: var(--state-attention); color: var(--text-primary); }
 </style>

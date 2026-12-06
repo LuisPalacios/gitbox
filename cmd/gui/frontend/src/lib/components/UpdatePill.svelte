@@ -49,13 +49,10 @@
 <style>
   .update-pill {
     display: flex; align-items: center; gap: 4px;
-    color: #f59e0b; font-size: 11px; font-weight: 600; line-height: 1.3;
+    color: var(--state-attention); font-size: 11px; font-weight: 600; line-height: 1.3;
   }
-  :global([data-theme="light"]) .update-pill { color: #d97706; }
-  .update-pill.update-done { color: #22d3ee; }
-  :global([data-theme="light"]) .update-pill.update-done { color: #0891b2; }
-  .update-pill.update-error { color: #f87171; }
-  :global([data-theme="light"]) .update-pill.update-error { color: #dc2626; }
+  .update-pill.update-done { color: var(--state-success); }
+  .update-pill.update-error { color: var(--state-danger); }
   /* Long details can use two lines while the logo bar keeps its height. */
   .update-message {
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;

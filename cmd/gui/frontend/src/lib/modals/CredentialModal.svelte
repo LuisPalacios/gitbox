@@ -401,11 +401,10 @@
 {/if}
 
 <style>
-  .cred-change-warning { font-size: 11px; color: #f59e0b; margin: 8px 0; padding: 6px 10px; border-radius: 4px; background: #f59e0b12; border: 1px solid #f59e0b44; line-height: 1.4; }
-  :global([data-theme="light"]) .cred-change-warning { color: #b45309; background: #fef3c7; border-color: #f59e0b66; }
+  .cred-change-warning { font-size: 11px; color: var(--state-attention); margin: 8px 0; padding: 6px 10px; border-radius: 4px; background: rgba(var(--state-attention-rgb), 0.07); border: 1px solid rgba(var(--state-attention-rgb), 0.27); line-height: 1.4; }
   .cred-doc-link { font-size: 11px; margin: 0 0 12px; }
-  .cred-doc-link a { color: #4B95E9; text-decoration: underline; }
-  .cred-doc-link a:hover { color: #6db0f7; }
+  .cred-doc-link a { color: var(--state-accent); text-decoration: underline; }
+  .cred-doc-link a:hover { color: var(--state-accent); }
   /* Credential-status panel inside the Change Credential modal */
   .cred-status-panel {
     margin: 0 0 14px;
@@ -415,16 +414,16 @@
     background: var(--bg-panel, rgba(255,255,255,0.03));
     font-size: 12px;
   }
-  .cred-status-panel-ok { border-color: #16a34a66; background: rgba(22,163,74,0.08); }
-  .cred-status-panel-warning { border-color: #f59e0b66; background: rgba(245,158,11,0.08); }
-  .cred-status-panel-offline { border-color: #D81E5B66; background: rgba(216,30,91,0.10); }
-  .cred-status-panel-error { border-color: #D81E5B66; background: rgba(216,30,91,0.10); }
-  .cred-status-panel-none { border-color: #3f3f46; background: rgba(113,113,122,0.08); }
-  :global([data-theme="light"]) .cred-status-panel-ok { background: rgba(22,163,74,0.10); border-color: #16a34a88; }
-  :global([data-theme="light"]) .cred-status-panel-warning { background: rgba(245,158,11,0.12); border-color: #b45309; }
-  :global([data-theme="light"]) .cred-status-panel-offline { background: rgba(216,30,91,0.12); border-color: #be123c; }
-  :global([data-theme="light"]) .cred-status-panel-error { background: rgba(216,30,91,0.12); border-color: #be123c; }
-  :global([data-theme="light"]) .cred-status-panel-none { background: rgba(113,113,122,0.10); border-color: #a1a1aa; }
+  .cred-status-panel-ok { border-color: rgba(var(--state-success-rgb), 0.4); background: rgba(var(--state-success-rgb), 0.08); }
+  .cred-status-panel-warning { border-color: rgba(var(--state-attention-rgb), 0.4); background: rgba(var(--state-attention-rgb), 0.08); }
+  .cred-status-panel-offline { border-color: rgba(var(--state-danger-rgb), 0.4); background: rgba(var(--state-danger-rgb), 0.10); }
+  .cred-status-panel-error { border-color: rgba(var(--state-danger-rgb), 0.4); background: rgba(var(--state-danger-rgb), 0.10); }
+  .cred-status-panel-none { border-color: #3f3f46; background: rgba(var(--state-muted-rgb), 0.08); }
+  :global([data-theme="light"]) .cred-status-panel-ok { background: rgba(var(--state-success-rgb), 0.10); border-color: rgba(var(--state-success-rgb), 0.53); }
+  :global([data-theme="light"]) .cred-status-panel-warning { background: rgba(var(--state-attention-rgb), 0.12); border-color: var(--state-attention); }
+  :global([data-theme="light"]) .cred-status-panel-offline { background: rgba(var(--state-danger-rgb), 0.12); border-color: var(--state-danger); }
+  :global([data-theme="light"]) .cred-status-panel-error { background: rgba(var(--state-danger-rgb), 0.12); border-color: var(--state-danger); }
+  :global([data-theme="light"]) .cred-status-panel-none { background: rgba(var(--state-muted-rgb), 0.10); border-color: #a1a1aa; }
   .cred-status-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
   .cred-status-title { font-weight: 600; color: var(--text-primary); }
   .cred-status-recheck {
@@ -435,13 +434,13 @@
   .cred-status-recheck:disabled { opacity: 0.6; cursor: default; }
   .cred-status-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
   .cred-status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
-  .cred-status-dot-ok { background: #16a34a; }
-  .cred-status-dot-warning { background: #f59e0b; }
-  .cred-status-dot-offline { background: #D81E5B; }
-  .cred-status-dot-error { background: #D81E5B; }
-  .cred-status-dot-none { background: #71717a; }
-  .cred-status-dot-checking { background: #4B95E9; }
-  .cred-status-dot-unknown { background: #52525b; }
+  .cred-status-dot-ok { background: var(--state-success); }
+  .cred-status-dot-warning { background: var(--state-attention); }
+  .cred-status-dot-offline { background: var(--state-danger); }
+  .cred-status-dot-error { background: var(--state-danger); }
+  .cred-status-dot-none { background: var(--state-muted); }
+  .cred-status-dot-checking { background: var(--state-accent); }
+  .cred-status-dot-unknown { background: var(--state-muted); }
   .cred-status-label { color: var(--text-muted); }
   .cred-status-value { color: var(--text-primary); font-weight: 500; }
   .cred-status-detail {
@@ -453,46 +452,45 @@
      so they don't read as a continuation of the row above. */
   .cred-status-divider {
     border: none;
-    border-top: 1px dashed rgba(245, 158, 11, 0.45);
+    border-top: 1px dashed rgba(var(--state-attention-rgb), 0.45);
     margin: 10px 0 8px;
   }
-  :global([data-theme="light"]) .cred-status-divider { border-top-color: rgba(180, 83, 9, 0.6); }
+  :global([data-theme="light"]) .cred-status-divider { border-top-color: rgba(var(--state-attention-rgb), 0.6); }
   .cred-status-warning {
     margin: 6px 0 4px;
     padding: 8px 10px;
     font-size: 12px;
     line-height: 1.5;
     color: var(--text-primary);
-    background: rgba(245, 158, 11, 0.10);
-    border-left: 3px solid #f59e0b;
+    background: rgba(var(--state-attention-rgb), 0.10);
+    border-left: 3px solid var(--state-attention);
     border-radius: 0 4px 4px 0;
     word-break: break-word;
   }
   :global([data-theme="light"]) .cred-status-warning {
-    background: rgba(245, 158, 11, 0.12);
-    border-left-color: #b45309;
+    background: rgba(var(--state-attention-rgb), 0.12);
+    border-left-color: var(--state-attention);
   }
   .cred-status-pat-btn {
     margin-left: auto;
-    background: var(--accent, #4B95E9); color: #fff; border: 0;
+    background: var(--fill-accent); color: #fff; border: 0;
     padding: 3px 10px; border-radius: 4px; cursor: pointer; font-size: 11px;
     font-weight: 500; white-space: nowrap;
   }
-  .cred-status-pat-btn:hover { background: #6db0f7; }
+  .cred-status-pat-btn:hover { filter: brightness(1.12); }
   .cred-status-lanhint {
     margin-top: 10px; padding: 10px 12px; border-radius: 6px;
-    background: rgba(59, 130, 246, 0.10);
-    border: 1px solid rgba(59, 130, 246, 0.40);
+    background: rgba(var(--state-accent-rgb), 0.10);
+    border: 1px solid rgba(var(--state-accent-rgb), 0.40);
     font-size: 12px; line-height: 1.5;
   }
   :global([data-theme="light"]) .cred-status-lanhint {
-    background: rgba(59, 130, 246, 0.08);
-    border-color: rgba(59, 130, 246, 0.55);
+    background: rgba(var(--state-accent-rgb), 0.08);
+    border-color: rgba(var(--state-accent-rgb), 0.55);
   }
-  .cred-status-lanhint-title { margin: 0 0 4px; font-weight: 600; color: #3b82f6; }
-  :global([data-theme="light"]) .cred-status-lanhint-title { color: #1d4ed8; }
+  .cred-status-lanhint-title { margin: 0 0 4px; font-weight: 600; color: var(--state-accent); }
   .cred-status-lanhint p { margin: 4px 0; color: var(--text-primary); }
-  .cred-status-lanhint a { color: #3b82f6; text-decoration: underline; }
-  .cred-status-lanhint a:hover { color: #60a5fa; }
+  .cred-status-lanhint a { color: var(--state-accent); text-decoration: underline; }
+  .cred-status-lanhint a:hover { color: var(--state-accent); }
   .cred-delete-btn { margin-right: auto; }
 </style>

@@ -247,8 +247,8 @@
   :global(html[data-remote-tint]) .trigger.remote .others { color: var(--tint-chip-fg); background: var(--tint-chip-hover); }
   .chev { width: 10px; height: 10px; flex: none; fill: none; stroke: var(--text-muted); stroke-width: 1.6; stroke-linecap: round; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); flex: none; }
-  .state-connected .dot { background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18); }
-  .state-connecting .dot, .state-installing .dot { background: #3b82f6; }
+  .state-connected .dot { background: var(--state-success); box-shadow: 0 0 0 3px rgba(var(--state-success-rgb), 0.18); }
+  .state-connecting .dot, .state-installing .dot { background: var(--state-accent); }
   .state-failed .dot, .state-disconnected .dot { background: var(--alert); }
   .pulse { animation: pulse 1.2s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: 0.4; } }
@@ -277,9 +277,9 @@
   .quiet .name { font-weight: 400; }
   .mono { font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
   .two small { font-size: 11px; color: var(--text-muted); }
-  .check { width: 14px; height: 14px; flex: none; fill: none; stroke: #22c55e; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .live { width: 8px; height: 8px; border-radius: 50%; flex: none; background: #3b82f6; }
-  .live.state-connected { background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18); }
+  .check { width: 14px; height: 14px; flex: none; fill: none; stroke: var(--state-success); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .live { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--state-accent); }
+  .live.state-connected { background: var(--state-success); box-shadow: 0 0 0 3px rgba(var(--state-success-rgb), 0.18); }
   .live.state-failed, .live.state-disconnected { background: var(--alert); }
   .none { padding: 6px 10px; font-size: 12px; color: var(--text-muted); }
   .sep { height: 1px; background: var(--border); margin: 5px 4px; }

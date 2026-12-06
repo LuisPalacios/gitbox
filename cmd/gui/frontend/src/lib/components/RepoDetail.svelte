@@ -237,9 +237,9 @@
     width: 14px; text-align: center; font-weight: 700; flex-shrink: 0;
     color: var(--text-secondary);
   }
-  .kind-added { color: #61fd5f; }
-  .kind-deleted { color: #D81E5B; }
-  .kind-conflict { color: #D81E5B; }
+  .kind-added { color: var(--state-success); }
+  .kind-deleted { color: var(--state-danger); }
+  .kind-conflict { color: var(--state-danger); }
   .kind-untracked { color: var(--text-muted); }
   .detail-path { color: var(--text-repo); word-break: break-all; }
   .detail-path-dim { color: var(--text-muted); }

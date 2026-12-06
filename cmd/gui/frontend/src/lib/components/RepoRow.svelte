@@ -506,7 +506,7 @@
 {/if}
 
 <style>
-  .folder-delete-failure { color: var(--status-error); font-size: 11px; }
+  .folder-delete-failure { color: var(--state-danger); font-size: 11px; }
   .repair-warning { display: flex; align-items: flex-start; gap: 12px; padding: 2px 6px 8px; font-size: 12px; color: var(--text-primary); }
   .repair-warning ul { margin: 3px 0 0; padding-left: 16px; overflow-wrap: anywhere; }
   .repair-warning button { margin-left: auto; flex: none; }
@@ -528,13 +528,13 @@
   /* Actionable hint on a container whose root holds several workspace files
      and no pick: clicking it opens the picker. */
   .choose-workspace-badge {
-    font-size: 10px; color: var(--accent, #4B95E9);
-    border: 1px solid var(--accent, #4B95E9); background: transparent;
+    font-size: 10px; color: var(--state-accent);
+    border: 1px solid var(--state-accent); background: transparent;
     border-radius: 4px; padding: 0 5px; margin-left: 6px; white-space: nowrap;
     flex: 0 0 auto; cursor: pointer; line-height: 1.6;
   }
   .choose-workspace-badge:hover {
-    background: var(--accent, #4B95E9); color: #fff;
+    background: var(--fill-accent); color: #fff;
   }
   /* The fold chevron takes the dot's 18px column. */
   .collapse-chevron-btn {
@@ -634,13 +634,13 @@
   /* The authored badge stands a little forward of the review one's tint. */
   .pr-badge-authored { color: var(--text-primary); border-color: var(--border); }
   .pr-badge-review {
-    color: var(--status-error, #D81E5B);
-    border-color: rgba(216, 30, 91, 0.4);
+    color: var(--state-danger);
+    border-color: rgba(var(--state-danger-rgb), 0.4);
     background: var(--pr-review-bg);
   }
   .pr-badge-review:hover {
     background: var(--pr-review-bg-hover);
-    color: var(--status-error, #D81E5B);
+    color: var(--state-danger);
   }
   /* ── Repo detail panel ── */
   .repo-row-clickable { cursor: pointer; }

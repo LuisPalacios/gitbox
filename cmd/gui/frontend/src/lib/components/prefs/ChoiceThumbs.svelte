@@ -156,7 +156,7 @@
   .v-band { fill: var(--border-hover); }
   .c-line { fill: var(--text-dim, var(--border-hover)); opacity: 0.6; }
   .c-head { fill: var(--text-muted); }
-  .c-mark { fill: var(--bg-hover); stroke: var(--accent, #4B95E9); stroke-width: 0.6; }
+  .c-mark { fill: var(--bg-hover); stroke: var(--state-accent); stroke-width: 0.6; }
   .c-panel { fill: var(--bg-hover); stroke: var(--border-hover); stroke-width: 0.5; }
   .thumb-label { line-height: 1.2; }
 </style>

@@ -25,12 +25,11 @@
 <style>
   .cred-precheck {
     margin: 10px 0; padding: 10px 12px; border-radius: 6px; font-size: 12px;
-    background: rgba(245, 158, 11, 0.10);
-    border: 1px solid #f59e0b88;
+    background: rgba(var(--state-attention-rgb), 0.10);
+    border: 1px solid rgba(var(--state-attention-rgb), 0.53);
   }
-  :global([data-theme="light"]) .cred-precheck { background: rgba(245, 158, 11, 0.08); border-color: #b45309; }
-  .cred-precheck-title { margin: 0 0 6px; font-weight: 600; color: #f59e0b; }
-  :global([data-theme="light"]) .cred-precheck-title { color: #b45309; }
+  :global([data-theme="light"]) .cred-precheck { background: rgba(var(--state-attention-rgb), 0.08); border-color: var(--state-attention); }
+  .cred-precheck-title { margin: 0 0 6px; font-weight: 600; color: var(--state-attention); }
   .cred-precheck-hint { margin: 4px 0; color: var(--text-primary); }
   .cred-precheck-hint code { background: var(--bg-hover); padding: 1px 5px; border-radius: 3px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; }
   .cred-precheck-note { margin: 6px 0 8px; color: var(--text-muted); font-size: 11px; }

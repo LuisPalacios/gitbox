@@ -135,9 +135,9 @@
   p.doctor { display: block; }
   .rb {
     padding: 4px 12px; font-size: 11px; font-weight: 500; border-radius: 6px; cursor: pointer;
-    background: rgba(59, 130, 246, 0.10); border: 1px solid rgba(59, 130, 246, 0.28); color: var(--text-primary);
+    background: rgba(var(--state-accent-rgb), 0.10); border: 1px solid rgba(var(--state-accent-rgb), 0.28); color: var(--text-primary);
   }
-  .rb:hover:not(:disabled) { background: rgba(59, 130, 246, 0.18); }
+  .rb:hover:not(:disabled) { background: rgba(var(--state-accent-rgb), 0.18); }
   .rb:disabled { opacity: 0.6; cursor: progress; }
   .rb-quiet { background: transparent; border-color: var(--border); color: var(--text-secondary); }
 </style>

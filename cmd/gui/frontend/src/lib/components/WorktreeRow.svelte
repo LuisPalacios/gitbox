@@ -167,7 +167,7 @@
   .path { width: 0; min-width: 100%; font-size: 10.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .missing .name { color: var(--text-muted); text-decoration: line-through; }
   .branch-badge { font-size: 10px; padding: 1px 5px; border-radius: 3px; background: var(--bg-hover); color: var(--text-muted); white-space: nowrap; flex: none; }
-  .branch-badge.detached { color: var(--status-error, #D81E5B); }
+  .branch-badge.detached { color: var(--state-danger); }
   .branch-badge .short { display: none; }
   .tag { font-size: 10px; color: var(--text-secondary); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; white-space: nowrap; flex: none; }
   .words { font-size: 12px; font-weight: 600; white-space: nowrap; flex: none; }
