@@ -57,15 +57,6 @@ type DesktopApp struct {
 	Launch map[string]string
 }
 
-// AUMID returns the Windows application user model ID of the app, or ""
-// when it has no Windows package.
-func (a DesktopApp) AUMID() string {
-	if a.WindowsFamily == "" {
-		return ""
-	}
-	return a.WindowsFamily + "!" + a.WindowsAppID
-}
-
 var (
 	// aumidRE is "<package name>_<publisher id>!<app id>". Package names
 	// hold letters, digits, dots and hyphens; the publisher id is 13
@@ -85,16 +76,6 @@ var launchOS = map[string]string{"windows": osWindows, "macos": osDarwin, "linux
 // rows in table order.
 func KnownDesktopApps() []DesktopApp {
 	return parseDesktopApps(directoryMarkdown)
-}
-
-// DesktopAppByName returns the catalog desktop app with the given name.
-func DesktopAppByName(name string) (DesktopApp, bool) {
-	for _, app := range KnownDesktopApps() {
-		if app.Name == name {
-			return app, true
-		}
-	}
-	return DesktopApp{}, false
 }
 
 // parseDesktopApps is the testable core of KnownDesktopApps. Columns:

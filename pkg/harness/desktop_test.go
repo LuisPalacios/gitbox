@@ -16,7 +16,7 @@ func TestKnownDesktopAppsEmbedded(t *testing.T) {
 		byName[a.Name] = a
 	}
 	chat, ok := byName["ChatGPT"]
-	if !ok || chat.AUMID() != "OpenAI.Codex_2p2nqsd0c76g0!App" || chat.MacBundleID != "com.openai.codex" ||
+	if !ok || chat.WindowsFamily != "OpenAI.Codex_2p2nqsd0c76g0" || chat.WindowsAppID != "App" || chat.MacBundleID != "com.openai.codex" ||
 		chat.MacBundle != "ChatGPT.app" || chat.LinuxDesktopID != "" ||
 		chat.FolderURL != "codex://threads/new?path={folder}" || chat.Launch[osWindows] != LaunchFolder {
 		t.Errorf("ChatGPT row = %+v", chat)
@@ -33,12 +33,6 @@ func TestKnownDesktopAppsEmbedded(t *testing.T) {
 				t.Errorf("desktop app %q is also a command-line tool", a.Name)
 			}
 		}
-		if got, ok := DesktopAppByName(a.Name); !ok || got.Name != a.Name {
-			t.Errorf("DesktopAppByName(%q) = %+v, %v", a.Name, got, ok)
-		}
-	}
-	if _, ok := DesktopAppByName("Claude Code"); ok {
-		t.Error("a command-line tool must not resolve as a desktop app")
 	}
 }
 
@@ -328,7 +322,7 @@ func TestOldConfigSyncsUnchanged(t *testing.T) {
 // RemoteCommand rejects every key a desktop row carries.
 func TestRemoteCommandRejectsDesktopApps(t *testing.T) {
 	for _, app := range KnownDesktopApps() {
-		cands := []string{app.Name, app.WindowsFamily, app.WindowsAppID, app.AUMID(), app.MacBundleID,
+		cands := []string{app.Name, app.WindowsFamily, app.WindowsAppID, app.WindowsFamily + "!" + app.WindowsAppID, app.MacBundleID,
 			app.MacBundle, "/Applications/" + app.MacBundle, app.LinuxDesktopID,
 			"/usr/share/applications/" + app.LinuxDesktopID, strings.TrimSuffix(app.LinuxDesktopID, ".desktop")}
 		for _, c := range cands {
