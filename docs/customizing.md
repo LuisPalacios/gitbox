@@ -144,7 +144,7 @@ Gitbox also detects the AI desktop apps of its catalog, such as Claude Desktop a
 - Folder: the app opens on the clone, worktree or account folder. ChatGPT on Windows works this way.
 - Open: the app opens, or comes to the front when it is already running, and a short notice says the folder was not passed. I choose the folder inside the app. Claude Desktop on every system and ChatGPT on macOS work this way.
 
-On Windows Gitbox starts the app through its package entry with `explorer.exe`, on macOS with `open`, and on Linux with `gtk-launch`, or `gio launch` on the detected `.desktop` file when `gtk-launch` is missing. A failed launch shows the usual failure notice. Per-account harness folders do not apply to desktop apps, and the GitHub CLI check still runs after the launch. Desktop apps run only on this computer: a remote host's tab or window does not list them.
+On Windows Gitbox starts the app through its package entry with `explorer.exe`, on macOS with `open`, and on Linux with `gtk-launch`, or `gio launch` on the detected `.desktop` file when `gtk-launch` is missing. A failed launch shows the usual failure notice. Per-account harness folders do not apply to desktop apps, and the GitHub CLI check does not run after the launch: the app keeps its own environment. Desktop apps run only on this computer: a remote host's tab or window does not list them.
 
 ### Per-account harness folders
 

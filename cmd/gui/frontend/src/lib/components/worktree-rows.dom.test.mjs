@@ -345,8 +345,9 @@ test('the clone and worktree quick buttons open the default AI tool', async (t) 
 })
 
 // A desktop app set as default is the quick tool of the clone and worktree
-// rows (#612): it opens through its own launch, never a terminal, with the
-// gh check, and says once per launch that the folder was not passed.
+// rows (#612): it opens through its own launch, never a terminal and never
+// with the gh check, since the app keeps its own environment, and says once
+// per launch that the folder was not passed.
 const claudeDesktop = { name: 'Claude Desktop', command: 'Claude_pzs8sxrjxfjjc', source: 'detected', kind: 'desktop', default: true }
 
 test('a desktop default opens from the quick buttons and says once when the folder was not passed', async (t) => {
@@ -354,7 +355,7 @@ test('a desktop default opens from the quick buttons and says once when the fold
   const notices = () => ui.get(ui.defaultBundle.notices).filter((n) => n.title === 'Claude Desktop opened without the folder')
   const feature = rowOf(ui, 'app-feature')
   await ui.fireEvent.click(feature.q.getByRole('button', { name: 'Open with Claude Desktop' }))
-  await ui.waitFor(() => assert.equal(called(native, 'CheckGitHubCLIAccount').length, 1))
+  await ui.waitFor(() => assert.equal(called(native, 'OpenInAIDesktopApp').length, 1))
   assert.deepEqual(called(native, 'OpenInAIDesktopApp'), [['github-me', '/clones/app-feature', 'Claude Desktop']])
   assert.equal(called(native, 'OpenInAIHarness').length, 0)
   await ui.waitFor(() => assert.equal(notices().length, 1))
@@ -365,6 +366,7 @@ test('a desktop default opens from the quick buttons and says once when the fold
   await ui.waitFor(() => assert.equal(called(native, 'OpenInAIDesktopApp').length, 2))
   assert.deepEqual(called(native, 'OpenInAIDesktopApp')[1], ['github-me', '/clones/app', 'Claude Desktop'])
   await ui.waitFor(() => assert.equal(notices().length, 2), 'one notice per launch')
+  assert.equal(called(native, 'CheckGitHubCLIAccount').length, 0, 'a desktop launch asks gh nothing')
 })
 
 test('a desktop app that takes the folder opens with no notice, and a refusal shows the failure notice', async (t) => {
@@ -377,7 +379,7 @@ test('a desktop app that takes the folder opens with no notice, and a refusal sh
   const feature = rowOf(ui, 'app-feature')
   await ui.fireEvent.click(feature.q.getByRole('button', { name: 'Open with ChatGPT' }))
   await ui.waitFor(() => assert.equal(called(native, 'OpenInAIDesktopApp').length, 1))
-  await ui.waitFor(() => assert.equal(called(native, 'CheckGitHubCLIAccount').length, 1))
+  assert.equal(called(native, 'CheckGitHubCLIAccount').length, 0, 'a desktop launch asks gh nothing')
   assert.equal(ui.get(ui.defaultBundle.notices).length, before)
 
   fail = true
