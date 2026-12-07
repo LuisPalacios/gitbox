@@ -14,6 +14,7 @@
   import { bridge } from '../../bridge';
   import { errorText } from '../../notice-list';
   import BrandIcon, { harnessLogo } from '../../BrandIcon.svelte';
+  import UIIcon from '../../UIIcon.svelte';
   import { t, type Vars } from '../../i18n';
 
   // kind is optional: absent is a command-line tool, 'desktop' a desktop app
@@ -230,12 +231,12 @@
                     <td class="tp-mono tp-cell-dim"><span class="at-args-list">{#each h.args || [] as arg}<span class="at-arg">{arg}</span>{/each}</span></td>
                     <td><span class="at-chip at-{st.tone}">{$t(st.key)}</span></td>
                     <td class="tp-td-icon">
-                      <button class="tp-icon-btn at-hide" type="button" disabled={busy} on:click={() => toggleHidden(h.name)} title={$t('aiTools.page.toggleHidden')} aria-pressed={!h.hidden}>{h.hidden ? '🙈' : '👁'}</button>
+                      <button class="tp-icon-btn at-hide" type="button" disabled={busy} on:click={() => toggleHidden(h.name)} title={$t('aiTools.page.toggleHidden')} aria-label={$t('aiTools.page.toggleHidden')} aria-pressed={!h.hidden}><UIIcon name={h.hidden ? 'eye-off' : 'eye'} size={16} /></button>
                     </td>
                     <td class="tp-actions">
                       {#if h.source === 'user'}
                         <button class="tp-icon-btn at-edit" type="button" disabled={busy} on:click={() => startEdit(h)} title={$t('aiTools.page.edit')}>✎</button>
-                        <button class="tp-icon-btn tp-icon-danger at-delete" type="button" disabled={busy} on:click={() => deleteTool(h)} title={$t('common.delete')}>🗑</button>
+                        <button class="tp-icon-btn tp-icon-danger at-delete" type="button" disabled={busy} on:click={() => deleteTool(h)} title={$t('common.delete')} aria-label={$t('common.delete')}><UIIcon name="trash" size={16} /></button>
                       {/if}
                     </td>
                   {/if}
@@ -327,6 +328,7 @@
   .tp-icon-btn {
     background: transparent; border: 0; color: var(--text-dim); cursor: pointer;
     font-size: 14px; padding: 2px 4px; border-radius: 3px; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center;
   }
   .tp-icon-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-primary); }
   .tp-icon-btn:disabled { opacity: 0.5; cursor: not-allowed; }
