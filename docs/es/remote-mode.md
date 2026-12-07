@@ -114,7 +114,9 @@ El `cd` va entrecomillado para la shell de inicio de sesión del host, fish incl
 
 Un harness detectado en el host se ejecuta allí, en la carpeta, en un terminal del perfil por defecto. Solo se ejecutan los harnesses del catálogo, sin argumentos; cualquier otra cosa falla con `harness_not_allowed`.
 
-Una [carpeta de harness](customizing.md#carpetas-de-harness-por-cuenta) sale de la cuenta en el `gitbox.json` del host y debe ser una carpeta absoluta del host. El nombre de la variable sale del catálogo de este ordenador, nunca del host. Después de que se abra un terminal o un harness, la [comprobación de la CLI de GitHub](customizing.md#cuenta-de-la-cli-de-github) pregunta al `gh` del host.
+Una [carpeta de harness](customizing.md#carpetas-de-harness-por-cuenta) sale de la cuenta en el `gitbox.json` del host y debe ser una carpeta absoluta del host. El nombre de la variable sale del catálogo de este ordenador, nunca del host.
+
+Las [apps de escritorio de IA](customizing.md#apps-de-escritorio-de-ia) solo se ejecutan en este ordenador. Una ventana remota no lista ninguna, ni las del host ni las de este ordenador, y una llamada que intenta iniciar una falla con `not_available_remote`.
 
 ## Qué se instala en el host
 

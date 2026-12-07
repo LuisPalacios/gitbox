@@ -137,6 +137,15 @@ Each change saves at once, and the row buttons and the **Open with** menus use i
 
 AI harnesses belong to this computer. In a remote host's tab or window, **Manager** stays off and says so: change them from the **This computer** tab. To give a harness its own folder for each account, see [Per-account harness folders](#per-account-harness-folders).
 
+### AI desktop apps
+
+Gitbox also detects the AI desktop apps of its catalog, such as Claude Desktop and ChatGPT with Codex. A desktop app opens from the row button, the **Open with** menus and the account menu like a command-line harness, and it can be the default. It never runs in a terminal. The catalog gives each app a launch mode per operating system:
+
+- Folder: the app opens on the clone, worktree or account folder. ChatGPT on Windows works this way.
+- Open: the app opens, or comes to the front when it is already running, and a short notice says the folder was not passed. I choose the folder inside the app. Claude Desktop on every system and ChatGPT on macOS work this way.
+
+On Windows Gitbox starts the app through its package entry with `explorer.exe`, on macOS with `open`, and on Linux with `gtk-launch`, or `gio launch` on the detected `.desktop` file when `gtk-launch` is missing. A failed launch shows the usual failure notice. Per-account harness folders do not apply to desktop apps. Desktop apps run only on this computer: a remote host's tab or window does not list them.
+
 ### Per-account harness folders
 
 Claude Code, Codex, GitHub Copilot CLI and Mistral Vibe keep their login, settings and history in a folder that a variable can move: `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME` and `VIBE_HOME`. To keep one login per account, open **Edit account → AI harness folders** and give a harness an absolute folder, such as `/Users/me/.claude-work`. When that harness opens from the account's clones or folder, Gitbox sets the variable to the folder for that harness. Without a folder the harness starts with the environment unchanged.
@@ -145,11 +154,9 @@ The editor refuses a relative path or a file. A folder that does not exist yet i
 
 ## GitHub CLI account
 
-A clone commits and pushes as its account, but the GitHub CLI (`gh`) keeps one active account per host for every folder. After a terminal profile or an AI harness opens on a clone or folder of a GitHub account, Gitbox reads the active account with `gh config get --host <host> user`. When it is another account, the launch still opens, and a warning in the status bar names it. **Details** shows `gh auth switch --hostname <host> --user <username>` with **Copy**, and the warning stays until you dismiss it. Gitbox never runs that command or any `gh auth` command, and never reads or stores a `gh` token. Nothing shows when `gh` is missing, has no login for the host, or already acts as the account in any letter case.
+Gitbox never runs the GitHub CLI (`gh`) and never checks which account it acts as. `gh` keeps one active account per host for every folder, so a terminal or harness opened from a clone uses that account, which may not be the clone's. Each tool is responsible for checking it.
 
-`GH_TOKEN` and `GITHUB_TOKEN` override the active account inside `gh`, and the check does not see them, so with either set its warning may not match what `gh` does.
-
-The active account changes for every terminal and agent session at once whenever one of them runs `gh auth switch`. An agent that works on a clone of another account can bring the warning back that way. To act as one account for a single command without changing the active one, I give that command the account's token: `GH_TOKEN="$(gh auth token --hostname <host> --user <username>)" gh pr create`. The token lives only in that command's environment, and the active account that the warning reads stays as it was.
+To act as one account for a single command without changing the active one, I give that command the account's token: `GH_TOKEN="$(gh auth token --hostname <host> --user <username>)" gh pr create`. The token lives only in that command's environment.
 
 ## VS Code workspaces and multi-repo containers
 

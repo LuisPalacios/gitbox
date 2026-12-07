@@ -556,54 +556,6 @@ test('delete mode ends every account and clone row with the same small ✕ (#476
   await finish()
 })
 
-// #520: a harness launched from an account starts at once; the GitHub CLI
-// check that follows shows a warning that stays, names both accounts and
-// offers the switch command in its details, where it can be copied. A
-// matching account or a failed check shows nothing.
-test('a launch warns when the GitHub CLI acts as another account, and stays quiet otherwise (#520)', async t => {
-  let answer = { host: 'github.com', active: 'Work-Account', username: 'demo', mismatch: true }
-  const launched = []
-  const { hydrate, screen, fireEvent, completed, native, finish, waitFor, window } = await dashboard(t,
-    { collapsed: { view: `account:${account}` }, ai_harnesses: [{ name: 'Claude Code', command: 'claude', source: 'detected' }] },
-    { responses: {
-      OpenAccountInAIHarness: async (key, command) => { launched.push([key, command]) },
-      CheckGitHubCLIAccount: async key => {
-        assert.equal(key, account)
-        if (answer instanceof Error) throw answer
-        return answer
-      },
-    } })
-  await hydrate()
-  // No flag without an issue.
-  assert.equal(window.document.querySelector('[data-profile-issue]'), null)
-
-  const open = async () => {
-    await fireEvent.click(screen.getByRole('button', { name: 'Account actions' }))
-    await fireEvent.click(await screen.findByRole('menuitem', { name: /Claude Code/ }))
-  }
-  await open()
-  assert.deepEqual(launched, [[account, 'claude']])
-  const warning = await screen.findByText(/^GitHub CLI acts as Work-Account · On github\.com the GitHub CLI is active as Work-Account, but this clone belongs to demo/)
-  assert.ok(warning.closest('footer.status-footer .notice-warning'))
-  await fireEvent.click(screen.getByRole('button', { name: 'Details' }))
-  await fireEvent.click(screen.getByRole('button', { name: 'Next' }))
-  assert.ok(await screen.findByText('gh auth switch --hostname github.com --user demo'))
-  assert.ok(screen.getByRole('button', { name: 'Copy' }))
-
-  // A match, or a check that fails, adds nothing.
-  const notices = () => window.document.querySelectorAll('footer.status-footer .notice-warning').length
-  const before = native.calls.filter(call => call.name === 'CheckGitHubCLIAccount').length
-  answer = { host: 'github.com', active: 'DEMO', username: 'demo', mismatch: false }
-  await open()
-  answer = new Error('gh exploded')
-  await open()
-  await waitFor(() => assert.equal(native.calls.filter(call => call.name === 'CheckGitHubCLIAccount').length, before + 2))
-  assert.ok(notices() <= 1)
-  assert.equal(launched.length, 3)
-  assert.ok(completed('OpenAccountInAIHarness'))
-  await finish()
-})
-
 test('the account view and the account settings flag a missing or invalid harness folder (#520)', async t => {
   const { hydrate, screen, fireEvent, finish, window } = await dashboard(t,
     { collapsed: { view: `account:${account}` } },
@@ -1145,7 +1097,6 @@ test('every quick launcher uses the default AI tool and falls back while it is h
     { responses: {
       OpenAccountInAIHarness: async (key, command) => { launched.push(['account', command]) },
       OpenInAIHarness: async (key, path, command) => { launched.push(['clone', command]) },
-      CheckGitHubCLIAccount: async () => ({ mismatch: false }),
     } })
   await hydrate()
   const cloneRow = () => window.document.querySelector(`.repo-row[data-repo-key="${source}/${target}"]`)
@@ -1179,5 +1130,28 @@ test('every quick launcher uses the default AI tool and falls back while it is h
     emit('harnesses:updated', sequence++, '9', tools())
     await waitFor(() => assert.ok(within(cloneRow()).getByRole('button', { name: 'Open with Codex CLI' })))
   }
+  await finish()
+})
+
+// #612: a desktop app opens from the account menu on the account's folder
+// (an empty path). The remote filter is covered in aitools.test.mjs.
+const desktopTools = () => [
+  { name: 'Claude Code', command: 'claude', source: 'detected' },
+  { name: 'Claude Desktop', command: 'Claude_pzs8sxrjxfjjc', source: 'detected', kind: 'desktop', default: true },
+]
+
+test('the account menu opens a desktop app on the account folder and says the folder was not passed (#612)', async t => {
+  const launched = []
+  const { hydrate, screen, within, fireEvent, waitFor, window, finish } = await dashboard(t,
+    { collapsed: { view: `account:${account}` }, ai_harnesses: desktopTools() },
+    { responses: {
+      OpenInAIDesktopApp: async (key, path, name) => { launched.push([key, path, name]); return { folderPassed: false } },
+    } })
+  await hydrate()
+  await fireEvent.click(screen.getByRole('button', { name: 'Account actions' }))
+  const menu = await screen.findByRole('menu')
+  await fireEvent.click(within(menu).getByRole('menuitem', { name: /Claude Desktop/ }))
+  await waitFor(() => assert.deepEqual(launched, [[account, '', 'Claude Desktop']]))
+  await waitFor(() => assert.ok(window.document.body.textContent.includes('Claude Desktop opened without the folder')))
   await finish()
 })

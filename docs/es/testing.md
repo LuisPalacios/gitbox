@@ -24,7 +24,7 @@ Resultado esperado: existe `cmd/gui/frontend/dist/index.html`.
 
 - `pkg/<package>/*_test.go`: una suite por paquete. Seis paquetes tienen además `fuzz_test.go` y sus semillas de `testdata/fuzz/`. `pkg/ops` contiene el escenario y su cargador, `fixture_test.go`.
 - `pkg/remote`: un `ssh` falso (`fakessh_test.go`), las pruebas de sshd (`*integration_test.go`, con el harness `itdocker_test.go`) y el harness de equipo real `ithost_test.go`.
-- `cmd/gui/*_test.go`: métodos enlazados, el contrato del servidor, comprobaciones de solo lectura, el daemon y `remote_smoke_test.go`.
+- `cmd/gui/*_test.go`: métodos enlazados, el contrato del servidor, comprobaciones de solo lectura, el daemon y `remote_smoke_test.go`. `desktop_launch_test.go` registra los lanzamientos de apps de escritorio de IA de cada sistema operativo con un lanzador falso, así que no se inicia ninguna app real.
 - `cmd/gui/serverbin/`: comprueba cada `gitbox-server` incrustado contra su SHA-256 fijado.
 - `cmd/gui/frontend/src/lib/**/*.test.mjs`: lógica del frontend. `components/*.dom.test.mjs`: pruebas de componentes.
 - `internal/secretcheck`: falla con cualquier campo de salida con nombre de token que no esté en la lista permitida.

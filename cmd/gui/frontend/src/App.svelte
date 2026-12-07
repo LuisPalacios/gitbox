@@ -20,7 +20,6 @@
   import { resolveView, viewAccount, accountView, attentionCounts } from './lib/views';
   import { createTexts, languageStore, normalizeLanguage } from './lib/i18n';
   import { errorText } from './lib/notices';
-  import { launchWithGitHubCLICheck } from './lib/ghcheck';
   import { Quit } from '../wailsjs/runtime/runtime';
   import { TitleBarDoubleClick } from '../wailsjs/go/main/App';
   import type { ConfigDTO, CredentialFinding, CredentialStatus, RepoState, EditorInfo, AIHarnessInfo, TerminalAppInfo, ShellInfo, TerminalProfileInfo, WorkspaceChoiceDTO, RepoDetailView, GlobalIdentityWarn, GCMWarn, GitignoreWarn, GitignoreInstalled, StartupSnapshot } from './lib/types';
@@ -116,8 +115,9 @@
   // Harnesses the Go-side sync flagged `missing` (binary uninstalled, #81)
   // and the ones the user hid stay in config but never reach the rows and
   // menus; the default one comes first (#608). A remote window reads the
-  // host's flags from the host's config.
-  $: configAIHarnesses = launchableAITools(($configStore?.global?.ai_harnesses || []) as AIHarnessInfo[]);
+  // host's flags from the host's config, and drops desktop apps, which run
+  // only on this computer (#612).
+  $: configAIHarnesses = launchableAITools(($configStore?.global?.ai_harnesses || []) as AIHarnessInfo[], !!$sessionCapabilities?.sshLaunch);
   // v2.1 Terminal Profile model (issue #69). configProfiles drives the
   // per-row launcher's terminal section; the Terminals page edits all
   // three (#598).
@@ -162,6 +162,7 @@
   const { t } = createTexts(sessionStores.remoteTextHost);
   const pushNotice = sessionStores.pushNotice;
   const { configStore, accounts, sources, repoStates, prSettings, workspacePlaceholders, remoteHost, notices, prsByAccount } = sessionStores;
+  const sessionCapabilities = sessionStores.capabilities;
   const session = createSessionController({
     bridge,
     subscribe: sessionEvents.forSession(info?.id ?? ''),
@@ -1155,7 +1156,7 @@
       retry: forDetail ? () => void loadRepoDetail(source, name) : retry,
       credential: account ? () => fixCredential(account, 'change') : undefined,
       editor: path && editor ? () => void bridge.openInApp(path, editor.command).catch((error) => pushNotice('error', $t('notice.openEditor'), [errorText(error)])) : undefined,
-      terminal: path && profile ? () => void launchWithGitHubCLICheck(account, () => bridge.openProfile(path, profile.id)).catch((error) => pushNotice('error', $t('notice.openTerminalFailed'), [errorText(error)])) : undefined,
+      terminal: path && profile ? () => void bridge.openProfile(path, profile.id).catch((error) => pushNotice('error', $t('notice.openTerminalFailed'), [errorText(error)])) : undefined,
       upstream: account && owner && repo && !extra && canCreateWith(credentialStatus) ? () => void createRepoDialog.openCreateRepo(account, { owner, name: repo }) : undefined,
     };
   }

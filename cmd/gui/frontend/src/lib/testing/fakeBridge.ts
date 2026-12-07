@@ -7,8 +7,8 @@ type Call = keyof Calls
 type RuntimeCalls = Pick<typeof Runtime, 'WindowGetSize' | 'WindowGetPosition' | 'WindowSetMinSize' | 'WindowSetSize' | 'WindowSetPosition'>
 type Listener = (envelope: unknown) => void
 
-const LOCAL = { fileManager: true, localEditor: true, folderPicker: true, gcm: true, autostart: true, recipes: true, diagnostics: true, allCalls: true, updateCheck: true, sharedPrefs: true, savesLayout: true, sshLaunch: false }
-const REMOTE = { fileManager: false, localEditor: false, folderPicker: false, gcm: false, autostart: false, recipes: false, diagnostics: false, allCalls: false, updateCheck: false, sharedPrefs: false, savesLayout: false, sshLaunch: true }
+const LOCAL = { fileManager: true, localEditor: true, folderPicker: true, gcm: true, autostart: true, recipes: true, diagnostics: true, allCalls: true, updateCheck: true, sharedPrefs: true, savesLayout: true, sshLaunch: false, terminalProfiles: true, aiTools: true }
+const REMOTE = { fileManager: false, localEditor: false, folderPicker: false, gcm: false, autostart: false, recipes: false, diagnostics: false, allCalls: false, updateCheck: false, sharedPrefs: false, savesLayout: false, sshLaunch: true, terminalProfiles: false, aiTools: false }
 
 // The default answers of the session dispatcher (#378, #382), unless a test
 // gives its own. ListSessions reports the window's one session: remote when

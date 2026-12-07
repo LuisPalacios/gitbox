@@ -50,10 +50,6 @@ export function ChangeCredentialType(arg1, arg2, arg3) {
   return window['go']['main']['App']['ChangeCredentialType'](arg1, arg2, arg3);
 }
 
-export function CheckGitHubCLIAccount(arg1) {
-  return window['go']['main']['App']['CheckGitHubCLIAccount'](arg1);
-}
-
 export function CheckGlobalGCMConfig() {
   return window['go']['main']['App']['CheckGlobalGCMConfig']();
 }
@@ -348,6 +344,10 @@ export function OpenAccountProfile(arg1, arg2) {
 
 export function OpenFileInEditor(arg1) {
   return window['go']['main']['App']['OpenFileInEditor'](arg1);
+}
+
+export function OpenInAIDesktopApp(arg1, arg2, arg3) {
+  return window['go']['main']['App']['OpenInAIDesktopApp'](arg1, arg2, arg3);
 }
 
 export function OpenInAIHarness(arg1, arg2, arg3, arg4) {

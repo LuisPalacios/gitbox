@@ -18,8 +18,9 @@ const served = new Set([...servedBlock.slice(0, servedBlock.indexOf('\n}\n')).ma
 const UNAVAILABLE = ['openInExplorer', 'openAccountFolder', 'openFileInEditor', 'openRepoConfigInEditor'];
 const REMOTE_OFF = ['setAutostart'];
 // Terminal profiles belong to this computer: a remote session neither saves
-// nor re-detects them (#598), and it never saves the AI tool list (#608) nor re-detects it (#610).
-const LOCAL_ONLY = ['saveTerminalProfiles', 'redetectProfiles', 'saveAIHarnesses', 'redetectAIHarnesses'];
+// nor re-detects them (#598), and it never saves the AI tool list (#608) nor re-detects it (#610),
+// nor starts an AI desktop app (#612).
+const LOCAL_ONLY = ['saveTerminalProfiles', 'redetectProfiles', 'saveAIHarnesses', 'redetectAIHarnesses', 'openInAIDesktopApp'];
 
 test('I block a blocked call in a remote session and let it through otherwise', async () => {
   const seen = [];

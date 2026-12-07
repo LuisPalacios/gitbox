@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 	"runtime"
@@ -14,29 +13,6 @@ import (
 	"github.com/LuisPalacios/gitbox/pkg/launch"
 	"github.com/LuisPalacios/gitbox/pkg/terminals"
 )
-
-// stubGitHubCLI makes the GitHub CLI check see gh installed and active as
-// active (empty: no login for the host), without starting a process.
-func stubGitHubCLI(t *testing.T, active string) {
-	t.Helper()
-	oldPath, oldActive := ghLookPath, ghActive
-	t.Cleanup(func() { ghLookPath, ghActive = oldPath, oldActive })
-	ghLookPath = func(string) (string, error) { return "/opt/bin/gh", nil }
-	ghActive = func(_ context.Context, gh, host string) (string, bool) {
-		if gh != "/opt/bin/gh" || host == "" || active == "" {
-			return "", false
-		}
-		return active, true
-	}
-}
-
-// stubNoGitHubCLI makes gh missing.
-func stubNoGitHubCLI(t *testing.T) {
-	t.Helper()
-	oldPath := ghLookPath
-	t.Cleanup(func() { ghLookPath = oldPath })
-	ghLookPath = func(string) (string, error) { return "", exec.ErrNotFound }
-}
 
 // recordLocalLaunch replaces localLaunch and returns what each local
 // launch resolved, without starting anything.
@@ -132,58 +108,6 @@ func TestOpenInAIHarnessCarriesProfile(t *testing.T) {
 	}
 }
 
-func TestCheckGitHubCLIAccount(t *testing.T) {
-	a := shellTerminalApp(t)
-	a.cfg.Accounts["gitea-bob"] = config.Account{Provider: "gitea", URL: "https://git.example.org", Username: "bob", Name: "B", Email: "b@e"}
-
-	stubGitHubCLI(t, "Work-Account")
-	got, err := a.CheckGitHubCLIAccount("github-alice")
-	if want := (GitHubCLICheck{Host: "github.com", Active: "Work-Account", Username: "alice", Mismatch: true}); err != nil || got != want {
-		t.Errorf("mismatch = %+v, %v; want %+v", got, err, want)
-	}
-	stubGitHubCLI(t, "ALICE")
-	if got, err := a.CheckGitHubCLIAccount("github-alice"); err != nil || got.Mismatch {
-		t.Errorf("a case-only difference is a match: %+v, %v", got, err)
-	}
-	stubGitHubCLI(t, "")
-	if got, err := a.CheckGitHubCLIAccount("github-alice"); err != nil || got != (GitHubCLICheck{}) {
-		t.Errorf("no login for the host = %+v, %v", got, err)
-	}
-	stubGitHubCLI(t, "Work-Account")
-	if got, err := a.CheckGitHubCLIAccount("gitea-bob"); err != nil || got != (GitHubCLICheck{}) {
-		t.Errorf("a non-GitHub account = %+v, %v", got, err)
-	}
-	stubNoGitHubCLI(t)
-	if got, err := a.CheckGitHubCLIAccount("github-alice"); err != nil || got != (GitHubCLICheck{}) {
-		t.Errorf("gh missing = %+v, %v", got, err)
-	}
-	if _, err := a.CheckGitHubCLIAccount("nobody"); err == nil {
-		t.Error("an unknown account answered")
-	}
-}
-
-// A check from an untrusted host keeps names only when they look like
-// names, and recomputes the mismatch itself.
-func TestSanitizeGitHubCLICheck(t *testing.T) {
-	ok := GitHubCLICheck{Host: "github.com", Active: "work", Username: "alice", Mismatch: true}
-	if got := sanitizeGitHubCLICheck(ok); got != ok {
-		t.Errorf("valid check changed: %+v", got)
-	}
-	if got := sanitizeGitHubCLICheck(GitHubCLICheck{Host: "github.com", Active: "Alice", Username: "alice", Mismatch: true}); got.Mismatch {
-		t.Errorf("a host's mismatch flag was trusted: %+v", got)
-	}
-	for _, bad := range []GitHubCLICheck{
-		{Host: "github.com", Active: "gho_" + strings.Repeat("x", 30), Username: "alice", Mismatch: true},
-		{Host: "github.com", Active: "a b", Username: "alice", Mismatch: true},
-		{Host: "-oProxy", Active: "work", Username: "alice", Mismatch: true},
-		{Host: "github.com", Active: "work", Username: "alice\nrm", Mismatch: true},
-	} {
-		if got := sanitizeGitHubCLICheck(bad); got != (GitHubCLICheck{}) {
-			t.Errorf("sanitize(%+v) = %+v", bad, got)
-		}
-	}
-}
-
 // The account editor saves only absolute folders and rejects files; a
 // missing folder is saved and flagged on the account (#520 AC5).
 func TestUpdateAccountHarnessProfiles(t *testing.T) {
@@ -251,27 +175,13 @@ func TestHarnessProfileTargets(t *testing.T) {
 	}
 }
 
-// TestLaunchAsCloneAccountSmoke is the automated smoke of #520: a fake gh
-// (a real process) is active on another account, and the clone's account
-// has a Claude Code profile. The harness launch starts with the profile's
-// variable, and the check that follows names both accounts. The fake gh
-// records its argv: the check must run only `gh config get`.
+// TestLaunchAsCloneAccountSmoke is the automated smoke of #520: the
+// clone's account has a Claude Code profile, and the harness launch starts
+// with the profile's variable.
 func TestLaunchAsCloneAccountSmoke(t *testing.T) {
 	if runtime.GOOS == "windows" {
-		t.Skip("the fake gh is a POSIX script")
+		t.Skip("the launch script is POSIX")
 	}
-	bin := t.TempDir()
-	argvLog := filepath.Join(bin, "argv.log")
-	gh := filepath.Join(bin, "gh")
-	script := "#!/bin/sh\nprintf '%s\\n' \"$*\" >> " + launch.ShellQuotePOSIX(argvLog) + "\n" +
-		"if [ \"$1 $2 $3 $4 $5\" = 'config get --host github.com user' ]; then echo Work-Account; exit 0; fi\nexit 1\n"
-	if err := os.WriteFile(gh, []byte(script), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	old := ghLookPath
-	t.Cleanup(func() { ghLookPath = old })
-	ghLookPath = func(string) (string, error) { return gh, nil }
-
 	launches := recordLocalLaunch(t)
 	a := shellTerminalApp(t)
 	folder := filepath.Join(t.TempDir(), ".claude-alice")
@@ -282,17 +192,6 @@ func TestLaunchAsCloneAccountSmoke(t *testing.T) {
 	}
 	if got := (*launches)[0].Args; !strings.Contains(got[len(got)-1], "export CLAUDE_CONFIG_DIR="+launch.ShellQuotePOSIX(folder)+"; 'claude'") {
 		t.Errorf("launch script = %q", got[len(got)-1])
-	}
-	check, err := a.CheckGitHubCLIAccount("github-alice")
-	if want := (GitHubCLICheck{Host: "github.com", Active: "Work-Account", Username: "alice", Mismatch: true}); err != nil || check != want {
-		t.Errorf("check = %+v, %v; want %+v", check, err, want)
-	}
-	data, err := os.ReadFile(argvLog)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := strings.TrimSpace(string(data)); got != "config get --host github.com user" {
-		t.Errorf("gh ran %q", got)
 	}
 }
 

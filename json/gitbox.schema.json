@@ -527,7 +527,7 @@
                             "kind": {
                                 "type": "string",
                                 "enum": ["desktop"],
-                                "description": "Absent for a command-line tool. 'desktop' marks an AI desktop app the harness sync found from the catalog's desktop table; its command holds where the app was found (Windows package family name, macOS bundle path or Linux .desktop file) for display only. Desktop apps are local to the computer that detects them and are not offered in rows or launch menus yet."
+                                "description": "Absent for a command-line tool. 'desktop' marks an AI desktop app the harness sync found from the catalog's desktop table; its command holds where the app was found (Windows package family name, macOS bundle path or Linux .desktop file) for display only. Desktop apps are local to the computer that detects them; a local window offers them in rows and launch menus, and a remote window never does."
                             }
                         }
                     }

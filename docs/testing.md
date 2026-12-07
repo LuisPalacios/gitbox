@@ -24,7 +24,7 @@ Expected result: `cmd/gui/frontend/dist/index.html` exists.
 
 - `pkg/<package>/*_test.go`: one suite per package. Six packages also have `fuzz_test.go` and its `testdata/fuzz/` seeds. `pkg/ops` holds the scenario and its loader, `fixture_test.go`.
 - `pkg/remote`: a fake `ssh` (`fakessh_test.go`), the sshd tests (`*integration_test.go`, with the harness `itdocker_test.go`) and the real-host harness `ithost_test.go`.
-- `cmd/gui/*_test.go`: bound methods, the server contract, read-only checks, the daemon and `remote_smoke_test.go`.
+- `cmd/gui/*_test.go`: bound methods, the server contract, read-only checks, the daemon and `remote_smoke_test.go`. `desktop_launch_test.go` records AI desktop app launches for every OS through a fake launcher, so no real app starts.
 - `cmd/gui/serverbin/`: checks each embedded `gitbox-server` against its pinned SHA-256.
 - `cmd/gui/frontend/src/lib/**/*.test.mjs`: frontend logic. `components/*.dom.test.mjs`: component tests.
 - `internal/secretcheck`: fails on any output field named like a token that is not allowlisted.

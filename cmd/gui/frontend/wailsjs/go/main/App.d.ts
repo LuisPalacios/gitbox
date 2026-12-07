@@ -32,8 +32,6 @@ export function BeginStatus(arg1:number):Promise<void>;
 
 export function ChangeCredentialType(arg1:string,arg2:string,arg3:string):Promise<ops.StepReport>;
 
-export function CheckGitHubCLIAccount(arg1:string):Promise<main.GitHubCLICheck>;
-
 export function CheckGlobalGCMConfig():Promise<credential.GlobalGCMConfigStatus>;
 
 export function CheckGlobalGitignore():Promise<gitignore.Status>;
@@ -181,6 +179,8 @@ export function OpenAccountInBrowser(arg1:string,arg2:boolean):Promise<main.Exte
 export function OpenAccountProfile(arg1:string,arg2:string):Promise<void>;
 
 export function OpenFileInEditor(arg1:string):Promise<void>;
+
+export function OpenInAIDesktopApp(arg1:string,arg2:string,arg3:string):Promise<main.DesktopLaunchDTO>;
 
 export function OpenInAIHarness(arg1:string,arg2:string,arg3:string,arg4:Array<string>):Promise<void>;
 

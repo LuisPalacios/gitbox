@@ -1518,6 +1518,18 @@ export namespace main {
 		    return a;
 		}
 	}
+	export class DesktopLaunchDTO {
+	    folderPassed: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new DesktopLaunchDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.folderPassed = source["folderPassed"];
+	    }
+	}
 	export class DoctorToolDTO {
 	    name: string;
 	    displayName: string;
@@ -1636,24 +1648,6 @@ export namespace main {
 	    }
 	}
 	
-	export class GitHubCLICheck {
-	    host?: string;
-	    active?: string;
-	    username?: string;
-	    mismatch: boolean;
-	
-	    static createFrom(source: any = {}) {
-	        return new GitHubCLICheck(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.host = source["host"];
-	        this.active = source["active"];
-	        this.username = source["username"];
-	        this.mismatch = source["mismatch"];
-	    }
-	}
 	export class GraphActionDTO {
 	    id: string;
 	    method: string;

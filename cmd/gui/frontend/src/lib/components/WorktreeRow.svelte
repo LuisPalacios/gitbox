@@ -4,7 +4,6 @@
   // clone's account. A worktree whose folder is gone shows its path only.
   import { fade } from 'svelte/transition';
   import { bridge } from '../bridge';
-  import { launchWithGitHubCLICheck } from '../ghcheck';
   import { pushNotice, errorText } from '../notices';
   import { copyPath } from '../copypath';
   import { remoteHost, themeStore } from '../stores';
@@ -13,6 +12,7 @@
   import { remoteOff } from '../ro';
   import { editorOff } from '../remotehost';
   import { quickAITool } from '../aitools';
+  import { openAITool } from '../ailaunch';
   import LauncherMenu from '../LauncherMenu.svelte';
   import BrandIcon, { terminalLogo, harnessLogo, editorLogo } from '../BrandIcon.svelte';
   import UIIcon from '../UIIcon.svelte';
@@ -67,14 +67,14 @@
   async function openProfile(profileID: string) {
     closeActionMenu();
     const path = w.path;
-    try { await launchWithGitHubCLICheck(accountKey, () => bridge.openProfile(path, profileID)); }
+    try { await bridge.openProfile(path, profileID); }
     catch (e) { pushNotice('error', $t('notice.openTerminalFailed'), [errorText(e)]); }
   }
 
   async function openHarness(harness: AIHarnessInfo) {
     closeActionMenu();
     const path = w.path;
-    try { await launchWithGitHubCLICheck(accountKey, () => bridge.openInAIHarness(accountKey, path, harness.command, harness.args || [])); }
+    try { await openAITool(accountKey, path, harness); }
     catch (e) { pushNotice('error', $t('notice.openFailed', { name: harness.name }), [errorText(e)]); }
   }
 </script>

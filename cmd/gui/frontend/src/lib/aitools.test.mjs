@@ -43,9 +43,18 @@ test('With two defaults the first one wins', () => {
   assert.deepEqual(names(launchableAITools(list)), ['Aider', 'Claude Code', 'Codex CLI']);
 });
 
-test('Desktop apps stay out of rows and menus until gitbox launches them', () => {
+test('Desktop apps reach rows and menus in a local window, and a desktop default is the quick tool', () => {
   const desktop = { name: 'Claude Desktop', command: 'Claude_pzs8sxrjxfjjc', source: 'detected', kind: 'desktop' };
-  assert.deepEqual(names(launchableAITools([claude, desktop, aider])), ['Claude Code', 'Aider']);
-  assert.equal(quickAITool([{ ...desktop, default: true }, codex]).name, 'Codex CLI');
-  assert.equal(quickAITool([desktop]), null);
+  assert.deepEqual(names(launchableAITools([claude, desktop, aider])), ['Claude Code', 'Claude Desktop', 'Aider']);
+  assert.equal(quickAITool([codex, { ...desktop, default: true }]).name, 'Claude Desktop');
+  // A missing or hidden desktop default falls back as a CLI default does.
+  assert.equal(quickAITool([codex, { ...desktop, default: true, missing: true }]).name, 'Codex CLI');
+  assert.equal(quickAITool([codex, { ...desktop, default: true, hidden: true }]).name, 'Codex CLI');
+});
+
+test('A remote window never offers a desktop app', () => {
+  const desktop = { name: 'Claude Desktop', command: 'Claude_pzs8sxrjxfjjc', source: 'detected', kind: 'desktop' };
+  assert.deepEqual(names(launchableAITools([claude, desktop, aider], true)), ['Claude Code', 'Aider']);
+  assert.equal(quickAITool([{ ...desktop, default: true }, codex], true).name, 'Codex CLI');
+  assert.equal(quickAITool([desktop], true), null);
 });

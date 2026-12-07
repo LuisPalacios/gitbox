@@ -60,7 +60,6 @@
   import { fade } from 'svelte/transition';
   import { bridge } from '../bridge';
   import { openRepoExternal } from '../external';
-  import { launchWithGitHubCLICheck } from '../ghcheck';
   import { pushNotice, errorText } from '../notices';
   import { copyPath } from '../copypath';
   import { repoStates, prSettings, prsByAccount, lookupPRSummary, sources, accounts, workspaceMembers, workspaceUnknown, workspaceDiagnostics, themeStore } from '../stores';
@@ -73,6 +72,7 @@
   import { remoteHost } from '../stores';
   import { editorOff } from '../remotehost';
   import { quickAITool } from '../aitools';
+  import { openAITool } from '../ailaunch';
   import { onActivateKey } from '../keyboard';
   import LauncherMenu from '../LauncherMenu.svelte';
   import BrandIcon, { terminalLogo, harnessLogo, editorLogo, providerLogo } from '../BrandIcon.svelte';
@@ -196,7 +196,7 @@
   async function openRepoProfile(repoKey: string, profileID: string) {
     const path = requireRepoPath(repoKey, $t('notice.openTerminal'));
     if (path) {
-      try { await launchWithGitHubCLICheck(rowAccountKey, () => bridge.openProfile(path, profileID)); }
+      try { await bridge.openProfile(path, profileID); }
       catch (e) { pushNotice('error', $t('notice.openTerminalFailed'), [errorText(e)]); }
     }
     closeActionMenu();
@@ -211,7 +211,7 @@
     }
     try {
       const path = state.path;
-      await launchWithGitHubCLICheck(rowAccountKey, () => bridge.openInAIHarness(rowAccountKey, path, harness.command, harness.args || []));
+      await openAITool(rowAccountKey, path, harness);
     } catch (e) {
       pushNotice('error', $t('notice.openFailed', { name: harness.name }), [errorText(e)]);
     }

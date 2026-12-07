@@ -61,7 +61,7 @@ When a vendor retires a CLI, keep its row but set `Category` to `Retired CLI`. R
 
 ## Desktop apps
 
-The rows of this second table are AI desktop apps. Gitbox detects them next to the command-line harnesses and lists them in `global.ai_harnesses` with `kind: "desktop"`. Every row has the `Agentic Desktop` category, and adding a row makes a new app detectable with no Go change. A desktop app is never run in a terminal, and a remote window never runs one. Gitbox lists detected desktop apps but does not offer to launch them yet.
+The rows of this second table are AI desktop apps. Gitbox detects them next to the command-line harnesses and lists them in `global.ai_harnesses` with `kind: "desktop"`. Every row has the `Agentic Desktop` category, and adding a row makes a new app detectable with no Go change. A desktop app is never run in a terminal, and a remote window never runs one. Gitbox opens a detected desktop app on the clone's folder when the row's launch mode for the OS is `folder`, and otherwise opens it or brings it to the front.
 
 Each detection column holds backticked tokens, and a token with the wrong shape is ignored:
 

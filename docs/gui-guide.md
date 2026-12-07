@@ -393,7 +393,7 @@ If Gitbox cannot repair an adopted clone's settings, **Needs attention** says wh
 
 ## Clone actions
 
-A cloned row has three launch buttons: the default AI harness ([AI tools manager](customizing.md#the-ai-tools-manager)), the first editor and the default terminal profile. Its ⋯ menu holds:
+A cloned row has three launch buttons: the default AI harness ([AI tools manager](customizing.md#the-ai-tools-manager)), the first editor and the default terminal profile. The AI button and the **Open with** entries include [AI desktop apps](customizing.md#ai-desktop-apps): one that cannot take a folder opens or comes to the front, and a notice says the folder was not passed. Its ⋯ menu holds:
 
 1. **Open**: **Navigate to repo**, **Reveal in Finder** (**Reveal in Explorer** on Windows, **Reveal in files** on Linux) and **Copy path**, which puts the clone's full path on the clipboard and confirms it in the status bar. On a remote host it copies the path on that host. A row not cloned yet has no **Copy path**.
 2. **Open with**: every harness and editor, the default terminal profile and the preferred ones. The row button's tool carries a **default** tag. On a row not cloned yet, these entries say to clone first.

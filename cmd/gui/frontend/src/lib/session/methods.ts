@@ -15,7 +15,6 @@ export const SESSION_METHODS = [
   'AdoptFirstProject',
   'BeginStatus',
   'ChangeCredentialType',
-  'CheckGitHubCLIAccount',
   'CheckGlobalGCMConfig',
   'CheckGlobalGitignore',
   'CheckGlobalIdentity',

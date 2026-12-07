@@ -1191,7 +1191,7 @@ func (a *App) SaveAIHarnessesDTO(entries []config.AIHarnessEntry) error {
 
 // validAIHarnesses checks and copies a list from the window: every entry has
 // a name and a command, names are unique, the source is one the sync writes,
-// and no text carries control characters. The copy keeps a single default.
+// the kind is "" or "desktop", and no text carries control characters. The copy keeps a single default.
 func validAIHarnesses(entries []config.AIHarnessEntry) ([]config.AIHarnessEntry, error) {
 	out := make([]config.AIHarnessEntry, 0, len(entries))
 	seen := make(map[string]bool, len(entries))
@@ -1206,6 +1206,8 @@ func validAIHarnesses(entries []config.AIHarnessEntry) ([]config.AIHarnessEntry,
 		case seen[strings.ToLower(h.Name)]:
 			return nil, errAIToolDuplicateName
 		case h.Source != "" && h.Source != harness.SourceDetected && h.Source != harness.SourceUser:
+			return nil, errAIToolInvalid
+		case h.Kind != "" && h.Kind != config.AIHarnessKindDesktop:
 			return nil, errAIToolInvalid
 		case hasControl(h.Name) || hasControl(h.Command):
 			return nil, errAIToolInvalid

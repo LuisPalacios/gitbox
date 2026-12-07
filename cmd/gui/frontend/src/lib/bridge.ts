@@ -17,7 +17,7 @@ import type { StoreBundle } from './session/bundle';
 import { SESSION_METHODS, SESSION_WINDOW_METHODS } from './session/methods';
 import type { SessionMethod, SessionWindowMethod } from './session/methods';
 
-import type { AIHarnessInfo, GitHubCLICheck, HarnessProfileTarget } from './types';
+import type { AIHarnessInfo, HarnessProfileTarget } from './types';
 import type { CredentialFinding, StartupSnapshot, ConfigDTO, CollapsedState, StatusResult, CredentialStatus, OrphanRepoDTO, ReconcileDTO, AccountDeletionImpactDTO, ConfigRepairResult, ConfigBackupInfo, PRSettingsDTO, RootDTO, RemoveRootDTO, TerminalAppInfo, ShellInfo, TerminalProfileInfo } from './types';
 
 import type { AgentReport } from './sshAgent';
@@ -99,8 +99,10 @@ const callsOf = (app: Bindings) => ({
   // accountKey is the folder's account: its harness profile sets the
   // harness's config folder variable (#520). '' launches without one.
   openInAIHarness: (accountKey: string, path: string, command: string, args: string[]): Promise<void> => app.OpenInAIHarness(accountKey, path, command, args),
-  // The GitHub CLI check of #520, on the host that holds the clones.
-  checkGitHubCLIAccount: (accountKey: string): Promise<GitHubCLICheck> => app.CheckGitHubCLIAccount(accountKey) as Promise<GitHubCLICheck>,
+  // An AI desktop app of this computer, on path or, with path '', on the
+  // account's folder (#612). folderPassed is false when the app was only
+  // opened or brought to the front.
+  openInAIDesktopApp: (accountKey: string, path: string, name: string): Promise<{ folderPassed: boolean }> => app.OpenInAIDesktopApp(accountKey, path, name),
   // The catalog harnesses that take a per-account config folder (#520).
   harnessProfileTargets: (): Promise<HarnessProfileTarget[]> => app.HarnessProfileTargets() as Promise<HarnessProfileTarget[]>,
   openAccountFolder: (accountKey: string): Promise<void> => app.OpenAccountFolder(accountKey),

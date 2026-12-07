@@ -56,7 +56,6 @@ var servedMethods = []string{
 	"AdoptFirstProject",
 	"BeginStatus",
 	"ChangeCredentialType",
-	"CheckGitHubCLIAccount",
 	"CheckGlobalGCMConfig",
 	"CheckGlobalGitignore",
 	"CheckGlobalIdentity",
