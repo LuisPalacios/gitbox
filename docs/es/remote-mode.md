@@ -24,7 +24,7 @@ Host my-server
 
 ## Gestionar equipos remotos
 
-Elige **Gestionar equipos remotos…** en el menú **+** que sigue a las pestañas, o en el selector de host junto al título. La página **Equipos remotos** se abre bajo **Este ordenador** en la ventana principal, también cuando se elige desde una sesión remota o una ventana remota independiente. **Volver** o **Esc** regresan al panel principal. `GitboxApp --remotes-window` abre la misma página al arrancar. Las preferencias no guardan ninguna lista de hosts; su sección **Equipo {host}** pertenece al host que está en pantalla.
+Elige **Gestionar equipos remotos…** en el menú **+** que sigue a las pestañas, o en el selector de host junto al título. La página **Equipos remotos** se abre bajo **Este ordenador** en la ventana principal, también cuando se elige desde una sesión remota o una ventana remota independiente. **Volver** o **Esc** regresan al panel principal. `GitboxApp --remotes-window` abre la misma página al arrancar. Las preferencias no guardan ninguna lista de hosts; su sección **Equipo {host}** pertenece al host que está en pantalla. En la pestaña de un host, la cabecera de las preferencias toma el color de las ventanas remotas y su título dice **Preferencias de {host}**, así nunca las confundo con las de este ordenador.
 
 ![La página Equipos remotos anotada: añadir un host con autocompletado del alias y carpeta del servidor, la lista de hosts y sus detalles, Conectar, Editor, Color de las ventanas remotas y el menú contextual con Desinstalar el servidor de gitbox… y Quitar de esta lista.](../../assets/es/annotated-remote.png)
 
@@ -43,7 +43,7 @@ Al seleccionar un host se muestran su sistema, la versión del servidor de Gitbo
 
 ### Color de las ventanas remotas
 
-**Color de las ventanas remotas** tiñe la barra lateral, la franja sobre el contenido, la pestaña seleccionada y la insignia del alias de cada sesión remota. Elige azul (el valor por defecto), verde azulado, violeta, ámbar, rosa o verde, o **Volver al azul**. Las sesiones abiertas cambian en menos de un segundo, sin reconectar. El color se queda en este ordenador como `remote_tint`.
+**Color de las ventanas remotas** tiñe la barra lateral, la franja sobre el contenido, la pestaña seleccionada, la insignia del alias y la cabecera de las preferencias de cada sesión remota. Elige azul (el valor por defecto), verde azulado, violeta, ámbar, rosa o verde, o **Volver al azul**. Las sesiones abiertas cambian en menos de un segundo, sin reconectar. El color se queda en este ordenador como `remote_tint`.
 
 ## Conectar
 
