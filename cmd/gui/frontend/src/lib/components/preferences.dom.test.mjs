@@ -185,6 +185,46 @@ test('the session section names the host of a remote session', async (t) => {
   assert.equal(indexEntry(), 'This computer')
 })
 
+// #618: a remote session's Preferences say whose they are at a glance.
+test('the header takes the tint and names the host only in a remote session', async (t) => {
+  const ui = await mount(t)
+  const { PreferencesPage, render, screen, tick, activeSession, createStoreBundle, REMOTE_CAPABILITIES, get, applyTint } = ui
+  ui.fakeBridge(ui.window, backend())
+  const root = ui.window.document.documentElement
+  const local = get(activeSession)
+  const remote = createStoreBundle('remote:fixture')
+  remote.capabilities.set(REMOTE_CAPABILITIES)
+  remote.remoteTextHost.set('fixture')
+  render(PreferencesPage, { props: prefsProps() })
+  await settled(ui)
+  const head = () => ui.window.document.querySelector('.prefs-head')
+  // jsdom resolves no var() and its CSS parser stops short of the bundled
+  // sheet, so the test reads the rule that fills the header with the
+  // tint's solid shade from the style text and asks whether it applies.
+  const css = [...ui.window.document.querySelectorAll('style')].map((s) => s.textContent).join('\n')
+  const tinted = css.match(/(html\[data-remote-tint\] \.prefs-head\.remote[\w.-]*)\s*\{[^}]*background: var\(--tint-chip-bg\)/)
+  assert.ok(tinted, 'a rule fills the remote header with the tint')
+  const painted = () => head().matches(tinted[1])
+  assert.ok(screen.getByRole('heading', { level: 2, name: 'Preferences' }))
+  assert.equal(head().classList.contains('remote'), false, 'the local session keeps the plain header')
+  assert.equal(painted(), false)
+
+  activeSession.set(remote)
+  applyTint(root, '#14b8a6', 'light')
+  t.after(() => applyTint(root, null, 'light'))
+  await tick()
+  assert.ok(screen.getByRole('heading', { level: 2, name: 'Preferences of fixture' }))
+  assert.equal(head().classList.contains('remote'), true)
+  assert.equal(painted(), true, 'the header takes the tint')
+
+  activeSession.set(local)
+  applyTint(root, null, 'light')
+  await tick()
+  assert.ok(screen.getByRole('heading', { level: 2, name: 'Preferences' }))
+  assert.equal(head().classList.contains('remote'), false)
+  assert.equal(painted(), false, 'back on this computer the header is plain again')
+})
+
 test('System check is a page with Export diagnostics and Check again in its header', async (t) => {
   const ui = await mount(t)
   const { PreferencesPage, render, screen, fireEvent, waitFor, within } = ui

@@ -4,12 +4,13 @@
   // the options, inline help on each option, and System check as a page of
   // Tools › Diagnostics. General holds the app's own preferences; the
   // session section, "This computer" or the host on screen, those of the
-  // config the session manages (#384).
+  // config the session manages (#384). In a remote session the header
+  // takes the host's tint and its title names the host (#618).
   import { onMount, tick } from 'svelte';
   import { get } from 'svelte/store';
   import { bridge, settingsSaveFailed, bridgeFor, SESSION_VIEWS, reloadFreshness } from '../../bridge';
   import type { SessionView, ViewModeInfo, CloneLayout } from '../../bridge';
-  import { activeSession, configStore, prSettings, remoteHost, capabilities } from '../../stores';
+  import { activeSession, configStore, prSettings, remoteHost, remoteTextHost, capabilities } from '../../stores';
   import { t } from '../../i18n';
   import { ro, remoteOff } from '../../ro';
   import { unavailableOff, terminalsOff, aiToolsOff } from '../../remotehost';
@@ -187,9 +188,9 @@
 
 <!-- svelte-ignore a11y-no-static-element-interactions -->
 <div class="prefs" on:keydown={onKey}>
-  <header class="prefs-head">
+  <header class="prefs-head" class:remote={!!$remoteTextHost}>
     <button type="button" class="prefs-back" on:click={onClose}><span aria-hidden="true">←</span> {$t('prefs.back')}</button>
-    <h2 class="prefs-title">{$t('prefs.title')}</h2>
+    <h2 class="prefs-title">{$t('prefs.heading')}</h2>
     <input class="prefs-search" type="search" bind:value={query} on:input={() => { page = 'options'; }}
       placeholder={$t('prefs.search')} aria-label={$t('prefs.search')} />
   </header>
@@ -397,6 +398,19 @@
     user-select: text; -webkit-user-select: text;
   }
   .prefs-search:focus { outline: 1px solid var(--text-muted); }
+  /* A remote session's header (#618) takes the solid shade of its tint,
+     like the band above it, the selected tab and the alias badge (#331):
+     the --tint-* colors App.svelte sets on <html>, whose text reads at
+     4.5:1. Until the tint arrives the header keeps the neutral look and
+     only the title names the host. */
+  :global(html[data-remote-tint]) .prefs-head.remote {
+    padding-top: 10px; background: var(--tint-chip-bg); border-bottom-color: var(--tint-chip-bg);
+  }
+  :global(html[data-remote-tint]) .prefs-head.remote .prefs-title { color: var(--tint-chip-fg); }
+  :global(html[data-remote-tint]) .prefs-head.remote .prefs-back { color: var(--tint-chip-fg); border-color: var(--tint-chip-fg2); }
+  :global(html[data-remote-tint]) .prefs-head.remote .prefs-back:hover { background: var(--tint-chip-hover); }
+  :global(html[data-remote-tint]) .prefs-head.remote .prefs-search { border-color: var(--tint-chip-bg); }
+  :global(html[data-remote-tint]) .prefs-head.remote .prefs-search:focus { outline-color: var(--tint-chip-fg); }
   .prefs-body { flex: 1; min-height: 0; display: flex; }
   .prefs-index {
     width: 180px; flex-shrink: 0; overflow-y: auto; padding: 12px 8px 12px 16px;

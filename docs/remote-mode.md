@@ -24,7 +24,7 @@ Host my-server
 
 ## Managing remote hosts
 
-Choose **Manage remote hosts…** in the **+** menu after the tabs, or in the host switcher next to the title. The **Remote hosts** page opens under **This computer** in the main window, also when chosen from a remote session or a standalone remote window. **Back** or **Esc** returns to the dashboard. `GitboxApp --remotes-window` opens the same page at startup. Preferences hold no host list; their **Host {host}** section belongs to the host on screen.
+Choose **Manage remote hosts…** in the **+** menu after the tabs, or in the host switcher next to the title. The **Remote hosts** page opens under **This computer** in the main window, also when chosen from a remote session or a standalone remote window. **Back** or **Esc** returns to the dashboard. `GitboxApp --remotes-window` opens the same page at startup. Preferences hold no host list; their **Host {host}** section belongs to the host on screen. In a host's tab, the Preferences header takes the remote window color and its title reads **Preferences of {host}**, so I never mistake them for this computer's.
 
 ![The Remote hosts page annotated: Add a host with alias completion and server folder, the host list and its details, Connect, Editor, Remote window color, and the context menu with Uninstall the gitbox server… and Remove from this list.](../assets/annotated-remote.png)
 
@@ -43,7 +43,7 @@ Selecting a host shows its system, Gitbox server version and last connection.
 
 ### Remote window color
 
-**Remote window color** tints the sidebar, the band over the content, the selected tab and the alias badge of every remote session. Pick blue (the default), teal, violet, amber, rose or green, or **Reset to blue**. Open sessions change within a second, without reconnecting. The color stays on this computer as `remote_tint`.
+**Remote window color** tints the sidebar, the band over the content, the selected tab, the alias badge and the Preferences header of every remote session. Pick blue (the default), teal, violet, amber, rose or green, or **Reset to blue**. Open sessions change within a second, without reconnecting. The color stays on this computer as `remote_tint`.
 
 ## Connecting
 

@@ -56,3 +56,5 @@ export { compactRows } from '../compact'
 // The History's version detail preference (#574).
 export { historyDetail, setHistoryDetailSaver, DETAIL_DOCK_KEY } from '../historydetail'
 export { writable } from 'svelte/store'
+// The remote tint App.svelte paints on <html> (#331, #618).
+export { applyTint } from '../tint'
