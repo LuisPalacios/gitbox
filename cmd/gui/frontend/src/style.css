@@ -156,7 +156,8 @@ body {
      (lib/contrast.test.mjs). Dim is for lines, glyphs and disabled text. */
   --text-primary: #fafafa; --text-secondary: #b4b4bd; --text-muted: #9a9aa5; --text-dim: #71717a;
   --text-repo: #f4f4f5; --text-workspace: #4493f8;
-  --logo-dark: #4abdd4; --logo-light: #7cd9ec;
+  --logo-light: #7cd9ec;
+  --logo-tile-from: #1d91c0; --logo-tile-to: #20439c;
   --ring-bg: #27272a; --ring-accent: #3fb950; --overlay: rgba(0,0,0,0.6);
   /* The marker of the open clone and the open version: solid where the
      keyboard is, soft in the other panel. */
@@ -193,7 +194,8 @@ body {
   --border: #e4e4e7; --border-hover: #d4d4d8;
   --text-primary: #18181b; --text-secondary: #52525b; --text-muted: #63636b; --text-dim: #a1a1aa;
   --text-repo: #18181b; --text-workspace: #0969da;
-  --logo-dark: #1c5566; --logo-light: #2e9fc0;
+  --logo-light: #2e9fc0;
+  --logo-tile-from: #4dc1f0; --logo-tile-to: #5073cc;
   --ring-bg: #e4e4e7; --ring-accent: #1a7f37; --overlay: rgba(0,0,0,0.3);
   --marker: var(--state-accent); --marker-soft: rgba(var(--state-accent-rgb), 0.45);
   --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);

@@ -106,7 +106,7 @@
   span.logo-btn { cursor: default; }
   button.logo-btn:hover { background: var(--bg-hover); }
   .logo-btn:focus-visible { outline: 1px solid var(--border-hover); outline-offset: 1px; }
-  .brand :global(.logo-svg) { width: 32px; height: 32px; }
+  .brand :global(.logo-svg) { width: 28px; height: 28px; }
   .title { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
   .topbar-status { min-width: 0; }
   .topbar-status:empty { display: none; }
