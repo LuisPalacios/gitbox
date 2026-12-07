@@ -19,7 +19,6 @@ var execAllowed = map[string]string{
 	"pkg/doctor/doctor.go":       "probes external tools, including candidate git binaries, for their version",
 	"pkg/credential/validate.go": "runs ssh and ssh-keygen",
 	"pkg/credential/agent.go":    "lists the ssh agent's key fingerprints with ssh-add",
-	"pkg/ghcli/ghcli.go":         "reads the GitHub CLI's active account with gh config get, and nothing else",
 	"pkg/update/relaunch.go":     "relaunches the app after an update",
 	"cmd/gui/app.go":             "opens files and folders with the system and launches editors",
 	"cmd/gui/profiles.go":        "launches terminals and shells",

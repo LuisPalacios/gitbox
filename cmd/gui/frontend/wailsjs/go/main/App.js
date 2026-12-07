@@ -50,10 +50,6 @@ export function ChangeCredentialType(arg1, arg2, arg3) {
   return window['go']['main']['App']['ChangeCredentialType'](arg1, arg2, arg3);
 }
 
-export function CheckGitHubCLIAccount(arg1) {
-  return window['go']['main']['App']['CheckGitHubCLIAccount'](arg1);
-}
-
 export function CheckGlobalGCMConfig() {
   return window['go']['main']['App']['CheckGlobalGCMConfig']();
 }

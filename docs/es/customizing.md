@@ -144,7 +144,7 @@ Gitbox también detecta las apps de escritorio de IA de su catálogo, como Claud
 - Carpeta: la app se abre en la carpeta del clon, del worktree o de la cuenta. ChatGPT en Windows funciona así.
 - Abrir: la app se abre, o pasa al frente si ya estaba abierta, y un aviso breve dice que la carpeta no se ha pasado. Elijo la carpeta dentro de la app. Claude Desktop en todos los sistemas y ChatGPT en macOS funcionan así.
 
-En Windows Gitbox inicia la app por su entrada de paquete con `explorer.exe`, en macOS con `open`, y en Linux con `gtk-launch`, o `gio launch` sobre el archivo `.desktop` detectado cuando falta `gtk-launch`. Un lanzamiento fallido muestra el aviso de error habitual. Las carpetas de harness por cuenta no se aplican a las apps de escritorio, y la comprobación de la CLI de GitHub no se ejecuta después del lanzamiento: la app conserva su propio entorno. Las apps de escritorio solo se ejecutan en este ordenador: la pestaña o la ventana de un host remoto no las lista.
+En Windows Gitbox inicia la app por su entrada de paquete con `explorer.exe`, en macOS con `open`, y en Linux con `gtk-launch`, o `gio launch` sobre el archivo `.desktop` detectado cuando falta `gtk-launch`. Un lanzamiento fallido muestra el aviso de error habitual. Las carpetas de harness por cuenta no se aplican a las apps de escritorio. Las apps de escritorio solo se ejecutan en este ordenador: la pestaña o la ventana de un host remoto no las lista.
 
 ### Carpetas de harness por cuenta
 
@@ -154,11 +154,9 @@ El editor rechaza una ruta relativa o un archivo. Una carpeta que todavía no ex
 
 ## Cuenta de la CLI de GitHub
 
-Un clon hace commit y push como su cuenta, pero la CLI de GitHub (`gh`) mantiene una cuenta activa por host para todas las carpetas. Después de que un perfil de terminal o un harness de IA se abra en un clon o una carpeta de una cuenta de GitHub, Gitbox lee la cuenta activa con `gh config get --host <host> user`. Cuando es otra cuenta, el lanzamiento se abre igualmente y un aviso en la barra de estado la nombra. **Ver detalle** muestra `gh auth switch --hostname <host> --user <username>` con **Copiar**, y el aviso sigue hasta que lo cierras. Gitbox nunca ejecuta ese comando ni ningún comando `gh auth`, y nunca lee ni guarda un token de `gh`. No aparece nada cuando falta `gh`, no tiene sesión para el host o ya actúa como la cuenta, con cualquier combinación de mayúsculas y minúsculas.
+Gitbox nunca ejecuta la CLI de GitHub (`gh`) ni comprueba con qué cuenta actúa. `gh` mantiene una cuenta activa por host para todas las carpetas, así que un terminal o un harness abierto desde un clon usa esa cuenta, que puede no ser la del clon. Cada herramienta es responsable de comprobarla.
 
-`GH_TOKEN` y `GITHUB_TOKEN` sustituyen la cuenta activa dentro de `gh`, y la comprobación no los ve, así que con cualquiera de ellos definido su aviso puede no coincidir con lo que hace `gh`.
-
-La cuenta activa cambia a la vez para todos los terminales y sesiones de agente cada vez que uno de ellos ejecuta `gh auth switch`. Un agente que trabaja en un clon de otra cuenta puede hacer que el aviso vuelva así. Para actuar como una cuenta en un solo comando sin cambiar la activa, le paso a ese comando el token de la cuenta: `GH_TOKEN="$(gh auth token --hostname <host> --user <username>)" gh pr create`. El token vive solo en el entorno de ese comando, y la cuenta activa que lee el aviso sigue como estaba.
+Para actuar como una cuenta en un solo comando sin cambiar la activa, le paso a ese comando el token de la cuenta: `GH_TOKEN="$(gh auth token --hostname <host> --user <username>)" gh pr create`. El token vive solo en el entorno de ese comando.
 
 ## Workspaces de VS Code y contenedores multi-repo
 

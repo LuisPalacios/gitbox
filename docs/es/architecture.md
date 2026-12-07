@@ -67,7 +67,6 @@ La reconciliación es su contrapartida en disco. `pkg/reconcile` vuelve a leer q
 | `pkg/terminals` | Catálogo de terminales y shells por sistema operativo, detección, perfiles, emparejamiento de perfiles de Windows Terminal y WezTerm. |
 | `pkg/launch` | Plantillas de argumentos para lanzar un perfil y envolver un harness de IA en un shell. |
 | `pkg/harness` | El catálogo integrado de harnesses de IA que guía la detección de herramientas de línea de comandos y de apps de escritorio de IA, y las carpetas de harness por cuenta. |
-| `pkg/ghcli` | La cuenta activa de la CLI de GitHub para un host, leída solo con `gh config get --host <host> user`. |
 | `pkg/i18n` | Normaliza los códigos de idioma a `en` o `es`. |
 | `pkg/pathkey` | Comparación de rutas con las reglas de mayúsculas y minúsculas de cada sistema de ficheros, conservando la grafía guardada. |
 | `pkg/usererr` | `UserError`, la única forma de error que puede salir del proceso. |

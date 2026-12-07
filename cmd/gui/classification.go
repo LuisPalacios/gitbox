@@ -54,7 +54,6 @@ var methodClass = map[string]methodInfo{
 	"ApplyUpdate":              {classLocal, "P1a", false},
 	"BeginStatus":              {classRemote, "P4", false},
 	"ChangeCredentialType":     {classRemote, "P5b", true},
-	"CheckGitHubCLIAccount":    {classRemote, "#520", false},
 	"CheckGlobalGCMConfig":     {classRemote, "P4", false},
 	"CheckGlobalGitignore":     {classRemote, "P4", false},
 	"CheckGlobalIdentity":      {classRemote, "P4", false},

@@ -60,7 +60,6 @@
   import { fade } from 'svelte/transition';
   import { bridge } from '../bridge';
   import { openRepoExternal } from '../external';
-  import { launchWithGitHubCLICheck } from '../ghcheck';
   import { pushNotice, errorText } from '../notices';
   import { copyPath } from '../copypath';
   import { repoStates, prSettings, prsByAccount, lookupPRSummary, sources, accounts, workspaceMembers, workspaceUnknown, workspaceDiagnostics, themeStore } from '../stores';
@@ -197,7 +196,7 @@
   async function openRepoProfile(repoKey: string, profileID: string) {
     const path = requireRepoPath(repoKey, $t('notice.openTerminal'));
     if (path) {
-      try { await launchWithGitHubCLICheck(rowAccountKey, () => bridge.openProfile(path, profileID)); }
+      try { await bridge.openProfile(path, profileID); }
       catch (e) { pushNotice('error', $t('notice.openTerminalFailed'), [errorText(e)]); }
     }
     closeActionMenu();

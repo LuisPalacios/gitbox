@@ -67,7 +67,6 @@ Reconcile is the counterpart on disk. `pkg/reconcile` reads back which clones ex
 | `pkg/terminals` | Per-OS terminal and shell catalog, detection, profiles, Windows Terminal and WezTerm profile matching. |
 | `pkg/launch` | Argument templates for launching a profile, and wrapping an AI harness in a shell. |
 | `pkg/harness` | The embedded AI harness catalog that drives detection of command-line tools and AI desktop apps, and the per-account harness folders. |
-| `pkg/ghcli` | The GitHub CLI's active account for a host, read only with `gh config get --host <host> user`. |
 | `pkg/i18n` | Normalizes language codes to `en` or `es`. |
 | `pkg/pathkey` | Path comparison under each filesystem's case rules, keeping the stored spelling. |
 | `pkg/usererr` | `UserError`, the one error shape allowed to leave the process. |

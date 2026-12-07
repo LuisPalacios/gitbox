@@ -120,7 +120,6 @@ SetRepoContainer - Mark a repository as containing other clone folders.
 SetRepoWorkspace - Select the workspace file to open for a container.
 
 # Launchers and terminal manager
-CheckGitHubCLIAccount - Compare the GitHub CLI's active account on the host with an account's username.
 HarnessProfileTargets - List the AI harnesses that take a per-account configuration folder.
 MissingModernTerminal - Decide whether to show the Windows Terminal notice.
 OpenAccountFolder - Reveal an account's clone directory in the file manager.

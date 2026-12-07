@@ -4,7 +4,6 @@
   // clone's account. A worktree whose folder is gone shows its path only.
   import { fade } from 'svelte/transition';
   import { bridge } from '../bridge';
-  import { launchWithGitHubCLICheck } from '../ghcheck';
   import { pushNotice, errorText } from '../notices';
   import { copyPath } from '../copypath';
   import { remoteHost, themeStore } from '../stores';
@@ -68,7 +67,7 @@
   async function openProfile(profileID: string) {
     closeActionMenu();
     const path = w.path;
-    try { await launchWithGitHubCLICheck(accountKey, () => bridge.openProfile(path, profileID)); }
+    try { await bridge.openProfile(path, profileID); }
     catch (e) { pushNotice('error', $t('notice.openTerminalFailed'), [errorText(e)]); }
   }
 

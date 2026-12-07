@@ -7,7 +7,6 @@
   import { bridge } from '../bridge';
   import type { CallName } from '../bridge';
   import { openAccountExternal } from '../external';
-  import { launchWithGitHubCLICheck } from '../ghcheck';
   import { openAITool } from '../ailaunch';
   import { pushNotice, errorText } from '../notices';
   import { accounts } from '../stores';
@@ -45,7 +44,7 @@
   }
 
   async function openAccountProfile(profileID: string) {
-    try { await launchWithGitHubCLICheck(accountKey, () => bridge.openAccountProfile(accountKey, profileID)); }
+    try { await bridge.openAccountProfile(accountKey, profileID); }
     catch (e) { pushNotice('error', $t('notice.openTerminalFailed'), [errorText(e)]); }
     closeAccountMenu();
   }

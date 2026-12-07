@@ -17,7 +17,7 @@ import type { StoreBundle } from './session/bundle';
 import { SESSION_METHODS, SESSION_WINDOW_METHODS } from './session/methods';
 import type { SessionMethod, SessionWindowMethod } from './session/methods';
 
-import type { AIHarnessInfo, GitHubCLICheck, HarnessProfileTarget } from './types';
+import type { AIHarnessInfo, HarnessProfileTarget } from './types';
 import type { CredentialFinding, StartupSnapshot, ConfigDTO, CollapsedState, StatusResult, CredentialStatus, OrphanRepoDTO, ReconcileDTO, AccountDeletionImpactDTO, ConfigRepairResult, ConfigBackupInfo, PRSettingsDTO, RootDTO, RemoveRootDTO, TerminalAppInfo, ShellInfo, TerminalProfileInfo } from './types';
 
 import type { AgentReport } from './sshAgent';
@@ -103,8 +103,6 @@ const callsOf = (app: Bindings) => ({
   // account's folder (#612). folderPassed is false when the app was only
   // opened or brought to the front.
   openInAIDesktopApp: (accountKey: string, path: string, name: string): Promise<{ folderPassed: boolean }> => app.OpenInAIDesktopApp(accountKey, path, name),
-  // The GitHub CLI check of #520, on the host that holds the clones.
-  checkGitHubCLIAccount: (accountKey: string): Promise<GitHubCLICheck> => app.CheckGitHubCLIAccount(accountKey) as Promise<GitHubCLICheck>,
   // The catalog harnesses that take a per-account config folder (#520).
   harnessProfileTargets: (): Promise<HarnessProfileTarget[]> => app.HarnessProfileTargets() as Promise<HarnessProfileTarget[]>,
   openAccountFolder: (accountKey: string): Promise<void> => app.OpenAccountFolder(accountKey),

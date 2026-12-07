@@ -1,8 +1,7 @@
 // Session status notices: what a finished operation did or why an action
 // failed. Info and success notices dismiss themselves after a few seconds;
 // warnings and errors stay until I dismiss them. A warning is for something
-// that worked but needs my attention, such as a launch whose GitHub CLI
-// acts as another account (#520).
+// that worked but needs my attention.
 //
 // Each session keeps its own list (#381): createNotices makes one. Kept
 // free of runtime imports so lib/notices.test.mjs can load it on its own:

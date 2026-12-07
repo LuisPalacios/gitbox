@@ -36,7 +36,7 @@ test('I let info and success notices go on their own, and keep warnings and erro
     n.pushNotice('success', 'Fetch finished');
     n.pushNotice('info', 'Nothing new');
     const err = n.pushNotice('error', 'Pull failed');
-    const warn = n.pushNotice('warning', 'GitHub CLI acts as another account', ['gh auth switch --hostname github.com --user alice']);
+    const warn = n.pushNotice('warning', 'Pushed with a warning', ['The remote printed a notice']);
     mock.timers.tick(n.AUTO_DISMISS_MS - 1);
     assert.equal(current(n).length, 4);
     mock.timers.tick(1);

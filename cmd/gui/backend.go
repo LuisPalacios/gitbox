@@ -101,9 +101,6 @@ type Backend interface {
 	// OpenAccountProfile and OpenAccountInAIHarness of a remote window use
 	// it (backendOnlyClass).
 	AccountFolder(accountKey string) (string, error)
-	// CheckGitHubCLIAccount runs the GitHub CLI check of #520 on the host
-	// that holds the account's clones.
-	CheckGitHubCLIAccount(accountKey string) (GitHubCLICheck, error)
 	OpenAccountFolder(accountKey string) error
 	OpenAccountInAIHarness(accountKey string, command string, args []string) error
 	OpenAccountInApp(accountKey string, command string) error
@@ -292,9 +289,6 @@ func (b localBackend) ValidateRemotePath(p string) RemotePathDTO { return valida
 func (b localBackend) ListRoots() []RootDTO                      { return b.s.listRootsLocal() }
 func (b localBackend) AccountFolder(accountKey string) (string, error) {
 	return b.s.accountFolderLocal(accountKey)
-}
-func (b localBackend) CheckGitHubCLIAccount(accountKey string) (GitHubCLICheck, error) {
-	return b.s.checkGitHubCLIAccountLocal(accountKey)
 }
 func (b localBackend) OpenAccountFolder(accountKey string) error {
 	return b.s.openAccountFolderLocal(accountKey)

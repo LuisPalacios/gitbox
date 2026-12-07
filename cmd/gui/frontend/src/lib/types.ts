@@ -107,13 +107,6 @@ export interface ConfigDTO {
   harnessProfileIssues?: Record<string, Record<string, 'missing' | 'invalid'>>;
 }
 
-/** The GitHub CLI check of a launch (mirror cmd/gui GitHubCLICheck, #520): names only. */
-export interface GitHubCLICheck {
-  host?: string;
-  active?: string;
-  username?: string;
-  mismatch: boolean;
-}
 
 /** A catalog harness that takes a per-account config folder (mirror cmd/gui HarnessProfileTarget). */
 export interface HarnessProfileTarget {
