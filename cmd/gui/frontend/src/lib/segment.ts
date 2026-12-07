@@ -41,15 +41,15 @@ export interface Segment {
   // The state's own word follows the pill (conflict, error, upstream gone).
   word: boolean;
   symbols: SegmentSymbol[];
-  // The one glyph the pill keeps in the narrowest list.
-  glyph: string;
+  // The one UI icon the pill keeps in the narrowest list.
+  icon: string;
 }
 
-// The single glyph of a segment in the narrowest list, by its colour: the
+// The single UI icon of a segment in the narrowest list, by its colour: the
 // prompt's own symbols, and the row dot's shape for the other states.
-export const STATE_GLYPH: Record<string, string> = {
-  clean: '≡', behind: '↓', ahead: '↑', dirty: '✎', diverged: '⚠',
-  'no upstream': '~', conflict: '⚡', error: '✕', 'upstream gone': '⊗',
+export const STATE_ICON: Record<string, string> = {
+  clean: 'equals', behind: 'arrow-down', ahead: 'arrow-up', dirty: 'pencil', diverged: 'warning',
+  'no upstream': 'status-tilde', conflict: 'bolt', error: 'x', 'upstream gone': 'status-gone',
 };
 
 export const BRANCH_MAX = 25;
@@ -106,18 +106,6 @@ export function segmentOf(state: SegmentState | undefined): Segment | null {
   return {
     label: detached ? name : shortBranch(name), name, detached, upstream,
     ahead, behind, modified, untracked, sync, colour, word: WORDED.has(status), symbols,
-    glyph: STATE_GLYPH[colour],
+    icon: STATE_ICON[colour],
   };
-}
-
-// The pill's text without its marks, as a screen reader and the tests read
-// it: "main ↑1 ↓2 ~3 ?4", "main ≡".
-export function segmentText(seg: Segment, detachedWord: string): string {
-  const parts = [seg.label || detachedWord];
-  if (seg.ahead > 0) parts.push(`↑${seg.ahead}`);
-  if (seg.behind > 0) parts.push(`↓${seg.behind}`);
-  if (seg.sync) parts.push('≡');
-  if (seg.modified > 0) parts.push(`~${seg.modified}`);
-  if (seg.untracked > 0) parts.push(`?${seg.untracked}`);
-  return parts.join(' ');
 }

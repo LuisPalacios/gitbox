@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { mount } from '../testing/mount.mjs'
+import { iconText, hintKeys } from '../testing/icons.mjs'
 
 // The right side of a clone row (#569): one block of PR badges, the status
 // segment, Pull or Clone and the launcher group, with a light hover help.
@@ -39,7 +40,8 @@ async function rowUI(t, { provider = 'github' } = {}) {
 const pill = (row) => {
   const seg = row.querySelector('.seg').cloneNode(true)
   seg.querySelector('.seg-glyph')?.remove()
-  return seg.textContent.replace(/[☁︎]/g, '').replace(/\s+/g, ' ').trim()
+  seg.querySelector('.seg-mark')?.remove()
+  return iconText(seg).replace(/\s+/g, ' ').trim()
 }
 const colourOf = (row) => row.querySelector('.seg').style.color
 // The palette value as the DOM normalizes it.
@@ -48,16 +50,16 @@ const css = (ui, value) => Object.assign(ui.window.document.createElement('i').s
 test('the segment reads like a prompt, in one colour from the status palette of each theme', async (t) => {
   const { ui, show } = await rowUI(t)
   const cases = [
-    [{ status: 'clean' }, '( main ≡ )', 'clean'],
-    [{ status: 'behind', behind: 3 }, '( main ↓3 )', 'behind'],
-    [{ status: 'ahead', ahead: 2 }, '( main ↑2 )', 'ahead'],
-    [{ status: 'diverged', ahead: 1, behind: 2 }, '( main ↑1 ↓2 )', 'diverged'],
-    [{ status: 'dirty', ahead: 1, behind: 2, modified: 2, untracked: 1 }, '( main ↑1 ↓2 ✎~2?1 )', 'dirty'],
+    [{ status: 'clean' }, '( main [equals] )', 'clean'],
+    [{ status: 'behind', behind: 3 }, '( main [arrow-down]3 )', 'behind'],
+    [{ status: 'ahead', ahead: 2 }, '( main [arrow-up]2 )', 'ahead'],
+    [{ status: 'diverged', ahead: 1, behind: 2 }, '( main [arrow-up]1 [arrow-down]2 )', 'diverged'],
+    [{ status: 'dirty', ahead: 1, behind: 2, modified: 2, untracked: 1 }, '( main [arrow-up]1 [arrow-down]2 [pencil]~2?1 )', 'dirty'],
     [{ status: 'no upstream', branch: 'spike', isDefault: false }, '( spike )', 'no upstream'],
-    [{ status: 'dirty', branch: 'spike', isDefault: false, noUpstream: true, modified: 2 }, '( spike ✎~2 )', 'dirty'],
+    [{ status: 'dirty', branch: 'spike', isDefault: false, noUpstream: true, modified: 2 }, '( spike [pencil]~2 )', 'dirty'],
     [{ status: 'no upstream', branch: '(detached)', head: '1a2b3c4', isDefault: undefined }, '( 1a2b3c4 )', 'no upstream'],
     [{ status: 'no upstream', branch: '(detached)', isDefault: undefined }, '( detached )', 'no upstream'],
-    [{ status: 'clean', branch: 'feature/a-really-long-branch-name' }, '( feature/a-really-long-br… ≡ )', 'clean'],
+    [{ status: 'clean', branch: 'feature/a-really-long-branch-name' }, '( feature/a-really-long-br… [equals] )', 'clean'],
   ]
   for (const theme of ['dark', 'light']) {
     ui.themeStore.set(theme)
@@ -86,14 +88,14 @@ test('a provider without a logo gets a small cloud as its upstream mark', async 
   const { show } = await rowUI(t, { provider: 'unknown-forge' })
   const mark = show({ status: 'clean' }).querySelector('.seg-mark')
   assert.equal(mark.querySelector('.brand-icon'), null)
-  assert.match(mark.textContent, /☁/)
+  assert.equal(iconText(mark), '[cloud]')
 })
 
 test('conflict, error and upstream gone keep their word after the segment; a branchless error keeps the word alone', async (t) => {
   const { show } = await rowUI(t)
   for (const [status, word] of [['conflict', 'Conflict'], ['error', 'Error'], ['upstream gone', 'Upstream gone']]) {
     const row = show({ status, ahead: 1 })
-    assert.equal(pill(row), '( main ↑1 )', status)
+    assert.equal(pill(row), '( main [arrow-up]1 )', status)
     assert.equal(row.querySelector('.seg').nextElementSibling, row.querySelector('.status-text'))
     assert.equal(row.querySelector('.status-text').textContent.trim(), word)
   }
@@ -174,7 +176,7 @@ test('the hover help waits, never flashes while sweeping, and describes its cont
   t.mock.timers.tick(ui.HINT_DELAY_MS)
   assert.equal(card(seg).hidden, false)
   assert.equal(card(seg).querySelector('.gitbox-hint-text').textContent, 'main · 3 new versions in origin')
-  assert.equal(card(seg).querySelector('.gitbox-hint-code').textContent, '↓ in origin')
+  assert.equal(hintKeys(card(seg)), '[arrow-down] in origin')
   leave(seg)
   assert.equal(card(seg).hidden, true)
 
@@ -183,7 +185,7 @@ test('the hover help waits, never flashes while sweeping, and describes its cont
   assert.equal(card(pull).querySelector('.gitbox-hint-code').textContent, 'git pull --ff-only')
   assert.equal(card(row.querySelector('.pr-badge-authored')).textContent, '1 pull request of yours is open · click to see it')
   assert.equal(card(row.querySelector('.pr-badge-review')).textContent, '2 pull requests wait for your review · click to see them')
-  assert.equal(row.querySelector('.pr-badge-authored').textContent.trim(), '📝1')
+  assert.equal(iconText(row.querySelector('.pr-badge-authored')).trim(), '[document]1')
   assert.equal(row.querySelector('.pr-badge-authored .pr-count').textContent, '1')
   assert.equal(row.querySelector('.pr-badge-review .pr-count').textContent, '2')
 
@@ -212,7 +214,7 @@ test('the segment hint keeps the full branch and why a pull skipped the clone', 
   const card = ui.window.document.getElementById(row.querySelector('.seg').getAttribute('aria-describedby'))
   assert.equal(card.querySelector('.gitbox-hint-text').textContent,
     `${long} · up to date with origin · 2 changed files · 1 untracked file\nUpdate skipped because this clone has local changes`)
-  assert.equal(card.querySelector('.gitbox-hint-code').textContent, '≡ up to date  ~ changed  ? untracked')
+  assert.equal(hintKeys(card), '[equals] up to date  ~ changed  ? untracked')
 })
 
 test('a dirty branch without upstream names the case in its hint, never "up to date"', async (t) => {
@@ -220,5 +222,5 @@ test('a dirty branch without upstream names the case in its hint, never "up to d
   const row = show({ status: 'dirty', branch: 'spike', isDefault: false, noUpstream: true, modified: 2 })
   const card = ui.window.document.getElementById(row.querySelector('.seg').getAttribute('aria-describedby'))
   assert.equal(card.querySelector('.gitbox-hint-text').textContent, 'spike · Local branch · 2 changed files')
-  assert.equal(card.querySelector('.gitbox-hint-code').textContent, '~ changed')
+  assert.equal(hintKeys(card), '~ changed')
 })

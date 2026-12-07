@@ -81,7 +81,7 @@
 
 <div class="worktree-row" class:missing={row.state === 'missing'} class:calm class:agent={!!row.agent}
   class:menu-open={actionMenuRepo === menuKey} style="--depth: {depth}" title={tip}>
-  <span class="glyph" aria-hidden="true">⎇</span>
+  <span class="glyph"><UIIcon name="branch" size={14} /></span>
   <!-- The folder sits under the name, from ~ inside the home folder, so it
        never takes room from the row and stays at every width. A coding
        agent's worktree (#601) carries a small AI pill after its name. -->
@@ -102,9 +102,9 @@
     <span class="words gone" style="color: {sc('error')}">{$t('worktree.missing')}</span>
   {:else if row.state === 'changes'}
     <span class="words" style="color: {sc('dirty')}" title={$t('status.changesTip', { m: w.modified || 0, u: w.untracked || 0 })}>{$t('worktree.changes')}</span>
-    {#if w.modified}<span class="sbadge" style="color: {sc('dirty')}">✎{w.modified}</span>{/if}
+    {#if w.modified}<span class="sbadge" style="color: {sc('dirty')}"><UIIcon name="pencil" size={11} inline />{w.modified}</span>{/if}
     {#if w.untracked}<span class="sbadge" style="color: {sc('not cloned')}">?{w.untracked}</span>{/if}
-    {#if w.conflicts}<span class="sbadge" style="color: {sc('conflict')}">⚡{w.conflicts}</span>{/if}
+    {#if w.conflicts}<span class="sbadge" style="color: {sc('conflict')}"><UIIcon name="bolt" size={11} inline />{w.conflicts}</span>{/if}
   {:else if row.state === 'unknown'}
     <span class="words muted" title={$t('worktree.unknownTip')}>{$t('worktree.unknown')}</span>
   {:else}
@@ -164,7 +164,7 @@
     content: ''; position: absolute; left: 14px; top: 0; bottom: 0;
     border-left: 2px solid var(--border); opacity: 0.6;
   }
-  .glyph { flex: none; width: 18px; text-align: center; font-size: 13px; color: var(--text-muted); }
+  .glyph { flex: none; width: 18px; display: inline-flex; justify-content: center; color: var(--text-muted); }
   /* The name takes the room left, as a clone's does; the path under it
      adds no width (width 0, stretched to the column) and ends in an
      ellipsis when the name's column is narrower. */

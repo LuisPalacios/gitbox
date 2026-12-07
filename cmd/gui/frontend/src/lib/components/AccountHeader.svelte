@@ -54,7 +54,7 @@
 {#if acct}
 <div class="acct-card" class:bad={health.level === 'bad' || health.level === 'none'} class:warn={health.level === 'warn'}>
   <div class="line">
-    <span class="mark" style="color: {sc(health.color)}" aria-hidden="true">{health.mark}</span>
+    <span class="mark" style="color: {sc(health.color)}"><UIIcon name={health.icon} size={12} /></span>
     <button use:ro={['updateAccount', 'renameAccount']} class="name" title={$t('account.edit')} on:click={() => openEditAccount(accountKey)}>{accountKey}</button>
     <span class="right">
       <span class="provider">{providerLabel(acct.provider)}</span>
@@ -122,7 +122,7 @@
   .acct-card :global(.icon-btn) { height: 22px; }
   .acct-card .text-btn { padding-top: 1px; padding-bottom: 1px; }
   .right { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: none; }
-  .mark { width: var(--icon-btn); flex: none; text-align: center; font-size: 14px; }
+  .mark { width: var(--icon-btn); flex: none; display: inline-flex; justify-content: center; }
   .name {
     min-width: 0; padding: 0; border: none; background: none; cursor: pointer; text-align: left;
     font-size: 15px; font-weight: 700; color: var(--text-primary);

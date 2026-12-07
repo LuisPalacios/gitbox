@@ -32,45 +32,48 @@ export function statusColor(status: string, theme: string): string {
 
 // ── Shape ──
 
-export function statusSymbol(status: string): string {
+// The UI icon (assets/svg/ui/) of a status shape. Every mark is an SVG, never
+// a symbol character, so it looks the same whatever fonts the OS has (#619).
+export function statusIcon(status: string): string {
   const map: Record<string, string> = {
-    clean: '●', behind: '◗', dirty: '◆', ahead: '▲',
-    syncing: '◔', cloning: '◔', fetching: '◔', 'not cloned': '○',
-    'no upstream': '~', diverged: '⚠', conflict: '⚡', error: '✕',
-    'upstream gone': '⊗',
+    clean: 'status-dot', behind: 'status-half', dirty: 'status-diamond', ahead: 'status-triangle',
+    syncing: 'status-pending', cloning: 'status-pending', fetching: 'status-pending', 'not cloned': 'status-ring',
+    'no upstream': 'status-tilde', diverged: 'warning', conflict: 'bolt', error: 'x',
+    'upstream gone': 'status-gone',
     // Its clone root is missing (#149): an unmounted drive, not a problem.
-    'root offline': '◌',
+    'root offline': 'status-dashed',
     // 'unknown' = first scan hasn't completed yet. Render the same shape as
     // 'clean' but in the muted grey returned by statusColor() so the row
     // says "I don't know yet" instead of lying with a red ✕.
-    unknown: '●',
+    unknown: 'status-dot',
   };
   // Hasownproperty test rather than `||` so a deliberately-empty mapping
   // value would be respected (none today, but defensive against future use).
-  return Object.prototype.hasOwnProperty.call(map, status) ? map[status] : '?';
+  return Object.prototype.hasOwnProperty.call(map, status) ? map[status] : 'status-unknown';
 }
 
 // A row still waiting for its first scan, or fetching right now, shows a
-// spinning ↻ instead of its status shape.
+// spinning fetch icon instead of its status shape.
 export function rowBusy(status: string, fetching: boolean): boolean {
   return status === 'unknown' || status === 'pending' || fetching;
 }
 
-export function rowGlyph(status: string, fetching: boolean): string {
-  return rowBusy(status, fetching) ? '↻' : statusSymbol(status);
+export function rowIcon(status: string, fetching: boolean): string {
+  return rowBusy(status, fetching) ? 'fetch' : statusIcon(status);
 }
 
 // ── Counts ──
-// A count badge: the RepoState field it reads, its glyph, the palette entry
+// A count badge: the RepoState field it reads, its UI icon (or the plain
+// ASCII mark it keeps), the palette entry
 // that colours it and the i18n key of the word that follows the number
 // ("3 behind").
-export interface CountBadge { field: 'behind' | 'ahead' | 'modified' | 'untracked'; glyph: string; color: string; word: string }
+export interface CountBadge { field: 'behind' | 'ahead' | 'modified' | 'untracked'; icon?: string; mark?: string; color: string; word: string }
 
 export const COUNT_BADGES: CountBadge[] = [
-  { field: 'behind', glyph: '↓', color: 'behind', word: 'count.behind' },
-  { field: 'ahead', glyph: '↑', color: 'ahead', word: 'count.ahead' },
-  { field: 'modified', glyph: '✎', color: 'dirty', word: 'count.changed' },
-  { field: 'untracked', glyph: '?', color: 'not cloned', word: 'count.untracked' },
+  { field: 'behind', icon: 'arrow-down', color: 'behind', word: 'count.behind' },
+  { field: 'ahead', icon: 'arrow-up', color: 'ahead', word: 'count.ahead' },
+  { field: 'modified', icon: 'pencil', color: 'dirty', word: 'count.changed' },
+  { field: 'untracked', mark: '?', color: 'not cloned', word: 'count.untracked' },
 ];
 
 export function countBadge(field: CountBadge['field']): CountBadge {
@@ -126,7 +129,7 @@ export const CREATE_DISABLED = 'account.createDisabled';
 //   setup     the credential modal when there is none
 //   replace   the credential modal for a token about to expire
 export type HealthFix = 'retry' | 'change' | 'setup' | 'replace' | null;
-export interface AccountHealth { level: 'ok' | 'warn' | 'bad' | 'none' | 'pending'; mark: string; color: string; key: string; vars: Record<string, number>; fix: HealthFix; fixKey: string; attention: boolean }
+export interface AccountHealth { level: 'ok' | 'warn' | 'bad' | 'none' | 'pending'; icon: string; color: string; key: string; vars: Record<string, number>; fix: HealthFix; fixKey: string; attention: boolean }
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -140,8 +143,8 @@ export function daysToExpiry(expiresAt: string | undefined, now: number = Date.n
 }
 
 export function accountHealth(status: string | undefined, expiresAt?: string, now: number = Date.now()): AccountHealth {
-  const h = (level: AccountHealth['level'], mark: string, color: string, word: string, fix: HealthFix): AccountHealth => ({
-    level, mark, color, fix, vars: {},
+  const h = (level: AccountHealth['level'], icon: string, color: string, word: string, fix: HealthFix): AccountHealth => ({
+    level, icon, color, fix, vars: {},
     key: `health.${word}`,
     fixKey: fix ? `health.fix.${fix}` : '',
     attention: level === 'bad' || level === 'none',
@@ -150,15 +153,15 @@ export function accountHealth(status: string | undefined, expiresAt?: string, no
   if (days !== null && days <= EXPIRY_WARN_DAYS) {
     const fix = 'replace';
     const key = days === 0 ? 'health.expiresToday' : days === 1 ? 'health.expiresInOne' : 'health.expiresIn';
-    return { level: 'warn', mark: '◆', color: 'dirty', key, vars: { n: days }, fix, fixKey: `health.fix.${fix}`, attention: false };
+    return { level: 'warn', icon: 'status-diamond', color: 'dirty', key, vars: { n: days }, fix, fixKey: `health.fix.${fix}`, attention: false };
   }
   switch (status) {
-    case 'ok': return h('ok', '●', 'clean', 'ok', null);
-    case 'warning': return h('warn', '◆', 'dirty', 'warning', 'change');
-    case 'offline': return h('bad', '✕', 'error', 'offline', 'retry');
-    case 'error': return h('bad', '✕', 'error', 'error', 'change');
-    case 'none': return h('none', '○', 'ahead', 'none', 'setup');
-    default: return h('pending', '◔', 'not cloned', 'checking', null);
+    case 'ok': return h('ok', 'status-dot', 'clean', 'ok', null);
+    case 'warning': return h('warn', 'status-diamond', 'dirty', 'warning', 'change');
+    case 'offline': return h('bad', 'x', 'error', 'offline', 'retry');
+    case 'error': return h('bad', 'x', 'error', 'error', 'change');
+    case 'none': return h('none', 'status-ring', 'ahead', 'none', 'setup');
+    default: return h('pending', 'status-pending', 'not cloned', 'checking', null);
   }
 }
 

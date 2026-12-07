@@ -1,5 +1,6 @@
 <script lang="ts">
   // A missing or external folder in a container's workspace.
+  import UIIcon from '../UIIcon.svelte';
   import { t } from '../i18n';
   import { ro } from '../ro';
   import type { Placeholder } from '../repo-tree';
@@ -10,7 +11,7 @@
 </script>
 
 <div class="placeholder-row" style="--depth: {depth}" title={placeholder.outsidePath || $t('row.placeholderTip', { path: placeholder.path })}>
-  <span class="dot">○</span>
+  <span class="dot"><UIIcon name="status-ring" size={12} /></span>
   <span class="name">{placeholder.name}</span>
   <span class="path" translate="no">{placeholder.path}</span>
   {#if placeholder.outsidePath}
@@ -32,7 +33,7 @@
     content: ''; position: absolute; left: 14px; top: 0; bottom: 0;
     border-left: 2px solid var(--border); opacity: 0.6;
   }
-  .dot { font-size: 14px; flex-shrink: 0; width: 18px; text-align: center; color: var(--text-muted); }
+  .dot { display: inline-flex; justify-content: center; flex-shrink: 0; width: 18px; color: var(--text-muted); }
   .name { font-size: 13px; color: var(--text-workspace); font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .path { flex: 1; font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .words { font-size: 12px; color: var(--text-muted); white-space: nowrap; }

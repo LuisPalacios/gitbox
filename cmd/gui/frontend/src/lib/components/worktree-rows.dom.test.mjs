@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { mount } from '../testing/mount.mjs'
+import { iconText } from '../testing/icons.mjs'
 
 // Linked worktrees under their clone (#521): each shows its folder, branch
 // and local changes; its launchers open in the worktree folder as the
@@ -60,7 +61,7 @@ test('each linked worktree shows its folder, branch and local changes under its 
   assert.ok(rowOf(ui, 'app-review').q.getByText('/clones/app-review', { selector: '.names > .path' }), 'a path outside the home folder stays whole')
   assert.ok(feature.q.getByText('feature/login'))
   assert.ok(feature.q.getByText('local changes'))
-  assert.ok(feature.q.getByText('✎2'))
+  assert.ok([...feature.el.querySelectorAll('.sbadge')].some((b) => iconText(b) === '[pencil]2'), 'the changed-files badge')
   const review = rowOf(ui, 'app-review')
   assert.ok(review.q.getByText('detached HEAD'))
   assert.ok(review.q.getByText('locked'))

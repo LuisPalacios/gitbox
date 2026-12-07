@@ -5,8 +5,11 @@
 // The card lives in document.body from mount, hidden, so aria-describedby
 // always points at it. It shows after HINT_DELAY_MS of hover, or on keyboard
 // focus, and any leave cancels the wait: sweeping the pointer across rows
-// shows nothing. It takes no pointer events and holds text only.
+// shows nothing. It takes no pointer events and holds text and UI icons
+// only.
 //
+import { ui } from 'virtual:icons';
+
 // Usage:
 //   <button use:hint={{ text: $t('repo.pullTip'), code: 'git pull --ff-only' }}>
 
@@ -20,7 +23,13 @@ export interface HintParam {
   text: string;
   // A dimmed monospace line under the text.
   code?: string;
+  // A dimmed key line under the text: each entry is a UI icon (or a plain
+  // ASCII mark) and the word it stands for, such as the branch pill's
+  // symbols.
+  keys?: HintKey[];
 }
+
+export interface HintKey { icon?: string; mark?: string; text: string }
 
 let nextID = 0;
 
@@ -35,6 +44,25 @@ function fill(card: HTMLElement, param: HintParam) {
     code.setAttribute('translate', 'no');
     code.textContent = param.code;
     parts.push(code);
+  }
+  if (param.keys?.length) {
+    const line = document.createElement('span');
+    line.className = 'gitbox-hint-keys';
+    for (const key of param.keys) {
+      const item = document.createElement('span');
+      item.className = 'gitbox-hint-key';
+      const mark = document.createElement('span');
+      mark.className = 'gitbox-hint-mark';
+      mark.setAttribute('aria-hidden', 'true');
+      // Build-time SVG from assets/svg/ui/, never user text.
+      if (key.icon) { mark.dataset.icon = key.icon; mark.innerHTML = ui[key.icon] || ''; }
+      else mark.textContent = key.mark ?? '';
+      const word = document.createElement('span');
+      word.textContent = key.text;
+      item.append(mark, word);
+      line.append(item);
+    }
+    parts.push(line);
   }
   card.replaceChildren(...parts);
 }

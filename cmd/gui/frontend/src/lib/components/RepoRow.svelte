@@ -63,9 +63,9 @@
   import { pushNotice, errorText } from '../notices';
   import { copyPath } from '../copypath';
   import { repoStates, prSettings, prsByAccount, lookupPRSummary, sources, accounts, workspaceMembers, workspaceUnknown, workspaceDiagnostics, themeStore } from '../stores';
-  import { statusColor, rowGlyph } from '../status';
-  import { segmentOf, type Segment } from '../segment';
-  import { hint, PULL_COMMAND, type HintParam } from '../hint';
+  import { statusColor, rowIcon } from '../status';
+  import { segmentOf, type Segment, type SegmentSymbol } from '../segment';
+  import { hint, PULL_COMMAND, type HintParam, type HintKey } from '../hint';
   import { derivePresentation, CALM_RANK } from '../presentation';
   import { t } from '../i18n';
   import { ro, remoteOff } from '../ro';
@@ -254,6 +254,11 @@
   // The status segment (#569) and its hover help: the branch, what differs
   // from origin in plain words, why a pull skipped it, and a key of only
   // the symbols it shows.
+  // The key's mark for each symbol: the pill's own UI icon, or its ASCII mark.
+  const SEG_KEY_MARK: Record<SegmentSymbol, HintKey> = {
+    ahead: { icon: 'arrow-up', text: '' }, behind: { icon: 'arrow-down', text: '' }, sync: { icon: 'equals', text: '' },
+    changed: { mark: '~', text: '' }, untracked: { mark: '?', text: '' },
+  };
   $: seg = segmentOf(state);
   $: provider = providerLogo($accounts[rowAccountKey]?.provider || '');
   $: segHint = seg ? segmentHint(seg, state, $t) : { text: '' };
@@ -271,7 +276,7 @@
     const skipped = skipTip(state, tr);
     return {
       text: parts.join(' · ') + (skipped ? '\n' + skipped : ''),
-      code: seg.symbols.map((s) => tr(`row.segKey.${s}`)).join('  '),
+      keys: seg.symbols.map((s) => ({ ...SEG_KEY_MARK[s], text: tr(`row.segKey.${s}`) })),
     };
   }
   // The words' tooltip splits local changes into changed and untracked files.
@@ -385,23 +390,24 @@
 {/snippet}
 
 <!-- The status segment, like a shell prompt: (mark branch ↑a ↓b ≡ ✎ ~m ?u),
-     in one colour. Clicking it opens the clone, as the row does. A narrow
-     list drops the parentheses, mark and branch, then keeps one glyph
-     (.seg-glyph); the hover help always holds the whole state. -->
+     in one colour, every symbol a UI icon. Clicking it opens the clone, as
+     the row does. A narrow list drops the parentheses, mark and branch, then
+     keeps one icon (.seg-glyph); the hover help always holds the whole
+     state. -->
 {#snippet segment(seg: Segment)}
   <button type="button" class="seg" class:seg-bare={seg.symbols.length === 0} style="color: {sc(seg.colour)}" use:hint={segHint}>
     <span class="seg-paren" aria-hidden="true">(</span>
     {#if seg.upstream}
-      {#if provider}<span class="seg-mark"><BrandIcon name={provider} size={12} /></span>{:else}<span class="seg-mark" aria-hidden="true">☁&#xFE0E;</span>{/if}
+      {#if provider}<span class="seg-mark"><BrandIcon name={provider} size={12} /></span>{:else}<span class="seg-mark"><UIIcon name="cloud" size={12} /></span>{/if}
     {/if}
     <span class="seg-branch" translate="no">{seg.label || $t('repo.detached')}</span>
-    {#if seg.ahead > 0}<span class="seg-count">↑{seg.ahead}</span>{/if}
-    {#if seg.behind > 0}<span class="seg-count">↓{seg.behind}</span>{/if}
-    {#if seg.sync}<span class="seg-count">≡</span>{/if}
+    {#if seg.ahead > 0}<span class="seg-count"><UIIcon name="arrow-up" size={11} inline />{seg.ahead}</span>{/if}
+    {#if seg.behind > 0}<span class="seg-count"><UIIcon name="arrow-down" size={11} inline />{seg.behind}</span>{/if}
+    {#if seg.sync}<span class="seg-count"><UIIcon name="equals" size={11} inline /></span>{/if}
     {#if seg.modified + seg.untracked > 0}
-      <span class="seg-count seg-work"><span aria-hidden="true">✎</span>{#if seg.modified > 0}<span><span class="seg-tilde">~</span>{seg.modified}</span>{/if}{#if seg.untracked > 0}<span>?{seg.untracked}</span>{/if}</span>
+      <span class="seg-count seg-work"><UIIcon name="pencil" size={11} inline />{#if seg.modified > 0}<span><span class="seg-tilde">~</span>{seg.modified}</span>{/if}{#if seg.untracked > 0}<span>?{seg.untracked}</span>{/if}</span>
     {/if}
-    <span class="seg-glyph">{seg.glyph}</span>
+    <span class="seg-glyph"><UIIcon name={seg.icon} size={11} inline /></span>
     <span class="seg-paren" aria-hidden="true">)</span>
   </button>
 {/snippet}
@@ -417,7 +423,7 @@
           aria-controls={openPRPopover === `${repoKey}|authored` ? 'pr-status' : undefined}
           on:click|stopPropagation={(e) => showPRs('authored', e)}
           use:hint={{ text: $t('row.prAuthored', { n: prSummary.authored.length }) }}>
-          &#128221;<span class="pr-count">{prSummary.authored.length}</span>
+          <UIIcon name="document" size={13} /><span class="pr-count">{prSummary.authored.length}</span>
         </button>
       </div>
     {/if}
@@ -428,7 +434,7 @@
           aria-controls={openPRPopover === `${repoKey}|review` ? 'pr-status' : undefined}
           on:click|stopPropagation={(e) => showPRs('review', e)}
           use:hint={{ text: $t('row.prReview', { n: prSummary.reviewRequested.length }) }}>
-          &#128064;<span class="pr-count">{prSummary.reviewRequested.length}</span>
+          <UIIcon name="eye" size={13} /><span class="pr-count">{prSummary.reviewRequested.length}</span>
         </button>
       </div>
     {/if}
@@ -439,7 +445,7 @@
   {@const tip = wsFile ? $t('row.containerWsTip', { file: wsFile }) : $t('row.containerTip')}
   {@const issue = wsIssue?.problem === 'too large' ? $t('row.workspaceTooLarge') : wsIssue?.problem === 'invalid' ? $t('row.workspaceInvalid') : wsIssue || wsStale ? $t('row.workspaceStale') : ''}
   {@const label = issue ? `${tip} · ${issue}` : tip}
-  <span class="container-icon" class:workspace-stale={!!issue} title={label} aria-label={label} role="img">📁</span>
+  <span class="container-icon" class:workspace-stale={!!issue} title={label} aria-label={label} role="img"><UIIcon name="container" size={14} /></span>
 {/snippet}
 
 <div class="repo-row" class:repo-row-clickable={rowOpensDetail}
@@ -455,7 +461,7 @@
     <span class="folder-delete-failure" title={folderDeleteFailures[repoKey]}>{$t('deleteClone.failed')}</span>
   {/if}
   {#if rowSourceKey !== sourceKey && !showAccount}<span class="container-badge" title={rowSourceKey}>{rowAccountKey}</span>{/if}
-  {#if childCount > 0}{@render foldChevron()}{:else}<span class="dot" class:spinning={busy} style="color: {sc(presentation.colour)}">{rowGlyph(state.status, busy)}</span>{/if}
+  {#if childCount > 0}{@render foldChevron()}{:else}<span class="dot" class:spinning={busy} style="color: {sc(presentation.colour)}"><UIIcon name={rowIcon(state.status, busy)} size={12} /></span>{/if}
   {@render nameText()}
   {@render rowTags()}
   {#if isContainer}
@@ -524,7 +530,7 @@
     border-left: 2px solid var(--border); opacity: 0.6;
   }
   /* A container shows only its folder icon; the tooltip says what it is (#148). */
-  .container-icon { flex: none; font-size: 13px; line-height: 1; margin-left: 4px; cursor: default; }
+  .container-icon { flex: none; display: inline-flex; margin-left: 4px; cursor: default; }
   .container-badge {
     font-size: 10px; color: var(--text-secondary); border: 1px solid var(--border);
     border-radius: 4px; padding: 0 5px; margin-left: 6px; white-space: nowrap;
@@ -561,7 +567,7 @@
     padding: 3px 6px 3px var(--row-pad); border-radius: 6px; transition: background 0.1s;
   }
   .repo-row:hover { background: var(--bg-row-hover); }
-  .dot { font-size: 14px; flex-shrink: 0; width: 18px; text-align: center; }
+  .dot { display: inline-flex; justify-content: center; flex-shrink: 0; width: 18px; }
   /* The name takes the room left. The right block compacts in stages as
      the list narrows (below), so the name keeps its text; only the longest
      names lose a few characters, as a last resort. */

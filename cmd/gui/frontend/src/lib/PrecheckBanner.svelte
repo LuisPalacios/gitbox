@@ -2,6 +2,7 @@
   // Missing-tool banner for a credential type (DoctorPrecheck), shared by
   // Add account and Change credential. noteKey is the install note, one
   // whole sentence per caller.
+  import UIIcon from './UIIcon.svelte';
   import type { DoctorPrecheckDTO } from './bridge';
   import { t } from './i18n';
   import Rich from './Rich.svelte';
@@ -12,7 +13,7 @@
 </script>
 
 <div class="cred-precheck">
-  <p class="cred-precheck-title">⚠ {precheck.summary}</p>
+  <p class="cred-precheck-title"><UIIcon name="warning" size={14} inline /> {precheck.summary}</p>
   {#if precheck.missing}
     {#each precheck.missing as m}
       <p class="cred-precheck-hint"><strong>{m.displayName}</strong>: <code>{m.installHint}</code></p>

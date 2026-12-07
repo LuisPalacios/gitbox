@@ -1,4 +1,5 @@
 <script lang="ts">
+  import UIIcon from '../UIIcon.svelte';
   // Only merged branches can be deleted from this preview.
   import { fade, slide } from 'svelte/transition';
   import { bridge, bridgeFor } from '../bridge';
@@ -62,7 +63,7 @@
     <div class="modal modal-sweep" role="dialog" aria-modal="true" transition:slide={{ duration: 180 }}>
       <div class="modal-head modal-head-sweep">
         <h3>{$t('sweep.title')}</h3>
-        <button class="btn-x" on:click={() => sweepModal = null}>&#10005;</button>
+        <button class="btn-x" on:click={() => sweepModal = null} aria-label={$t('common.close')} title={$t('common.close')}><UIIcon name="x" size={16} /></button>
       </div>
       <div class="modal-body">
         <p class="sweep-repo-name">{$t('sweep.clone', { repo: sweepModal.repoKey })}</p>

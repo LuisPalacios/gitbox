@@ -4,6 +4,7 @@
   // tabs. It covers the list, or sits beside it in the split layout, where
   // the list's marked row already shows the clone's state and actions, so
   // the header names the clone and repeats nothing.
+  import UIIcon from '../UIIcon.svelte';
   import { onMount } from 'svelte';
   import { sources, repoStates } from '../stores';
   import { t } from '../i18n';
@@ -38,7 +39,7 @@
 
 <section class="clone-page" class:cover aria-label={repoName}>
   <header class="clone-head">
-    <button bind:this={back} type="button" class="clone-back" title={$t('detail.backTip')} on:click={onBack}><span aria-hidden="true">←</span> {$t('detail.back')}</button>
+    <button bind:this={back} type="button" class="clone-back" title={$t('detail.backTip')} on:click={onBack}><UIIcon name="arrow-left" size={14} inline /> {$t('detail.back')}</button>
     {#if cover}
       <div class="clone-row" use:compactRows={{ publishMin: false }}>
         <RepoRow {...shared} activateRepoRow={() => {}} {sourceKey} rowSourceKey={sourceKey} {repoName} depth={0} childCount={0} descendants={[]}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import UIIcon from '../UIIcon.svelte';
   // Three-step confirm (type the name, read the impact, confirm) that
   // removes an account with its sources.
   import { fade, slide } from 'svelte/transition';
@@ -96,7 +97,7 @@
     <div class="modal modal-delete" role="dialog" aria-modal="true" transition:slide={{ duration: 180 }}>
       <div class="modal-head modal-head-delete">
         <h3>{$t('account.delete')}</h3>
-        <button class="btn-x" on:click={cancelDeleteAccount}>&#10005;</button>
+        <button class="btn-x" on:click={cancelDeleteAccount} aria-label={$t('common.close')} title={$t('common.close')}><UIIcon name="x" size={16} /></button>
       </div>
       <div class="modal-body">
         {#if deleteAcctStep === 1}

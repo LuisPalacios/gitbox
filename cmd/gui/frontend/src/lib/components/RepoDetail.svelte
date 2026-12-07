@@ -1,6 +1,7 @@
 <script lang="ts">
   // I show incoming commits alongside the clone's local file details, under
   // the row (inline) or as the body of the clone's own page (#547).
+  import UIIcon from '../UIIcon.svelte';
   import { onDestroy, setContext } from 'svelte';
   import { get } from 'svelte/store';
   import { slide } from 'svelte/transition';
@@ -142,7 +143,7 @@
       {/if}
     {/if}
     {#if repoDetail.changed.length > 0}
-      <div class="detail-section-title">{$t('detail.changedFiles')} <span class="sbadge" style="color:{sc(countBadge('modified').color)}">{countBadge('modified').glyph}{repoDetail.changed.length}</span></div>
+      <div class="detail-section-title">{$t('detail.changedFiles')} <span class="sbadge" style="color:{sc(countBadge('modified').color)}">{#if countBadge('modified').icon}<UIIcon name={countBadge('modified').icon ?? ''} size={11} inline />{:else}{countBadge('modified').mark}{/if}{repoDetail.changed.length}</span></div>
       {#each repoDetail.changed as file}
         <div class="detail-file">
           <span class="detail-kind" class:kind-added={file.kind === 'added'} class:kind-deleted={file.kind === 'deleted'} class:kind-conflict={file.kind === 'conflict'} title={kindLabel(file.kind)}>{kindIcon(file.kind)}</span>
@@ -151,7 +152,7 @@
       {/each}
     {/if}
     {#if repoDetail.untracked.length > 0}
-      <div class="detail-section-title">{$t('detail.newFilesUntracked')} <span class="sbadge" style="color:{sc(countBadge('untracked').color)}">{countBadge('untracked').glyph}{repoDetail.untracked.length}</span></div>
+      <div class="detail-section-title">{$t('detail.newFilesUntracked')} <span class="sbadge" style="color:{sc(countBadge('untracked').color)}">{#if countBadge('untracked').icon}<UIIcon name={countBadge('untracked').icon ?? ''} size={11} inline />{:else}{countBadge('untracked').mark}{/if}{repoDetail.untracked.length}</span></div>
       {#each repoDetail.untracked as file}
         <div class="detail-file">
           <span class="detail-kind kind-untracked" title={$t('detail.untracked')}>?</span>

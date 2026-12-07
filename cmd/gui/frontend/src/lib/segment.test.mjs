@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 
@@ -7,7 +8,18 @@ import ts from 'typescript';
 // colour, read like a shell prompt.
 const sourceCode = await readFile(new URL('./segment.ts', import.meta.url), 'utf8');
 const { outputText } = ts.transpileModule(sourceCode, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
-const s = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+const s = { ...(await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`)) };
+// The pill's content as text, its icons written as the prompt symbols they
+// draw: "main ↑1 ↓2 ~3 ?4", "main ≡".
+s.segmentText = (seg, detachedWord) => {
+  const parts = [seg.label || detachedWord];
+  if (seg.ahead > 0) parts.push(`↑${seg.ahead}`);
+  if (seg.behind > 0) parts.push(`↓${seg.behind}`);
+  if (seg.sync) parts.push('≡');
+  if (seg.modified > 0) parts.push(`~${seg.modified}`);
+  if (seg.untracked > 0) parts.push(`?${seg.untracked}`);
+  return parts.join(' ');
+};
 
 const zero = { ahead: 0, behind: 0, modified: 0, untracked: 0 };
 const seg = (state) => s.segmentOf({ branch: 'main', isDefault: true, ...zero, ...state });
@@ -108,21 +120,21 @@ test('the key lists only the symbols the segment shows, in its order', () => {
   assert.deepEqual(seg({ status: 'no upstream', isDefault: false }).symbols, []);
 });
 
-test('the narrowest list keeps one glyph per state colour, and every colour has one', () => {
-  assert.equal(seg({ status: 'clean' }).glyph, '≡');
-  assert.equal(seg({ status: 'behind', behind: 3 }).glyph, '↓');
-  assert.equal(seg({ status: 'ahead', ahead: 2 }).glyph, '↑');
-  assert.equal(seg({ status: 'diverged', ahead: 1, behind: 2 }).glyph, '⚠');
-  assert.equal(seg({ status: 'dirty', modified: 1 }).glyph, '✎');
-  assert.equal(seg({ status: 'no upstream', isDefault: false }).glyph, '~');
-  assert.equal(seg({ status: 'conflict' }).glyph, '⚡');
-  assert.equal(seg({ status: 'error' }).glyph, '✕');
-  assert.equal(seg({ status: 'upstream gone' }).glyph, '⊗');
+test('the narrowest list keeps one icon per state colour, and every colour has one', () => {
+  assert.equal(seg({ status: 'clean' }).icon, 'equals');
+  assert.equal(seg({ status: 'behind', behind: 3 }).icon, 'arrow-down');
+  assert.equal(seg({ status: 'ahead', ahead: 2 }).icon, 'arrow-up');
+  assert.equal(seg({ status: 'diverged', ahead: 1, behind: 2 }).icon, 'warning');
+  assert.equal(seg({ status: 'dirty', modified: 1 }).icon, 'pencil');
+  assert.equal(seg({ status: 'no upstream', isDefault: false }).icon, 'status-tilde');
+  assert.equal(seg({ status: 'conflict' }).icon, 'bolt');
+  assert.equal(seg({ status: 'error' }).icon, 'x');
+  assert.equal(seg({ status: 'upstream gone' }).icon, 'status-gone');
   const states = [
     { status: 'clean' }, { status: 'behind', behind: 1 }, { status: 'ahead', ahead: 1 },
     { status: 'diverged', ahead: 1, behind: 1 }, { status: 'dirty', modified: 1 }, { status: 'clean', noUpstream: true },
     { status: 'no upstream', isDefault: false }, { status: 'conflict' }, { status: 'error' }, { status: 'upstream gone' },
   ];
-  for (const state of states) assert.ok(seg(state).glyph, JSON.stringify(state));
-  assert.equal(new Set(Object.values(s.STATE_GLYPH)).size, Object.keys(s.STATE_GLYPH).length, 'each glyph names one state');
+  for (const state of states) assert.ok(existsSync(new URL(`../../../../../assets/svg/ui/${seg(state).icon}.svg`, import.meta.url)), JSON.stringify(state));
+  assert.equal(new Set(Object.values(s.STATE_ICON)).size, Object.keys(s.STATE_ICON).length, 'each icon names one state');
 });

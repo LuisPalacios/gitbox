@@ -8,6 +8,8 @@ export interface StatusAction {
   run: () => void;
   disabled?: boolean;
   title?: string;
+  // A UI icon drawn instead of the label; the label stays as its accessible name.
+  icon?: string;
 }
 
 export interface StatusMessage {
@@ -77,7 +79,7 @@ interface SessionActions {
 
 export function sessionStatus(s: SessionStatus, t: Translate, a: SessionActions): StatusMessage[] {
   const messages: StatusMessage[] = [];
-  const dismiss = (run: () => void): StatusAction => ({ label: '×', title: t('notice.dismiss'), run });
+  const dismiss = (run: () => void): StatusAction => ({ label: t('notice.dismiss'), icon: 'x', title: t('notice.dismiss'), run });
   const state = s.remoteState;
   if (s.remoteOffline && state) {
     const working = state.state === 'connecting' || state.state === 'installing';

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import UIIcon from '../UIIcon.svelte';
   import { onMount, tick } from 'svelte';
   import { summary, themeStore } from '../stores';
   import { statusColor } from '../status';
@@ -74,7 +75,7 @@
     {/if}
     <div class="status-actions">
       {#each message?.actions ?? [] as action (action.title ?? action.label)}
-        <button type="button" class="status-btn" aria-label={action.title ?? action.label} disabled={action.disabled} on:click={action.run}>{action.label}</button>
+        <button type="button" class="status-btn" aria-label={action.title ?? action.label} disabled={action.disabled} on:click={action.run}>{#if action.icon}<UIIcon name={action.icon} size={12} />{:else}{action.label}{/if}</button>
       {/each}
       {#if message?.details?.length}
         <button type="button" class="status-btn" aria-expanded={reviewing?.kind === 'detail' && reviewing.id === message.id} on:click={(e) => review(message.id, 'detail', browsing, e.currentTarget)}>{$t('status.details')}</button>
@@ -145,6 +146,7 @@
   .status-actions { display: flex; gap: 4px; align-items: center; margin-left: auto; }
   .status-actions:empty { display: none; }
   .status-btn {
+    display: inline-flex; align-items: center;
     flex: none; min-height: 22px; white-space: nowrap; color: var(--text-primary);
     background: var(--bg-card); border: 1px solid var(--border); border-radius: 4px;
     padding: 1px 5px; cursor: pointer; font: inherit;

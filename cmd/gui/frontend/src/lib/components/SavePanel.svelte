@@ -4,6 +4,7 @@
   // refusal shows a lock and one sentence, never red, and hands anything
   // off the happy path to the terminal. Compact inside the History strip,
   // full on the Changes tab.
+  import UIIcon from '../UIIcon.svelte';
   import { onDestroy } from 'svelte';
   import { get } from 'svelte/store';
   import { fade, slide } from 'svelte/transition';
@@ -118,7 +119,7 @@
       <span class="identity-label">{$t('save.savedAs')}</span>
       <span class="identity-who" translate="no">{plan.name} <span class="identity-email">&lt;{plan.email}&gt;</span></span>
       {#if plan.verified}
-        <span class="badge ok"><span aria-hidden="true">✓</span> {$t('save.identityOk')}</span>
+        <span class="badge ok"><UIIcon name="check" size={11} inline /> {$t('save.identityOk')}</span>
       {:else}
         <span class="badge wait"><svg class="lock" viewBox="0 0 12 14" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.5" /><path d="M3.5 6V4.2a2.5 2.5 0 0 1 5 0V6" /></svg> {$t('save.identityBad')}</span>
       {/if}
@@ -160,7 +161,7 @@
       <ul class="checks" aria-label={$t('save.checks')}>
         {#each checks as check (check.key)}
           <li class:ok={check.ok}>
-            {#if check.ok}<span aria-hidden="true">✓</span>{:else}<svg class="lock" viewBox="0 0 12 14" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.5" /><path d="M3.5 6V4.2a2.5 2.5 0 0 1 5 0V6" /></svg>{/if} {$t(`save.check.${check.key}`)}
+            {#if check.ok}<UIIcon name="check" size={12} inline />{:else}<svg class="lock" viewBox="0 0 12 14" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.5" /><path d="M3.5 6V4.2a2.5 2.5 0 0 1 5 0V6" /></svg>{/if} {$t(`save.check.${check.key}`)}
           </li>
         {/each}
       </ul>

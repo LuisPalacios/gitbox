@@ -76,9 +76,9 @@
     // The dialog opens on any host; its own buttons name the setup each one
     // runs, so a remote window dims only the SSH key setup it refuses (#242).
     const credCalls: CallName[] = ['changeCredentialType', 'credentialStoreToken'];
-    const items = [{ label: $t('menu.editAccount'), icon: '✎', onClick: () => { closeAccountMenu(); openEditAccount(accountKey); }, ro: ['updateAccount', 'renameAccount'] as CallName[] }];
-    items.push({ label: $t('menu.changeCredential'), icon: '⚿', onClick: cred, ro: credCalls });
-    items.push({ label: $t('account.delete'), icon: '✕', onClick: () => { closeAccountMenu(); void askDeleteAccount(accountKey); }, ro: ['deleteAccount'] });
+    const items = [{ label: $t('menu.editAccount'), icon: 'pencil', onClick: () => { closeAccountMenu(); openEditAccount(accountKey); }, ro: ['updateAccount', 'renameAccount'] as CallName[] }];
+    items.push({ label: $t('menu.changeCredential'), icon: 'key', onClick: cred, ro: credCalls });
+    items.push({ label: $t('account.delete'), icon: 'x', onClick: () => { closeAccountMenu(); void askDeleteAccount(accountKey); }, ro: ['deleteAccount'] });
     return items;
   }
 </script>

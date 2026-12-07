@@ -1,4 +1,5 @@
 <script lang="ts">
+  import UIIcon from '../UIIcon.svelte';
   // "Add account": the account form, then its credential setup.
   // The credential state is shared with Change credential and lives in App.
   import { fade, slide } from 'svelte/transition';
@@ -103,7 +104,7 @@
     <div class="modal modal-account" role="dialog" aria-modal="true" transition:slide={{ duration: 180 }}>
       <div class="modal-head">
         <h3>{addAccountStep === 'form' ? $t('account.add') : $t('addAccount.credTitle')}</h3>
-        <button class="btn-x" on:click={resetAddAccount}>&#10005;</button>
+        <button class="btn-x" on:click={resetAddAccount} aria-label={$t('common.close')} title={$t('common.close')}><UIIcon name="x" size={16} /></button>
       </div>
       <div class="modal-body">
         {#if addAccountStep === 'form'}

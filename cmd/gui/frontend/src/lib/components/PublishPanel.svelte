@@ -4,6 +4,7 @@
   // branch that moved on the server, so nothing is ever overwritten. A
   // first publish asks before it creates the branch on the server. Inline
   // in the History strip, and on the Changes tab.
+  import UIIcon from '../UIIcon.svelte';
   import { onDestroy } from 'svelte';
   import { get } from 'svelte/store';
   import { fade, fly } from 'svelte/transition';
@@ -130,7 +131,7 @@
       <div class="wide"><ErrorExplanation info={issue} {accountKey} {actions} /></div>
     {/if}
     {#if done}
-      <p class="done wide" role="status" in:enter><span aria-hidden="true">✓</span> <span translate="no">{$t('publish.done', { upstream: done })}</span></p>
+      <p class="done wide" role="status" in:enter><UIIcon name="check" size={13} inline /> <span translate="no">{$t('publish.done', { upstream: done })}</span></p>
     {/if}
     {#if !compact}
       <p class="safe">{$t('publish.safe')}</p>

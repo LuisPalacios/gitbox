@@ -6,6 +6,7 @@ import ts from 'typescript';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import icons from '../../vite-plugin-icons.ts';
 
 const appSource = await readFile(new URL('../App.svelte', import.meta.url), 'utf8');
 const modalSource = await readFile(new URL('./modals/CredentialModal.svelte', import.meta.url), 'utf8');
@@ -154,7 +155,7 @@ test('I show GCM as unavailable in a remote window and offer a switch to token',
         return code.replace('let credChangeModal: string | null = null;', "let credChangeModal: string | null = 'account';")
           .replace("let credChangeType = '';", "let credChangeType = 'gcm';");
       },
-    }, svelte()],
+    }, svelte(), icons()],
   });
   try {
     // The modal reads the active session's stores; the fixture writes to its bundle (#381).
