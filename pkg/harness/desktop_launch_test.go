@@ -9,7 +9,8 @@ import (
 )
 
 // The catalog's two apps give the recorded launch on every OS: ChatGPT
-// takes the folder on Windows only, Claude Desktop opens on every OS.
+// and Claude Desktop take the folder on Windows and macOS; Claude Desktop
+// only opens on Linux.
 func TestLaunchArgvCatalogRows(t *testing.T) {
 	chat, ok := DesktopAppByName("ChatGPT")
 	if !ok {
@@ -34,8 +35,8 @@ func TestLaunchArgvCatalogRows(t *testing.T) {
 		{chat, osDarwin, []string{"open", "codex://threads/new?path=" + escapeFolder(folder)}, true, nil},
 		// ChatGPT has no Linux desktop entry: open mode has nothing to start.
 		{chat, osLinux, nil, false, ErrDesktopIncomplete},
-		{claude, osWindows, []string{"explorer.exe", `shell:AppsFolder\Claude_pzs8sxrjxfjjc!Claude`}, false, nil},
-		{claude, osDarwin, []string{"open", "-b", "com.anthropic.claudefordesktop"}, false, nil},
+		{claude, osWindows, []string{"explorer.exe", "claude://code/new?folder=" + escapeFolder(folder)}, true, nil},
+		{claude, osDarwin, []string{"open", "claude://code/new?folder=" + escapeFolder(folder)}, true, nil},
 		{claude, osLinux, []string{"gtk-launch", "claude-desktop"}, false, nil},
 		{claude, "plan9", nil, false, ErrDesktopUnavailable},
 	}

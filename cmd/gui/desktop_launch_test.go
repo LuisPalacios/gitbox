@@ -58,13 +58,15 @@ func TestOpenInAIDesktopAppLaunches(t *testing.T) {
 		{"windows", "ChatGPT", func(f string) []string {
 			return []string{"explorer.exe", "codex://threads/new?path=" + escapeForTest(f)}
 		}, true},
-		{"windows", "Claude Desktop", func(string) []string {
-			return []string{"explorer.exe", `shell:AppsFolder\Claude_pzs8sxrjxfjjc!Claude`}
-		}, false},
+		{"windows", "Claude Desktop", func(f string) []string {
+			return []string{"explorer.exe", "claude://code/new?folder=" + escapeForTest(f)}
+		}, true},
 		{"darwin", "ChatGPT", func(f string) []string {
 			return []string{"open", "codex://threads/new?path=" + escapeForTest(f)}
 		}, true},
-		{"darwin", "Claude Desktop", func(string) []string { return []string{"open", "-b", "com.anthropic.claudefordesktop"} }, false},
+		{"darwin", "Claude Desktop", func(f string) []string {
+			return []string{"open", "claude://code/new?folder=" + escapeForTest(f)}
+		}, true},
 	}
 	for _, c := range cases {
 		a, accountDir := desktopApp(t, desktopEntries)
