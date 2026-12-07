@@ -10,6 +10,7 @@
   import { t } from '../i18n';
   import UIIcon from '../UIIcon.svelte';
   import Logo from '../Logo.svelte';
+  import CardLog from './SessionLogDrawer.svelte';
   import { ro } from '../ro';
   import { sessionTabs } from '../session/tabs';
   import type { RemoteState } from '../bridge';
@@ -38,7 +39,7 @@
   // The host switcher (#330) shows outside tabs view: in pill view, where
   // it is the pill (#390), and in a window without tabs. In tabs view the
   // tabs and their + menu take its place (#474). It loads in a chunk of
-  // its own, so the main bundle does not carry it or the connection log.
+  // its own, so the main bundle does not carry it.
   const tabsContext = sessionTabs();
   $: pillStore = $tabsContext?.pill;
   $: tabbed = !!$tabsContext && !$pillStore;
@@ -46,11 +47,10 @@
   // In pill view the bare bar over the connection card has no switcher:
   // this drawer shows a log request Go made for the host while it is not
   // connected (#461). Once connected, the switcher's own drawer takes it.
-  let CardLog: typeof import('./SessionLogDrawer.svelte').default | null = null;
+  // The tabs' host menu already puts the drawer in the main bundle.
   $: cardLog = bare && !!$pillStore && !!remote && remote.state !== 'connected';
   onMount(() => {
     import('./HostSwitcher.svelte').then((m) => (HostSwitcher = m.default)).catch((e) => console.error(e));
-    import('./SessionLogDrawer.svelte').then((m) => (CardLog = m.default)).catch((e) => console.error(e));
   });
 
   $: sideTip = $t(rail ? 'nav.expand' : 'nav.collapse', { key: sidebarShortcut });
@@ -68,7 +68,7 @@
   </div>
   <div class="topbar-status"><slot /></div>
   {#if HostSwitcher && !bare && !tabbed}<svelte:component this={HostSwitcher} state={remote} />{/if}
-  {#if CardLog && cardLog}<svelte:component this={CardLog} remote />{/if}
+  {#if cardLog}<CardLog remote />{/if}
   {#if !bare}
   <div class="topbar-actions" inert={dimmed}>
     <button class="icon-btn" use:ro={'pullAll'} on:click={syncAll}
