@@ -1,5 +1,6 @@
 <script lang="ts">
   // Manage the remote hosts configured on This computer.
+  import UIIcon from '../UIIcon.svelte';
   import { onMount, tick } from 'svelte';
   import { bridgeFor, events } from '../bridge';
   import { defaultBundle } from '../session/active';
@@ -369,7 +370,7 @@
 
 <div class="rh" bind:this={page}>
   <header class="rh-head">
-    <button class="rh-back" type="button" on:click={onClose}><span aria-hidden="true">←</span> {$t('prefs.back')}</button>
+    <button class="rh-back" type="button" on:click={onClose}><UIIcon name="arrow-left" size={14} inline /> {$t('prefs.back')}</button>
     <h2>{$t('remotesWindow.title')}</h2>
   </header>
   <div class="rh-body">
@@ -438,7 +439,7 @@
 
         {#if waitingText}
           <div class="waiting" role="status">
-            <span class="waiting-icon" aria-hidden="true">&#9888;</span>
+            <span class="waiting-icon"><UIIcon name="warning" size={16} /></span>
             <span>{waitingText}</span>
           </div>
         {/if}
@@ -655,7 +656,7 @@
     background: rgba(var(--state-severe-rgb), 0.12); border: 1px solid var(--state-severe); border-radius: 8px;
     font-size: 13px; color: var(--state-severe); line-height: 1.4;
   }
-  .waiting-icon { font-size: 15px; flex-shrink: 0; }
+  .waiting-icon { display: inline-flex; flex-shrink: 0; }
   .msg { margin: 0; font-size: 12px; color: var(--text-muted); }
   /* The color of remote windows (#331). */
   .tint { margin-top: auto; padding-top: 18px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px; }

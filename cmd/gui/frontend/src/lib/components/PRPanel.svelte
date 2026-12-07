@@ -3,6 +3,7 @@
   // itself, so the answer to a click shows where I clicked. Each one opens
   // on the provider; the foot opens the provider's whole list. Esc, a click
   // elsewhere or the badge again closes it (App.svelte).
+  import UIIcon from '../UIIcon.svelte';
   import { onMount, tick } from 'svelte';
   import { t } from '../i18n';
   import type { PRAnchor, PRPanel } from '../pr-status';
@@ -83,14 +84,14 @@
           <span class="pr-num">#{pr.number}</span>
           <span class="pr-text" translate="no">{pr.title}</span>
           {#if pr.draft}<span class="pr-draft">{$t('pr.draft')}</span>{/if}
-          <span class="pr-out" aria-hidden="true">↗</span>
+          <span class="pr-out"><UIIcon name="external" size={14} /></span>
         </button>
       </li>
     {/each}
   </ul>
   {#if panel.partial}<p class="pr-note">{$t('pr.partial')}</p>{/if}
   {#if panel.providerURL}
-    <button type="button" class="pr-all" on:click={() => onOpen(panel.providerURL)}>{$t('pr.openAllProvider')} <span aria-hidden="true">↗</span></button>
+    <button type="button" class="pr-all" on:click={() => onOpen(panel.providerURL)}>{$t('pr.openAllProvider')} <UIIcon name="external" size={13} inline /></button>
   {/if}
 </div>
 

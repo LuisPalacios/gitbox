@@ -44,7 +44,7 @@
   {@const name = providerLogo(provider)}
   <span class="plogo">
     {#if name}<BrandIcon {name} />{:else}<span class="plogo-letter">{providerLabel(provider).charAt(0).toUpperCase()}</span>{/if}
-    <span class="hb" style="color: {sc(h.color)}" aria-hidden="true">{h.mark}</span>
+    <span class="hb" style="color: {sc(h.color)}"><UIIcon name={h.icon} size={8} /></span>
   </span>
 {/snippet}
 

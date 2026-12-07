@@ -4,6 +4,7 @@
   // permissions, and shows the background checks and the startup timing.
   // Every opening runs the check again; Check again repeats it. Export
   // diagnostics… shows the exact JSON before saving it.
+  import UIIcon from '../../UIIcon.svelte';
   import { onMount } from 'svelte';
   import { slide } from 'svelte/transition';
   import { bridge } from '../../bridge';
@@ -167,7 +168,7 @@
       <ul class="sc-rows">
         {#each credentialFindings as finding}
           <li class="sc-row row-err">
-            <span class="sc-state state-err" aria-hidden="true">✕</span>
+            <span class="sc-state state-err"><UIIcon name="x" size={12} /></span>
             <span class="sc-name">{$t(`credentialAudit.problem.${finding.problem}`)}</span>
             <code class="sc-path">{finding.path}</code>
             <span class="sc-detail">{$t(`credentialAudit.hint.${finding.hint}`)}</span>
@@ -194,7 +195,7 @@
       <ul class="sc-rows">
         {#each tasks as task (task.name)}
           <li class="sc-row">
-            <span class="sc-state" class:state-ok={task.lastResult === 'ok'} aria-hidden="true">{task.inFlight ? '…' : task.lastResult === 'ok' ? '✓' : '·'}</span>
+            <span class="sc-state" class:state-ok={task.lastResult === 'ok'} aria-hidden="true">{#if !task.inFlight && task.lastResult === 'ok'}<UIIcon name="check" size={12} />{:else}{task.inFlight ? '…' : '·'}{/if}</span>
             <span class="sc-name">{$t(`schedule.${task.name}`)}</span>
             <span class="sc-detail">{task.inFlight ? $t('schedule.running') : $t(`schedule.${task.lastResult || 'pending'}`)}</span>
             {#if task.nextAt}<span class="sc-meta">{$t('schedule.next', { time: new Date(task.nextAt).toLocaleTimeString() })}</span>{/if}
@@ -207,7 +208,7 @@
     <ul class="sc-rows">
       {#each report.tools as tool}
         <li class="sc-row" class:row-err={!tool.found && tool.required}>
-          <span class="sc-state" class:state-ok={tool.found} class:state-err={!tool.found && tool.required} aria-hidden="true">{tool.found ? '✓' : tool.required ? '✕' : '·'}</span>
+          <span class="sc-state" class:state-ok={tool.found} class:state-err={!tool.found && tool.required} aria-hidden="true">{#if tool.found}<UIIcon name="check" size={12} />{:else if tool.required}<UIIcon name="x" size={12} />{:else}·{/if}</span>
           <span class="sc-name">{tool.displayName}</span>
           {#if tool.required}<span class="sc-tag">{$t('doctor.required')}</span>{/if}
           {#if tool.found}
@@ -266,7 +267,7 @@
   .sc-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 6px 10px; border-top: 1px solid var(--border); }
   .sc-row:first-child { border-top: none; }
   .row-err { background: rgba(var(--alert-rgb), 0.06); }
-  .sc-state { width: 12px; flex-shrink: 0; font-size: 12px; font-weight: 800; color: var(--text-muted); text-align: center; }
+  .sc-state { width: 12px; flex-shrink: 0; display: inline-flex; justify-content: center; font-size: 12px; font-weight: 800; color: var(--text-muted); }
   .state-ok { color: var(--ring-accent); }
   .state-err { color: var(--alert); }
   .sc-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }

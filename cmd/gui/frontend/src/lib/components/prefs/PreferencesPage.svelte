@@ -6,6 +6,7 @@
   // session section, "This computer" or the host on screen, those of the
   // config the session manages (#384). In a remote session the header
   // takes the host's tint and its title names the host (#618).
+  import UIIcon from '../../UIIcon.svelte';
   import { onMount, tick } from 'svelte';
   import { get } from 'svelte/store';
   import { bridge, settingsSaveFailed, bridgeFor, SESSION_VIEWS, reloadFreshness } from '../../bridge';
@@ -189,7 +190,7 @@
 <!-- svelte-ignore a11y-no-static-element-interactions -->
 <div class="prefs" on:keydown={onKey}>
   <header class="prefs-head" class:remote={!!$remoteTextHost}>
-    <button type="button" class="prefs-back" on:click={onClose}><span aria-hidden="true">←</span> {$t('prefs.back')}</button>
+    <button type="button" class="prefs-back" on:click={onClose}><UIIcon name="arrow-left" size={14} inline /> {$t('prefs.back')}</button>
     <h2 class="prefs-title">{$t('prefs.heading')}</h2>
     <input class="prefs-search" type="search" bind:value={query} on:input={() => { page = 'options'; }}
       placeholder={$t('prefs.search')} aria-label={$t('prefs.search')} />

@@ -3,6 +3,7 @@
   // each effective value, its Git key and where it comes from. Repair, Fix
   // credential and Open .git/config appear only when a value does not match
   // the account; a credential that failed or expires keeps Fix credential.
+  import UIIcon from '../UIIcon.svelte';
   import { onDestroy } from 'svelte';
   import { bridge } from '../bridge';
   import { t, languageStore } from '../i18n';
@@ -95,13 +96,13 @@
     <div class="summary" data-state={matches ? 'match' : 'mismatch'}>
       <p class="verdict" role="status">
         {#if matches}
-          <span class="verdict-mark" style="color: {statusColor('clean', $themeStore)}" aria-hidden="true">✓</span>
+          <span class="verdict-mark" style="color: {statusColor('clean', $themeStore)}" ><UIIcon name="check" size={14} inline /></span>
           {$t('proof.allMatch', { account: proof.account })}
         {:else if differing > 0}
-          <span class="verdict-mark" aria-hidden="true">✕</span>
+          <span class="verdict-mark"><UIIcon name="x" size={14} inline /></span>
           {$t('proof.someDiffer', { n: differing, account: proof.account })}
         {:else}
-          <span class="verdict-mark" aria-hidden="true">✕</span>
+          <span class="verdict-mark"><UIIcon name="x" size={14} inline /></span>
           {$t(`proof.reason.${proof.reason || 'unavailable'}`)}
         {/if}
         <button type="button" class="link-btn" disabled={busy || loading} on:click={() => load(source, repo, credentialStatus)}>{$t('proof.refresh')}</button>

@@ -208,6 +208,17 @@ Tool logos and UI icons are SVG files in `assets/svg/`, read at build time:
 
 `cmd/gui/frontend/vite-plugin-icons.ts` cleans each file with svgo. A single-colour file with a gradient, filter, mask, pattern or image fails the build. [`assets/svg/README.md`](../assets/svg/README.md) has the drawing rules.
 
+Every small picture the app shows is one of these SVGs: icons, status marks and badges, never an emoji or a symbol character. A character depends on the fonts the OS has, and a Linux desktop without an emoji font draws an empty box where the picture should be. In a component I draw a UI icon with `lib/UIIcon.svelte`:
+
+```svelte
+<button class="icon-btn" title={$t('common.delete')} aria-label={$t('common.delete')}><UIIcon name="trash" /></button>
+<p><UIIcon name="check" size={13} inline /> {$t('publish.done', { upstream })}</p>
+```
+
+An icon-only button keeps its `title` and `aria-label`, and centres the icon with `display: inline-flex`. `inline` sits the icon on a line of text. The status shapes come from `statusIcon` and `rowIcon` in `lib/status.ts`, and the branch pill's from `STATE_ICON` in `lib/segment.ts`; both return icon names.
+
+`src/lib/no-pictographs.test.mjs`, part of `npm test`, keeps it that way. It fails on any character in a `.svelte`, `.ts` or `.css` source that is not ASCII, a letter or a typographic character in its `ALLOWED` list, whether written literally, as an HTML entity or as a JavaScript escape, and names the file and line. Comments don't count. Typography in running text stays text: punctuation, the → of a settings path, the › breadcrumb, and the ⌘ of a macOS shortcut. A new one goes in `ALLOWED` with the reason it is safe on every OS.
+
 For a new tool logo I use the `preparing-brand-logos` skill. It downloads candidates into the ignored `tmp/` folder and fits each into the 150×150 template with `ai/skills/preparing-brand-logos/scripts/fit_logo.py`. It writes `tmp/preview.html` for review before anything moves to `assets/svg/brand/`.
 
 ## Documentation screenshots

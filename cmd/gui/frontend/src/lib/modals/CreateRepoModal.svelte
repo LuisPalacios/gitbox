@@ -1,4 +1,5 @@
 <script lang="ts">
+  import UIIcon from '../UIIcon.svelte';
   // Create a new repository on the provider, optionally cloning it.
   import { fade, slide } from 'svelte/transition';
   import { bridge, bridgeFor } from '../bridge';
@@ -100,7 +101,7 @@
     <div class="modal modal-account" role="dialog" aria-modal="true" transition:slide={{ duration: 180 }}>
       <div class="modal-head">
         <h3>{$t('createRepo.title')} &mdash; {createRepoModal}</h3>
-        <button class="btn-x" on:click={() => { if (!createRepoBusy) createRepoModal = null; }}>&#10005;</button>
+        <button class="btn-x" on:click={() => { if (!createRepoBusy) createRepoModal = null; }} aria-label={$t('common.close')} title={$t('common.close')}><UIIcon name="x" size={16} /></button>
       </div>
       <div class="modal-body">
         <p class="create-repo-warning"><Rich key="createRepo.intro" vars={{ provider: $accounts[createRepoModal]?.provider || $t('createRepo.provider'), url: $accounts[createRepoModal]?.url || '' }} /></p>

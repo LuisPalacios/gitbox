@@ -6,6 +6,7 @@
   import { openExternal } from '../external';
   import type { UpdateInfo } from '../types';
   import { t } from '../i18n';
+  import UIIcon from '../UIIcon.svelte';
 
   export let updateInfo: UpdateInfo | null;
   export let updateApplying: boolean;
@@ -18,30 +19,30 @@
 
 {#if updateDone}
   <div class="update-pill update-done">
-    <span class="update-message" role="status">&#10003; {$t('update.updated')}</span>
+    <span class="update-message" role="status"><UIIcon name="check" size={13} inline /> {$t('update.updated')}</span>
     <button type="button" class="update-pill-btn" on:click={() => Quit()}>{$t('update.quit')}</button>
   </div>
 {:else if updateError}
   <div class="update-pill update-error">
-    <span class="update-message" role="alert" title={updateError}>&#9888; {updateError}</span>
+    <span class="update-message" role="alert" title={updateError}><UIIcon name="warning" size={13} inline /> {updateError}</span>
     {#if updateInfo?.url}
       <button type="button" class="update-pill-btn" on:click={() => updateInfo && openExternal(updateInfo.url)}>{$t('update.releasePage')}</button>
     {/if}
-    <button type="button" class="update-pill-dismiss" on:click={() => updateError = ''} aria-label={$t('notice.dismiss')} title={$t('notice.dismiss')}>&#10005;</button>
+    <button type="button" class="update-pill-dismiss" on:click={() => updateError = ''} aria-label={$t('notice.dismiss')} title={$t('notice.dismiss')}><UIIcon name="x" size={12} /></button>
   </div>
 {:else if updateInfo?.available}
   <div class="update-pill">
     {#if updateApplying}
-      <span class="update-pill-spin" aria-hidden="true">&#8635;</span>
+      <span class="update-pill-spin"><UIIcon name="fetch" size={13} /></span>
       <span class="update-message" role="status">{updateProgress || $t('update.updating')}</span>
     {:else}
-      <span aria-hidden="true">&#9650;</span>
+      <UIIcon name="update" size={14} />
       {#if updateInfo.selfUpdate}
         <button type="button" class="update-pill-btn update-available" on:click={() => { updateApplying = true; updateError = ''; bridge.applyUpdate().catch((e) => { updateApplying = false; updateError = typeof e === 'string' ? e : (e?.message || $t('update.failed')); }); }}>{$t('update.available', { version: updateInfo.latest })}</button>
       {:else}
         <button type="button" class="update-pill-btn update-available" title={$t('update.openReleaseTip')} on:click={() => updateInfo && openExternal(updateInfo.url)}>{$t('update.available', { version: updateInfo.latest })}</button>
       {/if}
-      <button type="button" class="update-pill-dismiss" on:click={() => { updateDismissed = updateInfo?.latest ?? ''; updateInfo = null; }} aria-label={$t('notice.dismiss')} title={$t('update.dismissTip')}>&#10005;</button>
+      <button type="button" class="update-pill-dismiss" on:click={() => { updateDismissed = updateInfo?.latest ?? ''; updateInfo = null; }} aria-label={$t('notice.dismiss')} title={$t('update.dismissTip')}><UIIcon name="x" size={12} /></button>
     {/if}
   </div>
 {/if}
@@ -65,9 +66,9 @@
   }
   .update-available { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .update-pill-btn:hover { opacity: 0.8; }
-  .update-pill-dismiss { background: none; border: none; color: inherit; cursor: pointer; opacity: 0.5; font-size: 10px; padding: 0 2px; flex: none; }
+  .update-pill-dismiss { background: none; border: none; color: inherit; cursor: pointer; opacity: 0.5; padding: 0 2px; flex: none; display: inline-flex; align-items: center; }
   .update-pill-dismiss:hover { opacity: 1; }
-  .update-pill-spin { animation: spin 1s linear infinite; display: inline-block; }
+  .update-pill-spin { animation: spin 1s linear infinite; display: inline-flex; }
   @keyframes spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .update-pill-spin { animation: none; } }
 </style>

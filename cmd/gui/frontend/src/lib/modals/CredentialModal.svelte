@@ -1,4 +1,5 @@
 <script lang="ts">
+  import UIIcon from '../UIIcon.svelte';
   // Change credential (and the API-token-only variant): current status,
   // type switch, setup and delete. The credential state is shared with Add
   // account and lives in App.
@@ -248,7 +249,7 @@
     <div class="modal modal-account" role="dialog" aria-modal="true" aria-labelledby="credential-title" tabindex="-1" bind:this={dialog} transition:slide={{ duration: 180 }}>
       <div class="modal-head">
         <h3 id="credential-title">{credForceToken ? $t('cred.apiToken') : $t('cred.change')} &mdash; {credChangeModal}</h3>
-        <button class="btn-x" on:click={closeCredChange}>&#10005;</button>
+        <button class="btn-x" on:click={closeCredChange} aria-label={$t('common.close')} title={$t('common.close')}><UIIcon name="x" size={16} /></button>
       </div>
       <div class="modal-body">
         {#if !credResult && !credBusy}
@@ -306,7 +307,7 @@
             {/if}
             {#if lanHint}
               <div class="cred-status-lanhint">
-                <p class="cred-status-lanhint-title">{$t('cred.lanTitle')}</p>
+                <p class="cred-status-lanhint-title"><UIIcon name="warning" size={14} inline /> {$t('cred.lanTitle')}</p>
                 <p>{$t(lanHint.summaryKey)} <a href={lanHint.link} on:click|preventDefault={() => openExternal(lanHint.link)}>{$t('cred.troubleshooting')}</a>.</p>
               </div>
             {/if}

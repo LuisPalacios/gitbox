@@ -1,4 +1,5 @@
 <script lang="ts">
+  import UIIcon from '../UIIcon.svelte';
   // Edit an account's key, provider, URL, username and commit identity,
   // how many fetches may run at once on its server, and its AI harness
   // folders (#520).
@@ -98,7 +99,7 @@
     <div class="modal modal-account" role="dialog" aria-modal="true" transition:slide={{ duration: 180 }}>
       <div class="modal-head">
         <h3>{$t('account.edit')}</h3>
-        <button class="btn-x" on:click={() => { if (!busy) editAccountModal = null; }}>&#10005;</button>
+        <button class="btn-x" on:click={() => { if (!busy) editAccountModal = null; }} aria-label={$t('common.close')} title={$t('common.close')}><UIIcon name="x" size={16} /></button>
       </div>
       <div class="modal-body">
         {#if report}

@@ -75,7 +75,7 @@
     </div>
   {:else if broken.length === 0 && groups.length === 0 && conflicts.length === 0}
     <div class="empty">
-      <p class="empty-title"><span style="color: {sc('clean')}">●</span> {$t('attention.empty')}</p>
+      <p class="empty-title"><span style="color: {sc('clean')}"><UIIcon name="status-dot" size={12} inline /></span> {$t('attention.empty')}</p>
       <p>{$t('attention.emptyDetail')}</p>
     </div>
   {:else}
@@ -84,7 +84,7 @@
       {#each broken as key (key)}
         {@const h = accountHealth(credStatuses[key]?.status)}
         <div class="acct-row">
-          <span class="mark" style="color: {sc(h.color)}" aria-hidden="true">{h.mark}</span>
+          <span class="mark" style="color: {sc(h.color)}"><UIIcon name={h.icon} size={12} /></span>
           <button class="acct-name" on:click={() => setView(accountView(key))}>{key}</button>
           <AccountIssue accountKey={key} credential={credStatuses[key]} {fixCredential} />
           {#if rowProps.deleteMode}
@@ -132,7 +132,7 @@
      shared (.acct-group in style.css). */
   .acct-row { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 3px 6px; border-radius: 6px; }
   .acct-row:hover { background: var(--bg-row-hover); }
-  .mark { width: 18px; flex: none; text-align: center; font-size: 14px; }
+  .mark { width: 18px; flex: none; display: inline-flex; justify-content: center; }
   .acct-name {
     padding: 0; border: none; background: none; cursor: pointer; text-align: left;
     font-size: 13px; font-weight: 600; color: var(--text-repo); white-space: nowrap;

@@ -73,7 +73,7 @@
   export let onDelete: (() => void) | null = null;
   export let onDeleteFolder: (() => void) | null = null;
   // Extra account actions after Find and New (Edit account, Change
-  // credential or Reconnect). icon is a short glyph; ro names the bridge
+  // credential or Reconnect). icon names a UI icon; ro names the bridge
   // calls the action ends in (lib/ro.ts).
   export let extraItems: { label: string; icon: string; onClick: () => void; ro: readonly CallName[]; title?: string }[] = [];
 
@@ -156,17 +156,17 @@
   {#if onOpenBrowser || onOpenFolder || onCopyPath}<div class="lm-sec">{$t('menu.open')}</div>{/if}
   {#if onOpenBrowser}
     <button class="action-item" role="menuitem" on:click|stopPropagation={onOpenBrowser} title={browserLabel}>
-      <span class="lm-icon">&#8599;</span> {browserLabel}
+      <span class="lm-icon"><UIIcon name="external" /></span> {browserLabel}
     </button>
   {/if}
   {#if onOpenFolder}
     <button use:remoteOff={unavailableOff($remoteHost)} class="action-item" role="menuitem" on:click|stopPropagation={onOpenFolder} title={revealText}>
-      <span class="lm-icon">&#9636;</span> {revealText}
+      <span class="lm-icon"><UIIcon name="folder" /></span> {revealText}
     </button>
   {/if}
   {#if onCopyPath}
     <button class="action-item" role="menuitem" on:click|stopPropagation={onCopyPath} title={$t('launcher.copyPathTip')}>
-      <span class="lm-icon">&#10697;</span> {$t('launcher.copyPath')}
+      <span class="lm-icon"><UIIcon name="copy" /></span> {$t('launcher.copyPath')}
     </button>
   {/if}
 
@@ -196,20 +196,20 @@
     <div class="lm-sec">{$t('menu.maintenance')}</div>
     {#if onSweep}
       <button class="action-item" role="menuitem" on:click|stopPropagation={onSweep}>
-        <span class="lm-icon">&#8997;</span> {$t('launcher.sweep')}
+        <span class="lm-icon"><UIIcon name="sweep" /></span> {$t('launcher.sweep')}
       </button>
     {/if}
     {#if onToggleContainer}
       <button use:ro={'setRepoContainer'} class="action-item" role="menuitem" on:click|stopPropagation={onToggleContainer}
         title={$t('launcher.containerTip')}>
-        <span class="lm-icon">&#9638;</span>
+        <span class="lm-icon"><UIIcon name="container" /></span>
         {isContainer ? $t('launcher.unmarkContainer') : $t('launcher.markContainer')}
       </button>
     {/if}
     {#if onChooseWorkspace}
       <button use:ro={'setRepoWorkspace'} class="action-item" role="menuitem" on:click|stopPropagation={onChooseWorkspace}
         title={$t('launcher.chooseWorkspaceTip')}>
-        <span class="lm-icon">&#9638;</span> {$t('launcher.chooseWorkspace')}
+        <span class="lm-icon"><UIIcon name="workspace" /></span> {$t('launcher.chooseWorkspace')}
       </button>
     {/if}
     {#if isContainer && onRescanContainer}
@@ -238,7 +238,7 @@
     {/if}
     {#each extraItems as item}
       <button use:ro={item.ro} class="action-item" role="menuitem" on:click|stopPropagation={item.onClick} title={item.title || item.label}>
-        <span class="lm-icon">{item.icon}</span> {item.label}
+        <span class="lm-icon"><UIIcon name={item.icon} /></span> {item.label}
       </button>
     {/each}
   {/if}
@@ -322,7 +322,6 @@
     align-items: center;
     justify-content: center;
     color: var(--text-muted);
-    font-size: 13px;
     flex: 0 0 auto;
   }
 

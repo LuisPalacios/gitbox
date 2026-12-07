@@ -5,6 +5,7 @@
   // Disconnect, Show log and Run doctor (in the log). Uninstalling the
   // server lives in the context menu of the Remote hosts page (#330).
   // Error codes appear only in the connection log.
+  import UIIcon from '../UIIcon.svelte';
   import { onMount, onDestroy } from 'svelte';
   import { fade } from 'svelte/transition';
   import { bridge, events, bridgeFor } from '../bridge';
@@ -85,7 +86,7 @@
     {#if reason}<p class="reason">{reason}</p>{/if}
     {#if waiting}
       <div class="waiting" role="status" in:fade={{ duration: 180 }}>
-        <span class="waiting-icon" aria-hidden="true">&#9888;</span>
+        <span class="waiting-icon"><UIIcon name="warning" size={16} /></span>
         <span>{waiting}</span>
       </div>
     {/if}
@@ -154,7 +155,7 @@
     background: rgba(var(--state-severe-rgb), 0.12); border: 1px solid var(--state-severe); border-radius: 8px;
     font-size: 13px; color: var(--state-severe); line-height: 1.4;
   }
-  .waiting-icon { font-size: 15px; flex-shrink: 0; }
+  .waiting-icon { display: inline-flex; flex-shrink: 0; }
   .facts {
     margin: 16px 0 0 23px; display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px;
     font-size: 12px;

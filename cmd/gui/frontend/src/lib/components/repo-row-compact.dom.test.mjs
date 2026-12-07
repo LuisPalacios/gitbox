@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { mount } from '../testing/mount.mjs'
+import { iconText } from '../testing/icons.mjs'
 
 // The clone list compacts every row's right block just in time (#569):
 // lib/compact.ts puts the stage on the list as cumulative classes (c1 … c5)
@@ -95,21 +96,21 @@ test('stage 3 keeps a glyph on a segment that has no symbols', async (t) => {
   const { row, visible } = await rowAt(t, 3, { status: 'no upstream', behind: 0 })
   assert.ok(row.querySelector('.seg').classList.contains('seg-bare'))
   assert.ok(visible('.seg-bare .seg-glyph'))
-  assert.equal(row.querySelector('.seg-glyph').textContent, '~')
+  assert.equal(iconText(row.querySelector('.seg-glyph')), '[status-tilde]')
 })
 
 // One mount per test: the jsdom globals do not survive a second mount.
 for (const [name, state, glyph] of [
-  ['behind', {}, '↓'],
-  ['diverged', { status: 'diverged', ahead: 1, behind: 2 }, '⚠'],
-  ['dirty', { status: 'dirty', modified: 1, behind: 0 }, '✎'],
+  ['behind', {}, '[arrow-down]'],
+  ['diverged', { status: 'diverged', ahead: 1, behind: 2 }, '[warning]'],
+  ['dirty', { status: 'dirty', modified: 1, behind: 0 }, '[pencil]'],
 ]) {
   test(`stage 4 keeps one coloured glyph for a ${name} clone, and the five launchers`, async (t) => {
     const { ui, row, visible, hidden, hint } = await rowAt(t, 4, state)
     assert.ok(hidden('.seg-count') && hidden('.seg-branch'))
     assert.ok(visible('.seg-glyph'))
     const seg = row.querySelector('.seg')
-    assert.equal(row.querySelector('.seg-glyph').textContent, glyph)
+    assert.equal(iconText(row.querySelector('.seg-glyph')), glyph)
     assert.notEqual(ui.window.getComputedStyle(seg).color, '')
     assert.match(hint(seg), /^feature\/login-flow-2 · /)
     assert.equal(row.querySelectorAll('.launch-group > *').length, 5)

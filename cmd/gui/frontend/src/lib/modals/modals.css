@@ -28,7 +28,7 @@
   padding: 14px 18px; border-bottom: 1px solid var(--border);
 }
 .app .modal-head h3 { margin: 0; font-size: 14px; font-weight: 600; }
-.app .btn-x { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 16px; transition: color 0.12s; }
+.app .btn-x { display: inline-flex; align-items: center; justify-content: center; padding: 2px; background: none; border: none; color: var(--text-muted); cursor: pointer; transition: color 0.12s; }
 .app .btn-x:hover { color: var(--text-primary); }
 .app .modal-body { padding: 14px 18px; overflow-y: auto; flex: 1 1 auto; }
 .app .modal-foot {

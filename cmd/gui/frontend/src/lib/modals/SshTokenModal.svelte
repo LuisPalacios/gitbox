@@ -1,4 +1,5 @@
 <script lang="ts">
+  import UIIcon from '../UIIcon.svelte';
   // An SSH account needs a PAT for API discovery: store one, then rerun Find
   // projects.
   import { fade, slide } from 'svelte/transition';
@@ -62,7 +63,7 @@
     <div class="modal modal-account" role="dialog" aria-modal="true" transition:slide={{ duration: 180 }}>
       <div class="modal-head">
         <h3>{$t('cred.discoveryToken')} &mdash; {sshDiscoverTokenModal}</h3>
-        <button class="btn-x" on:click={() => { sshDiscoverTokenModal = null; sshDiscoveryTokenInput = ''; }}>&#10005;</button>
+        <button class="btn-x" on:click={() => { sshDiscoverTokenModal = null; sshDiscoveryTokenInput = ''; }} aria-label={$t('common.close')} title={$t('common.close')}><UIIcon name="x" size={16} /></button>
       </div>
       <div class="modal-body">
         <p class="cred-step-desc">{$t('discover.sshNeedsToken')}<br/>{$t('discover.sshNeedsTokenAction')}</p>

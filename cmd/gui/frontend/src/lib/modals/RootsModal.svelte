@@ -1,4 +1,5 @@
 <script lang="ts">
+  import UIIcon from '../UIIcon.svelte';
   // The clone roots (#149): list them, add one, make one the default, remove
   // one (asking to forget the repos still under it), and the nested scan
   // depth. No clone moves on disk from here.
@@ -101,7 +102,7 @@
     <div class="modal modal-account" role="dialog" aria-modal="true" transition:slide={{ duration: 180 }}>
       <div class="modal-head">
         <h3>{$t('roots.title')}</h3>
-        <button class="btn-x" on:click={() => open = false}>&#10005;</button>
+        <button class="btn-x" on:click={() => open = false} aria-label={$t('common.close')} title={$t('common.close')}><UIIcon name="x" size={16} /></button>
       </div>
       <div class="modal-body">
         <p class="hint"><Rich key="roots.hint" /></p>
@@ -114,7 +115,7 @@
               <button use:ro={'setDefaultRoot'} class="settings-btn" on:click={() => makeDefault(r.path)}>{$t('roots.makeDefault')}</button>
             {/if}
             {#if roots.length > 1}
-              <button use:ro={'removeRoot'} class="btn-sm btn-danger" on:click={() => removeRoot(r.path, false)} title={$t('roots.remove')} aria-label={$t('roots.remove')}>✕</button>
+              <button use:ro={'removeRoot'} class="btn-sm btn-danger" on:click={() => removeRoot(r.path, false)} title={$t('roots.remove')} aria-label={$t('roots.remove')}><UIIcon name="x" size={12} /></button>
             {/if}
           </div>
           {#if confirming?.path === r.path}

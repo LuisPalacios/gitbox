@@ -1,14 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { existsSync } from 'node:fs';
 import { loadTs } from './testing/tsmodule.mjs';
 
 const s = await loadTs(new URL('./status.ts', import.meta.url));
 
 const STATUSES = ['clean', 'dirty', 'behind', 'ahead', 'diverged', 'conflict', 'not cloned', 'no upstream', 'upstream gone', 'root offline', 'error', 'syncing', 'cloning', 'fetching', 'unknown'];
 
+// Every shape is a UI icon in assets/svg/ui/, never a symbol character (#619).
+const hasIcon = (name) => existsSync(new URL(`../../../../../assets/svg/ui/${name}.svg`, import.meta.url));
+
 test('I map every status to its shape', () => {
-  assert.deepEqual(STATUSES.map(s.statusSymbol), ['●', '◆', '◗', '▲', '⚠', '⚡', '○', '~', '⊗', '◌', '✕', '◔', '◔', '◔', '●']);
-  assert.equal(s.statusSymbol('bogus'), '?');
+  assert.deepEqual(STATUSES.map(s.statusIcon), ['status-dot', 'status-diamond', 'status-half', 'status-triangle', 'warning', 'bolt', 'status-ring', 'status-tilde', 'status-gone', 'status-dashed', 'x', 'status-pending', 'status-pending', 'status-pending', 'status-dot']);
+  assert.equal(s.statusIcon('bogus'), 'status-unknown');
+  for (const name of [...STATUSES.map(s.statusIcon), s.statusIcon('bogus'), 'fetch']) assert.ok(hasIcon(name), name);
 });
 
 test('I colour every status per theme, with a muted fallback', () => {
@@ -16,17 +21,18 @@ test('I colour every status per theme, with a muted fallback', () => {
   assert.deepEqual(STATUSES.map((x) => s.statusColor(x, 'light')), ['#1a7f37', '#bc4c00', '#8250df', '#0969da', '#d1242f', '#d1242f', '#59636e', '#59636e', '#d1242f', '#59636e', '#d1242f', '#0969da', '#0969da', '#0969da', '#59636e']);
 });
 
-test('I show a spinning glyph while a row is unscanned or fetching', () => {
-  assert.equal(s.rowGlyph('unknown', false), '↻');
-  assert.equal(s.rowGlyph('dirty', true), '↻');
-  assert.equal(s.rowGlyph('dirty', false), '◆');
+test('I show a spinning icon while a row is unscanned or fetching', () => {
+  assert.equal(s.rowIcon('unknown', false), 'fetch');
+  assert.equal(s.rowIcon('dirty', true), 'fetch');
+  assert.equal(s.rowIcon('dirty', false), 'status-diamond');
   assert.equal(s.rowBusy('clean', false), false);
   assert.equal(s.rowBusy('unknown', false), true);
 });
 
 test('I describe count badges in a fixed order', () => {
-  assert.deepEqual(s.COUNT_BADGES.map((b) => `${b.glyph}${b.field}:${b.color}:${b.word}`), ['↓behind:behind:count.behind', '↑ahead:ahead:count.ahead', '✎modified:dirty:count.changed', '?untracked:not cloned:count.untracked']);
-  assert.equal(s.countBadge('behind').glyph, '↓');
+  assert.deepEqual(s.COUNT_BADGES.map((b) => `${b.icon ?? b.mark} ${b.field}:${b.color}:${b.word}`), ['arrow-down behind:behind:count.behind', 'arrow-up ahead:ahead:count.ahead', 'pencil modified:dirty:count.changed', '? untracked:not cloned:count.untracked']);
+  for (const b of s.COUNT_BADGES) assert.ok(b.icon ? hasIcon(b.icon) : /^[ -~]$/.test(b.mark), b.field);
+  assert.equal(s.countBadge('behind').icon, 'arrow-down');
   assert.equal(s.countBadge('modified').color, 'dirty');
 });
 
@@ -63,24 +69,24 @@ test('I apply the credential rules for cards and kebabs', () => {
 });
 
 test('I describe account health with its words and fix action', () => {
-  const pick = (h) => [h.level, h.mark, h.color, h.key, h.fix, h.fixKey, h.attention];
-  assert.deepEqual(pick(s.accountHealth('ok')), ['ok', '●', 'clean', 'health.ok', null, '', false]);
-  assert.deepEqual(pick(s.accountHealth('warning')), ['warn', '◆', 'dirty', 'health.warning', 'change', 'health.fix.change', false]);
-  assert.deepEqual(pick(s.accountHealth('offline')), ['bad', '✕', 'error', 'health.offline', 'retry', 'health.fix.retry', true]);
-  assert.deepEqual(pick(s.accountHealth('error')), ['bad', '✕', 'error', 'health.error', 'change', 'health.fix.change', true]);
-  assert.deepEqual(pick(s.accountHealth('none')), ['none', '○', 'ahead', 'health.none', 'setup', 'health.fix.setup', true]);
-  for (const x of ['unknown', 'checking', undefined]) assert.deepEqual(pick(s.accountHealth(x)), ['pending', '◔', 'not cloned', 'health.checking', null, '', false]);
+  const pick = (h) => [h.level, h.icon, h.color, h.key, h.fix, h.fixKey, h.attention];
+  assert.deepEqual(pick(s.accountHealth('ok')), ['ok', 'status-dot', 'clean', 'health.ok', null, '', false]);
+  assert.deepEqual(pick(s.accountHealth('warning')), ['warn', 'status-diamond', 'dirty', 'health.warning', 'change', 'health.fix.change', false]);
+  assert.deepEqual(pick(s.accountHealth('offline')), ['bad', 'x', 'error', 'health.offline', 'retry', 'health.fix.retry', true]);
+  assert.deepEqual(pick(s.accountHealth('error')), ['bad', 'x', 'error', 'health.error', 'change', 'health.fix.change', true]);
+  assert.deepEqual(pick(s.accountHealth('none')), ['none', 'status-ring', 'ahead', 'health.none', 'setup', 'health.fix.setup', true]);
+  for (const x of ['unknown', 'checking', undefined]) assert.deepEqual(pick(s.accountHealth(x)), ['pending', 'status-pending', 'not cloned', 'health.checking', null, '', false]);
 });
 
 test('I warn about a working token within 14 days of its expiry', () => {
   const now = Date.parse('2026-10-16T12:00:00Z');
   const inDays = (d) => new Date(now + d * 24 * 60 * 60 * 1000 + 60 * 1000).toISOString();
-  const pick = (h) => [h.level, h.mark, h.color, h.key, h.vars, h.fix, h.fixKey, h.attention];
+  const pick = (h) => [h.level, h.icon, h.color, h.key, h.vars, h.fix, h.fixKey, h.attention];
   for (const expiresAt of [undefined, '', 'garbage', inDays(15), inDays(400)]) {
     assert.deepEqual(s.accountHealth('ok', expiresAt, now), s.accountHealth('ok'), String(expiresAt));
   }
-  assert.deepEqual(pick(s.accountHealth('ok', inDays(14), now)), ['warn', '◆', 'dirty', 'health.expiresIn', { n: 14 }, 'replace', 'health.fix.replace', false]);
-  assert.deepEqual(pick(s.accountHealth('ok', inDays(6), now)), ['warn', '◆', 'dirty', 'health.expiresIn', { n: 6 }, 'replace', 'health.fix.replace', false]);
+  assert.deepEqual(pick(s.accountHealth('ok', inDays(14), now)), ['warn', 'status-diamond', 'dirty', 'health.expiresIn', { n: 14 }, 'replace', 'health.fix.replace', false]);
+  assert.deepEqual(pick(s.accountHealth('ok', inDays(6), now)), ['warn', 'status-diamond', 'dirty', 'health.expiresIn', { n: 6 }, 'replace', 'health.fix.replace', false]);
   assert.equal(s.accountHealth('ok', inDays(1), now).key, 'health.expiresInOne');
   assert.equal(s.accountHealth('ok', inDays(0), now).key, 'health.expiresToday');
   assert.equal(s.accountHealth('ok', inDays(-1), now).key, 'health.expiresToday');

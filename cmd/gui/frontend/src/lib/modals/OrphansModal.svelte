@@ -223,7 +223,7 @@
     <div class="modal modal-adopt" role="dialog" aria-modal="true" transition:slide={{ duration: 180 }}>
       <div class="modal-head">
         <h3>{$t('unmatched.title')}</h3>
-        <button class="btn-x" on:click={() => open = false}>&#10005;</button>
+        <button class="btn-x" on:click={() => open = false} aria-label={$t('common.close')} title={$t('common.close')}><UIIcon name="x" size={16} /></button>
       </div>
       <div class="modal-body">
         {#if skippedFolders && !workspaceSearch}

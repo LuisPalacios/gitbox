@@ -23,7 +23,9 @@ To find, fit and preview new logos, I use the `preparing-brand-logos` skill (`ai
 
 ## UI icons (`ui/`)
 
-`<name>.svg`, single colour, repainted with the theme's text colour like the `-dark` logos. The app shows every one at 18px (`--icon`), inside 30px buttons (`--icon-btn`). Names in use: `pull`, `fetch`, `trash`, `theme-light`, `theme-dark`, `theme-system`, `gear`, `dots`, `x`, `chevron`, `caret`, `plus`, `search`, `grid`, `list`, `attention` and `folder`.
+`<name>.svg`, single colour, repainted with the theme's text colour like the `-dark` logos. Action icons show at 18px (`--icon`), inside 30px buttons (`--icon-btn`); status marks and badges show smaller, down to 8px. Every small picture in the app is one of these files, never an emoji or symbol character (see the developer guide). Names in use: `arrow-down`, `arrow-left`, `arrow-up`, `attention`, `bolt`, `branch`, `caret`, `check`, `chevron`, `cloud`, `container`, `copy`, `document`, `dots`, `equals`, `external`, `eye`, `eye-off`, `fetch`, `folder`, `gear`, `grid`, `key`, `list`, `pencil`, `plus`, `pull`, `search`, `star`, `star-filled`, `status-dashed`, `status-diamond`, `status-dot`, `status-gone`, `status-half`, `status-pending`, `status-ring`, `status-tilde`, `status-triangle`, `status-unknown`, `sweep`, `theme-dark`, `theme-light`, `theme-system`, `trash`, `update`, `warning`, `workspace` and `x`.
+
+The `status-*` icons are the row's status shapes and the account health marks. They are filled shapes, so they stay legible at 12px.
 
 ## Drawing rules
 

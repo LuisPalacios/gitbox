@@ -215,7 +215,7 @@
 <!-- svelte-ignore a11y-no-static-element-interactions -->
 <div class="tp-page" on:keydown={onKey}>
   <header class="tp-head">
-    <button type="button" class="tp-back" on:click={onBack}><span aria-hidden="true">←</span> {$t('prefs.title')}</button>
+    <button type="button" class="tp-back" on:click={onBack}><UIIcon name="arrow-left" size={14} inline /> {$t('prefs.title')}</button>
     <h2 class="tp-title">{$t('terminals.title')}</h2>
   </header>
   <!-- Toolbar lives outside .tp-body so the scrollable area cannot
@@ -276,8 +276,8 @@
       <table class="tp-table">
         <thead>
           <tr>
-            <th class="tp-th-icon" title={$t('terminals.defaultTip')}>●</th>
-            <th class="tp-th-icon" title={$t('terminals.preferredTip')}>★</th>
+            <th class="tp-th-icon" title={$t('terminals.defaultTip')} aria-label={$t('terminals.defaultTip')}><span class="tp-th-glyph"><UIIcon name="status-dot" size={12} /></span></th>
+            <th class="tp-th-icon" title={$t('terminals.preferredTip')} aria-label={$t('terminals.preferredTip')}><span class="tp-th-glyph"><UIIcon name="star" size={16} /></span></th>
             <th>{$t('terminals.colName')}</th>
             <th>{$t('terminals.colTerminal')}</th>
             <th>{$t('terminals.colShell')}</th>
@@ -292,7 +292,7 @@
                 <input type="radio" name="tp-default" checked={p.default} disabled={busy} on:change={() => setDefault(p.id)} />
               </td>
               <td class="tp-td-icon">
-                <button class="tp-icon-btn" class:tp-on={p.preferred} type="button" disabled={busy} on:click={() => togglePreferred(p.id)} title={$t('terminals.togglePreferred')}>★</button>
+                <button class="tp-icon-btn" class:tp-on={p.preferred} type="button" disabled={busy} on:click={() => togglePreferred(p.id)} title={$t('terminals.togglePreferred')} aria-label={$t('terminals.togglePreferred')} aria-pressed={!!p.preferred}><UIIcon name={p.preferred ? 'star-filled' : 'star'} size={16} /></button>
               </td>
               {#if editingId === p.id}
                 <td><input class="tp-input" bind:value={editName} placeholder={$t('terminals.colName')} /></td>
@@ -328,7 +328,7 @@
                   <button class="tp-icon-btn" type="button" disabled={busy} on:click={() => toggleHidden(p.id)} title={$t('terminals.toggleHidden')} aria-label={$t('terminals.toggleHidden')} aria-pressed={!p.hidden}><UIIcon name={p.hidden ? 'eye-off' : 'eye'} size={16} /></button>
                 </td>
                 <td class="tp-actions">
-                  <button class="tp-icon-btn" type="button" disabled={busy} on:click={() => startEdit(p)} title={$t('terminals.edit')}>✎</button>
+                  <button class="tp-icon-btn" type="button" disabled={busy} on:click={() => startEdit(p)} title={$t('terminals.edit')} aria-label={$t('terminals.edit')}><UIIcon name="pencil" size={16} /></button>
                   {#if p.source === 'user'}
                     <button class="tp-icon-btn tp-icon-danger" type="button" disabled={busy} on:click={() => deleteProfile(p)} title={$t('common.delete')} aria-label={$t('common.delete')}><UIIcon name="trash" size={16} /></button>
                   {/if}
@@ -456,8 +456,9 @@
        1. text-align:center on both header AND body cells.
        2. width:1% collapses the column to its content's intrinsic
           width so they share the same tight box.
-       3. matching font-size (14px) on both, so the text glyphs (● ★)
-          center at the same X; the eye is a 16px UI icon in both.
+       3. the same UI icon size in header and body (the star and the
+          eye at 16px), so they center at the same X; the header dot
+          stands for the radio below it.
      The .tp-icon-btn padding is also zeroed inside icon cells so the
      button's content sits at the same offset as the header glyph (cell
      padding only); native radio margin is reset for the same reason. */

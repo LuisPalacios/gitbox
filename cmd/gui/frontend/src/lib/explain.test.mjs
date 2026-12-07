@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import icons from '../../vite-plugin-icons.ts';
 import { test } from 'node:test';
 import ts from 'typescript';
 
@@ -71,7 +72,7 @@ test('I render offline, revoked-token and dirty-skip actions in English and Span
     logLevel: 'error',
     optimizeDeps: { noDiscovery: true, include: [] },
     server: { middlewareMode: true, watch: null, ws: false },
-    plugins: [svelte()],
+    plugins: [svelte(), icons()],
   });
   try {
     const { default: ErrorExplanation } = await server.ssrLoadModule('/src/lib/components/ErrorExplanation.svelte');

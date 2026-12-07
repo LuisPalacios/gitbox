@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readFile } from 'node:fs/promises'
 import { mount } from '../testing/mount.mjs'
+import { iconText } from '../testing/icons.mjs'
 
 const source = 'fixture'
 const account = 'demo'
@@ -762,8 +763,8 @@ test('a PR badge opens a panel under itself that lists its pull requests (#574)'
   assert.equal(badge.getAttribute('aria-controls'), 'pr-status')
   assert.doesNotMatch(doc.querySelector('footer.status-footer').textContent, /fixture change/)
   // Both pull requests at once, the draft marked, and the provider's list last.
-  const items = [...panel.querySelectorAll('.pr-item')].map((b) => b.textContent.replace(/\s+/g, ' ').trim())
-  assert.deepEqual(items, ['#4 First fixture change ↗', '#5 Second fixture change draft ↗'])
+  const items = [...panel.querySelectorAll('.pr-item')].map((b) => iconText(b).replace(/\s+/g, ' ').trim())
+  assert.deepEqual(items, ['#4 First fixture change [external]', '#5 Second fixture change draft [external]'])
   assert.match(panel.querySelector('.pr-all').textContent, /Open all PRs on provider/)
 
   // A pull request opens on the provider and the panel closes, the badge

@@ -5,6 +5,7 @@
   // places it to the right of the graph, below it or under the list and the
   // History (#580); this panel only shows
   // what it is given and says what the user asked for.
+  import UIIcon from '../UIIcon.svelte';
   import { onDestroy } from 'svelte';
   import { t, languageStore } from '../i18n';
   import { gitTerms } from '../gitterms';
@@ -121,7 +122,7 @@
         {#if answer?.webURL}
           <button type="button" class="vd-small" on:click={() => answer?.webURL && onView(answer.webURL)}>{$t('version.viewOn', { provider: providerName(answer.provider) })}</button>
         {/if}
-        <button type="button" class="vd-small vd-more" aria-haspopup="menu" title={$t('version.more')} aria-label={$t('version.more')} on:click={onMore}>⋯</button>
+        <button type="button" class="vd-small vd-more" aria-haspopup="menu" title={$t('version.more')} aria-label={$t('version.more')} on:click={onMore}><UIIcon name="dots" size={14} /></button>
       {/if}
       <span class="vd-tools">
         <button type="button" class="vd-icon" title={$t('version.newer')} aria-label={$t('version.newer')} disabled={!canNewer} on:click={() => onMove(-1)}>
@@ -176,7 +177,7 @@
         <p class="vd-meta">{$t('version.savedBy', { name: d.committer.name, date: when(d.committer.time) })}{#if $gitTerms}<span class="git-term" translate="no">{DETAIL_TERMS.committer}</span>{/if}</p>
       {/if}
       {#if answer?.identity === 'match'}
-        <p class="vd-identity ok"><span aria-hidden="true">✓</span> {$t('version.identity.match', { account: accountKey ?? '' })}</p>
+        <p class="vd-identity ok"><span><UIIcon name="check" size={13} inline /></span> {$t('version.identity.match', { account: accountKey ?? '' })}</p>
       {:else if answer?.identity === 'other'}
         <p class="vd-identity">{$t('version.identity.other')}</p>
       {:else if answer?.identity === 'mismatch'}
@@ -288,7 +289,7 @@
   }
   .vd-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
   .vd-top .vd-subject { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-  .vd-more { padding: 2px 7px; }
+  .vd-more { padding: 2px 7px; display: inline-flex; align-items: center; }
   .vd-tools { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; }
   .vd-state {
     font-size: 11px; font-weight: 600; line-height: 16px; padding: 0 7px; border-radius: 999px;

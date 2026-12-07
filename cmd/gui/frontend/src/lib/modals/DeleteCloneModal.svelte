@@ -1,4 +1,5 @@
 <script lang="ts">
+  import UIIcon from '../UIIcon.svelte';
   // Stop tracking by default, or confirm permanent folder deletion.
   import { fade, slide } from 'svelte/transition';
   import { bridge } from '../bridge';
@@ -78,7 +79,7 @@
     <div class="modal modal-delete" role="dialog" aria-modal="true" transition:slide={{ duration: 180 }}>
       <div class="modal-head modal-head-delete">
         <h3>{$t(deleteConfirmStep === 1 ? 'deleteClone.stop' : 'deleteClone.title')}</h3>
-        <button class="btn-x" on:click={cancelDelete}>&#10005;</button>
+        <button class="btn-x" on:click={cancelDelete} aria-label={$t('common.close')} title={$t('common.close')}><UIIcon name="x" size={16} /></button>
       </div>
       <div class="modal-body">
         <p class="delete-repo-name">{deleteConfirm.repoKey}</p>

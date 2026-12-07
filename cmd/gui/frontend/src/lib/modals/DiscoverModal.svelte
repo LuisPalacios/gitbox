@@ -1,4 +1,5 @@
 <script lang="ts">
+  import UIIcon from '../UIIcon.svelte';
   // Find projects: lists the account's repos from the provider API and adds
   // the picked ones (then clones them).
   import { fade, slide } from 'svelte/transition';
@@ -214,7 +215,7 @@
     <div class="modal modal-discover" role="dialog" aria-modal="true" transition:slide={{ duration: 180 }}>
       <div class="modal-head">
         <h3>{$t('discover.title')} &mdash; {discoverModal}</h3>
-        <button class="btn-x" on:click={() => discoverModal = null}>&#10005;</button>
+        <button class="btn-x" on:click={() => discoverModal = null} aria-label={$t('common.close')} title={$t('common.close')}><UIIcon name="x" size={16} /></button>
       </div>
       <div class="modal-body">
         {#if discoverLoading}
@@ -247,7 +248,7 @@
                 on:click={toggleAllOwners}
                 title={anyOn ? $t('discover.hideOwners') : $t('discover.showOwners')}
               >
-                <span class="org-switch-thumb">{anyOn ? '✓' : '✕'}</span>
+                <span class="org-switch-thumb"><UIIcon name={anyOn ? 'check' : 'x'} size={8} /></span>
               </button>
             {/if}
           </div>
@@ -358,7 +359,7 @@
     width: 10px; height: 10px; border-radius: 50%;
     background: #fff;
     display: inline-flex; align-items: center; justify-content: center;
-    font-size: 7px; font-weight: 800; color: var(--text-muted);
+    color: var(--text-muted);
     transition: transform 0.18s, color 0.18s;
     line-height: 1;
   }
