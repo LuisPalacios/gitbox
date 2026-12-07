@@ -31,7 +31,7 @@ func TestLaunchArgvCatalogRows(t *testing.T) {
 		err    error
 	}{
 		{chat, osWindows, []string{"explorer.exe", "codex://threads/new?path=" + escapeFolder(folder)}, true, nil},
-		{chat, osDarwin, []string{"open", "-b", "com.openai.codex"}, false, nil},
+		{chat, osDarwin, []string{"open", "codex://threads/new?path=" + escapeFolder(folder)}, true, nil},
 		// ChatGPT has no Linux desktop entry: open mode has nothing to start.
 		{chat, osLinux, nil, false, ErrDesktopIncomplete},
 		{claude, osWindows, []string{"explorer.exe", `shell:AppsFolder\Claude_pzs8sxrjxfjjc!Claude`}, false, nil},

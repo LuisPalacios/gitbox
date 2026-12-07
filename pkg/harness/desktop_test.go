@@ -18,7 +18,7 @@ func TestKnownDesktopAppsEmbedded(t *testing.T) {
 	chat, ok := byName["ChatGPT"]
 	if !ok || chat.WindowsFamily != "OpenAI.Codex_2p2nqsd0c76g0" || chat.WindowsAppID != "App" || chat.MacBundleID != "com.openai.codex" ||
 		chat.MacBundle != "ChatGPT.app" || chat.LinuxDesktopID != "" ||
-		chat.FolderURL != "codex://threads/new?path={folder}" || chat.Launch[osWindows] != LaunchFolder {
+		chat.FolderURL != "codex://threads/new?path={folder}" || chat.Launch[osWindows] != LaunchFolder || chat.Launch[osDarwin] != LaunchFolder {
 		t.Errorf("ChatGPT row = %+v", chat)
 	}
 	claude, ok := byName["Claude Desktop"]

@@ -61,7 +61,9 @@ func TestOpenInAIDesktopAppLaunches(t *testing.T) {
 		{"windows", "Claude Desktop", func(string) []string {
 			return []string{"explorer.exe", `shell:AppsFolder\Claude_pzs8sxrjxfjjc!Claude`}
 		}, false},
-		{"darwin", "ChatGPT", func(string) []string { return []string{"open", "-b", "com.openai.codex"} }, false},
+		{"darwin", "ChatGPT", func(f string) []string {
+			return []string{"open", "codex://threads/new?path=" + escapeForTest(f)}
+		}, true},
 		{"darwin", "Claude Desktop", func(string) []string { return []string{"open", "-b", "com.anthropic.claudefordesktop"} }, false},
 	}
 	for _, c := range cases {
