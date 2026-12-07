@@ -208,6 +208,17 @@ Los logos de herramientas y los iconos de la interfaz son archivos SVG en `asset
 
 `cmd/gui/frontend/vite-plugin-icons.ts` limpia cada archivo con svgo. Un archivo de un solo color con un degradado, filtro, máscara, patrón o imagen hace fallar la compilación. [`assets/svg/README.md`](../../assets/svg/README.md) tiene las reglas de dibujo.
 
+Cada imagen pequeña que muestra la app es uno de estos SVG: iconos, marcas de estado e insignias, nunca un emoji ni un carácter de símbolo. Un carácter depende de las fuentes que tenga el sistema operativo, y un escritorio Linux sin fuente de emoji dibuja una caja vacía donde debería estar la imagen. En un componente dibujo un icono de la interfaz con `lib/UIIcon.svelte`:
+
+```svelte
+<button class="icon-btn" title={$t('common.delete')} aria-label={$t('common.delete')}><UIIcon name="trash" /></button>
+<p><UIIcon name="check" size={13} inline /> {$t('publish.done', { upstream })}</p>
+```
+
+Un botón que solo tiene un icono conserva su `title` y su `aria-label`, y centra el icono con `display: inline-flex`. `inline` coloca el icono en una línea de texto. Las formas de estado salen de `statusIcon` y `rowIcon` en `lib/status.ts`, y las de la píldora de rama de `STATE_ICON` en `lib/segment.ts`; ambos devuelven nombres de icono.
+
+`src/lib/no-pictographs.test.mjs`, parte de `npm test`, lo mantiene así. Falla con cualquier carácter de un archivo `.svelte`, `.ts` o `.css` que no sea ASCII, una letra o un carácter tipográfico de su lista `ALLOWED`, tanto si está escrito tal cual como si es una entidad HTML o un escape de JavaScript, e indica el archivo y la línea. Los comentarios no cuentan. La tipografía dentro del texto sigue siendo texto: la puntuación, la → de una ruta de ajustes, el separador › y el ⌘ de un atajo de macOS. Uno nuevo va en `ALLOWED` con la razón de que sea seguro en todos los sistemas operativos.
+
 Para un logo de herramienta nuevo uso la skill `preparing-brand-logos`. Descarga candidatos en la carpeta ignorada `tmp/` y ajusta cada uno a la plantilla de 150×150 con `ai/skills/preparing-brand-logos/scripts/fit_logo.py`. Escribe `tmp/preview.html` para revisarlos antes de mover nada a `assets/svg/brand/`.
 
 ## Capturas de la documentación
