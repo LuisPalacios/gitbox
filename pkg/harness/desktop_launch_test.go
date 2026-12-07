@@ -31,11 +31,11 @@ func TestLaunchArgvCatalogRows(t *testing.T) {
 		passed bool
 		err    error
 	}{
-		{chat, osWindows, []string{"explorer.exe", "codex://threads/new?path=" + escapeFolder(folder)}, true, nil},
+		{chat, osWindows, []string{"rundll32.exe", "url.dll,FileProtocolHandler", "codex://threads/new?path=" + escapeFolder(folder)}, true, nil},
 		{chat, osDarwin, []string{"open", "codex://threads/new?path=" + escapeFolder(folder)}, true, nil},
 		// ChatGPT has no Linux desktop entry: open mode has nothing to start.
 		{chat, osLinux, nil, false, ErrDesktopIncomplete},
-		{claude, osWindows, []string{"explorer.exe", "claude://code/new?folder=" + escapeFolder(folder)}, true, nil},
+		{claude, osWindows, []string{"rundll32.exe", "url.dll,FileProtocolHandler", "claude://code/new?folder=" + escapeFolder(folder)}, true, nil},
 		{claude, osDarwin, []string{"open", "claude://code/new?folder=" + escapeFolder(folder)}, true, nil},
 		{claude, osLinux, []string{"gtk-launch", "claude-desktop"}, false, nil},
 		{claude, "plan9", nil, false, ErrDesktopUnavailable},
@@ -57,9 +57,9 @@ func TestLaunchArgvModes(t *testing.T) {
 		FolderURL: "acme://open?dir={folder}",
 		Launch:    map[string]string{osWindows: LaunchFolder, osDarwin: LaunchFolder, osLinux: LaunchFolder},
 	}
-	for goos, opener := range map[string]string{osWindows: "explorer.exe", osDarwin: "open", osLinux: "xdg-open"} {
+	for goos, opener := range map[string][]string{osWindows: {"rundll32.exe", "url.dll,FileProtocolHandler"}, osDarwin: {"open"}, osLinux: {"xdg-open"}} {
 		argv, passed, err := app.LaunchArgv(goos, "/src/a b")
-		if err != nil || !passed || !reflect.DeepEqual(argv, []string{opener, "acme://open?dir=%2Fsrc%2Fa%20b"}) {
+		if err != nil || !passed || !reflect.DeepEqual(argv, append(opener, "acme://open?dir=%2Fsrc%2Fa%20b")) {
 			t.Errorf("folder mode on %s = %q, %v, %v", goos, argv, passed, err)
 		}
 		if _, passed, err := app.LaunchArgv(goos, ""); err != nil || passed {

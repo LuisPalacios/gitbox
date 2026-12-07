@@ -144,7 +144,7 @@ Gitbox también detecta las apps de escritorio de IA de su catálogo, como Claud
 - Carpeta: la app se abre en la carpeta del clon, del worktree o de la cuenta. ChatGPT y Claude Desktop en Windows y macOS funcionan así.
 - Abrir: la app se abre, o pasa al frente si ya estaba abierta, y un aviso breve dice que la carpeta no se ha pasado. Elijo la carpeta dentro de la app. Claude Desktop en Linux funciona así.
 
-En Windows Gitbox inicia la app por su entrada de paquete con `explorer.exe`, en macOS con `open`, y en Linux con `gtk-launch`, o `gio launch` sobre el archivo `.desktop` detectado cuando falta `gtk-launch`. Un lanzamiento fallido muestra el aviso de error habitual. Las carpetas de harness por cuenta no se aplican a las apps de escritorio. Las apps de escritorio solo se ejecutan en este ordenador: la pestaña o la ventana de un host remoto no las lista.
+En Windows Gitbox inicia la app por su entrada de paquete con `explorer.exe`, y abre un enlace de carpeta con el gestor de URL (`rundll32.exe url.dll,FileProtocolHandler`), en macOS con `open`, y en Linux con `gtk-launch`, o `gio launch` sobre el archivo `.desktop` detectado cuando falta `gtk-launch`. Un lanzamiento fallido muestra el aviso de error habitual. Las carpetas de harness por cuenta no se aplican a las apps de escritorio. Las apps de escritorio solo se ejecutan en este ordenador: la pestaña o la ventana de un host remoto no las lista.
 
 ### Carpetas de harness por cuenta
 

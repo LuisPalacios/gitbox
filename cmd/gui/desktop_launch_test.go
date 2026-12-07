@@ -56,10 +56,10 @@ func TestOpenInAIDesktopAppLaunches(t *testing.T) {
 		passed     bool
 	}{
 		{"windows", "ChatGPT", func(f string) []string {
-			return []string{"explorer.exe", "codex://threads/new?path=" + escapeForTest(f)}
+			return []string{"rundll32.exe", "url.dll,FileProtocolHandler", "codex://threads/new?path=" + escapeForTest(f)}
 		}, true},
 		{"windows", "Claude Desktop", func(f string) []string {
-			return []string{"explorer.exe", "claude://code/new?folder=" + escapeForTest(f)}
+			return []string{"rundll32.exe", "url.dll,FileProtocolHandler", "claude://code/new?folder=" + escapeForTest(f)}
 		}, true},
 		{"darwin", "ChatGPT", func(f string) []string {
 			return []string{"open", "codex://threads/new?path=" + escapeForTest(f)}
@@ -89,7 +89,7 @@ func TestOpenInAIDesktopAppLaunches(t *testing.T) {
 func escapeForTest(folder string) string {
 	app, _ := harness.DesktopAppByName("ChatGPT")
 	argv, _, _ := app.LaunchArgv("windows", folder)
-	return argv[1][len("codex://threads/new?path="):]
+	return argv[len(argv)-1][len("codex://threads/new?path="):]
 }
 
 // A launch is refused before any command line is built, and nothing
