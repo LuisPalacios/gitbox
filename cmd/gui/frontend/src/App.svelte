@@ -23,11 +23,8 @@
   import { Quit } from '../wailsjs/runtime/runtime';
   import { TitleBarDoubleClick } from '../wailsjs/go/main/App';
   import type { ConfigDTO, CredentialFinding, CredentialStatus, RepoState, EditorInfo, AIHarnessInfo, TerminalAppInfo, ShellInfo, TerminalProfileInfo, WorkspaceChoiceDTO, RepoDetailView, GlobalIdentityWarn, GCMWarn, GitignoreWarn, GitignoreInstalled, StartupSnapshot } from './lib/types';
-  import Onboarding from './lib/Onboarding.svelte';
-  import ConfigErrorScreen from './lib/components/ConfigErrorScreen.svelte';
   import TopBar from './lib/components/TopBar.svelte';
   import SessionTabs from './lib/components/SessionTabs.svelte';
-  import PreferencesPage from './lib/components/prefs/PreferencesPage.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
   import AttentionView from './lib/components/AttentionView.svelte';
   import AccountView from './lib/components/AccountView.svelte';
@@ -1608,14 +1605,20 @@
 <!-- ── CONFIG LOAD ERROR ── -->
 {#if $cfgLoadErrorModal}
 {#if active}
-<ConfigErrorScreen configPath={$configPath} cfgLoadErrorMsg={$cfgLoadErrorMsg} cfgRepairFailure={$cfgRepairFailure} cfgBackups={$cfgBackups} cfgLoadErrorBusy={$cfgLoadErrorBusy} {cfgRestoreBackup} {cfgDoRepair} {cfgStartFresh} />
+<!-- The recovery screen, the wizard and Preferences load on first show, so
+     the main bundle does not carry screens most starts never open. -->
+{#await import('./lib/components/ConfigErrorScreen.svelte') then recovery}
+<svelte:component this={recovery.default} configPath={$configPath} cfgLoadErrorMsg={$cfgLoadErrorMsg} cfgRepairFailure={$cfgRepairFailure} cfgBackups={$cfgBackups} cfgLoadErrorBusy={$cfgLoadErrorBusy} {cfgRestoreBackup} {cfgDoRepair} {cfgStartFresh} />
+{/await}
 {/if}
 
 <!-- ── ONBOARDING ── -->
 {:else}
 {#if $firstRun}
 <div class="session-layer" class:inactive={!active || page === 'remoteHosts'}>
-<Onboarding onDone={finishOnboarding} />
+{#await import('./lib/Onboarding.svelte') then wizard}
+<svelte:component this={wizard.default} onDone={finishOnboarding} />
+{/await}
 </div>
 {/if}
 {#if !$firstRun || page === 'remoteHosts'}
@@ -1638,11 +1641,13 @@
       {/await}
     {:else if page === 'preferences'}
       <!-- ── PREFERENCES (#475) ── -->
-      <PreferencesPage bind:page={prefsPage} onClose={closePage} {onRecipeImported} configPath={$configPath}
+      {#await import('./lib/components/prefs/PreferencesPage.svelte') then prefs}
+      <svelte:component this={prefs.default} bind:page={prefsPage} onClose={closePage} {onRecipeImported} configPath={$configPath}
         {languageChoice} {themeChoice} {cloneLayout} {setCloneLayout} {fetchInterval} lastFetchTime={$lastFetchTime} {autostartSupported} {autostartOn}
         {checkGitignorePref} bind:doctorSummary bind:credentialFindings={$credentialFindings} {appVersion}
         {openRoots} {setLanguage} {setTheme} {setFetchInterval} {toggleAutostart} {setPRBadgesEnabled}
         {setPRIncludeDrafts} {setCheckGitignorePref} {openTerminals} {openAITools} />
+      {/await}
     {:else if page === 'terminals'}
       <!-- ── TERMINALS MANAGER (#598): this computer's terminal profiles,
            loaded on first open so the main bundle does not carry it ── -->
