@@ -194,7 +194,7 @@ Expected result: `ok  github.com/LuisPalacios/gitbox/pkg/harness`.
 
 ## Logos and icons
 
-`assets/logo.svg` is the source of the app logo, edited in [Boxy SVG](https://boxy-svg.com/). Its `<bx:export>` metadata exports `assets/appicon.png` at 1024×1024, the macOS and Linux icon. I convert that PNG to `assets/icon.ico`, with sizes 256 to 16, for Windows. Every build copies both into `cmd/gui/build/`.
+`assets/logo.svg` is the source of the app logo, edited in [Boxy SVG](https://boxy-svg.com/). The readme shows it, and `Logo.svelte` draws the same mark in the window's top bar. `assets/appicon.svg` is the app icon: that logo in white on a rounded cyan-to-cobalt tile, so it keeps its contrast on any taskbar or Dock. After every change to it I run `uv run scripts/app_icons.py`, which renders three files. `assets/appicon.png` is the 1024×1024 macOS and Linux icon, with the tile on Apple's icon grid. `assets/icon.ico` is the Windows icon, with the tile edge to edge at sizes 16 to 256. `scripts/appimage/gitbox.png` is the AppImage icon. Every build copies `appicon.png` and `icon.ico` into `cmd/gui/build/`.
 
 The documentation diagrams are `.drawio` sources in `docs/diagrams/`, next to their exported PNGs. I edit them in draw.io or its VS Code extension and export the PNG again.
 
