@@ -1,7 +1,3 @@
 # Notas de la próxima versión
 
-- Puedo elegir una herramienta de IA por defecto, y el botón rápido de cada clon, worktree y cuenta la abre. Hasta ahora el botón rápido ofrecía siempre la primera herramienta de la lista.
-- **Preferencias › Herramientas de IA › Gestor** abre una página de herramientas de IA, junto al gestor de Terminales. En ella fijo o quito la predeterminada, oculto o muestro una herramienta, añado, edito y borro las mías, y vuelvo a detectar, sin editar `gitbox.json` a mano.
-- Gitbox detecta las apps de escritorio de IA, ChatGPT (que incluye Codex) y Claude Desktop, y las lista en su propio grupo. Con una como predeterminada, el botón rápido la abre: en Windows y macOS ChatGPT empieza un hilo nuevo y Claude Desktop una sesión nueva de Claude Code en la carpeta del clon, y una app que no admite carpeta se abre o pasa a primer plano, con un aviso que lo dice. Las apps de escritorio solo se ejecutan en este ordenador y nunca aparecen en la ventana de un host remoto.
-- Gitbox ya no comprueba con qué cuenta actúa la CLI de GitHub (`gh`) después de un lanzamiento, así que su aviso ya no se apila en la barra de estado. Cada terminal o herramienta de IA es responsable de su propia cuenta de `gh`.
-- Cada icono, marca de estado e insignia es ahora una imagen en lugar de un carácter de símbolo, así que se ve igual en Windows, macOS y Linux. Un escritorio Linux sin fuente de emoji mostraba cajas vacías en algunos botones y marcas.
+No hay cambios destacables desde v2.23.0. La [versión v2.23.0](https://github.com/LuisPalacios/gitbox/releases/tag/v2.23.0) recoge lo que incluyó.
