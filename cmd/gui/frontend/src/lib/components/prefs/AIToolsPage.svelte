@@ -178,7 +178,7 @@
 <!-- svelte-ignore a11y-no-static-element-interactions -->
 <div class="tp-page at-page" on:keydown={onKey}>
   <header class="tp-head">
-    <button type="button" class="tp-back" on:click={onBack}><span aria-hidden="true">←</span> {$t('prefs.title')}</button>
+    <button type="button" class="tp-back" on:click={onBack}><UIIcon name="arrow-left" size={14} inline /> {$t('prefs.title')}</button>
     <h2 class="tp-title">{$t('aiTools.page.title')}</h2>
   </header>
   <div class="tp-toolbar">
@@ -199,7 +199,7 @@
           <table class="tp-table" data-group={group.id}>
             <thead>
               <tr>
-                <th class="tp-th-icon" title={$t('aiTools.page.defaultTip')}>●</th>
+                <th class="tp-th-icon" title={$t('aiTools.page.defaultTip')} aria-label={$t('aiTools.page.defaultTip')}><span class="tp-th-glyph"><UIIcon name="status-dot" size={12} /></span></th>
                 <th>{$t('aiTools.page.colName')}</th>
                 <th>{$t('aiTools.page.colCommand')}</th>
                 <th>{$t('aiTools.page.colArgs')}</th>
@@ -235,7 +235,7 @@
                     </td>
                     <td class="tp-actions">
                       {#if h.source === 'user'}
-                        <button class="tp-icon-btn at-edit" type="button" disabled={busy} on:click={() => startEdit(h)} title={$t('aiTools.page.edit')}>✎</button>
+                        <button class="tp-icon-btn at-edit" type="button" disabled={busy} on:click={() => startEdit(h)} title={$t('aiTools.page.edit')} aria-label={$t('aiTools.page.edit')}><UIIcon name="pencil" size={16} /></button>
                         <button class="tp-icon-btn tp-icon-danger at-delete" type="button" disabled={busy} on:click={() => deleteTool(h)} title={$t('common.delete')} aria-label={$t('common.delete')}><UIIcon name="trash" size={16} /></button>
                       {/if}
                     </td>
