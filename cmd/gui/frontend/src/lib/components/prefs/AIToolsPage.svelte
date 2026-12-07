@@ -204,7 +204,7 @@
                 <th>{$t('aiTools.page.colCommand')}</th>
                 <th>{$t('aiTools.page.colArgs')}</th>
                 <th>{$t('aiTools.page.colStatus')}</th>
-                <th class="tp-th-icon" title={$t('aiTools.page.hiddenTip')}>👁</th>
+                <th class="tp-th-icon" title={$t('aiTools.page.hiddenTip')} aria-label={$t('aiTools.page.hiddenTip')}><span class="tp-th-glyph"><UIIcon name="eye" size={16} /></span></th>
                 <th class="tp-th-actions">{$t('aiTools.page.colActions')}</th>
               </tr>
             </thead>
@@ -315,6 +315,7 @@
   }
   .tp-td-icon input[type="radio"], .tp-td-icon .tp-icon-btn { margin: 0; vertical-align: middle; }
   .tp-td-icon .tp-icon-btn { padding-left: 0; padding-right: 0; }
+  .tp-th-glyph { display: inline-flex; vertical-align: middle; }
   .tp-actions { white-space: nowrap; display: flex; align-items: center; gap: 4px; }
   .tp-btn {
     background: var(--bg-card); border: 1px solid var(--border); color: var(--text-secondary);

@@ -9,6 +9,7 @@
   import type { TerminalAppInfo, ShellInfo, TerminalProfileInfo } from '../../types';
   import { bridge } from '../../bridge';
   import BrandIcon, { terminalLogo } from '../../BrandIcon.svelte';
+  import UIIcon from '../../UIIcon.svelte';
   import { t, type Vars } from '../../i18n';
   import Rich from '../../Rich.svelte';
 
@@ -280,7 +281,7 @@
             <th>{$t('terminals.colName')}</th>
             <th>{$t('terminals.colTerminal')}</th>
             <th>{$t('terminals.colShell')}</th>
-            <th class="tp-th-icon" title={$t('terminals.hiddenTip')}>👁</th>
+            <th class="tp-th-icon" title={$t('terminals.hiddenTip')} aria-label={$t('terminals.hiddenTip')}><span class="tp-th-glyph"><UIIcon name="eye" size={16} /></span></th>
             <th class="tp-th-actions">{$t('terminals.colActions')}</th>
           </tr>
         </thead>
@@ -313,7 +314,7 @@
                   </select>
                 </td>
                 <td class="tp-td-icon">
-                  <button class="tp-icon-btn" type="button" disabled={busy} on:click={() => toggleHidden(p.id)} title={$t('terminals.toggleHidden')}>{p.hidden ? '🙈' : '👁'}</button>
+                  <button class="tp-icon-btn" type="button" disabled={busy} on:click={() => toggleHidden(p.id)} title={$t('terminals.toggleHidden')} aria-label={$t('terminals.toggleHidden')} aria-pressed={!p.hidden}><UIIcon name={p.hidden ? 'eye-off' : 'eye'} size={16} /></button>
                 </td>
                 <td class="tp-actions">
                   <button class="tp-btn tp-btn-small" type="button" disabled={busy} on:click={saveEdit}>{$t('common.save')}</button>
@@ -324,12 +325,12 @@
                 <td class="tp-cell-dim">{appName(p.terminal)}</td>
                 <td class="tp-cell-dim">{shellName(p.shell)}</td>
                 <td class="tp-td-icon">
-                  <button class="tp-icon-btn" type="button" disabled={busy} on:click={() => toggleHidden(p.id)} title={$t('terminals.toggleHidden')}>{p.hidden ? '🙈' : '👁'}</button>
+                  <button class="tp-icon-btn" type="button" disabled={busy} on:click={() => toggleHidden(p.id)} title={$t('terminals.toggleHidden')} aria-label={$t('terminals.toggleHidden')} aria-pressed={!p.hidden}><UIIcon name={p.hidden ? 'eye-off' : 'eye'} size={16} /></button>
                 </td>
                 <td class="tp-actions">
                   <button class="tp-icon-btn" type="button" disabled={busy} on:click={() => startEdit(p)} title={$t('terminals.edit')}>✎</button>
                   {#if p.source === 'user'}
-                    <button class="tp-icon-btn tp-icon-danger" type="button" disabled={busy} on:click={() => deleteProfile(p)} title={$t('common.delete')}>🗑</button>
+                    <button class="tp-icon-btn tp-icon-danger" type="button" disabled={busy} on:click={() => deleteProfile(p)} title={$t('common.delete')} aria-label={$t('common.delete')}><UIIcon name="trash" size={16} /></button>
                   {/if}
                 </td>
               {/if}
@@ -455,10 +456,8 @@
        1. text-align:center on both header AND body cells.
        2. width:1% collapses the column to its content's intrinsic
           width so they share the same tight box.
-       3. matching font-size (14px) on both — emojis like 👁 have
-          asymmetric side bearings that shift the visual midpoint
-          differently at different font-sizes, so a 12px header glyph
-          centers at a slightly different X than a 14px body glyph.
+       3. matching font-size (14px) on both, so the text glyphs (● ★)
+          center at the same X; the eye is a 16px UI icon in both.
      The .tp-icon-btn padding is also zeroed inside icon cells so the
      button's content sits at the same offset as the header glyph (cell
      padding only); native radio margin is reset for the same reason. */
@@ -479,6 +478,7 @@
     padding-left: 0;
     padding-right: 0;
   }
+  .tp-th-glyph { display: inline-flex; vertical-align: middle; }
   .tp-actions { white-space: nowrap; display: flex; align-items: center; gap: 4px; }
 
   .tp-btn {
@@ -505,6 +505,9 @@
     padding: 2px 4px;
     border-radius: 3px;
     line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
   .tp-icon-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-primary); }
   .tp-icon-btn:disabled { opacity: 0.5; cursor: not-allowed; }
