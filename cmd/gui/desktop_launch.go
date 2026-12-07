@@ -145,8 +145,8 @@ func linuxLauncher(argv []string, app harness.DesktopApp) ([]string, error) {
 }
 
 // startDesktopProcess starts argv with no console window and reaps it in
-// the background: explorer.exe exits with 1 even when the launch worked, so
-// the exit status is not a failure, and nothing is left as a zombie.
+// the background: explorer.exe exits with 1 even when the launch worked,
+// and rundll32.exe reports nothing, so the exit status is not a failure, and nothing is left as a zombie.
 func startDesktopProcess(argv []string) error {
 	cmd := exec.Command(argv[0], argv[1:]...)
 	git.HideWindow(cmd)

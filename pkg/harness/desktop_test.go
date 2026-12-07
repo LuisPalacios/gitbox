@@ -18,13 +18,14 @@ func TestKnownDesktopAppsEmbedded(t *testing.T) {
 	chat, ok := byName["ChatGPT"]
 	if !ok || chat.WindowsFamily != "OpenAI.Codex_2p2nqsd0c76g0" || chat.WindowsAppID != "App" || chat.MacBundleID != "com.openai.codex" ||
 		chat.MacBundle != "ChatGPT.app" || chat.LinuxDesktopID != "" ||
-		chat.FolderURL != "codex://threads/new?path={folder}" || chat.Launch[osWindows] != LaunchFolder {
+		chat.FolderURL != "codex://threads/new?path={folder}" || chat.Launch[osWindows] != LaunchFolder || chat.Launch[osDarwin] != LaunchFolder {
 		t.Errorf("ChatGPT row = %+v", chat)
 	}
 	claude, ok := byName["Claude Desktop"]
 	if !ok || claude.WindowsFamily != "Claude_pzs8sxrjxfjjc" || claude.WindowsAppID != "Claude" ||
 		claude.MacBundleID != "com.anthropic.claudefordesktop" || claude.MacBundle != "Claude.app" ||
-		claude.LinuxDesktopID != "claude-desktop.desktop" || claude.Launch[osDarwin] != LaunchOpen {
+		claude.LinuxDesktopID != "claude-desktop.desktop" || claude.FolderURL != "claude://code/new?folder={folder}" ||
+		claude.Launch[osWindows] != LaunchFolder || claude.Launch[osDarwin] != LaunchFolder || claude.Launch[osLinux] != LaunchOpen {
 		t.Errorf("Claude Desktop row = %+v", claude)
 	}
 	for _, a := range apps {

@@ -33,9 +33,12 @@ func DesktopAppByName(name string) (DesktopApp, bool) {
 // open mode, and folder mode with an empty folder, start the app or bring
 // it forward instead.
 //
-//   - windows: explorer.exe "<folder link>" in folder mode, explorer.exe
-//     shell:AppsFolder\<AUMID> in open mode. Activation through the AUMID
-//     focuses a running single-instance app.
+//   - windows: rundll32.exe url.dll,FileProtocolHandler "<folder link>"
+//     in folder mode, explorer.exe shell:AppsFolder\<AUMID> in open mode.
+//     The URL handler resolves every registered protocol, as pkg/git's
+//     browser opener does; explorer.exe resolves only a packaged app's
+//     protocol and opens a folder window for a plain one such as claude://.
+//     Activation through the AUMID focuses a running single-instance app.
 //   - darwin: open "<folder link>", or open -b <bundle id>.
 //   - linux: xdg-open "<folder link>", or gtk-launch <desktop id>.
 func (app DesktopApp) LaunchArgv(goos, folder string) (argv []string, folderPassed bool, err error) {
@@ -50,7 +53,7 @@ func (app DesktopApp) LaunchArgv(goos, folder string) (argv []string, folderPass
 		link := strings.Replace(app.FolderURL, "{folder}", escapeFolder(folder), 1)
 		switch goos {
 		case osWindows:
-			return []string{"explorer.exe", link}, true, nil
+			return []string{"rundll32.exe", "url.dll,FileProtocolHandler", link}, true, nil
 		case osDarwin:
 			return []string{"open", link}, true, nil
 		case osLinux:
