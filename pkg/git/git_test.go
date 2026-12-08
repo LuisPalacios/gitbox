@@ -870,6 +870,57 @@ func TestIsIncompleteClone(t *testing.T) {
 	}
 }
 
+// TestCheckoutMissing: a clone with a commit and no index is one whose
+// files git never wrote (#629); every other repository is not.
+func TestCheckoutMissing(t *testing.T) {
+	clonePath, barePath := initTestRepo(t)
+	dir := t.TempDir()
+
+	noCheckout := filepath.Join(dir, "nocheckout")
+	runGit(t, dir, "clone", "--no-checkout", barePath, noCheckout)
+
+	packed := filepath.Join(dir, "packed")
+	runGit(t, dir, "clone", "--no-checkout", barePath, packed)
+	runGit(t, packed, "pack-refs", "--all")
+
+	detached := filepath.Join(dir, "detached")
+	runGit(t, dir, "clone", "--no-checkout", barePath, detached)
+	symref, err := os.ReadFile(filepath.Join(detached, ".git", "HEAD"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref := strings.TrimPrefix(strings.TrimSpace(string(symref)), "ref: ")
+	head, err := os.ReadFile(filepath.Join(detached, ".git", filepath.FromSlash(ref)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(detached, ".git", "HEAD"), string(head))
+
+	emptyBare := filepath.Join(dir, "empty.git")
+	runGit(t, dir, "init", "--bare", emptyBare)
+	emptyClone := filepath.Join(dir, "empty")
+	runGit(t, dir, "clone", emptyBare, emptyClone)
+
+	for _, tc := range []struct {
+		name, path string
+		want       bool
+	}{
+		{"checked-out clone", clonePath, false},
+		{"empty repository", emptyClone, false},
+		{"not a repository", t.TempDir(), false},
+		{"checkout never ran", noCheckout, true},
+		{"checkout never ran, packed refs", packed, true},
+		{"checkout never ran, detached", detached, true},
+	} {
+		if got := CheckoutMissing(tc.path); got != tc.want {
+			t.Errorf("%s: CheckoutMissing = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+	if e := CheckoutMissingError(); e.Code != CodeCheckoutFailed || e.Hint != "error.git.checkout_failed" {
+		t.Errorf("CheckoutMissingError = %+v", e)
+	}
+}
+
 // TestWorktreeMain: a linked worktree names its main clone, whether git
 // wrote the link as an absolute or a relative path; anything else has none.
 func TestWorktreeMain(t *testing.T) {

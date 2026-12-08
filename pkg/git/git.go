@@ -461,6 +461,44 @@ func IsIncompleteClone(path string) bool {
 	return err == nil && !strings.Contains(string(cfg), "fetch = ")
 }
 
+// CheckoutMissing reports a clone whose HEAD names a commit but that has no
+// index: git downloaded the history and never wrote the files. A clone
+// whose checkout failed leaves exactly that, for example on Windows when
+// the tree holds names the system cannot create (#629); so does `git clone
+// --no-checkout`. Git would list every file as deleted. A clone of an empty
+// repository has no commit, so it is not one. It reads files only.
+func CheckoutMissing(path string) bool {
+	gitDir := filepath.Join(path, ".git")
+	if fi, err := os.Stat(gitDir); err != nil || !fi.IsDir() {
+		return false // a linked worktree or a submodule keeps its index elsewhere
+	}
+	if _, err := os.Lstat(filepath.Join(gitDir, "index")); !errors.Is(err, os.ErrNotExist) {
+		return false
+	}
+	head, err := os.ReadFile(filepath.Join(gitDir, "HEAD"))
+	if err != nil {
+		return false
+	}
+	ref, symbolic := strings.CutPrefix(strings.TrimSpace(string(head)), "ref: ")
+	if !symbolic {
+		return ref != "" // a detached HEAD names a commit
+	}
+	if _, err := os.Stat(filepath.Join(gitDir, "reftable")); err == nil {
+		return false // refs this reader does not parse
+	}
+	if _, err := os.Stat(filepath.Join(gitDir, filepath.FromSlash(ref))); err == nil {
+		return true
+	}
+	packed, err := os.ReadFile(filepath.Join(gitDir, "packed-refs"))
+	return err == nil && strings.Contains(string(packed), " "+ref+"\n")
+}
+
+// CheckoutMissingError is the failure a status check reports for a clone
+// that CheckoutMissing finds.
+func CheckoutMissingError() *GitError {
+	return codedError("checkout", CodeCheckoutFailed, nil)
+}
+
 // SetRemoteURL sets the URL of a remote (typically "origin").
 func SetRemoteURL(repoPath, remote, url string) error {
 	return SetRemoteURLContext(context.Background(), repoPath, remote, url)

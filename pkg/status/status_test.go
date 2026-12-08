@@ -2,6 +2,7 @@ package status
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -175,6 +176,24 @@ func TestCheckNotCloned(t *testing.T) {
 		rs := CheckContext(t.Context(), path)
 		if rs.State != NotCloned {
 			t.Errorf("state = %v, want NotCloned", rs.State)
+		}
+	}
+}
+
+// A clone whose files git never wrote reports the checkout failure, not
+// every file as deleted, and Pull all leaves it alone (#629).
+func TestCheckCheckoutMissing(t *testing.T) {
+	_, bare := initTestRepo(t)
+	path := filepath.Join(t.TempDir(), "nocheckout")
+	runGit(t, filepath.Dir(path), "clone", "--no-checkout", bare, path)
+	for _, forPull := range []bool{false, true} {
+		rs := checkContext(t.Context(), path, forPull)
+		ge, ok := errors.AsType[*git.GitError](rs.Failure)
+		if rs.State != Error || !ok || ge.Code != git.CodeCheckoutFailed || rs.Modified != 0 {
+			t.Errorf("forPull=%v: %+v", forPull, rs)
+		}
+		if rs.Pull.Unknown != forPull || rs.Pull.CloneObstructed {
+			t.Errorf("forPull=%v: pull evidence %+v", forPull, rs.Pull)
 		}
 	}
 }

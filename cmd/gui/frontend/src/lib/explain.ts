@@ -54,6 +54,8 @@ const actions = {
   'git.lock_held': 'retry',
   'git.repo_not_found': null,
   'git.unsafe_config': 'terminal',
+  // Nothing in Gitbox fixes it: the project's names must change (#629).
+  'git.checkout_failed': null,
   'git.unknown': null,
   'provider.unauthorized': 'credential',
   'provider.scope_denied': 'token',

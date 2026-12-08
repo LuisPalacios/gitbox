@@ -132,7 +132,7 @@ func (s *localSession) pullUnderGate(ctx context.Context, cfg *config.Config, so
 	defer func() { s.shell.recordActivity(diag.Pull, started, time.Now(), queueDepth, path, err) }()
 	account := cfg.Accounts[src.Account]
 	eligible := func(ctx context.Context) (bool, error) {
-		if target.branch != "" && (status.RepoRootOffline(cfg, source, r) || git.IsIncompleteClone(path) ||
+		if target.branch != "" && (status.RepoRootOffline(cfg, source, r) || git.IsIncompleteClone(path) || git.CheckoutMissing(path) ||
 			(!git.IsRepo(path) && !git.IsLinkedWorktree(path))) {
 			return false, errPullPlanChanged
 		}
@@ -293,7 +293,7 @@ func livePullScope(cfg *config.Config, account string) (pulls, clones []repoRef)
 			ref := repoRef{Source: source, Repo: repo}
 			path := status.RepoPath(cfg, source, repo, item)
 			if git.IsRepo(path) || git.IsLinkedWorktree(path) {
-				if !git.IsIncompleteClone(path) {
+				if !git.IsIncompleteClone(path) && !git.CheckoutMissing(path) {
 					pulls = append(pulls, ref)
 				}
 			} else if _, err := os.Lstat(path); errors.Is(err, os.ErrNotExist) {
