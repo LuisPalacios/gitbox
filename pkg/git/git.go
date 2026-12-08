@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -514,11 +515,9 @@ func HasWindowsInvalidNames(path string) bool {
 	if err != nil {
 		return false
 	}
-	for _, entry := range strings.Split(out, "\x00") {
-		for _, name := range strings.Split(entry, "/") {
-			if WindowsInvalidName(name) {
-				return true
-			}
+	for entry := range strings.SplitSeq(out, "\x00") {
+		if slices.ContainsFunc(strings.Split(entry, "/"), WindowsInvalidName) {
+			return true
 		}
 	}
 	return false
