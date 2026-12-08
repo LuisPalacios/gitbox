@@ -24,6 +24,10 @@ const (
 	CodeLockHeld       GitCode = "lock_held"
 	CodeRepoNotFound   GitCode = "repo_not_found"
 	CodeUnsafeConfig   GitCode = "unsafe_config"
+	// CodeCheckoutFailed: git downloaded the history but could not write
+	// the files, usually because the tree holds names this operating
+	// system cannot create (#629).
+	CodeCheckoutFailed GitCode = "checkout_failed"
 	CodeUnknown        GitCode = "unknown"
 
 	// The codes of a save (commit) and a publish (push), #550.
@@ -129,6 +133,7 @@ var codePatterns = []struct {
 	code      GitCode
 	fragments []string
 }{
+	{CodeCheckoutFailed, []string{"clone succeeded, but checkout failed", "unable to checkout working tree"}},
 	{CodeAuthFailed, []string{"authentication failed", "could not read username", "could not read password",
 		"terminal prompts disabled", "permission denied (publickey", "invalid credentials",
 		"http basic: access denied", "error: 401", "error: 403"}},

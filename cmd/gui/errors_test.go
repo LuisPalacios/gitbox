@@ -159,7 +159,7 @@ func TestHintKeysInCatalog(t *testing.T) {
 	catalog := string(data)
 	var keys []string
 	for _, c := range []git.GitCode{git.CodeAuthFailed, git.CodeNotFastForward, git.CodeNoUpstream, git.CodeOffline,
-		git.CodeTimeout, git.CodeCancelled, git.CodeNotARepo, git.CodeLockHeld, git.CodeRepoNotFound, git.CodeUnsafeConfig, git.CodeUnknown,
+		git.CodeTimeout, git.CodeCancelled, git.CodeNotARepo, git.CodeLockHeld, git.CodeRepoNotFound, git.CodeUnsafeConfig, git.CodeCheckoutFailed, git.CodeUnknown,
 		git.CodeHookRejected, git.CodeSigningFailed, git.CodeProtectedBranch, git.CodePushRejected, git.CodeDiverged, git.CodeWriteDenied} {
 		keys = append(keys, toUserError(&git.GitError{Code: c, Hint: "error.git." + string(c)}).Hint)
 	}

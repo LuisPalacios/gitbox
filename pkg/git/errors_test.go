@@ -172,6 +172,8 @@ func TestClassify(t *testing.T) {
 		{"fatal: not a git repository (or any of the parent directories): .git", CodeNotARepo},
 		{"fatal: Unable to create '/r/.git/index.lock': File exists.", CodeLockHeld},
 		{"remote: Repository not found.", CodeRepoNotFound},
+		{"error: invalid path 'a | b.pdf'\nfatal: unable to checkout working tree\nwarning: Clone succeeded, but checkout failed.", CodeCheckoutFailed},
+		{"fatal: unable to checkout working tree", CodeCheckoutFailed},
 		{"fatal: repository 'https://host/o/r.git/' not found", CodeRepoNotFound},
 		{"fatal: unable to access 'https://host/': The requested URL returned error: 404", CodeRepoNotFound},
 		{"error: pathspec 'main' did not match any file(s) known to git", CodeUnknown},

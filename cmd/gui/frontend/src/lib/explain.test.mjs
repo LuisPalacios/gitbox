@@ -137,3 +137,10 @@ test('I explain a clone paused for safety with its own commands (#344)', () => {
   }
   assert.equal(explain('git.unsafe_config').action.kind, 'terminal');
 });
+
+test('a failed checkout has its own explanation and no button (#629)', () => {
+  const help = explain('git.checkout_failed');
+  assert.equal(help.titleKey, 'error.git.checkout_failed.title');
+  assert.equal(help.action, undefined);
+  assert.equal(help.unknown, false);
+});
