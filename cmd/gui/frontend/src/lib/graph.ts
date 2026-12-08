@@ -137,7 +137,7 @@ export function authorStarts(rows: readonly { author?: string; unsaved?: boolean
   });
 }
 
-export type StepKey = 'upToDate' | 'unsaved' | 'unpublished' | 'incoming' | 'diverged' | 'detached' | 'noUpstream' | 'upstreamGone' | 'conflict';
+export type StepKey = 'upToDate' | 'unsaved' | 'unpublished' | 'incoming' | 'diverged' | 'detached' | 'noUpstream' | 'upstreamGone' | 'conflict' | 'problem';
 
 // GIT_TERMS are the Git words beside each plain label while Git terms is on.
 // They are Git's own vocabulary, the same in every language.
@@ -151,6 +151,7 @@ export const GIT_TERMS: Record<StepKey | 'head' | 'unsavedRow' | 'unpublishedRow
   noUpstream: 'no upstream',
   upstreamGone: 'upstream gone',
   conflict: 'conflict',
+  problem: 'error',
   head: 'HEAD',
   unsavedRow: 'working tree',
   unpublishedRow: 'ahead',
@@ -175,6 +176,8 @@ export interface Step {
 // the panel shows them: conflicts first, unsaved work before publishing.
 export function nextStep(state: StepInput, graph: Pick<RepoGraph, 'detached' | 'branch' | 'upstream'> | null): Step {
   const changes = (state.modified || 0) + (state.untracked || 0);
+  // A clone in error has a cause to read first, never a next step (#629).
+  if (state.status === 'error') return { key: 'problem', count: 0 };
   if (state.status === 'conflict') return { key: 'conflict', count: 0 };
   if (graph?.detached) return { key: 'detached', count: 0 };
   if (changes > 0 || state.status === 'dirty') return { key: 'unsaved', count: changes };

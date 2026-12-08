@@ -68,6 +68,7 @@
   import { hint, PULL_COMMAND, type HintParam, type HintKey } from '../hint';
   import { derivePresentation, CALM_RANK } from '../presentation';
   import { t } from '../i18n';
+  import { problemTitle } from '../status-messages';
   import { ro, remoteOff } from '../ro';
   import { remoteHost } from '../stores';
   import { editorOff } from '../remotehost';
@@ -284,6 +285,7 @@
     const skipped = skipTip(state, $t);
     if (skipped) return skipped;
     if (state.status === 'dirty') return $t('status.changesTip', { m: state.modified || 0, u: state.untracked || 0 });
+    if (state.status === 'error') return problemTitle(state.problem, $t);
     return '';
   }
   // Every cloned row carries three icon-only launchers:

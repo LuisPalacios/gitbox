@@ -83,6 +83,10 @@
       <span class="detail-layout"><CloneLayoutSwitch layout="inline" onSelect={onLayout} /></span>
     {/if}
   </div>
+  {#if issue && state.status === 'error' && tab !== 'changes'}
+    <!-- A clone in error says why on every tab (#629); Changes shows it below. -->
+    <ErrorExplanation info={issue} {accountKey} path={state.path || ''} actions={issueActions} />
+  {/if}
   {#if tab === 'history'}
     <HistoryGraph {source} {repo} {state} {variant} {accountKey} {actions} detail={repoDetail} onIdentity={() => selected = 'identity'} />
   {:else if tab === 'identity'}
