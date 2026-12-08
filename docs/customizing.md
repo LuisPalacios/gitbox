@@ -126,7 +126,7 @@ Gitbox looks for harnesses two seconds after launch, every ten minutes and on fo
 
 ### The AI tools manager
 
-**Preferences → Tools → AI tools → Manager** opens the list of this computer's AI harnesses as a page in place of Preferences. **Preferences** at the top of the page, or Escape, goes back. The page groups the harnesses into command-line tools and desktop apps, and marks each one **Detected**, **Not installed** or **Added by you**. For each harness:
+**Preferences → Tools → AI tools → Manager** opens the list of this computer's AI harnesses as a page in place of Preferences. **Preferences** at the top of the page, or Escape, goes back. The page lists the harnesses in two sections, **CLI AI harness** and **Desktop AI harness**, and marks each one **Detected**, **Not installed** or **Added by you**. For each harness:
 
 - Mark it as the default (the row's harness button), or choose **No default** so the first visible installed harness takes the button.
 - Hide it from the rows and the **Open with** menus, or show it again. A detected harness can be hidden but not deleted.

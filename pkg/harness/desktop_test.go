@@ -276,6 +276,34 @@ func TestSyncDesktopNameHeldByUserEntry(t *testing.T) {
 	}
 }
 
+// A detected desktop entry whose kind an older Gitbox dropped on save
+// (#627) is reclaimed: it gets its kind back, is probed as the app and
+// loses the missing flag the command-line lookup gave it. The user's
+// default stays.
+func TestSyncReclaimsDesktopEntryThatLostItsKind(t *testing.T) {
+	app := KnownDesktopApps()[0]
+	lk := &fakeLookup{have: map[string]string{}}
+	in := []config.AIHarnessEntry{{Name: app.Name, Command: "family_id", Source: SourceDetected, Missing: true, Default: true}}
+	out, changed := Sync(in, lk.fn, probeSet(map[string]string{app.Name: "family_id"}))
+	want := config.AIHarnessEntry{Name: app.Name, Command: "family_id", Source: SourceDetected, Default: true, Kind: config.AIHarnessKindDesktop}
+	if !changed || len(out) != 1 || !Equal(out, []config.AIHarnessEntry{want}) {
+		t.Fatalf("reclaim: %+v, changed=%v", out, changed)
+	}
+	for _, p := range lk.probes {
+		if strings.HasPrefix(p, "family_id|") {
+			t.Errorf("the reclaimed app went through the command-line lookup: %s", p)
+		}
+	}
+	if again, changed := Sync(out, lk.fn, probeSet(map[string]string{app.Name: "family_id"})); changed {
+		t.Errorf("second pass changed: %+v", again)
+	}
+	// Not installed either: it is still reclaimed, and flagged missing.
+	gone, _ := Sync(in, lk.fn, probeSet(nil))
+	if len(gone) != 1 || gone[0].Kind != config.AIHarnessKindDesktop || !gone[0].Missing {
+		t.Errorf("reclaimed but not installed: %+v", gone)
+	}
+}
+
 func TestEqualComparesKind(t *testing.T) {
 	a := []config.AIHarnessEntry{{Name: "A", Command: "a"}}
 	b := []config.AIHarnessEntry{{Name: "A", Command: "a", Kind: config.AIHarnessKindDesktop}}

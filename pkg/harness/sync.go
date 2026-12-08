@@ -60,7 +60,9 @@ func DefaultLookup(command string, extraDirs []string) string {
 //     The rules above hold for them too: a detected app gone from its
 //     place is retried and moved, a missing one is flagged, never deleted.
 //     A hand-written entry that holds a desktop row's name keeps it, and no
-//     second entry with that name is added. A nil desktop probe probes no
+//     second entry with that name is added. A detected entry with a desktop
+//     row's name and no Kind lost it to an older Gitbox's save (#627): it
+//     gets Kind "desktop" back and is probed as the app. A nil desktop probe probes no
 //     desktop app and leaves desktop entries as they are.
 func Sync(entries []config.AIHarnessEntry, lookup LookupFunc, desktop DesktopProbe) ([]config.AIHarnessEntry, bool) {
 	return syncCatalog(entries, KnownTools(), RetiredTools(), KnownDesktopApps(), lookup, desktop)
@@ -95,6 +97,12 @@ func syncCatalog(entries []config.AIHarnessEntry, known, retiredTools []Tool, ap
 		_, isApp := appIndex[h.Name]
 		switch {
 		case h.Kind == config.AIHarnessKindDesktop && isApp:
+			existingApps[h.Name] = h
+		case h.Kind == "" && isApp && !isTool && h.Source == SourceDetected:
+			// Only the sync writes a detected entry with a desktop row's
+			// name, so this one lost its kind to a save by a Gitbox that
+			// predates it (#627): reclaim it as the desktop app.
+			h.Kind = config.AIHarnessKindDesktop
 			existingApps[h.Name] = h
 		case h.Kind != config.AIHarnessKindDesktop && isTool:
 			existing[h.Name] = h

@@ -95,7 +95,12 @@ test('the AI tools page lists every tool and sets, clears, hides and shows in pl
   assert.ok(within(row(ui, 'Claude Code'), 'Detected'))
   assert.ok(within(row(ui, 'Gemini CLI'), 'Not installed'))
   assert.ok(within(row(ui, 'Mine'), 'Added by you'))
-  assert.equal(ui.window.document.querySelector('[data-group="desktop"]'), null, 'no desktop group without desktop apps')
+  // Both sections always show; the desktop one says it has no app (#627).
+  const heading = (id) => ui.window.document.querySelector(`[data-heading="${id}"]`)?.textContent
+  assert.equal(heading('cli'), 'CLI AI harness')
+  assert.equal(heading('desktop'), 'Desktop AI harness')
+  assert.equal(ui.window.document.querySelector('[data-group="desktop"]'), null, 'no desktop table without desktop apps')
+  assert.ok(ui.window.document.querySelector('[data-empty="desktop"]'), 'the empty desktop section says so')
   // Detected tools have no edit or delete; the user's tool has both.
   assert.equal(row(ui, 'Claude Code').querySelector('.at-delete'), null)
   assert.equal(row(ui, 'Gemini CLI').querySelector('.at-edit'), null)
@@ -199,6 +204,8 @@ test('the AI tools page re-detects, keeps the flags, shows a refusal and goes ba
   assert.ok(row(ui, 'Claude Code').classList.contains('tp-row-hidden'), 'hidden is kept')
   assert.equal(row(ui, 'Claude Code').querySelector('input[name="at-default"]').checked, true, 'the default is kept')
   assert.ok(ui.window.document.querySelector('[data-group="desktop"] tr[data-tool="Desk"]'), 'a desktop app shows in its own group')
+  assert.equal(ui.window.document.querySelector('[data-group="cli"] tr[data-tool="Desk"]'), null, 'a desktop app is not a CLI harness')
+  assert.equal(ui.window.document.querySelector('[data-empty="desktop"]'), null)
   assert.ok(screen.getByText('Detection finished.'))
 
   // A refused save shows the catalog text of the refusal and the list as it was.
