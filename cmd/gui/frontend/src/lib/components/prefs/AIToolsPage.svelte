@@ -190,75 +190,75 @@
     {/if}
   </div>
   <div class="tp-body">
-    {#each [{ id: 'cli', title: 'aiTools.page.cli', list: cliTools }, { id: 'desktop', title: 'aiTools.page.desktop', list: desktopTools }] as group (group.id)}
-      {#if group.id === 'cli' || group.list.length}
-        <h4 class="tp-h4" class:tp-h4-first={group.id === 'cli'}>{$t(group.title)}</h4>
-        {#if group.list.length === 0 && !addForm}
-          <p class="tp-empty">{$t('aiTools.page.empty')}</p>
-        {:else}
-          <table class="tp-table" data-group={group.id}>
-            <thead>
-              <tr>
-                <th class="tp-th-icon" title={$t('aiTools.page.defaultTip')} aria-label={$t('aiTools.page.defaultTip')}><span class="tp-th-glyph"><UIIcon name="status-dot" size={12} /></span></th>
-                <th>{$t('aiTools.page.colName')}</th>
-                <th>{$t('aiTools.page.colCommand')}</th>
-                <th>{$t('aiTools.page.colArgs')}</th>
-                <th>{$t('aiTools.page.colStatus')}</th>
-                <th class="tp-th-icon" title={$t('aiTools.page.hiddenTip')} aria-label={$t('aiTools.page.hiddenTip')}><span class="tp-th-glyph"><UIIcon name="eye" size={16} /></span></th>
-                <th class="tp-th-actions">{$t('aiTools.page.colActions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {#each group.list as h (h.name)}
-                {@const st = statusOf(h)}
-                <tr class:tp-row-hidden={h.hidden} class:at-row-missing={h.missing} data-tool={h.name}>
-                  <td class="tp-td-icon">
-                    <input type="radio" name="at-default" checked={!!h.default} disabled={busy} on:change={() => setDefault(h.name)} aria-label={$t('aiTools.page.defaultTip')} />
-                  </td>
-                  {#if editing === h.name}
-                    <td><input class="tp-input at-name" bind:value={editForm.name} placeholder={$t('aiTools.page.name')} use:focusOnMount /></td>
-                    <td><input class="tp-input tp-mono at-command" bind:value={editForm.command} placeholder={$t('aiTools.page.command')} /></td>
-                    <td><textarea class="tp-input tp-mono at-args" rows="2" bind:value={editForm.args} placeholder={$t('aiTools.page.args')}></textarea></td>
-                    <td><span class="at-chip at-{st.tone}">{$t(st.key)}</span></td>
-                    <td class="tp-td-icon">—</td>
-                    <td class="tp-actions">
-                      <button class="tp-btn tp-btn-small at-save" type="button" disabled={busy || !formReady(editForm)} on:click={saveEdit}>{$t('common.save')}</button>
-                      <button class="tp-btn tp-btn-small tp-btn-ghost" type="button" disabled={busy} on:click={() => { editing = null; }}>{$t('common.cancel')}</button>
-                    </td>
-                  {:else}
-                    <td><span class="tp-named"><BrandIcon name={harnessLogo(h)} size={22} />{h.name}</span></td>
-                    <td class="tp-mono">{h.command}</td>
-                    <td class="tp-mono tp-cell-dim"><span class="at-args-list">{#each h.args || [] as arg}<span class="at-arg">{arg}</span>{/each}</span></td>
-                    <td><span class="at-chip at-{st.tone}">{$t(st.key)}</span></td>
-                    <td class="tp-td-icon">
-                      <button class="tp-icon-btn at-hide" type="button" disabled={busy} on:click={() => toggleHidden(h.name)} title={$t('aiTools.page.toggleHidden')} aria-label={$t('aiTools.page.toggleHidden')} aria-pressed={!h.hidden}><UIIcon name={h.hidden ? 'eye-off' : 'eye'} size={16} /></button>
-                    </td>
-                    <td class="tp-actions">
-                      {#if h.source === 'user'}
-                        <button class="tp-icon-btn at-edit" type="button" disabled={busy} on:click={() => startEdit(h)} title={$t('aiTools.page.edit')} aria-label={$t('aiTools.page.edit')}><UIIcon name="pencil" size={16} /></button>
-                        <button class="tp-icon-btn tp-icon-danger at-delete" type="button" disabled={busy} on:click={() => deleteTool(h)} title={$t('common.delete')} aria-label={$t('common.delete')}><UIIcon name="trash" size={16} /></button>
-                      {/if}
-                    </td>
-                  {/if}
-                </tr>
-              {/each}
-              {#if group.id === 'cli' && addForm}
-                <tr class="tp-row-add">
-                  <td class="tp-td-icon">—</td>
-                  <td><input class="tp-input at-name" bind:value={addForm.name} placeholder={$t('aiTools.page.name')} use:focusOnMount /></td>
-                  <td><input class="tp-input tp-mono at-command" bind:value={addForm.command} placeholder={$t('aiTools.page.command')} /></td>
-                  <td><textarea class="tp-input tp-mono at-args" rows="2" bind:value={addForm.args} placeholder={$t('aiTools.page.args')}></textarea></td>
-                  <td><span class="at-chip at-user">{$t('aiTools.page.user')}</span></td>
+    <!-- Two sections, always both (#627): the command-line harnesses, where
+         the user's own tools go, and the desktop apps of the catalog. -->
+    {#each [{ id: 'cli', title: 'aiTools.page.cli', empty: 'aiTools.page.empty', list: cliTools }, { id: 'desktop', title: 'aiTools.page.desktop', empty: 'aiTools.page.desktopEmpty', list: desktopTools }] as group (group.id)}
+      <h4 class="tp-h4" class:tp-h4-first={group.id === 'cli'} data-heading={group.id}>{$t(group.title)}</h4>
+      {#if group.list.length === 0 && !(group.id === 'cli' && addForm)}
+        <p class="tp-empty" data-empty={group.id}>{$t(group.empty)}</p>
+      {:else}
+        <table class="tp-table" data-group={group.id}>
+          <thead>
+            <tr>
+              <th class="tp-th-icon" title={$t('aiTools.page.defaultTip')} aria-label={$t('aiTools.page.defaultTip')}><span class="tp-th-glyph"><UIIcon name="status-dot" size={12} /></span></th>
+              <th>{$t('aiTools.page.colName')}</th>
+              <th>{$t('aiTools.page.colCommand')}</th>
+              <th>{$t('aiTools.page.colArgs')}</th>
+              <th>{$t('aiTools.page.colStatus')}</th>
+              <th class="tp-th-icon" title={$t('aiTools.page.hiddenTip')} aria-label={$t('aiTools.page.hiddenTip')}><span class="tp-th-glyph"><UIIcon name="eye" size={16} /></span></th>
+              <th class="tp-th-actions">{$t('aiTools.page.colActions')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each group.list as h (h.name)}
+              {@const st = statusOf(h)}
+              <tr class:tp-row-hidden={h.hidden} class:at-row-missing={h.missing} data-tool={h.name}>
+                <td class="tp-td-icon">
+                  <input type="radio" name="at-default" checked={!!h.default} disabled={busy} on:change={() => setDefault(h.name)} aria-label={$t('aiTools.page.defaultTip')} />
+                </td>
+                {#if editing === h.name}
+                  <td><input class="tp-input at-name" bind:value={editForm.name} placeholder={$t('aiTools.page.name')} use:focusOnMount /></td>
+                  <td><input class="tp-input tp-mono at-command" bind:value={editForm.command} placeholder={$t('aiTools.page.command')} /></td>
+                  <td><textarea class="tp-input tp-mono at-args" rows="2" bind:value={editForm.args} placeholder={$t('aiTools.page.args')}></textarea></td>
+                  <td><span class="at-chip at-{st.tone}">{$t(st.key)}</span></td>
                   <td class="tp-td-icon">—</td>
                   <td class="tp-actions">
-                    <button class="tp-btn tp-btn-small at-save" type="button" disabled={busy || !formReady(addForm)} on:click={saveAdd}>{$t('common.add')}</button>
-                    <button class="tp-btn tp-btn-small tp-btn-ghost" type="button" disabled={busy} on:click={() => { addForm = null; }}>{$t('common.cancel')}</button>
+                    <button class="tp-btn tp-btn-small at-save" type="button" disabled={busy || !formReady(editForm)} on:click={saveEdit}>{$t('common.save')}</button>
+                    <button class="tp-btn tp-btn-small tp-btn-ghost" type="button" disabled={busy} on:click={() => { editing = null; }}>{$t('common.cancel')}</button>
                   </td>
-                </tr>
-              {/if}
-            </tbody>
-          </table>
-        {/if}
+                {:else}
+                  <td><span class="tp-named"><BrandIcon name={harnessLogo(h)} size={22} />{h.name}</span></td>
+                  <td class="tp-mono">{h.command}</td>
+                  <td class="tp-mono tp-cell-dim"><span class="at-args-list">{#each h.args || [] as arg}<span class="at-arg">{arg}</span>{/each}</span></td>
+                  <td><span class="at-chip at-{st.tone}">{$t(st.key)}</span></td>
+                  <td class="tp-td-icon">
+                    <button class="tp-icon-btn at-hide" type="button" disabled={busy} on:click={() => toggleHidden(h.name)} title={$t('aiTools.page.toggleHidden')} aria-label={$t('aiTools.page.toggleHidden')} aria-pressed={!h.hidden}><UIIcon name={h.hidden ? 'eye-off' : 'eye'} size={16} /></button>
+                  </td>
+                  <td class="tp-actions">
+                    {#if h.source === 'user'}
+                      <button class="tp-icon-btn at-edit" type="button" disabled={busy} on:click={() => startEdit(h)} title={$t('aiTools.page.edit')} aria-label={$t('aiTools.page.edit')}><UIIcon name="pencil" size={16} /></button>
+                      <button class="tp-icon-btn tp-icon-danger at-delete" type="button" disabled={busy} on:click={() => deleteTool(h)} title={$t('common.delete')} aria-label={$t('common.delete')}><UIIcon name="trash" size={16} /></button>
+                    {/if}
+                  </td>
+                {/if}
+              </tr>
+            {/each}
+            {#if group.id === 'cli' && addForm}
+              <tr class="tp-row-add">
+                <td class="tp-td-icon">—</td>
+                <td><input class="tp-input at-name" bind:value={addForm.name} placeholder={$t('aiTools.page.name')} use:focusOnMount /></td>
+                <td><input class="tp-input tp-mono at-command" bind:value={addForm.command} placeholder={$t('aiTools.page.command')} /></td>
+                <td><textarea class="tp-input tp-mono at-args" rows="2" bind:value={addForm.args} placeholder={$t('aiTools.page.args')}></textarea></td>
+                <td><span class="at-chip at-user">{$t('aiTools.page.user')}</span></td>
+                <td class="tp-td-icon">—</td>
+                <td class="tp-actions">
+                  <button class="tp-btn tp-btn-small at-save" type="button" disabled={busy || !formReady(addForm)} on:click={saveAdd}>{$t('common.add')}</button>
+                  <button class="tp-btn tp-btn-small tp-btn-ghost" type="button" disabled={busy} on:click={() => { addForm = null; }}>{$t('common.cancel')}</button>
+                </td>
+              </tr>
+            {/if}
+          </tbody>
+        </table>
       {/if}
     {/each}
     <p class="at-note">{$t('aiTools.page.accountFolders')}</p>

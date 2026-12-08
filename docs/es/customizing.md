@@ -126,7 +126,7 @@ Gitbox busca harnesses dos segundos después de arrancar, cada diez minutos y al
 
 ### El gestor de herramientas de IA
 
-**Preferencias → Herramientas → Herramientas de IA → Gestor** abre la lista de harnesses de IA de este ordenador como una página en lugar de Preferencias. **Preferencias**, arriba en la página, o Escape vuelve atrás. La página agrupa los harnesses en herramientas de línea de comandos y apps de escritorio, y marca cada uno como **Detectada**, **No instalada** o **Añadida por ti**. Para cada harness:
+**Preferencias → Herramientas → Herramientas de IA → Gestor** abre la lista de harnesses de IA de este ordenador como una página en lugar de Preferencias. **Preferencias**, arriba en la página, o Escape vuelve atrás. La página lista los harnesses en dos secciones, **Harness de IA de CLI** y **Harness de IA de escritorio**, y marca cada uno como **Detectada**, **No instalada** o **Añadida por ti**. Para cada harness:
 
 - Márcalo como predeterminado (el botón de harness de la fila), o elige **Sin predeterminada** para que el primer harness visible e instalado ocupe el botón.
 - Ocúltalo de las filas y de los menús **Abrir con**, o muéstralo de nuevo. Un harness detectado se puede ocultar pero no borrar.

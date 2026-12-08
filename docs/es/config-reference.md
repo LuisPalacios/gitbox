@@ -108,7 +108,7 @@ Cambiar la raíz de una fuente o la raíz por defecto fija los clones existentes
 | `ai_harnesses[].missing` | Binario no encontrado; oculto hasta que vuelva. |
 | `ai_harnesses[].default` | El harness de IA que abren el botón de harness de la fila y la primera entrada de los menús. Como mucho uno; sin ninguno, el primer harness visible e instalado. |
 | `ai_harnesses[].hidden` | Oculto en filas y menús, pero se queda en la configuración. |
-| `ai_harnesses[].kind` | Ausente en una herramienta de línea de comandos; `desktop` en una app de escritorio de IA detectada desde la tabla de escritorio del catálogo. Su `command` guarda dónde se encontró la app. Las apps de escritorio llegan a las filas y los menús de una ventana local y se abren con su modo de lanzamiento del catálogo ([apps de escritorio de IA](customizing.md#apps-de-escritorio-de-ia)). |
+| `ai_harnesses[].kind` | Ausente en una herramienta de línea de comandos; `desktop` en una app de escritorio de IA detectada desde la tabla de escritorio del catálogo. Su `command` guarda dónde se encontró la app. Una entrada detectada con el nombre de una app de escritorio y sin `kind`, que escribe un Gitbox anterior a v2.23.0 al guardar, recupera `desktop` en la siguiente detección. Las apps de escritorio llegan a las filas y los menús de una ventana local y se abren con su modo de lanzamiento del catálogo ([apps de escritorio de IA](customizing.md#apps-de-escritorio-de-ia)). |
 | `local`, `remotes[]` | Ajustes de sesión y hosts remotos (más abajo). |
 
 [customizing.md](customizing.md) explica los editores, los perfiles de terminal y las acciones de harness de IA.
