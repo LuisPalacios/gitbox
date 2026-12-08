@@ -89,15 +89,18 @@
 </aside>
 
 <style>
+  /* Narrow windows wrap the strip instead of overlapping it: the step keeps
+     a readable width and pushes the action to the next line, the Git terms
+     switch drops below the panel, and every text wraps inside its own box. */
   .history-panel {
-    flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px;
+    flex: 1 1 18em; min-width: 0; display: flex; flex-direction: column; gap: 8px;
     padding: 7px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card);
   }
   .strip { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
   .panel-label { flex: none; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
-  .panel-step { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 2px; }
-  .panel-title { margin: 0; font-size: 14px; font-weight: 650; color: var(--text-primary); display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
-  .panel-body { font-size: 13px; line-height: 1.4; color: var(--text-secondary); }
+  .panel-step { flex: 1 1 14em; min-width: min(14em, 100%); display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 2px; }
+  .panel-title { margin: 0; min-width: 0; font-size: 14px; font-weight: 650; color: var(--text-primary); display: inline-flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; overflow-wrap: break-word; }
+  .panel-body { min-width: 0; font-size: 13px; line-height: 1.4; color: var(--text-secondary); overflow-wrap: break-word; }
   .git-term { font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 11px; font-weight: 500; color: var(--text-muted); }
   .strip-action {
     flex: none; margin-left: auto; font: inherit; font-size: 12.5px; font-weight: 600; padding: 3px 12px; border-radius: 10px;

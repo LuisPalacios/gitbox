@@ -774,7 +774,7 @@
   .history { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   /* Two lines are always reserved for the next step, so the graph stays
      put when the clone or the branch changes. */
-  .history-head { display: flex; align-items: stretch; gap: 12px; min-width: 0; min-height: 56px; }
+  .history-head { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px 12px; min-width: 0; min-height: 56px; }
   .history-main { position: relative; min-width: 0; }
   /* The version detail (#574): beside the graph, the History keeps 300 px
      and the detail its chosen width; below it, the graph takes its chosen
@@ -807,7 +807,7 @@
      its foot never hides under the status bar. */
   .history.page { flex: 1; min-height: 0; }
   .page .history-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  .terms { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
+  .terms { flex: none; align-self: center; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
   .history-note { margin: 8px 0; font-size: 12px; color: var(--text-muted); }
 
   .graph-wrap { position: relative; min-width: 0; }

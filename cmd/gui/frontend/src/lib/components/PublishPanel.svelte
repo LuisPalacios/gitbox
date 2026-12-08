@@ -144,7 +144,8 @@
   /* In the History strip the panel's parts join the strip's own line: the
      button stays on it, and anything it has to say wraps below, full width. */
   .publish.compact { display: contents; }
-  .compact .publish-line { flex: none; margin-left: auto; }
+  .compact .publish-line { flex: 0 1 auto; margin-left: auto; }
+  .compact .publish-line .sub { min-width: 0; overflow-wrap: anywhere; }
   .compact .wide { flex: 1 0 100%; }
   .publish-line { display: inline-flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
   .action {
@@ -184,6 +185,8 @@
   .confirm-actions { display: inline-flex; gap: 8px; margin-top: 4px; }
   /* A refusal is a calm sentence with a lock, never an alarm. */
   .blocked { margin: 0; font-size: 12.5px; color: var(--text-secondary); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  /* The lock stays beside its first words; the button wraps first. */
+  .blocked > span { flex: 1 1 0; min-width: min(10em, calc(100% - 16px)); }
   .lock { width: 10px; height: 12px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; opacity: 0.8; }
   .done { margin: 0; font-size: 12.5px; color: var(--text-primary); }
   .safe { margin: 0; font-size: 11.5px; color: var(--text-muted); }
