@@ -13,6 +13,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"maps"
 	"net/url"
@@ -21,6 +22,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/LuisPalacios/gitbox/pkg/adopt"
 	"github.com/LuisPalacios/gitbox/pkg/config"
@@ -240,7 +243,10 @@ func removeCloneFolder(cfg *config.Config, sourceKey, repoKey, path string) (boo
 	if err != nil {
 		return false, err
 	}
-	if !info.IsDir() || !git.IsRepo(path) || git.IsLinkedWorktree(path) {
+	// The empty folder that a delete of this session left behind can be
+	// finished. Any other folder that is not a clone stays.
+	leftover := info.IsDir() && !git.IsRepo(path) && emptyDir(path) && interrupted.has(path, info)
+	if !leftover && (!info.IsDir() || !git.IsRepo(path) || git.IsLinkedWorktree(path)) {
 		return false, refuse("the path is not a standalone Git clone directory")
 	}
 	resolved, err := filepath.EvalSymlinks(path)
@@ -250,33 +256,174 @@ func removeCloneFolder(cfg *config.Config, sourceKey, repoKey, path string) (boo
 	if unsafeClonePlacement(cfg, sourceKey, repoKey, path, resolved) {
 		return false, refuse("the path overlaps a configured folder or resolves outside its expected location")
 	}
+	if !leftover {
+		if err := verifyClone(cfg, sourceKey, repoKey, resolved, refuse); err != nil {
+			return false, err
+		}
+	}
 
+	// Stop gitbox's own git commands in the clone first: Windows cannot
+	// delete a folder that a process works in.
+	ctx, cancel := context.WithTimeout(context.Background(), cloneQuietTimeout)
+	defer cancel()
+	for _, folder := range slices.Compact([]string{path, resolved}) {
+		release, err := git.Fence(ctx, folder)
+		if err != nil {
+			return false, refuse("Git is still working in the clone; try again")
+		}
+		defer release()
+	}
+
+	// Confine recursive removal to the verified physical parent. Confirm
+	// that the target still names the directory inspected above.
+	parent, err := os.OpenRoot(filepath.Dir(resolved))
+	if err != nil {
+		return false, err
+	}
+	defer parent.Close()
+	name := filepath.Base(resolved)
+	current, err := parent.Lstat(name)
+	if err != nil {
+		return false, err
+	}
+	if !os.SameFile(info, current) {
+		return false, refuse("the folder changed during confirmation")
+	}
+	if err := removeCloneTree(parent, name); err != nil {
+		if left, lerr := parent.Lstat(name); lerr == nil && left.IsDir() {
+			interrupted.add(path, left)
+		}
+		if pathErr, ok := errors.AsType[*os.PathError](err); ok && !filepath.IsAbs(pathErr.Path) {
+			return false, &os.PathError{Op: pathErr.Op, Path: filepath.Join(filepath.Dir(path), pathErr.Path), Err: pathErr.Err}
+		}
+		return false, err
+	}
+	interrupted.forget(path)
+	return true, nil
+}
+
+// interrupted remembers the clone folders whose delete stopped partway in
+// this session, so a retry can finish the folder even once .git is gone.
+var interrupted = interruptedDeletes{folders: map[string]os.FileInfo{}}
+
+type interruptedDeletes struct {
+	mu      sync.Mutex
+	folders map[string]os.FileInfo
+}
+
+func (d *interruptedDeletes) add(path string, info os.FileInfo) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.folders[pathkey.Compare(path)] = info
+}
+
+func (d *interruptedDeletes) forget(path string) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	delete(d.folders, pathkey.Compare(path))
+}
+
+// has reports whether info is the very folder a delete left at path.
+func (d *interruptedDeletes) has(path string, info os.FileInfo) bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	left, ok := d.folders[pathkey.Compare(path)]
+	return ok && os.SameFile(left, info)
+}
+
+// cloneQuietTimeout bounds the wait for gitbox's git commands in a clone
+// to stop before its folder is deleted.
+const cloneQuietTimeout = 10 * time.Second
+
+// emptyDir reports whether path is a folder with nothing in it.
+func emptyDir(path string) bool {
+	f, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	_, err = f.ReadDir(1)
+	return errors.Is(err, io.EOF)
+}
+
+// removeCloneTree deletes the clone folder name below parent: the working
+// files first, then .git, then the folder. A delete that stops early keeps
+// .git while any file remains, so the clone is still recognized and the
+// delete can be retried; one that stops after .git leaves an empty folder,
+// which removeCloneFolder also finishes.
+func removeCloneTree(parent *os.Root, name string) error {
+	dir, err := parent.Open(name)
+	if err != nil {
+		return err
+	}
+	entries, err := dir.ReadDir(-1)
+	_ = dir.Close() // an open handle would keep the folder itself
+	if err != nil {
+		return err
+	}
+	var hasGit bool
+	for _, entry := range entries {
+		if entry.Name() == ".git" {
+			hasGit = true
+			continue
+		}
+		if err := parent.RemoveAll(filepath.Join(name, entry.Name())); err != nil {
+			return err
+		}
+	}
+	if hasGit {
+		if err := parent.RemoveAll(filepath.Join(name, ".git")); err != nil {
+			return err
+		}
+	}
+	// A scanner or the search indexer may still hold the emptied folder
+	// for a moment after its files go.
+	deadline := time.Now().Add(folderReleaseWait)
+	for {
+		err := parent.Remove(name)
+		if err == nil || os.IsNotExist(err) {
+			return nil
+		}
+		if !transientRemoveError(err) || time.Now().After(deadline) {
+			return err
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
+// folderReleaseWait bounds how long a delete retries an emptied folder that
+// another process briefly holds.
+const folderReleaseWait = 2 * time.Second
+
+// verifyClone checks that the clone at resolved still belongs to the
+// tracked project and holds nothing that is not its own.
+func verifyClone(cfg *config.Config, sourceKey, repoKey, resolved string, refuse func(string) error) error {
 	// Read the stored URL rather than applying global Git URL rewrites.
 	res, err := git.Run(context.Background(), git.Request{Dir: resolved, Args: []string{"config", "--local", "--get", "remote.origin.url"}})
 	if err != nil {
-		return false, refuse("the clone's origin cannot be verified")
+		return refuse("the clone's origin cannot be verified")
 	}
-	host, owner, name, err := git.ParseRemoteURL(string(res.Stdout))
-	if err != nil || owner+"/"+name != repoKey || !adopt.HostMatches(cfg.Accounts[cfg.Sources[sourceKey].Account], host) {
-		return false, refuse("the clone's origin no longer matches the tracked project")
+	host, owner, project, err := git.ParseRemoteURL(string(res.Stdout))
+	if err != nil || owner+"/"+project != repoKey || !adopt.HostMatches(cfg.Accounts[cfg.Sources[sourceKey].Account], host) {
+		return refuse("the clone's origin no longer matches the tracked project")
 	}
 
 	gitDir := filepath.Join(resolved, ".git")
 	adminDir := resolved
 	if marker, err := os.Lstat(gitDir); err == nil {
 		if !marker.IsDir() {
-			return false, refuse("the clone uses a separate Git directory")
+			return refuse("the clone uses a separate Git directory")
 		}
 		adminDir = gitDir
 	} else if !os.IsNotExist(err) {
-		return false, err
+		return err
 	}
 	worktrees, err := os.ReadDir(filepath.Join(adminDir, "worktrees"))
 	if err != nil && !os.IsNotExist(err) {
-		return false, err
+		return err
 	}
 	if len(worktrees) > 0 {
-		return false, refuse("the clone has linked worktrees")
+		return refuse("the clone has linked worktrees")
 	}
 	err = filepath.WalkDir(resolved, func(child string, entry fs.DirEntry, err error) error {
 		if err != nil {
@@ -294,31 +441,10 @@ func removeCloneFolder(cfg *config.Config, sourceKey, repoKey, path string) (boo
 		return nil
 	})
 	if err != nil {
-		return false, err
+		return err
 	}
 
-	// Confine recursive removal to the verified physical parent. Confirm
-	// that the target still names the directory inspected above.
-	parent, err := os.OpenRoot(filepath.Dir(resolved))
-	if err != nil {
-		return false, err
-	}
-	defer parent.Close()
-	name = filepath.Base(resolved)
-	current, err := parent.Lstat(name)
-	if err != nil {
-		return false, err
-	}
-	if !os.SameFile(info, current) {
-		return false, refuse("the folder changed during confirmation")
-	}
-	if err := parent.RemoveAll(name); err != nil {
-		if pathErr, ok := errors.AsType[*os.PathError](err); ok && !filepath.IsAbs(pathErr.Path) {
-			return false, &os.PathError{Op: pathErr.Op, Path: filepath.Join(filepath.Dir(path), pathErr.Path), Err: pathErr.Err}
-		}
-		return false, err
-	}
-	return true, nil
+	return nil
 }
 
 func unsafeClonePlacement(cfg *config.Config, sourceKey, repoKey, path, resolved string) bool {
