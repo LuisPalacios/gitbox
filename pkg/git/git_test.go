@@ -916,8 +916,55 @@ func TestCheckoutMissing(t *testing.T) {
 			t.Errorf("%s: CheckoutMissing = %v, want %v", tc.name, got, tc.want)
 		}
 	}
-	if e := CheckoutMissingError(); e.Code != CodeCheckoutFailed || e.Hint != "error.git.checkout_failed" {
-		t.Errorf("CheckoutMissingError = %+v", e)
+	if e := checkoutMissingError(noCheckout, "windows"); e.Code != CodeCheckoutFailed || e.Hint != "error.git.checkout_failed" {
+		t.Errorf("checkoutMissingError = %+v", e)
+	}
+}
+
+// TestCheckoutMissingInvalidNames: on Windows a clone whose project holds
+// names the system rejects says so; elsewhere it stays a failed checkout.
+func TestCheckoutMissingInvalidNames(t *testing.T) {
+	clonePath, _ := initTestRepo(t)
+	gitIn := func(input string, args ...string) string {
+		t.Helper()
+		cmd := exec.Command("git", args...)
+		cmd.Dir = clonePath
+		cmd.Env = append(os.Environ(), "GIT_CONFIG_NOSYSTEM=1", "HOME="+clonePath)
+		cmd.Stdin = strings.NewReader(input)
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("git %v failed: %v", args, err)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	if HasWindowsInvalidNames(clonePath) {
+		t.Fatal("a project with valid names reports invalid ones")
+	}
+	blob := gitIn("x", "hash-object", "-w", "--stdin")
+	sub := gitIn("100644 blob "+blob+"\tok.txt\n", "mktree")
+	tree := gitIn("040000 tree "+sub+"\tdocs \n100644 blob "+blob+"\treadme.md\n", "mktree")
+	commit := gitIn("", "commit-tree", tree, "-m", "names")
+	runGit(t, clonePath, "update-ref", "HEAD", commit)
+	if !HasWindowsInvalidNames(clonePath) {
+		t.Fatal("a folder that ends in a space is not reported")
+	}
+	if e := checkoutMissingError(clonePath, "windows"); e.Code != CodeInvalidName || e.Hint != "error.git.invalid_name" {
+		t.Errorf("windows: checkoutMissingError = %+v", e)
+	}
+	if e := checkoutMissingError(clonePath, "linux"); e.Code != CodeCheckoutFailed {
+		t.Errorf("linux: checkoutMissingError = %+v", e)
+	}
+}
+
+func TestWindowsInvalidName(t *testing.T) {
+	for name, want := range map[string]bool{
+		"readme.md": false, "a b": false, ".github": false, "CONSOLE": false, "com0": false, "notes.con": false,
+		"a | b.pdf": true, "x:y": true, "q?": true, "star*": true, `back\slash`: true, "tab\tname": true,
+		"folder ": true, "folder.": true, "CON": true, "nul.txt": true, "Com1": true, "lpt9.log": true, "aux .md": true,
+	} {
+		if got := WindowsInvalidName(name); got != want {
+			t.Errorf("WindowsInvalidName(%q) = %v, want %v", name, got, want)
+		}
 	}
 }
 

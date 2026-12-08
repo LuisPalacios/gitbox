@@ -494,9 +494,59 @@ func CheckoutMissing(path string) bool {
 }
 
 // CheckoutMissingError is the failure a status check reports for a clone
-// that CheckoutMissing finds.
-func CheckoutMissingError() *GitError {
+// that CheckoutMissing finds. On Windows a project whose names the system
+// rejects gets CodeInvalidName, the cause git printed when it failed.
+func CheckoutMissingError(path string) *GitError {
+	return checkoutMissingError(path, runtime.GOOS)
+}
+
+func checkoutMissingError(path, goos string) *GitError {
+	if goos == "windows" && HasWindowsInvalidNames(path) {
+		return codedError("checkout", CodeInvalidName, nil)
+	}
 	return codedError("checkout", CodeCheckoutFailed, nil)
+}
+
+// HasWindowsInvalidNames reports whether the commit HEAD names holds a
+// file or folder name Windows cannot create. It reads only local objects.
+func HasWindowsInvalidNames(path string) bool {
+	out, err := localObjectOutput(context.Background(), path, "ls-tree", "-r", "-z", "--name-only", "--full-tree", "HEAD")
+	if err != nil {
+		return false
+	}
+	for _, entry := range strings.Split(out, "\x00") {
+		for _, name := range strings.Split(entry, "/") {
+			if WindowsInvalidName(name) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// WindowsInvalidName reports whether Windows refuses one path component:
+// a reserved character or a control character, a trailing space or dot,
+// or a device name such as CON or NUL, with or without an extension.
+func WindowsInvalidName(name string) bool {
+	if name == "" {
+		return false
+	}
+	for _, r := range name {
+		if r < 0x20 || strings.ContainsRune(`<>:"|?*\`, r) {
+			return true
+		}
+	}
+	if last := name[len(name)-1]; last == ' ' || last == '.' {
+		return name != "." && name != ".."
+	}
+	base, _, _ := strings.Cut(name, ".")
+	switch base = strings.ToUpper(strings.TrimRight(base, " ")); {
+	case base == "CON", base == "PRN", base == "AUX", base == "NUL":
+		return true
+	case len(base) == 4 && (strings.HasPrefix(base, "COM") || strings.HasPrefix(base, "LPT")):
+		return base[3] >= '1' && base[3] <= '9'
+	}
+	return false
 }
 
 // SetRemoteURL sets the URL of a remote (typically "origin").

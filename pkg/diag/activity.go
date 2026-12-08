@@ -124,7 +124,7 @@ func errorCode(err error) string {
 		switch ge.Code {
 		case git.CodeAuthFailed, git.CodeNotFastForward, git.CodeNoUpstream, git.CodeOffline,
 			git.CodeTimeout, git.CodeCancelled, git.CodeNotARepo, git.CodeLockHeld,
-			git.CodeRepoNotFound, git.CodeUnsafeConfig, git.CodeCheckoutFailed, git.CodeUnknown,
+			git.CodeRepoNotFound, git.CodeUnsafeConfig, git.CodeCheckoutFailed, git.CodeInvalidName, git.CodeUnknown,
 			git.CodeHookRejected, git.CodeSigningFailed, git.CodeProtectedBranch, git.CodePushRejected,
 			git.CodeDiverged, git.CodeWriteDenied:
 			return "git." + string(ge.Code)
