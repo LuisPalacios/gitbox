@@ -56,6 +56,7 @@ const actions = {
   'git.unsafe_config': 'terminal',
   // Nothing in Gitbox fixes it: the project's names must change (#629).
   'git.checkout_failed': null,
+  'git.invalid_name': null,
   'git.unknown': null,
   'provider.unauthorized': 'credential',
   'provider.scope_denied': 'token',

@@ -207,7 +207,7 @@ func checkContext(ctx context.Context, repoPath string, forPull bool) RepoStatus
 	// Git downloaded the history and never wrote the files (#629): its
 	// status would list every file as deleted. Say what happened instead.
 	if regular && git.CheckoutMissing(repoPath) {
-		failure := git.CheckoutMissingError()
+		failure := git.CheckoutMissingError(repoPath)
 		rs.State = Error
 		rs.Failure = failure
 		rs.ErrorMsg = failure.Error()

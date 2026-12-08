@@ -84,7 +84,8 @@ The whole segment takes one colour, from the first state that applies:
 A few states need words beside the segment, or instead of it:
 
 - **Conflict**, **Upstream gone**, **Error** (red): something needs a closer look. Click the name for details.
-  - A clone that downloaded its history but has none of its files shows **Error** too, and its details say **The files are not on this computer**. On Windows it happens when the project holds names the system does not allow, such as a folder that ends in a space or a dot, or a file with `|` or `:` in its name. Gitbox does not rename files: I rename them in the project from macOS or Linux, delete the folder and clone again.
+  - A clone in **Error** says why in four places: the tooltip of the word **Error**, a red message in the status bar with a **Show** button that opens the clone, the top of each of its tabs (**History**, **Changes** and **Git configuration**), and the next step of **History**, which reads **This clone has a problem** instead of **All up to date**.
+  - A clone that downloaded its history but has none of its files shows **Error** too, and its details say **The files are not on this computer**. On Windows it usually happens because the project holds names the system does not allow, such as a folder that ends in a space or a dot, or a file with `|` or `:` in its name; then the cause reads **Some names in this project are not valid on Windows**. Gitbox does not rename files: I rename them in the project from macOS or Linux, delete the folder and clone again.
 - **Not cloned** (grey): the project is not on this computer yet. **Clone**, at the right edge, downloads it.
 - **Root offline** (grey): the folder for clones is missing, for example on an unplugged drive.
 

@@ -1348,7 +1348,7 @@
     reloadError: $reloadError, networkDown: $networkDown, fetching: $fetchingAll, deleteMode,
     credentialFindings: $credentialFindings, runs: [$pullRun, $fetchRun], identity: globalIdentityWarn,
     gcm: globalGCMWarn, fixingGCM: globalGCMFixing, gitignore: gitignoreWarn, installingGitignore: gitignoreInstalling,
-    gitignoreInstalled, gitignoreError, notices: $notices, hint: $blockedActionHint,
+    gitignoreInstalled, gitignoreError, notices: $notices, repoProblems, hint: $blockedActionHint,
   }, $t, {
     reconnect: () => { void bridge.remoteReconnect().catch(console.error); }, retryFetch: () => { void runFetchAll(true); },
     exitDelete: () => { deleteMode = false; }, reviewCredentials: openSystemCheck,
@@ -1356,8 +1356,24 @@
     dismissReload: () => { $reloadError = ''; }, dismissIdentity: () => { globalIdentityWarn = null; },
     dismissGCM: () => { globalGCMWarn = null; }, dismissGitignore: () => { gitignoreWarn = null; },
     dismissGitignoreInstalled: () => { gitignoreInstalled = null; }, dismissGitignoreError: () => { gitignoreError = ''; },
-    dismissNotice: sessionStores.dismissNotice,
+    dismissNotice: sessionStores.dismissNotice, openRepoProblem,
   });
+
+  // The clones whose row shows Error, for the status area (#629).
+  $: repoProblems = Object.entries($repoStates)
+    .filter(([, st]) => st?.status === 'error')
+    .map(([key, st]) => ({ key, name: key.slice(key.indexOf('/') + 1), problem: st.problem ?? (st.error ? { detail: st.error } : undefined) }));
+
+  // openRepoProblem shows a clone in error: its account, then its details.
+  function openRepoProblem(key: string) {
+    const slash = key.indexOf('/');
+    const st = $repoStates[key];
+    if (slash < 0 || !st) return;
+    const source = key.slice(0, slash);
+    const account = $sources[source]?.account;
+    if (account) showAccountView(account);
+    if (expandedRepo !== key) toggleRepoDetail(source, key.slice(slash + 1), st.status);
+  }
 
   async function setFetchInterval(val: string) {
     try {

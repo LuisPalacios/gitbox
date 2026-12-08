@@ -1,4 +1,5 @@
 import { progress, type Run } from './activity';
+import { explain, type ErrorInfo } from './explain';
 import type { RemoteState } from './bridge';
 import type { Notice } from './notice-list';
 import type { CredentialFinding, GCMWarn, GitignoreInstalled, GitignoreWarn, GlobalIdentityWarn } from './types';
@@ -27,6 +28,27 @@ export interface StatusMessage {
 }
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
+
+// RepoProblem is a clone whose row shows Error: its key, the name the
+// row shows and what the status check or the last operation reported.
+export interface RepoProblem {
+  key: string;
+  name: string;
+  problem?: ErrorInfo;
+}
+
+// problemTitle is the short cause of a failure: its catalog title, or the
+// failure's own text when no code explains it.
+export function problemTitle(problem: ErrorInfo | undefined, t: Translate): string {
+  const help = explain(problem?.code);
+  return help.unknown && problem?.detail ? problem.detail : t(help.titleKey);
+}
+
+function problemDetail(p: RepoProblem, t: Translate): string {
+  const help = explain(p.problem?.code);
+  const body = help.unknown ? p.problem?.detail || t(help.bodyKey) : t(help.bodyKey);
+  return `${p.name}: ${problemTitle(p.problem, t)}. ${body}`;
+}
 
 const priority = { blocking: 0, error: 1, warning: 2, context: 3, work: 4, info: 5 } as const;
 
@@ -57,6 +79,7 @@ interface SessionStatus {
   gitignoreInstalled: GitignoreInstalled | null;
   gitignoreError: string;
   notices: Notice[];
+  repoProblems: RepoProblem[];
   hint: string;
 }
 
@@ -75,6 +98,7 @@ interface SessionActions {
   dismissGitignoreInstalled: () => void;
   dismissGitignoreError: () => void;
   dismissNotice: (id: number) => void;
+  openRepoProblem: (key: string) => void;
 }
 
 export function sessionStatus(s: SessionStatus, t: Translate, a: SessionActions): StatusMessage[] {
@@ -170,6 +194,17 @@ export function sessionStatus(s: SessionStatus, t: Translate, a: SessionActions)
         ...(notice.action ? [{ label: notice.action.label, run: () => { a.dismissNotice(notice.id); notice.action?.run(); }, disabled: s.remoteOffline }] : []),
         dismiss(() => a.dismissNotice(notice.id)),
       ],
+    });
+  }
+  // A clone in error stays in the status area, highlighted, until it is
+  // fixed: the row alone says Error, this says why (#629).
+  if (s.repoProblems.length) {
+    const [one] = s.repoProblems;
+    const single = s.repoProblems.length === 1;
+    messages.push({ id: 'repo-problems', className: 'repo-problem', priority: 'error', tone: 'error', secondary: true,
+      text: single ? t('status.repoProblem', { name: one.name, problem: problemTitle(one.problem, t) }) : t('status.repoProblems', { n: s.repoProblems.length }),
+      details: s.repoProblems.map((p) => problemDetail(p, t)),
+      actions: single ? [{ label: t('status.showClone'), run: () => a.openRepoProblem(one.key) }] : [],
     });
   }
   if (s.hint) messages.push({ id: 'blocked-action', className: 'blocked-action-hint', priority: 'context', ephemeral: true, text: s.hint });

@@ -84,7 +84,8 @@ Todo el segmento toma un solo color, del primer estado que se cumple:
 Algunos estados necesitan palabras junto al segmento, o en su lugar:
 
 - **Conflicto**, **Upstream eliminado**, **Error** (rojo): algo necesita una mirada más atenta. Haz clic en el nombre para ver los detalles.
-  - Un clon que descargó su historial pero no tiene ninguno de sus archivos también muestra **Error**, y sus detalles dicen **Los archivos no están en este ordenador**. En Windows ocurre cuando el proyecto contiene nombres que el sistema no admite, como una carpeta que acaba en un espacio o en un punto, o un archivo con `|` o `:` en el nombre. Gitbox no renombra archivos: los renombro en el proyecto desde macOS o Linux, borro la carpeta y vuelvo a clonar.
+  - Un clon en **Error** dice por qué en cuatro sitios: el texto emergente de la palabra **Error**, un mensaje rojo en la barra de estado con un botón **Ver** que abre el clon, la parte superior de cada una de sus pestañas (**Historial**, **Cambios** y **Configuración git**), y el siguiente paso de **Historial**, que dice **Este clon tiene un problema** en lugar de **Todo al día**.
+  - Un clon que descargó su historial pero no tiene ninguno de sus archivos también muestra **Error**, y sus detalles dicen **Los archivos no están en este ordenador**. En Windows suele ocurrir porque el proyecto contiene nombres que el sistema no admite, como una carpeta que acaba en un espacio o en un punto, o un archivo con `|` o `:` en el nombre; entonces la causa dice **Algunos nombres de este proyecto no son válidos en Windows**. Gitbox no renombra archivos: los renombro en el proyecto desde macOS o Linux, borro la carpeta y vuelvo a clonar.
 - **No clonado** (gris): el proyecto aún no está en este ordenador. **Clonar**, en el borde derecho, lo descarga.
 - **Raíz no disponible** (gris): falta la carpeta de los clones, por ejemplo en una unidad desconectada.
 

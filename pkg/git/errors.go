@@ -28,7 +28,10 @@ const (
 	// the files, usually because the tree holds names this operating
 	// system cannot create (#629).
 	CodeCheckoutFailed GitCode = "checkout_failed"
-	CodeUnknown        GitCode = "unknown"
+	// CodeInvalidName: the checkout failed because the project holds
+	// file or folder names Windows does not allow (#629).
+	CodeInvalidName GitCode = "invalid_name"
+	CodeUnknown     GitCode = "unknown"
 
 	// The codes of a save (commit) and a publish (push), #550.
 	CodeHookRejected    GitCode = "hook_rejected"
@@ -133,6 +136,7 @@ var codePatterns = []struct {
 	code      GitCode
 	fragments []string
 }{
+	{CodeInvalidName, []string{"error: invalid path '"}},
 	{CodeCheckoutFailed, []string{"clone succeeded, but checkout failed", "unable to checkout working tree"}},
 	{CodeAuthFailed, []string{"authentication failed", "could not read username", "could not read password",
 		"terminal prompts disabled", "permission denied (publickey", "invalid credentials",

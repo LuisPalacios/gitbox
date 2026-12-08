@@ -80,6 +80,22 @@ test('the History tab draws the unsaved changes, You are here, branches and the 
   void screen
 })
 
+test('a clone in error says why on History and Git configuration, never All up to date (#629)', async (t) => {
+  const problem = { code: 'git.checkout_failed', detail: 'git checkout: checkout_failed' }
+  const ui = await history(t, () => firstPage(), { status: 'error', modified: 0, untracked: 0, ahead: 0, problem })
+  const doc = ui.window.document
+  const cause = () => doc.querySelector('.repo-detail').textContent
+  assert.match(cause(), /The files are not on this computer/)
+  const panel = doc.querySelector('.history-panel')
+  assert.match(panel.textContent, /This clone has a problem/)
+  assert.doesNotMatch(panel.textContent, /All up to date/)
+  await ui.fireEvent.click(ui.screen.getByRole('button', { name: 'Git configuration' }))
+  await ui.waitFor(() => assert.match(cause(), /The files are not on this computer/))
+  await ui.fireEvent.click(ui.screen.getByRole('button', { name: 'Changes' }))
+  // Changes shows the cause once, not twice.
+  await ui.waitFor(() => assert.equal(cause().split('The files are not on this computer').length - 1, 1))
+})
+
 test('an opened clone always starts on its History, whatever its state', async (t) => {
   for (const status of ['clean', 'dirty', 'behind']) {
     const ui = await mount(t)

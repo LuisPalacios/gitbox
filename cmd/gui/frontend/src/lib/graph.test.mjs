@@ -74,6 +74,7 @@ test('the next step follows the clone state in priority order', () => {
   assert.deepEqual(graph.nextStep(s({}), { detached: true }), { key: 'detached', count: 0 });
   assert.deepEqual(graph.nextStep(s({}), { branch: 'topic' }), { key: 'noUpstream', count: 0 });
   assert.deepEqual(graph.nextStep(s({ status: 'upstream gone' }), on), { key: 'upstreamGone', count: 0 });
+  assert.deepEqual(graph.nextStep(s({ status: 'error' }), on), { key: 'problem', count: 0 });
 });
 
 test('the virtual list renders the rows in view plus a margin', () => {
