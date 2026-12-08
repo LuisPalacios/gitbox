@@ -440,7 +440,7 @@ Gitbox does not transfer projects; use the provider's transfer. To copy one to a
 
 **Stop showing this project** drops the entry and keeps the folder. **Show ignored** in **Unmatched clones** brings it back.
 
-**Delete clone folder…** deletes the folder and the entry after **Yes, delete permanently**. When the server's branch is gone, the clone may be the only copy left. Its unpublished versions and local changes are then lost for good. A clone that holds another project or linked worktrees needs separate handling. If the folder cannot be removed, the entry stays.
+**Delete clone folder…** deletes the folder and the entry after **Yes, delete permanently**. When the server's branch is gone, the clone may be the only copy left. Its unpublished versions and local changes are then lost for good. A clone that holds another project or linked worktrees needs separate handling. Before it removes anything, Gitbox stops its own Git work in that clone, such as a History read. It removes the working files before `.git`. If the folder cannot be removed, the entry stays and **Delete clone folder…** can try again, also on the empty folder that a stopped delete leaves while Gitbox stays open.
 
 **Delete account** asks for the account name. Then it removes the account, its token, and its SSH key with its `Host` entry. Clone folders stay unless **Also delete the tracked clone folders on disk** is selected. If a folder cannot be removed, the account stays for a retry.
 

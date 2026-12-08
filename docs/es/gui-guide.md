@@ -440,7 +440,7 @@ Gitbox no transfiere proyectos; usa la transferencia del proveedor. Para copiar 
 
 **Dejar de mostrar este proyecto** quita la entrada y conserva la carpeta. **Mostrar ignorados** en **Clones sin ubicar** la recupera.
 
-**Eliminar carpeta del clon…** borra la carpeta y la entrada después de **Sí, eliminar para siempre**. Cuando la rama del servidor ya no existe, el clon puede ser la única copia que queda. Sus versiones sin publicar y sus cambios locales se pierden entonces para siempre. Un clon que contiene otro proyecto o worktrees enlazados necesita un tratamiento aparte. Si la carpeta no se puede quitar, la entrada se queda.
+**Eliminar carpeta del clon…** borra la carpeta y la entrada después de **Sí, eliminar para siempre**. Cuando la rama del servidor ya no existe, el clon puede ser la única copia que queda. Sus versiones sin publicar y sus cambios locales se pierden entonces para siempre. Un clon que contiene otro proyecto o worktrees enlazados necesita un tratamiento aparte. Antes de quitar nada, Gitbox detiene su propio trabajo de Git en ese clon, como una lectura de Historial. Quita los archivos de trabajo antes que `.git`. Si la carpeta no se puede quitar, la entrada se queda y **Eliminar carpeta del clon…** puede intentarlo otra vez, también sobre la carpeta vacía que deja un borrado detenido mientras Gitbox sigue abierto.
 
 **Eliminar cuenta** pide el nombre de la cuenta. Después quita la cuenta, su token y su clave SSH con su entrada `Host`. Las carpetas de los clones se quedan salvo que se seleccione **Eliminar también del disco las carpetas de los clones gestionados**. Si una carpeta no se puede quitar, la cuenta se queda para reintentarlo.
 

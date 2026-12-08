@@ -148,6 +148,14 @@ func (r execRunner) Run(ctx context.Context, req Request) (Result, error) {
 	}
 	stdout, stderr := &boundedBuffer{max: limit}, &boundedBuffer{max: limit}
 
+	// A command in a folder being deleted does not start, and one already
+	// running there is cancelled (fence.go).
+	ctx, leave, err := enter(ctx, req.Dir)
+	if err != nil {
+		return Result{ExitCode: -1}, err
+	}
+	defer leave()
+
 	cmd := exec.CommandContext(ctx, bin, req.Args...)
 	cmd.Dir = req.Dir
 	cmd.Env = req.environ()
@@ -199,7 +207,7 @@ func (r execRunner) Run(ctx context.Context, req Request) (Result, error) {
 			_ = stdinWrite.Close()
 		}()
 	}
-	err := cmd.Wait()
+	err = cmd.Wait()
 	if stdinWrite != nil {
 		_ = stdinWrite.Close() // stops the feeder if it is still writing
 	}
