@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/LuisPalacios/gitbox/pkg/config"
@@ -397,10 +398,5 @@ func splitRef(cfg *config.Config, ref string) (string, string) {
 }
 
 func containsRef(refs []string, sk, rk string) bool {
-	for _, ref := range refs {
-		if ref == sk+"/"+rk {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(refs, sk+"/"+rk)
 }
