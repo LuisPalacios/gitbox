@@ -36,6 +36,35 @@ test('the form shows the account folder and that it follows the key', async (t) 
   assert.match(ui.screen.getByText(/New clones of this account go here/).textContent, /changes with it/)
 })
 
+test('typing a new key shows where the folder goes, and only for a folder that follows the key', async (t) => {
+  const { ui, native } = await open(t, plan())
+  await ui.fireEvent.input(ui.screen.getByLabelText('Account key'), { target: { value: 'github-work' } })
+  await ui.waitFor(() => assert.ok(ui.screen.getByText('~/git/github-alice → ~/git/github-work')))
+  assert.match(ui.screen.getByText(/Saving renames the folder/).textContent, /before it does/)
+  assert.deepEqual(called(native, 'RenameAccount'), [])
+
+  // An invalid key, or the old one again, shows the folder as it is.
+  await ui.fireEvent.input(ui.screen.getByLabelText('Account key'), { target: { value: 'bad key' } })
+  await ui.waitFor(() => assert.ok(ui.screen.getByText('~/git/github-alice')))
+  await ui.fireEvent.input(ui.screen.getByLabelText('Account key'), { target: { value: 'github-alice' } })
+  await ui.waitFor(() => assert.ok(ui.screen.getByText(/so it changes with it/)))
+})
+
+test('a folder the configuration names shows no new place while I type', async (t) => {
+  const ui = await mount(t)
+  ui.fakeBridge(ui.window, {
+    AccountRenamePlan: async () => plan({ follows: false, target: '~/git/shared' }),
+    HarnessProfileTargets: async () => [],
+  })
+  ui.configStore.set({ accounts: { 'github-alice': account }, sources: {} })
+  const view = ui.render(ui.EditAccountModal, { props: { reloadFromDisk: async () => {} } })
+  view.component.openEditAccount('github-alice')
+  await ui.waitFor(() => assert.ok(ui.screen.getByText('~/git/shared')))
+  await ui.fireEvent.input(ui.screen.getByLabelText('Account key'), { target: { value: 'github-work' } })
+  assert.ok(ui.screen.getByText('~/git/shared'))
+  assert.ok(ui.screen.getByText(/keeps its name when the account key changes/))
+})
+
 test('a new key warns what moves and what does not, and Cancel changes nothing', async (t) => {
   const moves = [{ from: '~/git/github-alice', to: '~/git/github-work' }]
   const { ui, native } = await open(t, plan({ moves, target: '~/git/github-work', clones: 3 }))

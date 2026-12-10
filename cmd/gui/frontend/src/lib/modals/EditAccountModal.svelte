@@ -31,6 +31,13 @@
   // for the user's go-ahead in the warning.
   let folder: AccountRenamePlanDTO | null = null;
   let renamePlan: AccountRenamePlanDTO | null = null;
+  // While I type a new key, a folder that follows the key shows where it
+  // goes: the last part of its path becomes the key. The warning on Save
+  // still asks the host what really moves.
+  $: typedKey = editAcct.key.trim();
+  $: folderAfter = folder?.follows && editAccountModal && typedKey !== editAccountModal && /^[a-zA-Z0-9][a-zA-Z0-9-]*$/.test(typedKey)
+    ? folder.target.replace(/[^/\\]+$/, typedKey)
+    : '';
   const conflictKey: Record<string, string> = {
     exists: 'renameAccount.conflict.exists',
     otherVolume: 'renameAccount.conflict.otherVolume',
@@ -189,9 +196,9 @@
         {#if folder}
           <div class="form-row">
             <span class="form-label">{$t('editAccount.folder')}</span>
-            <code class="account-folder" data-account-folder translate="no">{folder.target}</code>
+            <code class="account-folder" data-account-folder translate="no">{folder.target}{folderAfter ? ' → ' + folderAfter : ''}</code>
           </div>
-          <p class="form-hint">{$t(folder.follows ? 'editAccount.folderHint' : 'editAccount.folderFixedHint')}</p>
+          <p class="form-hint">{$t(folderAfter ? 'editAccount.folderRenameHint' : folder.follows ? 'editAccount.folderHint' : 'editAccount.folderFixedHint')}</p>
         {/if}
         <div class="form-row">
           <label class="form-label" for="ea-provider">{$t('accountForm.provider')}</label>
