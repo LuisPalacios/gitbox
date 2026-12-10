@@ -44,9 +44,11 @@ The logo, **⌘B** on macOS or **Ctrl+B** elsewhere, folds the sidebar to a rail
 
 An account's view starts with a card. It tells me whether the account works and what I can do with it:
 
-1. The health mark and the name, which opens **Edit account**. Then the provider and the ⋯ menu.
+1. The health mark and the name, which opens the account's page on **Settings** ([Editing an account](#editing-an-account)). Then the provider and the ⋯ menu.
 2. The health in words: **Credential works**, **Works, with a warning**, **Offline · can't reach the server**, **Credential failed** or **No credential set up**. The button beside it fixes the problem: **Retry**, **Fix credential** or **Set up credential**.
 3. The counts, then **Find** to add projects from the provider, **New** to create one, and **Pull** to update this account's clones.
+
+**Account check…** in the ⋯ menu opens the account's page on **Check**: its health and where its clones live ([Account check](#account-check)).
 
 **Find** and **New** need a credential that reaches the provider's API, so an SSH account needs a companion token ([Credentials](credentials.md)). Hover a disabled button to see why it is disabled.
 
@@ -399,7 +401,7 @@ A cloned row has three launch buttons: the default AI harness ([AI tools manager
 
 1. **Open**: **Navigate to repo**, **Reveal in Finder** (**Reveal in Explorer** on Windows, **Reveal in files** on Linux) and **Copy path**, which puts the clone's full path on the clipboard and confirms it in the status bar. On a remote host it copies the path on that host. A row not cloned yet has no **Copy path**.
 2. **Open with**: every harness and editor, the default terminal profile and the preferred ones. The row button's tool carries a **default** tag. On a row not cloned yet, these entries say to clone first.
-3. **Maintenance**: **Sweep branches**, **Mark as multi-repo container** or **Unmark as multi-repo container**, **Choose workspace…** and **Re-scan for nested clones** ([Customizing Gitbox](customizing.md#vs-code-workspaces-and-multi-repo-containers)).
+3. **Maintenance**: **Sweep branches**, **Mark as multi-repo container** or **Unmark as multi-repo container**, **Choose workspace…** and **Re-scan for nested clones** ([Customizing Gitbox](customizing.md#vs-code-workspaces-and-multi-repo-containers)). A clone outside its account's folder also shows **Move to the account folder…** ([Tidy clones into the account folder](#tidy-clones-into-the-account-folder)).
 4. **Stop showing this project** and **Delete clone folder…**.
 
 ![A clone's ⋯ menu with the Open, Open with and Maintenance sections, Stop showing this project and Delete clone folder…](../assets/screenshot-menu.png)
@@ -408,7 +410,7 @@ A cloned row has three launch buttons: the default AI harness ([AI tools manager
 
 ## Account actions
 
-The account's ⋯ menu, on its card and on its **All repos** header, works on the account's folder: **Navigate to account**, **Reveal in Finder** (or Explorer, or files), **Open with**, **Find projects**, **Create repo**, **Edit account…**, **Change credential…** and **Delete account**. The folder exists once a clone is in it.
+The account's ⋯ menu, on its card and on its **All repos** header, works on the account's folder: **Navigate to account**, **Reveal in Finder** (or Explorer, or files), **Open with**, **Find projects**, **Create repo**, **Edit account…**, **Account check…**, **Change credential…** and **Delete account**. The folder exists once a clone is in it.
 
 ### Creating repositories
 
@@ -424,7 +426,9 @@ With several roots, **Clone root** picks where the clone goes.
 
 ### Editing an account
 
-**Edit account…** changes the **Account key**, the provider, URL, user name, name, email, default branch, and **Fetches at once**.
+**Edit account…** opens the account's page in the content area, on **Settings**. The page header has **Back**, which returns to the account's clones, the account key, and the session it belongs to: **This computer** or the remote host, whose header takes the host's tint. The index on the left switches between **Settings** and **Check** ([Account check](#account-check)).
+
+**Settings** changes the **Account key**, the provider, URL, user name, name, email, default branch, and **Fetches at once**. **Save** and **Cancel** return to the account's clones.
 
 - **Account folder** shows where new clones of the account go. The folder carries the account key, unless the configuration names another folder. While I type a new key, the row shows where the folder goes.
 - A new key renames the account folder in every clone root where it exists, and moves the credentials. Before anything changes, a short warning lists what Gitbox updates and what it can't: editors, terminals or agents open in that folder, and paths I wrote elsewhere, such as editor workspaces or scripts. **Rename** goes ahead; **Cancel** changes nothing. If a step fails, **Retry** finishes it.
@@ -433,6 +437,26 @@ With several roots, **Clone root** picks where the clone goes.
 - **AI harness folders** gives a harness its own folder for this account ([Customizing Gitbox](customizing.md#per-account-harness-folders)). A missing or invalid folder flags the account card.
 
 **Change credential…** checks and saves a new credential before it updates the clones and removes the old one. **Delete current {type} credential** removes the secret. See [Credentials](credentials.md).
+
+### Account check
+
+**Account check…**, in the account's ⋯ menu, opens the account's page on **Check**. **Check** is one list: first what needs me, each with the action that fixes it, then what works with a ✓, then what is only informative. **Check again** verifies the credential again and reads the folders again.
+
+- The credential and its type, with **Fix credential** or **Retry** when it fails, and whether the provider's API answers so **Find** and **New** work.
+- The account's name and email, with **Settings** when one is missing, and the account folder in each clone root.
+- The clones that need me, with **Show**, which returns to the account's clones.
+- The clones in the account folder, the ones outside it that can move in and the ones that can't move now, with **Tidy up…** ([Tidy clones into the account folder](#tidy-clones-into-the-account-folder)), which says why, the containers and their nested clones that stay where they are, and the clones not on disk.
+- Nothing changes until I choose an action. A clone I keep outside the folder on purpose shows only here and in its own menu.
+
+### Tidy clones into the account folder
+
+A clone I adopted from elsewhere keeps its path in the configuration, outside the account folder. **Tidy up…** in [Account check](#account-check) moves it to its standard place: `<root>/<account folder>/<owner>/<repo>`, under the clone's own root. **Move to the account folder…** in the clone's ⋯ menu opens **Check** with the panel for that clone alone.
+
+- **Tidy up…** opens a panel under its row of **Check**, not a window. The panel lists each clone with its current path → its destination, checked by default. **Move** moves the checked ones. The panel then lists the clones that moved, and under **Not moved** the rest, each with why. A clone that did not move stays outside, so **Tidy up…** offers it again.
+- A clone that can't move shows why and can't be checked: something already exists at the destination, the destination is on another volume, or Gitbox can't inspect the clone. A clone that a Git operation of Gitbox is using when I click **Move** goes under **Not moved**.
+- Gitbox first stops its own Git work in the clone, then moves the folder, reconnects its linked worktrees and saves the configuration without the old path. It removes the folders the move leaves empty and keeps those that still hold something.
+- Editors, terminals or agents open in the clone keep the old path, so I close them first. Paths I wrote elsewhere, such as editor workspaces or scripts, don't change.
+- Containers and the clones nested in them don't move, and neither does a clone whose root is offline.
 
 ### Moving a repository to another account
 

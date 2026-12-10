@@ -674,6 +674,7 @@ var readOnlyCalls = []struct {
 	method string
 	params []any
 }{
+	{"AccountCheck", []any{"acct"}},
 	{"AccountDeletionImpact", []any{"acct"}},
 	{"AccountFolder", []any{"acct"}},
 	{"AccountRenamePlan", []any{"acct", "renamed"}},
@@ -681,6 +682,7 @@ var readOnlyCalls = []struct {
 	{"CheckGlobalGCMConfig", []any{}},
 	{"CheckGlobalGitignore", []any{}},
 	{"CheckGlobalIdentity", []any{}},
+	{"CloneTidyPlan", []any{"acct", []string{}}},
 	{"CredentialSSHAgentReport", []any{"acct"}},
 	{"CredentialVerify", []any{"acct"}},
 	{"Discover", []any{"acct"}},
@@ -874,6 +876,7 @@ var mutationCalls = []struct {
 	{"AddAccount", []any{map[string]any{"key": "other", "provider": "gitea", "url": "https://git2.example.invalid", "username": "bob", "name": "Bob", "email": "b@example.invalid", "credentialType": "token"}}, false},
 	{"UpdateAccount", []any{map[string]any{"key": "other", "provider": "gitea", "url": "https://git2.example.invalid", "username": "bob", "name": "Bob B", "email": "b@example.invalid"}}, false},
 	{"RenameAccount", []any{"other", "other2"}, false},
+	{"TidyClones", []any{"acct", []string{"acct/org/repo"}}, false},
 	{"DiscardAccount", []any{"other2"}, false},
 	{"AddDiscoveredRepos", []any{"acct", []string{"org/new"}}, false},
 	{"AddDiscoveredReposToFolder", []any{"acct", []string{"org/new2"}, testHome + "/custom"}, false},

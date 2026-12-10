@@ -8,6 +8,8 @@ import {gitignore} from '../models';
 import {identity} from '../models';
 import {config} from '../models';
 
+export function AccountCheck(arg1:string):Promise<main.AccountCheckDTO>;
+
 export function AccountDeletionImpact(arg1:string):Promise<main.AccountDeletionImpactDTO>;
 
 export function AccountRenamePlan(arg1:string,arg2:string):Promise<main.AccountRenamePlanDTO>;
@@ -43,6 +45,8 @@ export function CheckGlobalIdentity():Promise<identity.GlobalIdentityStatus>;
 export function CheckUpdateRecovery(arg1:boolean):Promise<string>;
 
 export function CloneRepo(arg1:string,arg2:string,arg3:string):Promise<void>;
+
+export function CloneTidyPlan(arg1:string,arg2:Array<string>):Promise<Array<main.CloneTidyDTO>>;
 
 export function CloseSession(arg1:string):Promise<void>;
 
@@ -341,6 +345,8 @@ export function SuggestAccountKey(arg1:string,arg2:string):Promise<string>;
 export function SwitchBranch(arg1:string,arg2:string,arg3:string,arg4:boolean):Promise<main.SwitchResultDTO>;
 
 export function TakeManageRemotesRequest():Promise<boolean>;
+
+export function TidyClones(arg1:string,arg2:Array<string>):Promise<Array<ops.CloneTidyResult>>;
 
 export function TitleBarDoubleClick():Promise<void>;
 

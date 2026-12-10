@@ -63,8 +63,8 @@
     closeAccountMenu();
   }
 
-  // The account menu's own actions after Find and New: Edit account, Change
-  // credential and Delete account.
+  // The account menu's own actions after Find and New: Edit account,
+  // Account check, Change credential and Delete account.
   // ro names the calls each one ends in, for a remote window (lib/ro.ts).
   function accountItems() {
     const credType = $accounts[accountKey]?.default_credential_type || 'gcm';
@@ -77,6 +77,7 @@
     // runs, so a remote window dims only the SSH key setup it refuses (#242).
     const credCalls: CallName[] = ['changeCredentialType', 'credentialStoreToken'];
     const items = [{ label: $t('menu.editAccount'), icon: 'pencil', onClick: () => { closeAccountMenu(); openEditAccount(accountKey); }, ro: ['updateAccount', 'renameAccount'] as CallName[] }];
+    items.push({ label: $t('check.menu'), icon: 'attention', onClick: () => { closeAccountMenu(); rowProps.openAccountCheck(accountKey); }, ro: ['accountCheck'] as CallName[] });
     items.push({ label: $t('menu.changeCredential'), icon: 'key', onClick: cred, ro: credCalls });
     items.push({ label: $t('account.delete'), icon: 'x', onClick: () => { closeAccountMenu(); void askDeleteAccount(accountKey); }, ro: ['deleteAccount'] });
     return items;

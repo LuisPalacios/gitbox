@@ -43,6 +43,7 @@ RestoreFromBackup - Recover configuration from the selected backup.
 SetDefaultRoot - Select the default destination for new clones.
 
 # Accounts and credentials
+AccountCheck - Report an account's folders and where its clones live.
 AccountDeletionImpact - Preview the clones and folders affected by deleting an account.
 AccountRenamePlan - Preview what renaming an account does to its folder.
 AddAccount - Add a Git provider account and its identity.
@@ -119,6 +120,8 @@ SetPRBadgesEnabled - Toggle PR badges for tracked clones.
 SetPRIncludeDrafts - Toggle draft PRs in badge summaries.
 SetRepoContainer - Mark a repository as containing other clone folders.
 SetRepoWorkspace - Select the workspace file to open for a container.
+CloneTidyPlan - Preview moving an account's clones that live outside its folder into it.
+TidyClones - Move an account's selected clones into its folder.
 
 # Launchers and terminal manager
 HarnessProfileTargets - List the AI harnesses that take a per-account configuration folder.

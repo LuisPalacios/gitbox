@@ -74,6 +74,7 @@ func mutationRows(root, firstRoot string) []mutationRow {
 			return none(b.UpdateAccount(UpdateAccountRequest{Key: "third", Provider: "gitea", URL: "https://third.example.invalid", Username: "third", Name: "Third T", Email: "third@e"}))
 		}},
 		{name: "RenameAccount", call: func(b Backend, _ mutationSide) (any, error) { return b.RenameAccount("third", "fourth") }},
+		{name: "TidyClones", call: func(b Backend, _ mutationSide) (any, error) { return b.TidyClones("acct", []string{"acct/org/repo"}) }},
 		{name: "DiscardAccount", call: func(b Backend, _ mutationSide) (any, error) { return none(b.DiscardAccount("fourth")) }},
 		{name: "AddAccount to delete", call: func(b Backend, _ mutationSide) (any, error) {
 			return none(b.AddAccount(acct("fifth", "https://fifth.example.invalid")))

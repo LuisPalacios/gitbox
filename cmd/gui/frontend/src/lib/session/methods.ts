@@ -6,6 +6,7 @@
 import type * as Bindings from '../../../wailsjs/go/main/App';
 
 export const SESSION_METHODS = [
+  'AccountCheck',
   'AccountDeletionImpact',
   'AccountRenamePlan',
   'AcknowledgeConfigError',
@@ -20,6 +21,7 @@ export const SESSION_METHODS = [
   'CheckGlobalGitignore',
   'CheckGlobalIdentity',
   'CloneRepo',
+  'CloneTidyPlan',
   'CommitChanges',
   'ConfirmSweep',
   'CreateNewRepo',
@@ -100,6 +102,7 @@ export const SESSION_METHODS = [
   'StopTrackingRepo',
   'SuggestAccountKey',
   'SwitchBranch',
+  'TidyClones',
   'UpdateAccount',
   'ValidateRemotePath',
 ] as const satisfies readonly (keyof typeof Bindings)[];

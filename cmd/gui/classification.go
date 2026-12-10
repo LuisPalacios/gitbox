@@ -42,6 +42,7 @@ type eventInfo struct {
 
 // methodClass covers the Wails-bound methods of *App.
 var methodClass = map[string]methodInfo{
+	"AccountCheck":             {classRemote, "P4", false},
 	"AccountDeletionImpact":    {classRemote, "P4", false},
 	"AccountRenamePlan":        {classRemote, "P4", false},
 	"AcknowledgeConfigError":   {classRemote, "P5", true},
@@ -60,6 +61,7 @@ var methodClass = map[string]methodInfo{
 	"CheckGlobalIdentity":      {classRemote, "P4", false},
 	"CheckUpdateRecovery":      {classLocal, "P1a", false},
 	"CloneRepo":                {classRemote, "P5", true},
+	"CloneTidyPlan":            {classRemote, "P4", false},
 	"CommitChanges":            {classRemote, "#550", true},
 	"ConfirmSweep":             {classRemote, "P5", true},
 	"ConnectRemote":            {classLocal, "P3b", false},
@@ -101,6 +103,7 @@ var methodClass = map[string]methodInfo{
 	"GetCommitDetail":          {classRemote, "#574", false},
 	"GetGraphActions":          {classRemote, "#549", false},
 	"SwitchBranch":             {classRemote, "#549", true},
+	"TidyClones":               {classRemote, "#635", true},
 	"GetCommitPlan":            {classRemote, "#550", false},
 	"GetScheduledTasks":        {classLocal, "scheduler", false},
 	"GetStartupSnapshot":       {classMixed, "P1b", false},

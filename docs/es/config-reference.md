@@ -63,6 +63,8 @@ La raíz es `repo.root`, si no `source.root`, y si no la primera de `global.root
 
 Renombrar una cuenta renombra en disco la carpeta de su fuente cuando la carpeta lleva la clave de la cuenta: `folder` está vacío o es igual a la clave. Gitbox actualiza entonces las rutas que guarda bajo esa carpeta, como `root`, un `clone_folder` absoluto y `global.ignored_clones`, y repara los worktrees enlazados de los clones. Una fuente con su propio `folder` lo conserva. Cambiar la raíz de una fuente o la raíz por defecto fija los clones existentes a su raíz, así que ninguno se mueve. Los clones fuera de esta estructura llevan un `clone_folder` absoluto. Gitbox compara las rutas con las reglas de mayúsculas y minúsculas de cada sistema de archivos y rechaza un destino que colisiona.
 
+**Ordenar…** mueve un clon que está fuera de la carpeta de su cuenta a `<raíz>/<carpeta>/<org>/<repo>` dentro de la raíz del clon, y después quita su `clone_folder` y su `id_folder`, y un `root` que nombra la raíz de su propia fuente. Un `root` que nombra otra raíz se queda, porque el clon se mueve dentro de ella. Gitbox actualiza también las rutas que guarda dentro del clon movido, como tras un cambio de nombre.
+
 ## Claves globales
 
 | Clave | Significado |

@@ -1050,6 +1050,46 @@ export namespace identity {
 
 export namespace main {
 	
+	export class AccountCheckDTO {
+	    folders: ops.AccountFolderState[];
+	    inside: number;
+	    outside: number;
+	    blocked: number;
+	    stay: number;
+	    missing: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new AccountCheckDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.folders = this.convertValues(source["folders"], ops.AccountFolderState);
+	        this.inside = source["inside"];
+	        this.outside = source["outside"];
+	        this.blocked = source["blocked"];
+	        this.stay = source["stay"];
+	        this.missing = source["missing"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class AccountDeletionImpactDTO {
 	    account: string;
 	    sources: string[];
@@ -1158,6 +1198,26 @@ export namespace main {
 	        this.path = source["path"];
 	        this.account = source["account"];
 	        this.workspaceRoot = source["workspaceRoot"];
+	    }
+	}
+	export class CloneTidyDTO {
+	    source: string;
+	    repo: string;
+	    from: string;
+	    to: string;
+	    reason?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new CloneTidyDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.source = source["source"];
+	        this.repo = source["repo"];
+	        this.from = source["from"];
+	        this.to = source["to"];
+	        this.reason = source["reason"];
 	    }
 	}
 	export class CommitCheckDTO {
@@ -1433,6 +1493,7 @@ export namespace main {
 	    pathConflicts?: config.PathConflict[];
 	    freshness?: FreshnessDTO;
 	    harnessProfileIssues?: Record<string, any>;
+	    outsideFolder?: string[];
 	
 	    static createFrom(source: any = {}) {
 	        return new ConfigDTO(source);
@@ -1448,6 +1509,7 @@ export namespace main {
 	        this.pathConflicts = this.convertValues(source["pathConflicts"], config.PathConflict);
 	        this.freshness = this.convertValues(source["freshness"], FreshnessDTO);
 	        this.harnessProfileIssues = source["harnessProfileIssues"];
+	        this.outsideFolder = source["outsideFolder"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -3167,6 +3229,36 @@ export namespace main {
 
 export namespace ops {
 	
+	export class AccountFolderState {
+	    path: string;
+	    exists: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new AccountFolderState(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.path = source["path"];
+	        this.exists = source["exists"];
+	    }
+	}
+	export class CloneTidyResult {
+	    source: string;
+	    repo: string;
+	    code?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new CloneTidyResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.source = source["source"];
+	        this.repo = source["repo"];
+	        this.code = source["code"];
+	    }
+	}
 	export class Step {
 	    name: string;
 	    ok: boolean;

@@ -63,6 +63,8 @@ The root is `repo.root`, else `source.root`, else the first of `global.roots`. `
 
 Renaming an account renames its source's folder on disk when the folder carries the account key: `folder` is empty or equals the key. Gitbox then updates the paths it keeps under that folder, such as `root`, an absolute `clone_folder` and `global.ignored_clones`, and repairs the clones' linked worktrees. A source with its own `folder` keeps it. Changing a source's root or the default root pins existing clones to their root, so none moves. Clones outside this layout carry an absolute `clone_folder`. Gitbox compares paths with each filesystem's case rules and refuses a colliding destination.
 
+**Tidy up…** moves a clone outside its account's folder to `<root>/<folder>/<org>/<repo>` under the clone's root, then removes its `clone_folder` and `id_folder`, and a `root` that names its source's own root. A `root` that names another root stays, since the clone moves inside it. Gitbox also updates the paths it keeps inside the moved clone, like after a rename.
+
 ## Global keys
 
 | Key | Meaning |

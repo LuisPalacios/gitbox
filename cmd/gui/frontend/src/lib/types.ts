@@ -105,6 +105,8 @@ export interface ConfigDTO {
   freshness?: FreshnessDTO;
   /** Per account and harness, a profile folder that is missing or invalid on the host (#520). */
   harnessProfileIssues?: Record<string, Record<string, 'missing' | 'invalid'>>;
+  /** Clones ("source/repo") on the host outside their account's folder that can move into it (#635). */
+  outsideFolder?: string[];
 }
 
 
@@ -520,6 +522,37 @@ export interface AccountRenamePlanDTO {
   target: string;
   clones: number;
   conflict: '' | 'exists' | 'otherVolume' | 'unavailable';
+}
+
+// Why a clone cannot move: the destination exists, it lies on another
+// volume, it cannot be inspected, or Git work still uses it (#635).
+export type FolderCode = 'exists' | 'otherVolume' | 'unavailable' | 'inUse' | 'failed' | 'worktrees';
+
+// Where an account's clones live, for Account check (#635).
+export interface AccountCheckDTO {
+  folders: { path: string; exists: boolean }[];
+  inside: number;
+  outside: number;
+  blocked: number;
+  stay: number;
+  missing: number;
+}
+
+// One clone outside its account's folder, as Tidy up lists it (#635).
+export interface CloneTidyDTO {
+  source: string;
+  repo: string;
+  from: string;
+  to: string;
+  reason?: FolderCode;
+}
+
+// What tidying one clone did: no code when it moved, 'worktrees' when it
+// moved but some linked worktrees were not reconnected.
+export interface CloneTidyResult {
+  source: string;
+  repo: string;
+  code?: FolderCode;
 }
 
 export interface ConfigRepairResult {

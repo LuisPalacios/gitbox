@@ -58,5 +58,10 @@ export { historyDetail, setHistoryDetailSaver, DETAIL_DOCK_KEY } from '../histor
 export { writable } from 'svelte/store'
 // The remote tint App.svelte paints on <html> (#331, #618).
 export { applyTint } from '../tint'
-// Edit account and its rename warning (#634).
-export { default as EditAccountModal } from '../modals/EditAccountModal.svelte'
+// The account card (#635).
+export { default as AccountHeader } from '../components/AccountHeader.svelte'
+// An account's page (#635): Settings, Check and its Tidy up panel, and the account menu.
+export { default as AccountPage } from '../components/account/AccountPage.svelte'
+export { default as AccountSettings } from '../components/account/AccountSettings.svelte'
+export { default as TidyPanel } from '../components/account/TidyPanel.svelte'
+export { default as AccountMenu } from '../components/AccountMenu.svelte'

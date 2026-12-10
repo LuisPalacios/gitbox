@@ -41,7 +41,7 @@ func goSources(t *testing.T, pattern string) []string {
 //go:embed testdata/bound_methods.txt
 //go:embed frontend/wailsjs/go/main/App.js frontend/wailsjs/go/main/App.d.ts
 //go:embed frontend/src/lib/dto.generated.ts frontend/src/lib/i18n.ts
-//go:embed frontend/src/lib/modals/EditAccountModal.svelte
+//go:embed frontend/src/lib/components/account/AccountSettings.svelte
 var guiFiles embed.FS
 
 // readPkgFile returns a file of cmd/gui from guiFiles; name is relative to

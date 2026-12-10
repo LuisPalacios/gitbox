@@ -45,6 +45,7 @@ import (
 // its parameters into their Go types and checks what it is given
 // (hostPath, #241).
 var servedMethods = []string{
+	"AccountCheck",
 	"AccountDeletionImpact",
 	"AccountFolder",
 	"AccountRenamePlan",
@@ -61,6 +62,7 @@ var servedMethods = []string{
 	"CheckGlobalGitignore",
 	"CheckGlobalIdentity",
 	"CloneRepo",
+	"CloneTidyPlan",
 	"CommitChanges",
 	"ConfirmSweep",
 	"CreateNewRepo",
@@ -145,6 +147,7 @@ var servedMethods = []string{
 	"SuggestAccountKey",
 	"SwitchBranch",
 	"SyncAIHarnesses",
+	"TidyClones",
 	"UpdateAccount",
 	"ValidateRemotePath",
 }
@@ -227,6 +230,7 @@ var mutationIdempotence = map[string]string{
 	"DeleteAccount":              "a missing account returns config.not_found",
 	"DeleteRepoFolder":           "a missing repo returns config.not_found",
 	"StopTrackingRepo":           "a missing repo returns config.not_found",
+	"TidyClones":                 "a clone already in the account folder is reported as moved; a move that finished before its save is saved",
 	"DiscardAccount":             "a missing account returns config.not_found",
 	"FixGlobalGCMConfig":         "writes only what is missing; a second call finds nothing to fix",
 	"IgnoreClone":                "setting the same ignore state again changes nothing",
