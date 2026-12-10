@@ -59,6 +59,13 @@ func LinkedWorktrees(ctx context.Context, repoPath string) ([]Worktree, error) {
 	return list, nil
 }
 
+// RepairWorktrees reconnects the clone at repoPath with its linked
+// worktrees at paths, in both directions, after the clone or the worktrees
+// moved (git worktree repair). Each path is the worktree's current folder.
+func RepairWorktrees(ctx context.Context, repoPath string, paths []string) error {
+	return runContext(ctx, repoPath, append([]string{"worktree", "repair", "--"}, paths...)...)
+}
+
 var errMalformedWorktreeList = errors.New("malformed worktree list")
 
 // parseWorktreeList reads git worktree list --porcelain: records of

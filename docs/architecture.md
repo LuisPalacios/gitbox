@@ -32,7 +32,7 @@ Each credential type is self-sufficient for its account, and every clone carries
 - **GCM** sets `credential.helper = manager` with per-host `username` and `provider`, plus `credential.credentialStore`. GCM keeps the secret in the OS credential store.
 - **SSH** only cancels the helpers and routes the clone through a `Host gitbox-<key>` entry in `~/.ssh/config`. Discovery can use an optional token kept in the same kind of file as a token account's.
 
-A credential change runs in a fixed order: verify the new credential, save the account, repair every clone, then retire what the old type left behind. A rename stages credential copies before it changes references. The account records a pending `credential_transition`, identifiers only, so an interrupted repair or cleanup resumes. [credentials.md](credentials.md) explains the user side and the cleanup table.
+A credential change runs in a fixed order: verify the new credential, save the account, repair every clone, then retire what the old type left behind. A rename stages credential copies, then renames the account folder, before it changes references; a reconcile pass re-links clones whose folder moved before the save. The account records a pending `credential_transition`, identifiers only, so an interrupted repair or cleanup resumes. [credentials.md](credentials.md) explains the user side and the cleanup table.
 
 ### Desired state and reconcile
 

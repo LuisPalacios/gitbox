@@ -18,7 +18,7 @@ import { SESSION_METHODS, SESSION_WINDOW_METHODS } from './session/methods';
 import type { SessionMethod, SessionWindowMethod } from './session/methods';
 
 import type { AIHarnessInfo, HarnessProfileTarget } from './types';
-import type { CredentialFinding, StartupSnapshot, ConfigDTO, CollapsedState, StatusResult, CredentialStatus, OrphanRepoDTO, ReconcileDTO, AccountDeletionImpactDTO, ConfigRepairResult, ConfigBackupInfo, PRSettingsDTO, RootDTO, RemoveRootDTO, TerminalAppInfo, ShellInfo, TerminalProfileInfo } from './types';
+import type { CredentialFinding, StartupSnapshot, ConfigDTO, CollapsedState, StatusResult, CredentialStatus, OrphanRepoDTO, ReconcileDTO, AccountDeletionImpactDTO, AccountRenamePlanDTO, ConfigRepairResult, ConfigBackupInfo, PRSettingsDTO, RootDTO, RemoveRootDTO, TerminalAppInfo, ShellInfo, TerminalProfileInfo } from './types';
 
 import type { AgentReport } from './sshAgent';
 
@@ -91,6 +91,7 @@ const callsOf = (app: Bindings) => ({
   credentialSSHAgentReport: (accountKey: string): Promise<AgentReport> => app.CredentialSSHAgentReport(accountKey),
   getTokenGuide: (accountKey: string): Promise<any> => app.GetTokenGuide(accountKey),
   accountDeletionImpact: (accountKey: string): Promise<AccountDeletionImpactDTO> => app.AccountDeletionImpact(accountKey) as Promise<AccountDeletionImpactDTO>,
+  accountRenamePlan: (oldKey: string, newKey: string): Promise<AccountRenamePlanDTO> => app.AccountRenamePlan(oldKey, newKey) as Promise<AccountRenamePlanDTO>,
   deleteAccount: (accountKey: string, removeFolders: boolean): Promise<string[]> => app.DeleteAccount(accountKey, removeFolders),
   changeCredentialType: (accountKey: string, newType: string, token = ''): Promise<CredentialStepReport> => app.ChangeCredentialType(accountKey, newType, token),
   openFileInEditor: (path: string): Promise<void> => app.OpenFileInEditor(path),

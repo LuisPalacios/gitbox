@@ -18,6 +18,10 @@ func (a *App) AccountDeletionImpact(accountKey string) AccountDeletionImpactDTO 
 	return a.defaultAPI().AccountDeletionImpact(accountKey)
 }
 
+func (a *App) AccountRenamePlan(oldKey, newKey string) (AccountRenamePlanDTO, error) {
+	return a.defaultAPI().AccountRenamePlan(oldKey, newKey)
+}
+
 func (a *App) AcknowledgeConfigError() { a.defaultAPI().AcknowledgeConfigError() }
 
 func (a *App) AddAccount(req AddAccountRequest) error { return a.defaultAPI().AddAccount(req) }

@@ -31,6 +31,7 @@ type Backend interface {
 	// The REMOTE and MIXED entry points of classification.go, with the
 	// signatures of their Wails-bound methods on *App.
 	AccountDeletionImpact(accountKey string) AccountDeletionImpactDTO
+	AccountRenamePlan(oldKey, newKey string) (AccountRenamePlanDTO, error)
 	AcknowledgeConfigError()
 	AddAccount(req AddAccountRequest) error
 	AddDiscoveredRepos(key string, repoNames []string) error
@@ -150,6 +151,9 @@ func (b localBackend) Close()                   { b.s.closeSession() }
 
 func (b localBackend) AccountDeletionImpact(accountKey string) AccountDeletionImpactDTO {
 	return b.s.accountDeletionImpactLocal(accountKey)
+}
+func (b localBackend) AccountRenamePlan(oldKey, newKey string) (AccountRenamePlanDTO, error) {
+	return b.s.accountRenamePlanLocal(oldKey, newKey)
 }
 func (b localBackend) AcknowledgeConfigError() { b.s.acknowledgeConfigErrorLocal() }
 func (b localBackend) AddAccount(req AddAccountRequest) error {

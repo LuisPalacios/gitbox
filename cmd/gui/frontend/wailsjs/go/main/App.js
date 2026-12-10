@@ -6,6 +6,10 @@ export function AccountDeletionImpact(arg1) {
   return window['go']['main']['App']['AccountDeletionImpact'](arg1);
 }
 
+export function AccountRenamePlan(arg1, arg2) {
+  return window['go']['main']['App']['AccountRenamePlan'](arg1, arg2);
+}
+
 export function AcknowledgeConfigError() {
   return window['go']['main']['App']['AcknowledgeConfigError']();
 }

@@ -9,7 +9,7 @@
   import { accounts, activeSession, configStore } from '../stores';
   import { dismiss } from '../dismiss';
   import CredentialSteps from '../CredentialSteps.svelte';
-  import type { CredentialStepReport, HarnessProfileTarget } from '../types';
+  import type { AccountRenamePlanDTO, CredentialStepReport, HarnessProfileTarget } from '../types';
   import { ro } from '../ro';
   import Rich from '../Rich.svelte';
   import { t } from '../i18n';
@@ -27,6 +27,27 @@
   let editAccountError = '';
   let report: CredentialStepReport | null = null;
   let busy = false;
+  // The account folder as it is (#634), and the plan of a rename waiting
+  // for the user's go-ahead in the warning.
+  let folder: AccountRenamePlanDTO | null = null;
+  let renamePlan: AccountRenamePlanDTO | null = null;
+  // While I type a new key, a folder that follows the key shows where it
+  // goes: the last part of its path becomes the key. The warning on Save
+  // still asks the host what really moves.
+  const keyPattern = /^[a-zA-Z0-9][a-zA-Z0-9-]*$/;
+  $: typedKey = editAcct.key.trim();
+  $: keyChanged = !!editAccountModal && typedKey !== '' && typedKey !== editAccountModal;
+  // A key the host would refuse says so as I type, instead of the folder
+  // quietly showing its old place.
+  $: keyInvalid = keyChanged && !keyPattern.test(typedKey);
+  $: folderAfter = folder?.follows && keyChanged && !keyInvalid
+    ? folder.target.replace(/[^/\\]+$/, typedKey)
+    : '';
+  const conflictKey: Record<string, string> = {
+    exists: 'renameAccount.conflict.exists',
+    otherVolume: 'renameAccount.conflict.otherVolume',
+    unavailable: 'renameAccount.conflict.unavailable',
+  };
   let editAcct = { key: '', provider: '', url: '', username: '', name: '', email: '', fetchConcurrency: 0 };
   // A Bitbucket account's user name is the workspace that discovery lists (#533).
   $: workspaceField = editAcct.provider === 'bitbucket';
@@ -58,7 +79,46 @@
     if (!profileTargets.length) bridge.harnessProfileTargets().then((list) => { profileTargets = list ?? []; }).catch(() => { profileTargets = []; });
     editAccountError = '';
     report = null;
+    renamePlan = null;
+    folder = null;
     editAccountModal = key;
+    bridgeFor(get(activeSession)).accountRenamePlan(key, key).then((p) => { if (editAccountModal === key) folder = p; }).catch(() => { folder = null; });
+  }
+
+  function close() {
+    if (busy) return;
+    if (renamePlan) { renamePlan = null; return; }
+    editAccountModal = null;
+  }
+
+  // validate returns the first problem of the form, or ''.
+  function validate(newKey: string): string {
+    if (!newKey) return $t('accountForm.keyRequired');
+    if (!keyPattern.test(newKey)) return $t('accountForm.keyFormat');
+    if (!editAcct.url.trim()) return $t('accountForm.urlRequired');
+    if (!editAcct.username.trim()) return $t(workspaceField ? 'accountForm.workspaceRequired' : 'accountForm.usernameRequired');
+    return '';
+  }
+
+  // A new key renames the account and its folder: show what changes first.
+  async function requestSave() {
+    if (!editAccountModal || busy) return;
+    editAccountError = '';
+    const newKey = editAcct.key.trim();
+    const problem = validate(newKey);
+    if (problem) { editAccountError = problem; return; }
+    if ($accounts[editAccountModal]?.credential_transition || newKey === editAccountModal) {
+      await submitEditAccount();
+      return;
+    }
+    busy = true;
+    try {
+      renamePlan = await bridgeFor(get(activeSession)).accountRenamePlan(editAccountModal, newKey);
+    } catch (e: any) {
+      editAccountError = e?.message || String(e);
+    } finally {
+      busy = false;
+    }
   }
 
   async function submitEditAccount() {
@@ -66,11 +126,10 @@
     const api = bridgeFor(get(activeSession));
     if (!editAccountModal || busy) return;
     editAccountError = '';
+    renamePlan = null;
     const newKey = editAcct.key.trim();
-    if (!newKey) { editAccountError = $t('accountForm.keyRequired'); return; }
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9-]*$/.test(newKey)) { editAccountError = $t('accountForm.keyFormat'); return; }
-    if (!editAcct.url.trim()) { editAccountError = $t('accountForm.urlRequired'); return; }
-    if (!editAcct.username.trim()) { editAccountError = $t(workspaceField ? 'accountForm.workspaceRequired' : 'accountForm.usernameRequired'); return; }
+    const problem = validate(newKey);
+    if (problem) { editAccountError = problem; return; }
     busy = true;
     try {
       const pending = $accounts[editAccountModal]?.credential_transition;
@@ -95,13 +154,40 @@
 </script>
 
 {#if editAccountModal}
-  <div class="overlay" use:dismiss={() => { if (!busy) editAccountModal = null; }} transition:fade={{ duration: 120 }}>
+  <div class="overlay" use:dismiss={close} transition:fade={{ duration: 120 }}>
     <div class="modal modal-account" role="dialog" aria-modal="true" transition:slide={{ duration: 180 }}>
       <div class="modal-head">
         <h3>{$t('account.edit')}</h3>
-        <button class="btn-x" on:click={() => { if (!busy) editAccountModal = null; }} aria-label={$t('common.close')} title={$t('common.close')}><UIIcon name="x" size={16} /></button>
+        <button class="btn-x" on:click={close} aria-label={$t('common.close')} title={$t('common.close')}><UIIcon name="x" size={16} /></button>
       </div>
       <div class="modal-body">
+        {#if renamePlan}
+          <div class="rename-warning" data-rename-warning>
+            <p class="rename-title"><UIIcon name="warning" size={14} inline /> {$t('renameAccount.title')}: <code translate="no">{editAccountModal}</code> → <code translate="no">{editAcct.key.trim()}</code></p>
+            {#if renamePlan.conflict}
+              <p class="form-error" data-rename-conflict>{$t(conflictKey[renamePlan.conflict], { to: renamePlan.target })}</p>
+            {:else}
+              <p class="rename-head">{$t('renameAccount.updates')}</p>
+              <ul>
+                {#if !renamePlan.follows}
+                  <li>{$t('renameAccount.keepsFolder', { to: renamePlan.target })}</li>
+                {:else if !renamePlan.moves.length}
+                  <li>{$t('renameAccount.noFolder', { to: renamePlan.target })}</li>
+                {:else}
+                  {#each renamePlan.moves as move}
+                    <li><span translate="no">{renamePlan.clones === 0 ? $t('renameAccount.moveEmpty', move) : $t(renamePlan.clones === 1 ? 'renameAccount.move.one' : 'renameAccount.move', { ...move, n: renamePlan.clones })}</span></li>
+                  {/each}
+                {/if}
+                <li>{$t(renamePlan.follows && renamePlan.moves.length ? 'renameAccount.links' : 'renameAccount.credentials')}</li>
+              </ul>
+              <p class="rename-head">{$t('renameAccount.cannot')}</p>
+              <ul>
+                <li>{$t('renameAccount.openApps')}</li>
+                <li>{$t('renameAccount.otherPaths')}</li>
+              </ul>
+            {/if}
+          </div>
+        {:else}
         {#if report}
           <CredentialSteps {report} />
         {/if}
@@ -112,6 +198,24 @@
           <label class="form-label" for="ea-key">{$t('accountForm.key')}</label>
           <input class="form-input" id="ea-key" bind:value={editAcct.key} disabled={busy || !!$accounts[editAccountModal]?.credential_transition} placeholder={$t('editAccount.keyPlaceholder')} />
         </div>
+        {#if folder}
+          <div class="form-row">
+            <span class="form-label">{$t('editAccount.folder')}</span>
+            <div class="account-folder" data-account-folder translate="no">
+              <!-- Each path keeps one line; a long one loses its start, so
+                   the folder name at its end stays in view. -->
+              <code class="folder-path" title={folder.target}><bdi dir="ltr">{folder.target}</bdi></code>
+              {#if folderAfter}
+                <div class="folder-next"><span class="folder-arrow">→</span><code class="folder-path" title={folderAfter}><bdi dir="ltr">{folderAfter}</bdi></code></div>
+              {/if}
+            </div>
+          </div>
+          {#if keyInvalid}
+            <p class="form-error" data-key-format>{$t('accountForm.keyFormat')}</p>
+          {:else}
+            <p class="form-hint">{$t(folderAfter ? 'editAccount.folderRenameHint' : folder.follows ? 'editAccount.folderHint' : 'editAccount.folderFixedHint')}</p>
+          {/if}
+        {/if}
         <div class="form-row">
           <label class="form-label" for="ea-provider">{$t('accountForm.provider')}</label>
           <select class="form-input" id="ea-provider" bind:value={editAcct.provider}>
@@ -171,10 +275,15 @@
             {/each}
           </fieldset>
         {/if}
+        {/if}
       </div>
       <div class="modal-foot">
-        <button class="btn-cancel" on:click={() => { if (!busy) editAccountModal = null; }}>{$t('common.cancel')}</button>
-        <button use:ro={['renameAccount', 'updateAccount']} class="btn-add" on:click={submitEditAccount} disabled={busy}>{report && !report.ok || ($accounts[editAccountModal]?.credential_transition?.previous_key || $accounts[editAccountModal]?.credential_transition?.rename_to) ? $t('cred.transitionRetry') : $t('common.save')}</button>
+        <button class="btn-cancel" on:click={close}>{$t('common.cancel')}</button>
+        {#if renamePlan}
+          <button use:ro={['renameAccount', 'updateAccount']} class="btn-add" data-rename-confirm on:click={submitEditAccount} disabled={busy || !!renamePlan.conflict}>{$t('renameAccount.confirm')}</button>
+        {:else}
+        <button use:ro={['renameAccount', 'updateAccount']} class="btn-add" on:click={requestSave} disabled={busy}>{report && !report.ok || ($accounts[editAccountModal]?.credential_transition?.previous_key || $accounts[editAccountModal]?.credential_transition?.rename_to) ? $t('cred.transitionRetry') : $t('common.save')}</button>
+        {/if}
       </div>
     </div>
   </div>
@@ -182,4 +291,12 @@
 
 <style>
   .profile-issue { background: var(--acct-warn-bg); padding: 2px 6px; border-radius: 4px; }
+  .account-folder { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; align-self: center; }
+  .folder-path { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; min-width: 0; }
+  .folder-next { display: flex; gap: 6px; min-width: 0; align-items: baseline; }
+  .folder-arrow { flex-shrink: 0; font-size: 12px; }
+  .rename-warning { background: var(--acct-warn-bg); border-radius: 6px; padding: 10px 12px; font-size: 13px; }
+  .rename-warning ul { margin: 2px 0 8px; padding-left: 18px; }
+  .rename-title { font-weight: 600; margin: 0 0 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .rename-head { margin: 4px 0 0; font-weight: 600; }
 </style>

@@ -513,6 +513,15 @@ export interface AccountDeletionImpactDTO {
   clone_count: number;
 }
 
+// What renaming an account does to its folder (#634).
+export interface AccountRenamePlanDTO {
+  follows: boolean;
+  moves: { from: string; to: string }[];
+  target: string;
+  clones: number;
+  conflict: '' | 'exists' | 'otherVolume' | 'unavailable';
+}
+
 export interface ConfigRepairResult {
   success: boolean;
   error?: string;

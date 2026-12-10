@@ -21,7 +21,7 @@ export { default as RepoTree } from '../components/RepoTree.svelte'
 // The window's own stores: the default session's bundle, which the shared
 // stores follow while it is active (#381).
 import { defaultBundle } from '../session/active'
-export const { repoStates, remoteWindow, remoteHost } = defaultBundle
+export const { repoStates, remoteWindow, remoteHost, configStore } = defaultBundle
 // Sessions and their capabilities (#382): a test can make another session
 // active and watch the controls follow it.
 export { activeSession } from '../session/active'
@@ -58,3 +58,5 @@ export { historyDetail, setHistoryDetailSaver, DETAIL_DOCK_KEY } from '../histor
 export { writable } from 'svelte/store'
 // The remote tint App.svelte paints on <html> (#331, #618).
 export { applyTint } from '../tint'
+// Edit account and its rename warning (#634).
+export { default as EditAccountModal } from '../modals/EditAccountModal.svelte'

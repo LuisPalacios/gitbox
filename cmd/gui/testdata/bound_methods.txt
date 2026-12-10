@@ -44,6 +44,7 @@ SetDefaultRoot - Select the default destination for new clones.
 
 # Accounts and credentials
 AccountDeletionImpact - Preview the clones and folders affected by deleting an account.
+AccountRenamePlan - Preview what renaming an account does to its folder.
 AddAccount - Add a Git provider account and its identity.
 ChangeCredentialType - Switch the account's authentication method and reconfigure its clones.
 CredentialDelete - Remove saved credentials for an account.

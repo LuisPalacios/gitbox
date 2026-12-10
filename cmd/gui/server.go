@@ -47,6 +47,7 @@ import (
 var servedMethods = []string{
 	"AccountDeletionImpact",
 	"AccountFolder",
+	"AccountRenamePlan",
 	"AcknowledgeConfigError",
 	"AddAccount",
 	"AddDiscoveredRepos",

@@ -27,6 +27,7 @@ const (
 	StepPrepare     CredentialStep = "prepare"
 	StepReserve     CredentialStep = "reserve"
 	StepVerify      CredentialStep = "verify"
+	StepMove        CredentialStep = "move"
 	StepSave        CredentialStep = "save"
 	StepActivate    CredentialStep = "activate"
 	StepReconfigure CredentialStep = "reconfigure"
@@ -69,6 +70,9 @@ type TransitionOwner struct {
 	Commit     func(func(*config.Config) error) (*config.Config, error)
 	Repair     func(*config.Config, string, string) (heal.Report, bool)
 	PrepareGCM func(*config.Config, config.Account) (string, error)
+	// Quiesce stops the owner's Git work in a folder before it moves; nil
+	// moves it without asking.
+	Quiesce FolderQuiesce
 }
 
 func changeCredentialType(ctx context.Context, cfg *config.Config, key, typ, token string, owner TransitionOwner, check func(context.Context, *config.Config, string, config.Account, string) error) (StepReport, error) {
