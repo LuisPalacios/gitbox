@@ -7,6 +7,7 @@ import type * as Bindings from '../../../wailsjs/go/main/App';
 
 export const SESSION_METHODS = [
   'AccountDeletionImpact',
+  'AccountRenamePlan',
   'AcknowledgeConfigError',
   'AddAccount',
   'AddDiscoveredRepos',

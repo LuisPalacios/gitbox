@@ -333,6 +333,8 @@ func contractRows(clone string, revision uint64) []contractRow {
 		{name: "SuggestAccountKey", call: func(b Backend) (any, error) { return b.SuggestAccountKey("github", "alice"), nil }},
 		{name: "SuggestAccountKey for a taken key", call: func(b Backend) (any, error) { return b.SuggestAccountKey("github", "acct"), nil }},
 		{name: "AccountDeletionImpact", call: func(b Backend) (any, error) { return b.AccountDeletionImpact("acct"), nil }},
+		{name: "AccountRenamePlan", call: func(b Backend) (any, error) { return b.AccountRenamePlan("acct", "renamed") }},
+		{name: "AccountRenamePlan for an unknown account", call: func(b Backend) (any, error) { return b.AccountRenamePlan("missing", "renamed") }},
 		{name: "CheckGlobalIdentity", call: func(b Backend) (any, error) { return b.CheckGlobalIdentity(), nil }},
 		{name: "IsGlobalGCMConfigNeeded", call: func(b Backend) (any, error) { return b.IsGlobalGCMConfigNeeded(), nil }},
 		{name: "CheckGlobalGCMConfig", call: func(b Backend) (any, error) { return b.CheckGlobalGCMConfig(), nil }},

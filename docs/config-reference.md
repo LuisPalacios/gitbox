@@ -61,7 +61,7 @@ A clone lives three levels below a clone root:
 
 The root is `repo.root`, else `source.root`, else the first of `global.roots`. `repo.id_folder` is always relative. An absolute `repo.clone_folder`, starting with `/` or `~`, replaces the whole path. One starting with `../` does too, relative to the root.
 
-Changing a source's root or the default root pins existing clones to their root, so none moves. Clones outside this layout carry an absolute `clone_folder`. Gitbox compares paths with each filesystem's case rules and refuses a colliding destination.
+Renaming an account renames its source's folder on disk when the folder carries the account key: `folder` is empty or equals the key. Gitbox then updates the paths it keeps under that folder, such as `root`, an absolute `clone_folder` and `global.ignored_clones`, and repairs the clones' linked worktrees. A source with its own `folder` keeps it. Changing a source's root or the default root pins existing clones to their root, so none moves. Clones outside this layout carry an absolute `clone_folder`. Gitbox compares paths with each filesystem's case rules and refuses a colliding destination.
 
 ## Global keys
 

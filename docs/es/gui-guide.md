@@ -426,7 +426,9 @@ Con varias raíces, **Raíz de clonado** elige adónde va el clon.
 
 **Editar cuenta…** cambia la **Clave de cuenta**, el proveedor, la URL, el usuario, el nombre, el correo, la rama predeterminada y **Fetches a la vez**.
 
-- Una clave nueva conserva las carpetas y mueve las credenciales. Si falla un paso, **Reintentar** lo termina.
+- **Carpeta de la cuenta** muestra dónde van los clones nuevos de la cuenta. La carpeta lleva la clave de la cuenta, salvo que la configuración nombre otra carpeta.
+- Una clave nueva renombra la carpeta de la cuenta en cada raíz de clones donde existe, y mueve las credenciales. Antes de cambiar nada, un aviso breve enumera lo que Gitbox actualiza y lo que no puede: editores, terminales o agentes abiertos en esa carpeta, y rutas que escribí en otros sitios, como espacios de trabajo del editor o scripts. **Renombrar** sigue adelante; **Cancelar** no cambia nada. Si falla un paso, **Reintentar** lo termina.
+- El cambio de nombre rechaza una clave nueva cuya carpeta ya existe o pertenece a otra cuenta, y una carpeta en otro volumen. Primero libero el nombre o muevo la carpeta.
 - **Predeterminado (2)** evita que un servidor lento retrase a los demás. Las cuentas de un mismo servidor comparten sus huecos y gana el valor más bajo, con 8 fetches como máximo en total.
 - **Carpetas de los harnesses de IA** da a un harness su propia carpeta para esta cuenta ([Personalizar Gitbox](customizing.md#carpetas-de-harness-por-cuenta)). Una carpeta que falta o no es válida señala la tarjeta de cuenta.
 

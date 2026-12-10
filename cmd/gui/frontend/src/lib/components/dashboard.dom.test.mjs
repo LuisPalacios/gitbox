@@ -566,6 +566,8 @@ test('the account view and the account settings flag a missing or invalid harnes
           { command: 'claude', name: 'Claude Code', variable: 'CLAUDE_CONFIG_DIR' },
           { command: 'codex', name: 'Codex CLI', variable: 'CODEX_HOME' },
         ],
+        // Edit account shows the account folder (#634).
+        AccountRenamePlan: async () => ({ follows: true, moves: [], target: '~/git/acct', clones: 0, conflict: '' }),
       } })
   await hydrate()
   assert.ok(await screen.findByText('An AI harness folder of this account is missing or invalid. Check it in the account settings.'))

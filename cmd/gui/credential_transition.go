@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+
 	"github.com/LuisPalacios/gitbox/pkg/config"
 	"github.com/LuisPalacios/gitbox/pkg/credential"
 	"github.com/LuisPalacios/gitbox/pkg/ops"
@@ -18,6 +20,11 @@ func (s *localSession) editableConfig() (*config.Config, error) {
 }
 
 func (s *localSession) renameAccountLocal(oldKey, newKey string) (ops.StepReport, error) {
+	// The rename moves the account folder before it saves the new name
+	// (#634). A reconcile pass in between may re-link the moved clones by
+	// their whole path; the save drops those once the folder carries the
+	// new name, and a pass that scanned before the save finds its plan
+	// stale and retries.
 	s.maintenanceMu.Lock()
 	defer s.maintenanceMu.Unlock()
 	s.invalidateCredential(oldKey)
@@ -42,8 +49,19 @@ func (s *localSession) renameAccountLocal(oldKey, newKey string) (ops.StepReport
 			}
 			return saved, err
 		},
-		Repair: s.repairUnderMaintenance,
+		Repair:  s.repairUnderMaintenance,
+		Quiesce: s.quiesceFolder,
 	})
+}
+
+// quiesceFolder refuses a folder that a fetch, pull or clone of this
+// session still uses. The caller holds maintenanceMu, so no new transfer
+// gets past its config check until the folder has moved.
+func (s *localSession) quiesceFolder(_ context.Context, folder string) (func(), error) {
+	if err := s.refuseBusyDeletion(folder); err != nil {
+		return nil, ops.ErrFolderBusy
+	}
+	return func() {}, nil
 }
 
 func (s *localSession) changeCredentialTypeLocal(key, typ, token string) (ops.StepReport, error) {

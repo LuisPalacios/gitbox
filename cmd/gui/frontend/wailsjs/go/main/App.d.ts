@@ -10,6 +10,8 @@ import {config} from '../models';
 
 export function AccountDeletionImpact(arg1:string):Promise<main.AccountDeletionImpactDTO>;
 
+export function AccountRenamePlan(arg1:string,arg2:string):Promise<main.AccountRenamePlanDTO>;
+
 export function AcknowledgeConfigError():Promise<void>;
 
 export function AddAccount(arg1:main.AddAccountRequest):Promise<void>;

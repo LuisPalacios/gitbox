@@ -17,6 +17,9 @@ import (
 func (r *RemoteBackend) AccountDeletionImpact(accountKey string) AccountDeletionImpactDTO {
 	return remoteValue[AccountDeletionImpactDTO](r, "AccountDeletionImpact", accountKey)
 }
+func (r *RemoteBackend) AccountRenamePlan(oldKey, newKey string) (AccountRenamePlanDTO, error) {
+	return remoteCall[AccountRenamePlanDTO](r, "AccountRenamePlan", oldKey, newKey)
+}
 func (r *RemoteBackend) AcknowledgeConfigError()                { r.callVoid("AcknowledgeConfigError") }
 func (r *RemoteBackend) AddAccount(req AddAccountRequest) error { return r.callErr("AddAccount", req) }
 func (r *RemoteBackend) AddDiscoveredRepos(key string, repoNames []string) error {

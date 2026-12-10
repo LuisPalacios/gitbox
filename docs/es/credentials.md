@@ -118,7 +118,7 @@ Si la verificación o el guardado fallan, se mantiene el método antiguo. Si fal
 
 El botón rojo **Eliminar la credencial {type} actual** ejecuta la misma limpieza sin sustituta; la cuenta pasa entonces a mostrar **Sin credencial configurada**.
 
-Una clave de cuenta nueva en **Editar cuenta…** conserva las carpetas de los clones y mueve las credenciales que gestiona Gitbox. Las identidades SSH propias se quedan donde están. Si el cambio de nombre se detiene, reintenta allí. Antes de cada fetch, Gitbox repara la identidad, el remoto y los ajustes de credencial de cada clon. Cuando un include de Git los sobrescribe, avisa y se salta ese clon.
+Una clave de cuenta nueva en **Editar cuenta…** renombra la carpeta de la cuenta, con sus clones, y mueve las credenciales que gestiona Gitbox. Las identidades SSH propias se quedan donde están. Si el cambio de nombre se detiene, reintenta allí. Antes de cada fetch, Gitbox repara la identidad, el remoto y los ajustes de credencial de cada clon. Cuando un include de Git los sobrescribe, avisa y se salta ese clon.
 
 ## Remotos de fetch
 

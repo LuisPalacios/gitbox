@@ -426,7 +426,9 @@ With several roots, **Clone root** picks where the clone goes.
 
 **Edit account…** changes the **Account key**, the provider, URL, user name, name, email, default branch, and **Fetches at once**.
 
-- A new key keeps the folders and moves the credentials. If a step fails, **Retry** finishes it.
+- **Account folder** shows where new clones of the account go. The folder carries the account key, unless the configuration names another folder.
+- A new key renames the account folder in every clone root where it exists, and moves the credentials. Before anything changes, a short warning lists what Gitbox updates and what it can't: editors, terminals or agents open in that folder, and paths I wrote elsewhere, such as editor workspaces or scripts. **Rename** goes ahead; **Cancel** changes nothing. If a step fails, **Retry** finishes it.
+- The rename refuses a new key whose folder already exists or belongs to another account, and a folder on another volume. I free the name or move the folder first.
 - **Default (2)** fetches keeps a slow server from holding up the rest. Accounts on one server share its slots and the lowest value wins, with 8 fetches at most in total.
 - **AI harness folders** gives a harness its own folder for this account ([Customizing Gitbox](customizing.md#per-account-harness-folders)). A missing or invalid folder flags the account card.
 

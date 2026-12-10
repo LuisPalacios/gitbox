@@ -676,6 +676,7 @@ var readOnlyCalls = []struct {
 }{
 	{"AccountDeletionImpact", []any{"acct"}},
 	{"AccountFolder", []any{"acct"}},
+	{"AccountRenamePlan", []any{"acct", "renamed"}},
 	{"BeginStatus", []any{1}},
 	{"CheckGlobalGCMConfig", []any{}},
 	{"CheckGlobalGitignore", []any{}},
