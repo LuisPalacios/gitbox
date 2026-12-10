@@ -39,13 +39,18 @@ test('the form shows the account folder and that it follows the key', async (t) 
 test('typing a new key shows where the folder goes, and only for a folder that follows the key', async (t) => {
   const { ui, native } = await open(t, plan())
   await ui.fireEvent.input(ui.screen.getByLabelText('Account key'), { target: { value: 'github-work' } })
-  await ui.waitFor(() => assert.ok(ui.screen.getByText('~/git/github-alice → ~/git/github-work')))
+  await ui.waitFor(() => assert.ok(ui.screen.getByText('~/git/github-work')))
+  assert.ok(ui.screen.getByText('→'))
+  assert.ok(ui.screen.getByText('~/git/github-alice'))
+  assert.equal(ui.screen.getByText('~/git/github-work').closest('code').title, '~/git/github-work', 'the whole path shows on hover')
   assert.match(ui.screen.getByText(/Saving renames the folder/).textContent, /before it does/)
   assert.deepEqual(called(native, 'RenameAccount'), [])
 
-  // An invalid key, or the old one again, shows the folder as it is.
-  await ui.fireEvent.input(ui.screen.getByLabelText('Account key'), { target: { value: 'bad key' } })
-  await ui.waitFor(() => assert.ok(ui.screen.getByText('~/git/github-alice')))
+  // A key the host refuses, such as one with a dot, says so at once.
+  await ui.fireEvent.input(ui.screen.getByLabelText('Account key'), { target: { value: 'github-work.old' } })
+  await ui.waitFor(() => assert.ok(ui.screen.getByText('Key: letters, numbers, hyphens only')))
+  assert.equal(ui.screen.queryByText(/→/), null)
+  assert.equal(ui.screen.queryByText(/Saving renames the folder/), null)
   await ui.fireEvent.input(ui.screen.getByLabelText('Account key'), { target: { value: 'github-alice' } })
   await ui.waitFor(() => assert.ok(ui.screen.getByText(/so it changes with it/)))
 })

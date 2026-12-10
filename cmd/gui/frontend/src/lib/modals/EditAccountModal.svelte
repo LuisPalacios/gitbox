@@ -34,8 +34,13 @@
   // While I type a new key, a folder that follows the key shows where it
   // goes: the last part of its path becomes the key. The warning on Save
   // still asks the host what really moves.
+  const keyPattern = /^[a-zA-Z0-9][a-zA-Z0-9-]*$/;
   $: typedKey = editAcct.key.trim();
-  $: folderAfter = folder?.follows && editAccountModal && typedKey !== editAccountModal && /^[a-zA-Z0-9][a-zA-Z0-9-]*$/.test(typedKey)
+  $: keyChanged = !!editAccountModal && typedKey !== '' && typedKey !== editAccountModal;
+  // A key the host would refuse says so as I type, instead of the folder
+  // quietly showing its old place.
+  $: keyInvalid = keyChanged && !keyPattern.test(typedKey);
+  $: folderAfter = folder?.follows && keyChanged && !keyInvalid
     ? folder.target.replace(/[^/\\]+$/, typedKey)
     : '';
   const conflictKey: Record<string, string> = {
@@ -89,7 +94,7 @@
   // validate returns the first problem of the form, or ''.
   function validate(newKey: string): string {
     if (!newKey) return $t('accountForm.keyRequired');
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9-]*$/.test(newKey)) return $t('accountForm.keyFormat');
+    if (!keyPattern.test(newKey)) return $t('accountForm.keyFormat');
     if (!editAcct.url.trim()) return $t('accountForm.urlRequired');
     if (!editAcct.username.trim()) return $t(workspaceField ? 'accountForm.workspaceRequired' : 'accountForm.usernameRequired');
     return '';
@@ -196,9 +201,20 @@
         {#if folder}
           <div class="form-row">
             <span class="form-label">{$t('editAccount.folder')}</span>
-            <code class="account-folder" data-account-folder translate="no">{folder.target}{folderAfter ? ' → ' + folderAfter : ''}</code>
+            <div class="account-folder" data-account-folder translate="no">
+              <!-- Each path keeps one line; a long one loses its start, so
+                   the folder name at its end stays in view. -->
+              <code class="folder-path" title={folder.target}><bdi dir="ltr">{folder.target}</bdi></code>
+              {#if folderAfter}
+                <div class="folder-next"><span class="folder-arrow">→</span><code class="folder-path" title={folderAfter}><bdi dir="ltr">{folderAfter}</bdi></code></div>
+              {/if}
+            </div>
           </div>
-          <p class="form-hint">{$t(folderAfter ? 'editAccount.folderRenameHint' : folder.follows ? 'editAccount.folderHint' : 'editAccount.folderFixedHint')}</p>
+          {#if keyInvalid}
+            <p class="form-error" data-key-format>{$t('accountForm.keyFormat')}</p>
+          {:else}
+            <p class="form-hint">{$t(folderAfter ? 'editAccount.folderRenameHint' : folder.follows ? 'editAccount.folderHint' : 'editAccount.folderFixedHint')}</p>
+          {/if}
         {/if}
         <div class="form-row">
           <label class="form-label" for="ea-provider">{$t('accountForm.provider')}</label>
@@ -275,7 +291,10 @@
 
 <style>
   .profile-issue { background: var(--acct-warn-bg); padding: 2px 6px; border-radius: 4px; }
-  .account-folder { font-size: 12px; overflow-wrap: anywhere; align-self: center; }
+  .account-folder { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; align-self: center; }
+  .folder-path { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; min-width: 0; }
+  .folder-next { display: flex; gap: 6px; min-width: 0; align-items: baseline; }
+  .folder-arrow { flex-shrink: 0; font-size: 12px; }
   .rename-warning { background: var(--acct-warn-bg); border-radius: 6px; padding: 10px 12px; font-size: 13px; }
   .rename-warning ul { margin: 2px 0 8px; padding-left: 18px; }
   .rename-title { font-weight: 600; margin: 0 0 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
