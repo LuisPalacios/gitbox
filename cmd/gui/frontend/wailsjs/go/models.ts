@@ -1054,6 +1054,7 @@ export namespace main {
 	    folders: ops.AccountFolderState[];
 	    inside: number;
 	    outside: number;
+	    blocked: number;
 	    stay: number;
 	    missing: number;
 	
@@ -1066,6 +1067,7 @@ export namespace main {
 	        this.folders = this.convertValues(source["folders"], ops.AccountFolderState);
 	        this.inside = source["inside"];
 	        this.outside = source["outside"];
+	        this.blocked = source["blocked"];
 	        this.stay = source["stay"];
 	        this.missing = source["missing"];
 	    }

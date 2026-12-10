@@ -533,6 +533,7 @@ export interface AccountCheckDTO {
   folders: { path: string; exists: boolean }[];
   inside: number;
   outside: number;
+  blocked: number;
   stay: number;
   missing: number;
 }

@@ -13,6 +13,7 @@ type AccountCheckDTO struct {
 	Folders []ops.AccountFolderState `json:"folders"`
 	Inside  int                      `json:"inside"`
 	Outside int                      `json:"outside"`
+	Blocked int                      `json:"blocked"`
 	Stay    int                      `json:"stay"`
 	Missing int                      `json:"missing"`
 }
@@ -41,5 +42,5 @@ func (s *localSession) accountCheckLocal(accountKey string) (AccountCheckDTO, er
 	for i := range loc.Folders {
 		loc.Folders[i].Path = pathkey.ShortHome(loc.Folders[i].Path)
 	}
-	return AccountCheckDTO{Folders: loc.Folders, Inside: loc.Inside, Outside: loc.Outside, Stay: loc.Stay, Missing: loc.Missing}, nil
+	return AccountCheckDTO{Folders: loc.Folders, Inside: loc.Inside, Outside: loc.Outside, Blocked: loc.Blocked, Stay: loc.Stay, Missing: loc.Missing}, nil
 }

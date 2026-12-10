@@ -445,7 +445,7 @@ With several roots, **Clone root** picks where the clone goes.
 - The credential and its type, with **Fix credential** or **Retry** when it fails, and whether the provider's API answers so **Find** and **New** work.
 - The account's name and email, with **Settings** when one is missing, and the account folder in each clone root.
 - The clones that need me, with **Show**, which returns to the account's clones.
-- The clones in the account folder, the ones outside it that can move in, with **Tidy up…** ([Tidy clones into the account folder](#tidy-clones-into-the-account-folder)), the containers and their nested clones that stay where they are, and the clones not on disk.
+- The clones in the account folder, the ones outside it that can move in and the ones that can't move now, with **Tidy up…** ([Tidy clones into the account folder](#tidy-clones-into-the-account-folder)), which says why, the containers and their nested clones that stay where they are, and the clones not on disk.
 - Nothing changes until I choose an action. A clone I keep outside the folder on purpose shows only here and in its own menu.
 
 ### Tidy clones into the account folder

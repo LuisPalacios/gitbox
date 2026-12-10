@@ -23,6 +23,10 @@ type AccountLocation struct {
 	Inside int `json:"inside"`
 	// Outside counts the clones outside the folder that Tidy up can move.
 	Outside int `json:"outside"`
+	// Blocked counts the clones outside the folder that Tidy up would move
+	// but cannot now: something is at the destination, the destination is
+	// on another volume, or Gitbox cannot inspect the clone.
+	Blocked int `json:"blocked"`
 	// Stay counts the clones outside the folder that stay where they are:
 	// containers and the clones nested in them.
 	Stay int `json:"stay"`
@@ -47,6 +51,8 @@ func AccountLocations(cfg *config.Config, accountKey string) AccountLocation {
 			repo := src.Repos[rk]
 			root := cfg.RepoRoot(sk, repo)
 			switch {
+			case movable && tidyReason(cfg, c) != "":
+				loc.Blocked++
 			case movable:
 				loc.Outside++
 			case root == "" || !status.RootOnline(root) || !isDir(status.RepoPath(cfg, sk, rk, repo)):

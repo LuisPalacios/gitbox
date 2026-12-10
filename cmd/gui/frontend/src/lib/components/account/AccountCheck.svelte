@@ -136,13 +136,21 @@
         if (f.exists) list.push({ id: 'folder', level: 'ok', icon: 'check', text: `${tr('check.folder')}: `, code: f.path });
         else list.push({ id: 'folder', level: 'info', icon: 'folder', text: `${tr('check.folder')}: `, code: f.path, tail: ` · ${tr('check.folder.missing')}` });
       }
-      if (d.outside > 0 || tidyShown) {
-        // The row keeps its place while its panel is open, even once every
-        // clone moved in.
+      const away = d.outside + d.blocked;
+      if (away > 0 || tidyShown) {
+        // The clones that can move, then the ones that can't now; Tidy up
+        // says why. The row keeps its place while its panel is open, even
+        // once every clone moved in.
+        let text = tr('check.inPlace');
+        if (d.outside > 0) {
+          text = tr(d.outside === 1 ? 'check.outside.one' : 'check.outside', { n: d.outside });
+          if (d.blocked > 0) text += ` · ${tr(d.blocked === 1 ? 'check.blocked.more.one' : 'check.blocked.more', { n: d.blocked })}`;
+        } else if (d.blocked > 0) {
+          text = tr(d.blocked === 1 ? 'check.blocked.one' : 'check.blocked', { n: d.blocked });
+        }
         list.push({
-          id: 'outside', level: d.outside > 0 || tidyShown ? 'warn' : 'ok', icon: d.outside > 0 ? 'folder' : 'check',
-          text: d.outside > 0 ? tr(d.outside === 1 ? 'check.outside.one' : 'check.outside', { n: d.outside }) : tr('check.inPlace'),
-          action: d.outside > 0 && !tidyShown ? { label: tr('tidy.action'), run: () => openTidy() } : undefined,
+          id: 'outside', level: away > 0 || tidyShown ? 'warn' : 'ok', icon: away > 0 ? 'folder' : 'check', text,
+          action: away > 0 && !tidyShown ? { label: tr('tidy.action'), run: () => openTidy() } : undefined,
         });
       }
       if (d.inside > 0) list.push({ id: 'inside', level: 'ok', icon: 'check', text: tr(d.inside === 1 ? 'check.inside.one' : 'check.inside', { n: d.inside }) });

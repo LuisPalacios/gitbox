@@ -104,7 +104,7 @@ func TestOutsideFolder_Qualification(t *testing.T) {
 	// Account check counts the same clones and lists the folder in each
 	// root that holds it.
 	loc := AccountLocations(cfg, "acct")
-	if loc.Inside != 3 || loc.Outside != 2 || loc.Stay != 2 || loc.Missing != 2 {
+	if loc.Inside != 3 || loc.Outside != 2 || loc.Blocked != 0 || loc.Stay != 2 || loc.Missing != 2 {
 		t.Errorf("locations = %+v, want 3 inside, 2 outside, 2 staying, 2 missing", loc)
 	}
 	wantFolders := []AccountFolderState{{Path: folder, Exists: true}, {Path: filepath.Join(second, "acct"), Exists: true}}
@@ -120,7 +120,7 @@ func TestAccountLocations_NoClones(t *testing.T) {
 	folder := tidyAccount(t, cfg)
 	loc := AccountLocations(cfg, "acct")
 	want := AccountLocation{Folders: []AccountFolderState{{Path: folder, Exists: false}}}
-	if !slices.Equal(loc.Folders, want.Folders) || loc.Inside+loc.Outside+loc.Stay+loc.Missing != 0 {
+	if !slices.Equal(loc.Folders, want.Folders) || loc.Inside+loc.Outside+loc.Blocked+loc.Stay+loc.Missing != 0 {
 		t.Errorf("locations = %+v, want %+v", loc, want)
 	}
 }
@@ -213,6 +213,10 @@ func TestPlanCloneTidy_DestinationTracked(t *testing.T) {
 	}
 	if plan := PlanCloneTidy(cfg, "acct", nil); len(plan) != 1 || plan[0].Reason != FolderExists {
 		t.Fatalf("plan = %+v", plan)
+	}
+	// Account check counts it apart: it is outside but cannot move now.
+	if loc := AccountLocations(cfg, "acct"); loc.Outside != 0 || loc.Blocked != 1 {
+		t.Errorf("locations = %+v, want 0 movable and 1 blocked", loc)
 	}
 }
 

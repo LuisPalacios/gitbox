@@ -445,7 +445,7 @@ Con varias raíces, **Raíz de clonado** elige adónde va el clon.
 - La credencial y su tipo, con **Arreglar credencial** o **Reintentar** cuando falla, y si la API del proveedor responde para que **Buscar** y **Crear** funcionen.
 - El nombre y el correo de la cuenta, con **Ajustes** cuando falta alguno, y la carpeta de la cuenta en cada raíz de clones.
 - Los clones que me necesitan, con **Mostrar**, que regresa a los clones de la cuenta.
-- Los clones en la carpeta de la cuenta, los que están fuera y se pueden mover dentro, con **Ordenar…** ([Ordenar clones en la carpeta de la cuenta](#ordenar-clones-en-la-carpeta-de-la-cuenta)), los contenedores y sus clones anidados que se quedan donde están, y los clones que no están en disco.
+- Los clones en la carpeta de la cuenta, los que están fuera y se pueden mover dentro y los que no se pueden mover ahora, con **Ordenar…** ([Ordenar clones en la carpeta de la cuenta](#ordenar-clones-en-la-carpeta-de-la-cuenta)), que dice por qué, los contenedores y sus clones anidados que se quedan donde están, y los clones que no están en disco.
 - Nada cambia hasta que elijo una acción. Un clon que dejo fuera de la carpeta a propósito solo aparece aquí y en su propio menú.
 
 ### Ordenar clones en la carpeta de la cuenta

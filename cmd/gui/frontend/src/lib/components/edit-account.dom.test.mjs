@@ -30,7 +30,7 @@ async function open(t, renamePlan) {
     RenameAccount: async () => ({ ok: true, steps: [] }),
     UpdateAccount: async () => {},
     HarnessProfileTargets: async () => [],
-    AccountCheck: async () => ({ folders: [], inside: 0, outside: 0, stay: 0, missing: 0 }),
+    AccountCheck: async () => ({ folders: [], inside: 0, outside: 0, blocked: 0, stay: 0, missing: 0 }),
   })
   ui.configStore.set({ accounts: { 'github-alice': account }, sources: {} })
   const closed = page(ui)

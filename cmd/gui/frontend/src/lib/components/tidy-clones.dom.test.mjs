@@ -59,7 +59,7 @@ test('the account card does not nag about clones outside the folder', async (t) 
 // and what needs me with problems first, and Tidy up opens under its row.
 const check = (extra = {}) => ({
   folders: [{ path: '~/git/github-me', exists: true }, { path: '~/other/github-me', exists: false }],
-  inside: 1, outside: 2, stay: 1, missing: 0, ...extra,
+  inside: 1, outside: 2, blocked: 0, stay: 1, missing: 0, ...extra,
 })
 
 async function checkPage(t, data, extra = {}) {
@@ -147,6 +147,19 @@ test("a clone's move request opens Check with the panel narrowed to it", async (
   const { ui, native } = await checkPage(t, check(), { tidyRequest: { repos: ['src/me/app'], n: 1 } })
   await ui.waitFor(() => assert.ok(ui.window.document.querySelector('[data-tidy]')))
   assert.deepEqual(called(native, 'CloneTidyPlan'), [['github-me', ['src/me/app']]])
+})
+
+test('clones that cannot move now say so, and Tidy up still opens to say why', async (t) => {
+  const { ui } = await checkPage(t, check({ outside: 0, blocked: 1 }))
+  const doc = ui.window.document
+  assert.match(doc.querySelector('[data-check-row="outside"]').textContent, /1 clone outside the account folder can’t move now/)
+  assert.doesNotMatch(doc.querySelector('[data-check-row="outside"]').textContent, /which can move in/)
+  assert.ok(doc.querySelector('[data-check-action="outside"]'))
+})
+
+test('a mix of clones that can and cannot move names both', async (t) => {
+  const { ui } = await checkPage(t, check({ outside: 2, blocked: 1 }))
+  assert.match(ui.window.document.querySelector('[data-check-row="outside"]').textContent, /2 clones outside the account folder, which can move in · 1 more can’t move now/)
 })
 
 test('Check with every clone in its place offers no Tidy up', async (t) => {
