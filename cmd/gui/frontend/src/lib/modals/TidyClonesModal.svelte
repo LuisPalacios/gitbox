@@ -193,7 +193,8 @@
   .tidy-rows { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
   .tidy-row { display: flex; gap: 8px; align-items: flex-start; min-width: 0; }
   .tidy-row input { margin-top: 3px; flex: none; }
-  .tidy-row.blocked .tidy-name { color: var(--text-muted); }
+  /* A clone that cannot move reads dimmed, its reason included. */
+  .tidy-row.blocked .tidy-name, .tidy-row.blocked .tidy-path, .tidy-row.blocked .tidy-arrow, .tidy-row.blocked .tidy-bad { color: var(--text-muted); }
   .tidy-paths { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
   .tidy-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
   /* A long path keeps its end in sight: the ellipsis eats its start. */
