@@ -1,3 +1,3 @@
 # Notas de la próxima versión
 
-No hay cambios destacables desde v2.24.4. La [versión v2.24.4](https://github.com/LuisPalacios/gitbox/releases/tag/v2.24.4) recoge lo que incluyó.
+No hay cambios destacables desde v2.25.0. La [versión v2.25.0](https://github.com/LuisPalacios/gitbox/releases/tag/v2.25.0) recoge lo que incluyó.
