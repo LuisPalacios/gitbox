@@ -20,6 +20,10 @@ func (r *RemoteBackend) AccountDeletionImpact(accountKey string) AccountDeletion
 func (r *RemoteBackend) AccountRenamePlan(oldKey, newKey string) (AccountRenamePlanDTO, error) {
 	return remoteCall[AccountRenamePlanDTO](r, "AccountRenamePlan", oldKey, newKey)
 }
+func (r *RemoteBackend) AccountCheck(accountKey string) (AccountCheckDTO, error) {
+	return remoteCall[AccountCheckDTO](r, "AccountCheck", accountKey)
+}
+
 func (r *RemoteBackend) CloneTidyPlan(accountKey string, repos []string) ([]CloneTidyDTO, error) {
 	return remoteCall[[]CloneTidyDTO](r, "CloneTidyPlan", accountKey, repos)
 }

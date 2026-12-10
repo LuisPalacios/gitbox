@@ -58,6 +58,7 @@
   import SweepModal from './lib/modals/SweepModal.svelte';
   import OrphansModal from './lib/modals/OrphansModal.svelte';
   import TidyClonesModal from './lib/modals/TidyClonesModal.svelte';
+  import AccountCheckModal from './lib/modals/AccountCheckModal.svelte';
   import AddAccountModal from './lib/modals/AddAccountModal.svelte';
   import CredentialModal from './lib/modals/CredentialModal.svelte';
   import DeleteAccountModal from './lib/modals/DeleteAccountModal.svelte';
@@ -1737,6 +1738,9 @@
 
   <!-- ── EDIT ACCOUNT MODAL ── -->
   <EditAccountModal bind:this={editAccountDialog} {reloadFromDisk} />
+
+  <!-- ── ACCOUNT CHECK MODAL (above Edit account, below Tidy up) ── -->
+  <AccountCheckModal credStatuses={$credStatuses} {rankOf} {openTidy} {retryCredential} />
 
   <!-- ── TIDY UP MODAL ── -->
   <TidyClonesModal bind:this={tidyDialog} {reloadFromDisk} />

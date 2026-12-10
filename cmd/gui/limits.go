@@ -135,6 +135,7 @@ var remoteWorkBounds = map[string]time.Duration{
 	"ListRoots":                      healReadTimeout,
 	"SuggestAccountKey":              healReadTimeout,
 	"AccountDeletionImpact":          healReadTimeout,
+	"AccountCheck":                   healReadTimeout,
 	"AccountRenamePlan":              healReadTimeout,
 	"CloneTidyPlan":                  healReadTimeout,
 	"GetNestedScanDepth":             healReadTimeout,

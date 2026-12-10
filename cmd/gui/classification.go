@@ -42,6 +42,7 @@ type eventInfo struct {
 
 // methodClass covers the Wails-bound methods of *App.
 var methodClass = map[string]methodInfo{
+	"AccountCheck":             {classRemote, "P4", false},
 	"AccountDeletionImpact":    {classRemote, "P4", false},
 	"AccountRenamePlan":        {classRemote, "P4", false},
 	"AcknowledgeConfigError":   {classRemote, "P5", true},

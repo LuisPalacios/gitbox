@@ -8,6 +8,8 @@ import {gitignore} from '../models';
 import {identity} from '../models';
 import {config} from '../models';
 
+export function AccountCheck(arg1:string):Promise<main.AccountCheckDTO>;
+
 export function AccountDeletionImpact(arg1:string):Promise<main.AccountDeletionImpactDTO>;
 
 export function AccountRenamePlan(arg1:string,arg2:string):Promise<main.AccountRenamePlanDTO>;

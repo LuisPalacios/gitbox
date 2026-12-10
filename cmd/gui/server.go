@@ -45,6 +45,7 @@ import (
 // its parameters into their Go types and checks what it is given
 // (hostPath, #241).
 var servedMethods = []string{
+	"AccountCheck",
 	"AccountDeletionImpact",
 	"AccountFolder",
 	"AccountRenamePlan",

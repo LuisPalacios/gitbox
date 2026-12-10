@@ -674,6 +674,7 @@ var readOnlyCalls = []struct {
 	method string
 	params []any
 }{
+	{"AccountCheck", []any{"acct"}},
 	{"AccountDeletionImpact", []any{"acct"}},
 	{"AccountFolder", []any{"acct"}},
 	{"AccountRenamePlan", []any{"acct", "renamed"}},

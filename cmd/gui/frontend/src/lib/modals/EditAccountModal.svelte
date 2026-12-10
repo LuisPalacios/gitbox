@@ -11,6 +11,7 @@
   import CredentialSteps from '../CredentialSteps.svelte';
   import type { AccountRenamePlanDTO, CredentialStepReport, HarnessProfileTarget } from '../types';
   import { ro } from '../ro';
+  import { openAccountCheck } from '../accountCheck';
   import Rich from '../Rich.svelte';
   import { t } from '../i18n';
 
@@ -158,6 +159,10 @@
     <div class="modal modal-account" role="dialog" aria-modal="true" transition:slide={{ duration: 180 }}>
       <div class="modal-head">
         <h3>{$t('account.edit')}</h3>
+        {#if editAccountModal}
+          {@const checked = editAccountModal}
+          <button use:ro={'accountCheck'} class="text-btn head-check" data-edit-check on:click={() => openAccountCheck(checked)}>{$t('check.menu')}</button>
+        {/if}
         <button class="btn-x" on:click={close} aria-label={$t('common.close')} title={$t('common.close')}><UIIcon name="x" size={16} /></button>
       </div>
       <div class="modal-body">
@@ -299,4 +304,5 @@
   .rename-warning ul { margin: 2px 0 8px; padding-left: 18px; }
   .rename-title { font-weight: 600; margin: 0 0 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .rename-head { margin: 4px 0 0; font-weight: 600; }
+  .head-check { margin-left: auto; margin-right: 8px; }
 </style>

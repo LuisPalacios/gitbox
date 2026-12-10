@@ -528,6 +528,15 @@ export interface AccountRenamePlanDTO {
 // volume, it cannot be inspected, or Git work still uses it (#635).
 export type FolderCode = 'exists' | 'otherVolume' | 'unavailable' | 'inUse' | 'failed' | 'worktrees';
 
+// Where an account's clones live, for Account check (#635).
+export interface AccountCheckDTO {
+  folders: { path: string; exists: boolean }[];
+  inside: number;
+  outside: number;
+  stay: number;
+  missing: number;
+}
+
 // One clone outside its account's folder, as Tidy up lists it (#635).
 export interface CloneTidyDTO {
   source: string;

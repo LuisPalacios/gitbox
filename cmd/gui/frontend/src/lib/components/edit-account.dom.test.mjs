@@ -99,3 +99,21 @@ test('a conflict explains itself and refuses the rename', async (t) => {
   assert.equal(ui.screen.getByRole('button', { name: 'Rename' }).disabled, true)
   assert.deepEqual(called(native, 'RenameAccount'), [])
 })
+
+// Account check (#635) opens from Edit account's header too.
+test('Edit account offers Account check for the account it edits', async (t) => {
+  const ui = await mount(t)
+  const native = ui.fakeBridge(ui.window, {
+    AccountRenamePlan: async () => plan(),
+    HarnessProfileTargets: async () => [],
+    AccountCheck: async () => ({ folders: [], inside: 0, outside: 0, stay: 0, missing: 0 }),
+  })
+  ui.configStore.set({ accounts: { 'github-alice': account }, sources: {} })
+  const view = ui.render(ui.EditAccountModal, { props: { reloadFromDisk: async () => {} } })
+  ui.render(ui.AccountCheckModal, { props: { credStatuses: {}, rankOf: () => 1000, openTidy: () => {}, retryCredential: () => {} } })
+  view.component.openEditAccount('github-alice')
+  await ui.waitFor(() => assert.ok(ui.window.document.querySelector('[data-edit-check]')))
+  await ui.fireEvent.click(ui.window.document.querySelector('[data-edit-check]'))
+  await ui.waitFor(() => assert.ok(ui.screen.getByText('Account check · github-alice')))
+  assert.deepEqual(called(native, 'AccountCheck'), [['github-alice']])
+})

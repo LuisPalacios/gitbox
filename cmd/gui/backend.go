@@ -32,6 +32,7 @@ type Backend interface {
 	// signatures of their Wails-bound methods on *App.
 	AccountDeletionImpact(accountKey string) AccountDeletionImpactDTO
 	AccountRenamePlan(oldKey, newKey string) (AccountRenamePlanDTO, error)
+	AccountCheck(accountKey string) (AccountCheckDTO, error)
 	CloneTidyPlan(accountKey string, repos []string) ([]CloneTidyDTO, error)
 	TidyClones(accountKey string, repos []string) ([]ops.CloneTidyResult, error)
 	AcknowledgeConfigError()
@@ -156,6 +157,9 @@ func (b localBackend) AccountDeletionImpact(accountKey string) AccountDeletionIm
 }
 func (b localBackend) AccountRenamePlan(oldKey, newKey string) (AccountRenamePlanDTO, error) {
 	return b.s.accountRenamePlanLocal(oldKey, newKey)
+}
+func (b localBackend) AccountCheck(accountKey string) (AccountCheckDTO, error) {
+	return b.s.accountCheckLocal(accountKey)
 }
 func (b localBackend) CloneTidyPlan(accountKey string, repos []string) ([]CloneTidyDTO, error) {
 	return b.s.cloneTidyPlanLocal(accountKey, repos)

@@ -48,7 +48,7 @@ La vista de una cuenta empieza con una tarjeta. Me dice si la cuenta funciona y 
 2. La salud en palabras: **La credencial funciona**, **Funciona, con un aviso**, **Sin conexión · no se llega al servidor**, **La credencial ha fallado** o **Sin credencial configurada**. El botón de al lado arregla el problema: **Reintentar**, **Arreglar credencial** o **Configurar credencial**.
 3. Los recuentos, y después **Buscar** para añadir proyectos del proveedor, **Crear** para crear uno y **Pull** para actualizar los clones de esta cuenta.
 
-Cuando algunos clones de la cuenta están fuera de su carpeta, una línea indica **N clones fuera de la carpeta de la cuenta** con **Ordenar…** ([Ordenar clones en la carpeta de la cuenta](#ordenar-clones-en-la-carpeta-de-la-cuenta)).
+**Revisar cuenta…** en el menú ⋯ muestra la salud de la cuenta y dónde están sus clones ([Revisar cuenta](#revisar-cuenta)).
 
 **Buscar** y **Crear** necesitan una credencial que llegue a la API del proveedor, así que una cuenta SSH necesita un token complementario ([Credenciales](credentials.md)). Pasa el ratón por un botón desactivado para ver por qué lo está.
 
@@ -410,7 +410,7 @@ Una fila clonada tiene tres botones de lanzamiento: el harness de IA predetermin
 
 ## Acciones de la cuenta
 
-El menú ⋯ de la cuenta, en su tarjeta y en su cabecera de **Todos los repos**, actúa sobre la carpeta de la cuenta: **Ir a la cuenta**, **Mostrar en Finder** (o en el Explorador, o en el gestor de archivos), **Abrir con**, **Buscar proyectos**, **Crear repo**, **Editar cuenta…**, **Cambiar credencial…** y **Eliminar cuenta**. La carpeta existe en cuanto hay un clon dentro.
+El menú ⋯ de la cuenta, en su tarjeta y en su cabecera de **Todos los repos**, actúa sobre la carpeta de la cuenta: **Ir a la cuenta**, **Mostrar en Finder** (o en el Explorador, o en el gestor de archivos), **Abrir con**, **Buscar proyectos**, **Crear repo**, **Editar cuenta…**, **Revisar cuenta…**, **Cambiar credencial…** y **Eliminar cuenta**. La carpeta existe en cuanto hay un clon dentro.
 
 ### Crear repositorios
 
@@ -426,7 +426,7 @@ Con varias raíces, **Raíz de clonado** elige adónde va el clon.
 
 ### Editar una cuenta
 
-**Editar cuenta…** cambia la **Clave de cuenta**, el proveedor, la URL, el usuario, el nombre, el correo, la rama predeterminada y **Fetches a la vez**.
+**Editar cuenta…** cambia la **Clave de cuenta**, el proveedor, la URL, el usuario, el nombre, el correo, la rama predeterminada y **Fetches a la vez**. **Revisar cuenta…**, arriba a la derecha, abre [Revisar cuenta](#revisar-cuenta) para la cuenta.
 
 - **Carpeta de la cuenta** muestra dónde van los clones nuevos de la cuenta. La carpeta lleva la clave de la cuenta, salvo que la configuración nombre otra carpeta. Mientras escribo una clave nueva, la fila muestra adónde va la carpeta.
 - Una clave nueva renombra la carpeta de la cuenta en cada raíz de clones donde existe, y mueve las credenciales. Antes de cambiar nada, un aviso breve enumera lo que Gitbox actualiza y lo que no puede: editores, terminales o agentes abiertos en esa carpeta, y rutas que escribí en otros sitios, como espacios de trabajo del editor o scripts. **Renombrar** sigue adelante; **Cancelar** no cambia nada. Si falla un paso, **Reintentar** lo termina.
@@ -436,11 +436,19 @@ Con varias raíces, **Raíz de clonado** elige adónde va el clon.
 
 **Cambiar credencial…** comprueba y guarda una credencial nueva antes de actualizar los clones y quitar la anterior. **Eliminar la credencial {type} actual** borra el secreto. Consulta [Credenciales](credentials.md).
 
+### Revisar cuenta
+
+**Revisar cuenta…**, en el menú ⋯ de la cuenta o arriba a la derecha de **Editar cuenta**, muestra la salud de la cuenta en una ventana. **Volver a comprobar** vuelve a verificar la credencial y a leer las carpetas.
+
+- **Salud** enumera la credencial y su tipo, si la API del proveedor responde para que **Buscar** y **Crear** funcionen, el nombre y el correo de la cuenta, la carpeta de la cuenta en cada raíz de clones y los clones que me necesitan.
+- **Ubicación de los clones** cuenta los clones en la carpeta de la cuenta, los que están fuera y se pueden mover dentro, con **Ordenar…**, los contenedores y sus clones anidados que se quedan donde están, y los clones que no están en disco.
+- Nada cambia hasta que elijo una acción. Un clon que dejo fuera de la carpeta a propósito solo aparece aquí y en su propio menú.
+
 ### Ordenar clones en la carpeta de la cuenta
 
-Un clon que adopté desde otro sitio conserva su ruta en la configuración, fuera de la carpeta de la cuenta. **Ordenar…** en la tarjeta de cuenta, o **Mover a la carpeta de la cuenta…** en el menú ⋯ del clon, lo mueve a su sitio estándar: `<raíz>/<carpeta de la cuenta>/<propietario>/<repo>`, dentro de la raíz del propio clon.
+Un clon que adopté desde otro sitio conserva su ruta en la configuración, fuera de la carpeta de la cuenta. **Ordenar…** en [Revisar cuenta](#revisar-cuenta), o **Mover a la carpeta de la cuenta…** en el menú ⋯ del clon, lo mueve a su sitio estándar: `<raíz>/<carpeta de la cuenta>/<propietario>/<repo>`, dentro de la raíz del propio clon.
 
-- La ventana enumera cada clon con su ruta actual → su destino, marcado por defecto. **Mover** mueve los marcados. La ventana enumera después los clones que se movieron y, bajo **No movidos**, el resto, cada uno con su motivo. Un clon que no se movió sigue en la tarjeta, así que **Ordenar…** lo ofrece otra vez.
+- La ventana enumera cada clon con su ruta actual → su destino, marcado por defecto. **Mover** mueve los marcados. La ventana enumera después los clones que se movieron y, bajo **No movidos**, el resto, cada uno con su motivo. Un clon que no se movió sigue fuera, así que **Ordenar…** lo ofrece otra vez.
 - Un clon que no se puede mover muestra por qué y no se puede marcar: ya hay algo en el destino, el destino está en otro volumen, o Gitbox no puede examinar el clon. Un clon que una operación de Git de Gitbox está usando cuando hago clic en **Mover** pasa a **No movidos**.
 - Gitbox detiene primero su propio trabajo de Git en el clon; después mueve la carpeta, reconecta sus worktrees enlazados y guarda la configuración sin la ruta antigua. Borra las carpetas que el movimiento deja vacías y conserva las que todavía contienen algo.
 - Los editores, terminales o agentes abiertos en el clon conservan la ruta antigua, así que los cierro antes. Las rutas que escribí en otros sitios, como espacios de trabajo del editor o scripts, no cambian.

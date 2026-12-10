@@ -100,6 +100,29 @@ func TestOutsideFolder_Qualification(t *testing.T) {
 	if other := PlanCloneTidy(cfg, "someone", nil); len(other) != 0 {
 		t.Errorf("another account's plan = %+v", other)
 	}
+
+	// Account check counts the same clones and lists the folder in each
+	// root that holds it.
+	loc := AccountLocations(cfg, "acct")
+	if loc.Inside != 3 || loc.Outside != 2 || loc.Stay != 2 || loc.Missing != 2 {
+		t.Errorf("locations = %+v, want 3 inside, 2 outside, 2 staying, 2 missing", loc)
+	}
+	wantFolders := []AccountFolderState{{Path: folder, Exists: true}, {Path: filepath.Join(second, "acct"), Exists: true}}
+	if !slices.Equal(loc.Folders, wantFolders) {
+		t.Errorf("folders = %+v, want %+v", loc.Folders, wantFolders)
+	}
+}
+
+// Account check of an account without clones names its folder in its own
+// root, missing, and counts nothing.
+func TestAccountLocations_NoClones(t *testing.T) {
+	_, cfg := isolate(t)
+	folder := tidyAccount(t, cfg)
+	loc := AccountLocations(cfg, "acct")
+	want := AccountLocation{Folders: []AccountFolderState{{Path: folder, Exists: false}}}
+	if !slices.Equal(loc.Folders, want.Folders) || loc.Inside+loc.Outside+loc.Stay+loc.Missing != 0 {
+		t.Errorf("locations = %+v, want %+v", loc, want)
+	}
 }
 
 // AC11, AC12: tidying moves a clone with its worktrees into the standard

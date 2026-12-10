@@ -63,3 +63,7 @@ export { default as EditAccountModal } from '../modals/EditAccountModal.svelte'
 // Tidy up (#635): the account card's hint and the window.
 export { default as AccountHeader } from '../components/AccountHeader.svelte'
 export { default as TidyClonesModal } from '../modals/TidyClonesModal.svelte'
+// Account check (#635): its window, the call that opens it and the account menu.
+export { default as AccountCheckModal } from '../modals/AccountCheckModal.svelte'
+export { openAccountCheck } from '../accountCheck'
+export { default as AccountMenu } from '../components/AccountMenu.svelte'
