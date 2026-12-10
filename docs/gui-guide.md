@@ -440,7 +440,7 @@ With several roots, **Clone root** picks where the clone goes.
 
 A clone I adopted from elsewhere keeps its path in the configuration, outside the account folder. **Tidy up…** on the account card, or **Move to the account folder…** in the clone's ⋯ menu, moves it to its standard place: `<root>/<account folder>/<owner>/<repo>`, under the clone's own root.
 
-- The window lists each clone with its current path → its destination, checked by default. **Move** moves the checked ones and reports each one; **Retry** runs a failed one again.
+- The window lists each clone with its current path → its destination, checked by default. **Move** moves the checked ones. The window then lists the clones that moved, and under **Not moved** the rest, each with why. A clone that did not move stays on the card, so **Tidy up…** offers it again.
 - A clone that can't move shows why and can't be checked: something already exists at the destination, the destination is on another volume, Gitbox can't inspect the clone, or a Git operation of Gitbox is using it.
 - Gitbox first stops its own Git work in the clone, then moves the folder, reconnects its linked worktrees and saves the configuration without the old path. It removes the folders the move leaves empty and keeps those that still hold something.
 - Editors, terminals or agents open in the clone keep the old path, so I close them first. Paths I wrote elsewhere, such as editor workspaces or scripts, don't change.

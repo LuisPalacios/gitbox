@@ -4,7 +4,8 @@ import { mount } from '../testing/mount.mjs'
 
 // Tidy up (#635): the account card counts the clones outside the account
 // folder, a clone outside it offers the move in its menu, and the window
-// lists each clone with its paths, lets me choose and reports each move.
+// lists each clone with its paths and lets me choose. After Move it lists
+// what moved, then what did not and why, with Close alone.
 const repoKey = 'src/me/app'
 const config = (outsideFolder) => ({
   accounts: { 'github-me': { provider: 'github' }, 'github-other': { provider: 'github' } },
@@ -97,10 +98,10 @@ const plan = [
   { source: 'src', repo: 'me/lib', from: '~/elsewhere/lib', to: '~/git/github-me/me/lib', reason: 'exists' },
 ]
 
-async function windowFor(t, moves) {
+async function windowFor(t, moves, rows = plan) {
   const ui = await mount(t)
   const native = ui.fakeBridge(ui.window, {
-    CloneTidyPlan: async () => plan,
+    CloneTidyPlan: async () => rows,
     TidyClones: async (_account, repos) => moves.shift()(repos),
   })
   ui.defaultBundle.configStore.set(config(['src/me/app', 'src/me/lib']))
@@ -126,18 +127,43 @@ test('the window lists each clone with its paths and why one cannot move', async
   assert.match(ui.window.document.querySelector('[data-tidy-note]').textContent, /keep the old path/)
 })
 
-test('Move runs the chosen clones, reports each one and retries a failure', async (t) => {
+const plan3 = [
+  ...plan,
+  { source: 'src', repo: 'me/home', from: '~/elsewhere/home', to: '~/git/github-me/me/home' },
+]
+
+test('after Move the window lists the moved clones, then the rest with why, and only Close', async (t) => {
   const { ui, native, reloads } = await windowFor(t, [
-    (repos) => repos.map((r) => ({ source: 'src', repo: r.slice(4), code: 'inUse' })),
     (repos) => repos.map((r) => ({ source: 'src', repo: r.slice(4) })),
+  ], plan3)
+  await ui.fireEvent.click(ui.within(rowEl(ui, 'src/me/home')).getByRole('checkbox'))
+  await ui.fireEvent.click(ui.screen.getByRole('button', { name: 'Move' }))
+  await ui.waitFor(() => assert.ok(ui.window.document.querySelector('[data-tidy-moved]')))
+  assert.deepEqual(called(native, 'TidyClones'), [['github-me', ['src/me/app']]])
+  assert.equal(reloads(), 1)
+  const doc = ui.window.document
+  assert.equal(doc.querySelector('[data-tidy-title]').textContent, 'Selected clones were moved into the account folder')
+  assert.match(doc.querySelector('[data-tidy-note]').textContent, /Remember: .* still use the old path/)
+  assert.equal(doc.querySelectorAll('input[type="checkbox"]').length, 0, 'no tick boxes after the move')
+  assert.equal(doc.querySelectorAll('[data-tidy-moved] [data-tidy-row]').length, 1)
+  assert.ok(ui.within(doc.querySelector('[data-tidy-moved]')).getByText('~/git/github-me/me/app'))
+  assert.equal(doc.querySelector('[data-tidy-stayed]').textContent, 'Not moved')
+  assert.ok(ui.within(rowEl(ui, 'src/me/lib')).getByText('Something already exists at the destination'))
+  assert.ok(ui.within(rowEl(ui, 'src/me/home')).getByText('Not selected'))
+  assert.equal(ui.screen.queryByRole('button', { name: 'Move' }), null)
+  assert.equal(doc.querySelector('.modal-foot').textContent.trim(), 'Close')
+})
+
+test('a Move where nothing moved says so and lists why', async (t) => {
+  const { ui } = await windowFor(t, [
+    (repos) => repos.map((r) => ({ source: 'src', repo: r.slice(4), code: 'inUse' })),
   ])
   await ui.fireEvent.click(ui.screen.getByRole('button', { name: 'Move' }))
-  await ui.waitFor(() => assert.ok(ui.within(rowEl(ui, 'src/me/app')).getByText('A Git operation of Gitbox is using this clone')))
-  assert.deepEqual(called(native, 'TidyClones'), [['github-me', ['src/me/app']]])
-  await ui.fireEvent.click(ui.screen.getByRole('button', { name: 'Retry' }))
-  await ui.waitFor(() => assert.ok(ui.within(rowEl(ui, 'src/me/app')).getByText('Moved')))
-  assert.deepEqual(called(native, 'TidyClones'), [['github-me', ['src/me/app']], ['github-me', ['src/me/app']]])
-  assert.equal(reloads(), 2)
-  assert.equal(ui.screen.queryByRole('button', { name: 'Move' }), null)
-  assert.equal(ui.window.document.querySelector('.modal-foot .btn-cancel').textContent, 'Close')
+  await ui.waitFor(() => assert.ok(ui.window.document.querySelector('[data-tidy-stayed]')))
+  const doc = ui.window.document
+  assert.equal(doc.querySelector('[data-tidy-title]').textContent, 'No clone was moved')
+  assert.equal(doc.querySelector('[data-tidy-moved]'), null)
+  assert.equal(doc.querySelector('[data-tidy-note]'), null)
+  assert.ok(ui.within(rowEl(ui, 'src/me/app')).getByText('A Git operation of Gitbox is using this clone'))
+  assert.equal(doc.querySelector('.modal-foot').textContent.trim(), 'Close')
 })
