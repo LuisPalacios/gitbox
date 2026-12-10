@@ -49,6 +49,8 @@
     toggleRepoCollapsed: (repoKey: string, descendants: string[]) => void;
     isContainerRepo: (sourceKey: string, repoName: string) => boolean;
     showAccountView: (accountKey: string) => void;
+    // Opens Tidy up for an account, narrowed to some of its clones (#635).
+    openTidy: (accountKey: string, repos?: string[]) => void;
   }
 </script>
 
@@ -62,7 +64,7 @@
   import { openRepoExternal } from '../external';
   import { pushNotice, errorText } from '../notices';
   import { copyPath } from '../copypath';
-  import { repoStates, prSettings, prsByAccount, lookupPRSummary, sources, accounts, workspaceMembers, workspaceUnknown, workspaceDiagnostics, themeStore } from '../stores';
+  import { repoStates, prSettings, prsByAccount, lookupPRSummary, sources, accounts, workspaceMembers, workspaceUnknown, workspaceDiagnostics, themeStore, configStore } from '../stores';
   import { statusColor, rowIcon } from '../status';
   import { segmentOf, type Segment, type SegmentSymbol } from '../segment';
   import { hint, PULL_COMMAND, type HintParam, type HintKey } from '../hint';
@@ -130,6 +132,7 @@
   export let toggleRepoCollapsed: (repoKey: string, descendants: string[]) => void;
   export let isContainerRepo: (sourceKey: string, repoName: string) => boolean;
   export let showAccountView: (accountKey: string) => void;
+  export let openTidy: (accountKey: string, repos?: string[]) => void;
 
   $: sc = (s: string) => statusColor(s, $themeStore);
   $: presentation = derivePresentation(state);
@@ -139,6 +142,8 @@
   // The .code-workspace file a container opens with, and whether I still
   // have to pick one among several.
   $: wsFile = $sources[rowSourceKey]?.repos[repoName]?.workspace || '';
+  // The clone lives outside its account's folder and can move there (#635).
+  $: outsideFolder = ($configStore?.outsideFolder ?? []).includes(repoKey);
   $: wsPending = workspaceChoices.has(repoKey);
   $: wsStale = $workspaceUnknown.has(repoKey);
   $: wsIssue = $workspaceDiagnostics[repoKey];
@@ -382,6 +387,7 @@
             onToggleContainer={wsFile || wsPending ? null : () => { closeActionMenu(); toggleContainer(rowSourceKey, repoName); }}
             onRescanContainer={() => { closeActionMenu(); rescanContainer(); }}
             onChooseWorkspace={wsFile || wsPending ? () => { closeActionMenu(); chooseWorkspace(rowSourceKey, repoName); } : null}
+            onTidy={outsideFolder ? () => { closeActionMenu(); openTidy(rowAccountKey, [repoKey]); } : null}
             onDelete={() => { closeActionMenu(); askDelete(rowSourceKey, repoName, state.status); }}
             onDeleteFolder={() => { closeActionMenu(); askDelete(rowSourceKey, repoName, state.status, true); }}
           />

@@ -18,7 +18,7 @@ import { SESSION_METHODS, SESSION_WINDOW_METHODS } from './session/methods';
 import type { SessionMethod, SessionWindowMethod } from './session/methods';
 
 import type { AIHarnessInfo, HarnessProfileTarget } from './types';
-import type { CredentialFinding, StartupSnapshot, ConfigDTO, CollapsedState, StatusResult, CredentialStatus, OrphanRepoDTO, ReconcileDTO, AccountDeletionImpactDTO, AccountRenamePlanDTO, ConfigRepairResult, ConfigBackupInfo, PRSettingsDTO, RootDTO, RemoveRootDTO, TerminalAppInfo, ShellInfo, TerminalProfileInfo } from './types';
+import type { CredentialFinding, StartupSnapshot, ConfigDTO, CollapsedState, StatusResult, CredentialStatus, OrphanRepoDTO, ReconcileDTO, AccountDeletionImpactDTO, AccountRenamePlanDTO, CloneTidyDTO, CloneTidyResult, ConfigRepairResult, ConfigBackupInfo, PRSettingsDTO, RootDTO, RemoveRootDTO, TerminalAppInfo, ShellInfo, TerminalProfileInfo } from './types';
 
 import type { AgentReport } from './sshAgent';
 
@@ -92,6 +92,8 @@ const callsOf = (app: Bindings) => ({
   getTokenGuide: (accountKey: string): Promise<any> => app.GetTokenGuide(accountKey),
   accountDeletionImpact: (accountKey: string): Promise<AccountDeletionImpactDTO> => app.AccountDeletionImpact(accountKey) as Promise<AccountDeletionImpactDTO>,
   accountRenamePlan: (oldKey: string, newKey: string): Promise<AccountRenamePlanDTO> => app.AccountRenamePlan(oldKey, newKey) as Promise<AccountRenamePlanDTO>,
+  cloneTidyPlan: (accountKey: string, repos: string[]): Promise<CloneTidyDTO[]> => app.CloneTidyPlan(accountKey, repos) as Promise<CloneTidyDTO[]>,
+  tidyClones: (accountKey: string, repos: string[]): Promise<CloneTidyResult[]> => app.TidyClones(accountKey, repos) as Promise<CloneTidyResult[]>,
   deleteAccount: (accountKey: string, removeFolders: boolean): Promise<string[]> => app.DeleteAccount(accountKey, removeFolders),
   changeCredentialType: (accountKey: string, newType: string, token = ''): Promise<CredentialStepReport> => app.ChangeCredentialType(accountKey, newType, token),
   openFileInEditor: (path: string): Promise<void> => app.OpenFileInEditor(path),

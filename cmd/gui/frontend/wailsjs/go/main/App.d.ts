@@ -44,6 +44,8 @@ export function CheckUpdateRecovery(arg1:boolean):Promise<string>;
 
 export function CloneRepo(arg1:string,arg2:string,arg3:string):Promise<void>;
 
+export function CloneTidyPlan(arg1:string,arg2:Array<string>):Promise<Array<main.CloneTidyDTO>>;
+
 export function CloseSession(arg1:string):Promise<void>;
 
 export function CommitChanges(arg1:string,arg2:string,arg3:string,arg4:Array<string>,arg5:string):Promise<main.CommitResultDTO>;
@@ -341,6 +343,8 @@ export function SuggestAccountKey(arg1:string,arg2:string):Promise<string>;
 export function SwitchBranch(arg1:string,arg2:string,arg3:string,arg4:boolean):Promise<main.SwitchResultDTO>;
 
 export function TakeManageRemotesRequest():Promise<boolean>;
+
+export function TidyClones(arg1:string,arg2:Array<string>):Promise<Array<ops.CloneTidyResult>>;
 
 export function TitleBarDoubleClick():Promise<void>;
 

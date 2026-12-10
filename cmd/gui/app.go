@@ -481,6 +481,9 @@ type ConfigDTO struct {
 	// that is missing or invalid on the host that holds the clones (#520):
 	// "missing" or "invalid".
 	HarnessProfileIssues map[string]map[string]string `json:"harnessProfileIssues,omitempty"`
+	// OutsideFolder lists, as "source/repo", the clones on the host that
+	// live outside their account's folder and can move into it (#635).
+	OutsideFolder []string `json:"outsideFolder,omitempty"`
 }
 
 // SourceDTO mirrors config.Source but exposes repos as a map.
@@ -520,6 +523,7 @@ func (s *localSession) configDTO() (ConfigDTO, error) {
 		Sources: sources}
 	dto.PathConflicts = conflicts
 	dto.HarnessProfileIssues = harnessProfileIssues(s.cfg.Accounts)
+	dto.OutsideFolder = ops.OutsideFolder(s.cfg)
 	data, err := json.Marshal(dto)
 	if err != nil {
 		return ConfigDTO{}, fmt.Errorf("copying config: %w", err)

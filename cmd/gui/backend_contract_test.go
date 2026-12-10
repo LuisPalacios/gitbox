@@ -335,6 +335,8 @@ func contractRows(clone string, revision uint64) []contractRow {
 		{name: "AccountDeletionImpact", call: func(b Backend) (any, error) { return b.AccountDeletionImpact("acct"), nil }},
 		{name: "AccountRenamePlan", call: func(b Backend) (any, error) { return b.AccountRenamePlan("acct", "renamed") }},
 		{name: "AccountRenamePlan for an unknown account", call: func(b Backend) (any, error) { return b.AccountRenamePlan("missing", "renamed") }},
+		{name: "CloneTidyPlan", call: func(b Backend) (any, error) { return b.CloneTidyPlan("acct", nil) }, empty: "the fixture's clone root is not on disk, so no clone can move"},
+		{name: "CloneTidyPlan for an unknown account", call: func(b Backend) (any, error) { return b.CloneTidyPlan("missing", nil) }},
 		{name: "CheckGlobalIdentity", call: func(b Backend) (any, error) { return b.CheckGlobalIdentity(), nil }},
 		{name: "IsGlobalGCMConfigNeeded", call: func(b Backend) (any, error) { return b.IsGlobalGCMConfigNeeded(), nil }},
 		{name: "CheckGlobalGCMConfig", call: func(b Backend) (any, error) { return b.CheckGlobalGCMConfig(), nil }},

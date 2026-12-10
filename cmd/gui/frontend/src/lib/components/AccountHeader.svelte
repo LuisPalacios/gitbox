@@ -49,6 +49,8 @@
   // A harness profile folder missing or invalid on the host (#520), flagged
   // before any launch uses it.
   $: profileIssue = Object.keys($configStore?.harnessProfileIssues?.[accountKey] ?? {}).length > 0;
+  // Clones of this account outside its folder, which Tidy up moves in (#635).
+  $: outside = ($configStore?.outsideFolder ?? []).filter((ref) => $configStore?.sources?.[ref.slice(0, ref.indexOf('/'))]?.account === accountKey).length;
 </script>
 
 {#if acct}
@@ -81,6 +83,12 @@
     <div class="line" data-profile-issue>
       <span class="words" style="color: {sc('dirty')}">{$t('account.harnessProfileIssue')}</span>
       <span class="right"><button use:ro={['updateAccount', 'renameAccount']} class="text-btn" on:click={() => openEditAccount(accountKey)}>{$t('account.edit')}</button></span>
+    </div>
+  {/if}
+  {#if outside > 0 && !deleteMode}
+    <div class="line" data-tidy-hint>
+      <span class="words">{$t(outside === 1 ? 'tidy.hint.one' : 'tidy.hint', { n: outside })}</span>
+      <span class="right"><button use:ro={'tidyClones'} class="text-btn" title={$t('tidy.actionTip')} on:click={() => rowProps.openTidy(accountKey)}>{$t('tidy.action')}</button></span>
     </div>
   {/if}
   <div class="line">

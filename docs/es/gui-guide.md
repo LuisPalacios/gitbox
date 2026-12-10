@@ -48,6 +48,8 @@ La vista de una cuenta empieza con una tarjeta. Me dice si la cuenta funciona y 
 2. La salud en palabras: **La credencial funciona**, **Funciona, con un aviso**, **Sin conexión · no se llega al servidor**, **La credencial ha fallado** o **Sin credencial configurada**. El botón de al lado arregla el problema: **Reintentar**, **Arreglar credencial** o **Configurar credencial**.
 3. Los recuentos, y después **Buscar** para añadir proyectos del proveedor, **Crear** para crear uno y **Pull** para actualizar los clones de esta cuenta.
 
+Cuando algunos clones de la cuenta están fuera de su carpeta, una línea indica **N clones fuera de la carpeta de la cuenta** con **Ordenar…** ([Ordenar clones en la carpeta de la cuenta](#ordenar-clones-en-la-carpeta-de-la-cuenta)).
+
 **Buscar** y **Crear** necesitan una credencial que llegue a la API del proveedor, así que una cuenta SSH necesita un token complementario ([Credenciales](credentials.md)). Pasa el ratón por un botón desactivado para ver por qué lo está.
 
 Cuando un token de GitHub o GitLab caduca en 14 días o menos, la salud indica **El token caduca en N días** en naranja, y aparece **Cambiar token**. Gitea, Forgejo y Bitbucket no informan de la caducidad. Una credencial rota tiñe la tarjeta de rojo, y un aviso de naranja.
@@ -399,7 +401,7 @@ Una fila clonada tiene tres botones de lanzamiento: el harness de IA predetermin
 
 1. **Abrir**: **Ir al repo**, **Mostrar en Finder** (**Mostrar en el Explorador** en Windows, **Mostrar en el gestor de archivos** en Linux) y **Copiar ruta**, que pone la ruta completa del clon en el portapapeles y lo confirma en la barra de estado. En un host remoto copia la ruta en ese host. Una fila que aún no está clonada no tiene **Copiar ruta**.
 2. **Abrir con**: todos los harnesses y editores, el perfil de terminal predeterminado y los preferidos. La herramienta del botón de la fila lleva la etiqueta **predeterminado**. En una fila que aún no está clonada, estas entradas indican que primero hay que clonar.
-3. **Mantenimiento**: **Limpiar ramas**, **Marcar como contenedor multi-repo** o **Desmarcar como contenedor multi-repo**, **Elegir workspace…** y **Volver a buscar clones anidados** ([Personalizar Gitbox](customizing.md#workspaces-de-vs-code-y-contenedores-multi-repo)).
+3. **Mantenimiento**: **Limpiar ramas**, **Marcar como contenedor multi-repo** o **Desmarcar como contenedor multi-repo**, **Elegir workspace…** y **Volver a buscar clones anidados** ([Personalizar Gitbox](customizing.md#workspaces-de-vs-code-y-contenedores-multi-repo)). Un clon fuera de la carpeta de su cuenta muestra también **Mover a la carpeta de la cuenta…** ([Ordenar clones en la carpeta de la cuenta](#ordenar-clones-en-la-carpeta-de-la-cuenta)).
 4. **Dejar de mostrar este proyecto** y **Eliminar carpeta del clon…**.
 
 ![El menú ⋯ de un clon con las secciones Abrir, Abrir con y Mantenimiento, Dejar de mostrar este proyecto y Eliminar carpeta del clon…](../../assets/es/screenshot-menu.png)
@@ -433,6 +435,16 @@ Con varias raíces, **Raíz de clonado** elige adónde va el clon.
 - **Carpetas de los harnesses de IA** da a un harness su propia carpeta para esta cuenta ([Personalizar Gitbox](customizing.md#carpetas-de-harness-por-cuenta)). Una carpeta que falta o no es válida señala la tarjeta de cuenta.
 
 **Cambiar credencial…** comprueba y guarda una credencial nueva antes de actualizar los clones y quitar la anterior. **Eliminar la credencial {type} actual** borra el secreto. Consulta [Credenciales](credentials.md).
+
+### Ordenar clones en la carpeta de la cuenta
+
+Un clon que adopté desde otro sitio conserva su ruta en la configuración, fuera de la carpeta de la cuenta. **Ordenar…** en la tarjeta de cuenta, o **Mover a la carpeta de la cuenta…** en el menú ⋯ del clon, lo mueve a su sitio estándar: `<raíz>/<carpeta de la cuenta>/<propietario>/<repo>`, dentro de la raíz del propio clon.
+
+- La ventana enumera cada clon con su ruta actual → su destino, marcado por defecto. **Mover** mueve los marcados e informa de cada uno; **Reintentar** vuelve a ejecutar uno que ha fallado.
+- Un clon que no se puede mover muestra por qué y no se puede marcar: ya hay algo en el destino, el destino está en otro volumen, Gitbox no puede examinar el clon, o una operación de Git de Gitbox lo está usando.
+- Gitbox detiene primero su propio trabajo de Git en el clon; después mueve la carpeta, reconecta sus worktrees enlazados y guarda la configuración sin la ruta antigua. Borra las carpetas que el movimiento deja vacías y conserva las que todavía contienen algo.
+- Los editores, terminales o agentes abiertos en el clon conservan la ruta antigua, así que los cierro antes. Las rutas que escribí en otros sitios, como espacios de trabajo del editor o scripts, no cambian.
+- Los contenedores y los clones anidados en ellos no se mueven, ni tampoco un clon cuya raíz está desconectada.
 
 ### Mover un repositorio a otra cuenta
 

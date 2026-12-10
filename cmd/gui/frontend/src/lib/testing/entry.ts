@@ -60,3 +60,6 @@ export { writable } from 'svelte/store'
 export { applyTint } from '../tint'
 // Edit account and its rename warning (#634).
 export { default as EditAccountModal } from '../modals/EditAccountModal.svelte'
+// Tidy up (#635): the account card's hint and the window.
+export { default as AccountHeader } from '../components/AccountHeader.svelte'
+export { default as TidyClonesModal } from '../modals/TidyClonesModal.svelte'

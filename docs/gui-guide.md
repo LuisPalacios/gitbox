@@ -48,6 +48,8 @@ An account's view starts with a card. It tells me whether the account works and 
 2. The health in words: **Credential works**, **Works, with a warning**, **Offline · can't reach the server**, **Credential failed** or **No credential set up**. The button beside it fixes the problem: **Retry**, **Fix credential** or **Set up credential**.
 3. The counts, then **Find** to add projects from the provider, **New** to create one, and **Pull** to update this account's clones.
 
+When some of the account's clones live outside its folder, a line reads **N clones outside the account folder** with **Tidy up…** ([Tidy clones into the account folder](#tidy-clones-into-the-account-folder)).
+
 **Find** and **New** need a credential that reaches the provider's API, so an SSH account needs a companion token ([Credentials](credentials.md)). Hover a disabled button to see why it is disabled.
 
 When a GitHub or GitLab token expires within 14 days, the health reads **Token expires in N days** in orange, and **Replace token** appears. Gitea, Forgejo and Bitbucket do not report expiry. A broken credential tints the card red, a warning orange.
@@ -399,7 +401,7 @@ A cloned row has three launch buttons: the default AI harness ([AI tools manager
 
 1. **Open**: **Navigate to repo**, **Reveal in Finder** (**Reveal in Explorer** on Windows, **Reveal in files** on Linux) and **Copy path**, which puts the clone's full path on the clipboard and confirms it in the status bar. On a remote host it copies the path on that host. A row not cloned yet has no **Copy path**.
 2. **Open with**: every harness and editor, the default terminal profile and the preferred ones. The row button's tool carries a **default** tag. On a row not cloned yet, these entries say to clone first.
-3. **Maintenance**: **Sweep branches**, **Mark as multi-repo container** or **Unmark as multi-repo container**, **Choose workspace…** and **Re-scan for nested clones** ([Customizing Gitbox](customizing.md#vs-code-workspaces-and-multi-repo-containers)).
+3. **Maintenance**: **Sweep branches**, **Mark as multi-repo container** or **Unmark as multi-repo container**, **Choose workspace…** and **Re-scan for nested clones** ([Customizing Gitbox](customizing.md#vs-code-workspaces-and-multi-repo-containers)). A clone outside its account's folder also shows **Move to the account folder…** ([Tidy clones into the account folder](#tidy-clones-into-the-account-folder)).
 4. **Stop showing this project** and **Delete clone folder…**.
 
 ![A clone's ⋯ menu with the Open, Open with and Maintenance sections, Stop showing this project and Delete clone folder…](../assets/screenshot-menu.png)
@@ -433,6 +435,16 @@ With several roots, **Clone root** picks where the clone goes.
 - **AI harness folders** gives a harness its own folder for this account ([Customizing Gitbox](customizing.md#per-account-harness-folders)). A missing or invalid folder flags the account card.
 
 **Change credential…** checks and saves a new credential before it updates the clones and removes the old one. **Delete current {type} credential** removes the secret. See [Credentials](credentials.md).
+
+### Tidy clones into the account folder
+
+A clone I adopted from elsewhere keeps its path in the configuration, outside the account folder. **Tidy up…** on the account card, or **Move to the account folder…** in the clone's ⋯ menu, moves it to its standard place: `<root>/<account folder>/<owner>/<repo>`, under the clone's own root.
+
+- The window lists each clone with its current path → its destination, checked by default. **Move** moves the checked ones and reports each one; **Retry** runs a failed one again.
+- A clone that can't move shows why and can't be checked: something already exists at the destination, the destination is on another volume, Gitbox can't inspect the clone, or a Git operation of Gitbox is using it.
+- Gitbox first stops its own Git work in the clone, then moves the folder, reconnects its linked worktrees and saves the configuration without the old path. It removes the folders the move leaves empty and keeps those that still hold something.
+- Editors, terminals or agents open in the clone keep the old path, so I close them first. Paths I wrote elsewhere, such as editor workspaces or scripts, don't change.
+- Containers and the clones nested in them don't move, and neither does a clone whose root is offline.
 
 ### Moving a repository to another account
 

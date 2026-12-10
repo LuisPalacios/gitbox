@@ -20,6 +20,12 @@ func (r *RemoteBackend) AccountDeletionImpact(accountKey string) AccountDeletion
 func (r *RemoteBackend) AccountRenamePlan(oldKey, newKey string) (AccountRenamePlanDTO, error) {
 	return remoteCall[AccountRenamePlanDTO](r, "AccountRenamePlan", oldKey, newKey)
 }
+func (r *RemoteBackend) CloneTidyPlan(accountKey string, repos []string) ([]CloneTidyDTO, error) {
+	return remoteCall[[]CloneTidyDTO](r, "CloneTidyPlan", accountKey, repos)
+}
+func (r *RemoteBackend) TidyClones(accountKey string, repos []string) ([]ops.CloneTidyResult, error) {
+	return remoteCall[[]ops.CloneTidyResult](r, "TidyClones", accountKey, repos)
+}
 func (r *RemoteBackend) AcknowledgeConfigError()                { r.callVoid("AcknowledgeConfigError") }
 func (r *RemoteBackend) AddAccount(req AddAccountRequest) error { return r.callErr("AddAccount", req) }
 func (r *RemoteBackend) AddDiscoveredRepos(key string, repoNames []string) error {

@@ -60,6 +60,9 @@
   // onChooseWorkspace picks which .code-workspace file at a container's root
   // it opens with. Shown only when provided.
   export let onChooseWorkspace: (() => void) | null = null;
+  // onTidy moves a clone outside its account's folder into it (#635). Shown
+  // only for such a clone.
+  export let onTidy: (() => void) | null = null;
   // onFind / onCreate are the account card's Find and New actions (issue
   // #123), repeated on the account kebab so they stay reachable while the
   // cards panel is collapsed. *Enabled gates the click; *DisabledReason is
@@ -144,7 +147,7 @@
   $: defaultProfile = visibleProfiles.find(p => p.default) || visibleProfiles[0] || null;
   $: menuProfiles = visibleProfiles.filter(p => p === defaultProfile || p.preferred);
   $: hasOpenWith = aiHarnesses.length > 0 || editors.length > 0 || menuProfiles.length > 0;
-  $: hasMaintenance = kind === 'repo' && (!!onSweep || !!onToggleContainer || !!onChooseWorkspace || (isContainer && !!onRescanContainer));
+  $: hasMaintenance = kind === 'repo' && (!!onSweep || !!onToggleContainer || !!onChooseWorkspace || !!onTidy || (isContainer && !!onRescanContainer));
   $: hasAccountActions = kind === 'account' && (!!onFind || !!onCreate || extraItems.length > 0);
 
   // Browser action label is kind-aware: repo kebab navigates to the repo
@@ -210,6 +213,12 @@
       <button use:ro={'setRepoWorkspace'} class="action-item" role="menuitem" on:click|stopPropagation={onChooseWorkspace}
         title={$t('launcher.chooseWorkspaceTip')}>
         <span class="lm-icon"><UIIcon name="workspace" /></span> {$t('launcher.chooseWorkspace')}
+      </button>
+    {/if}
+    {#if onTidy}
+      <button use:ro={'tidyClones'} class="action-item" role="menuitem" data-tidy-menu on:click|stopPropagation={onTidy}
+        title={$t('tidy.menuTip')}>
+        <span class="lm-icon"><UIIcon name="folder" /></span> {$t('tidy.menu')}
       </button>
     {/if}
     {#if isContainer && onRescanContainer}

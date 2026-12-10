@@ -57,6 +57,7 @@
   import DeleteCloneModal from './lib/modals/DeleteCloneModal.svelte';
   import SweepModal from './lib/modals/SweepModal.svelte';
   import OrphansModal from './lib/modals/OrphansModal.svelte';
+  import TidyClonesModal from './lib/modals/TidyClonesModal.svelte';
   import AddAccountModal from './lib/modals/AddAccountModal.svelte';
   import CredentialModal from './lib/modals/CredentialModal.svelte';
   import DeleteAccountModal from './lib/modals/DeleteAccountModal.svelte';
@@ -957,6 +958,8 @@
 
   // ── Edit account ──
   let editAccountDialog: EditAccountModal;
+  let tidyDialog: TidyClonesModal;
+  const openTidy = (key: string, repos: string[] = []) => tidyDialog.openTidy(key, repos);
   const openEditAccount = (key: string) => editAccountDialog.openEditAccount(key);
 
   // ── Add account ──
@@ -1399,7 +1402,7 @@
     expandedRepo, repoDetail, detailLoading, cloneLayout, setCloneLayout, repoActions, credentialStatuses: $credStatuses, fixProofCredential,
     activateRepoRow, askDelete, syncRepo, cloneRepo, fetchRepo, toggleActionMenu, closeActionMenu,
     togglePRPopover, sweepBranches,
-    toggleContainer, rescanContainer, chooseWorkspace, findWorkspaceFolder, toggleRepoCollapsed, isContainerRepo, showAccountView,
+    toggleContainer, rescanContainer, chooseWorkspace, findWorkspaceFolder, toggleRepoCollapsed, isContainerRepo, showAccountView, openTidy,
   };
 
   // The first repo row on screen is a startup stage of the session.
@@ -1734,6 +1737,9 @@
 
   <!-- ── EDIT ACCOUNT MODAL ── -->
   <EditAccountModal bind:this={editAccountDialog} {reloadFromDisk} />
+
+  <!-- ── TIDY UP MODAL ── -->
+  <TidyClonesModal bind:this={tidyDialog} {reloadFromDisk} />
 
   <!-- ── DELETE CONFIRMATION MODAL ── -->
   <DeleteCloneModal bind:this={deleteCloneDialog} bind:expandedRepo bind:repoDetail bind:deleteMode {reloadFromDisk} {setFolderDeleteFailure} />

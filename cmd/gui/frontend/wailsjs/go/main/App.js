@@ -74,6 +74,10 @@ export function CloneRepo(arg1, arg2, arg3) {
   return window['go']['main']['App']['CloneRepo'](arg1, arg2, arg3);
 }
 
+export function CloneTidyPlan(arg1, arg2) {
+  return window['go']['main']['App']['CloneTidyPlan'](arg1, arg2);
+}
+
 export function CloseSession(arg1) {
   return window['go']['main']['App']['CloseSession'](arg1);
 }
@@ -668,6 +672,10 @@ export function SwitchBranch(arg1, arg2, arg3, arg4) {
 
 export function TakeManageRemotesRequest() {
   return window['go']['main']['App']['TakeManageRemotesRequest']();
+}
+
+export function TidyClones(arg1, arg2) {
+  return window['go']['main']['App']['TidyClones'](arg1, arg2);
 }
 
 export function TitleBarDoubleClick() {

@@ -22,6 +22,14 @@ func (a *App) AccountRenamePlan(oldKey, newKey string) (AccountRenamePlanDTO, er
 	return a.defaultAPI().AccountRenamePlan(oldKey, newKey)
 }
 
+func (a *App) CloneTidyPlan(accountKey string, repos []string) ([]CloneTidyDTO, error) {
+	return a.defaultAPI().CloneTidyPlan(accountKey, repos)
+}
+
+func (a *App) TidyClones(accountKey string, repos []string) ([]ops.CloneTidyResult, error) {
+	return a.defaultAPI().TidyClones(accountKey, repos)
+}
+
 func (a *App) AcknowledgeConfigError() { a.defaultAPI().AcknowledgeConfigError() }
 
 func (a *App) AddAccount(req AddAccountRequest) error { return a.defaultAPI().AddAccount(req) }
