@@ -56,6 +56,11 @@ func RenameAccount(ctx context.Context, cfg *config.Config, oldKey, newKey strin
 		if !report.record(StepPrepare, inspectCredentialDestination(cfg, oldKey, newKey)) {
 			return report, nil
 		}
+		// Refuse a folder conflict before anything changes.
+		if plan := PlanAccountFolder(cfg, oldKey, newKey, false); plan.Conflict != "" {
+			report.Steps = append(report.Steps, Step{Name: StepMove, Err: plan.Conflict})
+			return report, nil
+		}
 		reserved := acct
 		reserved.CredentialTransition = &config.CredentialTransition{RenameTo: newKey}
 		saved, err := owner.Commit(func(current *config.Config) error {
@@ -82,6 +87,24 @@ func RenameAccount(ctx context.Context, cfg *config.Config, oldKey, newKey strin
 	if !report.record(StepPrepare, err) {
 		return report, nil
 	}
+
+	// The folder moves before the config names it, so a failure leaves the
+	// config pointing where the clones are. A retry skips what moved.
+	folders := PlanAccountFolder(cfg, oldKey, newKey, true)
+	if folders.Conflict != "" {
+		report.Steps = append(report.Steps, Step{Name: StepMove, Err: folders.Conflict})
+		return report, nil
+	}
+	code, unrepaired := moveAccountFolders(ctx, cfg, folders, owner.Quiesce)
+	if code != "" {
+		report.Steps = append(report.Steps, Step{Name: StepMove, Err: code})
+		return report, nil
+	}
+	for _, ref := range unrepaired {
+		report.Steps = append(report.Steps, Step{Name: StepMove, Err: FolderWorktrees, Repo: ref})
+	}
+	report.record(StepMove, nil)
+
 	next := acct
 	if artifacts.managedSSH {
 		ssh := *acct.SSH
@@ -96,16 +119,25 @@ func RenameAccount(ctx context.Context, cfg *config.Config, oldKey, newKey strin
 		if err := current.RenameAccount(oldKey, newKey); err != nil {
 			return err
 		}
-		// A source's implicit folder is its key. Pin the original folder
-		// before changing the key so every repo keeps its physical path.
+		// A source's implicit folder is its key. When the folder follows the
+		// key it has already moved; otherwise pin the original folder so
+		// every repo keeps its physical path.
 		if src, exists := current.Sources[oldKey]; exists && src.Account == newKey {
 			if _, occupied := current.Sources[newKey]; !occupied {
-				src.Folder = src.EffectiveFolder(oldKey)
+				if folders.Follows {
+					src.Folder = ""
+				} else {
+					src.Folder = src.EffectiveFolder(oldKey)
+				}
 				if err := current.UpdateSource(oldKey, src); err != nil {
 					return err
 				}
 				if err := current.RenameSource(oldKey, newKey); err != nil {
 					return err
+				}
+				if folders.Follows {
+					relocateConfigPaths(current, folders.Moves)
+					dropRedundantCloneFolders(current, newKey)
 				}
 			}
 		}

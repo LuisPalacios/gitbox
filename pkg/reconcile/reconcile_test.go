@@ -224,6 +224,32 @@ func TestPlan_LeavesUndecidedClonesForMe(t *testing.T) {
 	}
 }
 
+// An account rename moves the account folder before it saves the new name
+// (#634). A pass that runs between both, or after a stop there, re-links
+// the clones at their new place instead of listing them as unmatched.
+func TestPlan_RelinksAnAccountFolderMovedBeforeTheSave(t *testing.T) {
+	root := t.TempDir()
+	cfg := testConfig(root)
+	cfg.Sources["github-me"].Repos["me/other"] = config.Repo{}
+	acct := cfg.Accounts["github-me"]
+	acct.CredentialTransition = &config.CredentialTransition{RenameTo: "github-renamed"}
+	cfg.Accounts["github-me"] = acct
+	movedDir := filepath.Join(root, "github-renamed", "me")
+	initRepo(t, filepath.Join(movedDir, "tracked"), "https://github.com/me/tracked.git")
+	initRepo(t, filepath.Join(movedDir, "other"), "https://github.com/me/other.git")
+
+	res := planAndApply(t, cfg)
+	if len(res.Relink) != 2 || len(res.Adopt) != 0 || len(res.Unmatched) != 0 {
+		t.Fatalf("relink=%v adopt=%d unmatched=%v", res.Relink, len(res.Adopt), reasons(res))
+	}
+	for _, repo := range []string{"tracked", "other"} {
+		want := filepath.Join(movedDir, repo)
+		if got := status.RepoPath(cfg, "github-me", "me/"+repo, cfg.Sources["github-me"].Repos["me/"+repo]); !samePath(t, got, want) {
+			t.Errorf("me/%s resolves to %s, want %s", repo, got, want)
+		}
+	}
+}
+
 func TestPlan_RelinksAMovedClone(t *testing.T) {
 	root := t.TempDir()
 	cfg := testConfig(root)

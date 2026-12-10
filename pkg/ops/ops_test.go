@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"slices"
 	"strings"
@@ -227,10 +228,21 @@ func TestRenameAccount_MigratesEverything(t *testing.T) {
 		t.Error("old token still present")
 	}
 
-	if !git.IsRepo(clone) {
-		t.Fatalf("clone not found at its original path: %s", clone)
+	// The account folder follows the key (#634).
+	moved := filepath.Join(cfg.Global.Roots[0], "new", "alice", "repo")
+	if !git.IsRepo(moved) {
+		t.Fatalf("clone not found in the renamed folder: %s", moved)
 	}
-	if got := gitRun(t, clone, "remote", "get-url", "origin"); got != "git@gitbox-new:alice/repo.git" {
+	if _, err := os.Stat(clone); !os.IsNotExist(err) {
+		t.Errorf("old folder still holds the clone: %v", err)
+	}
+	if src := cfg.Sources["new"]; src.Folder != "" {
+		t.Errorf("folder pinned to %q, want it to follow the key", src.Folder)
+	}
+	if got := status.RepoPath(cfg, "new", "alice/repo", cfg.Sources["new"].Repos["alice/repo"]); got != moved {
+		t.Errorf("clone resolves to %q, want %q", got, moved)
+	}
+	if got := gitRun(t, moved, "remote", "get-url", "origin"); got != "git@gitbox-new:alice/repo.git" {
 		t.Errorf("origin after reconfigure = %q", got)
 	}
 }
@@ -256,6 +268,7 @@ func TestRenameAccount_ReconfiguresClonesOfALoadedConfig(t *testing.T) {
 	if err := renameAccountInMemory(t, cfg, "old", "new"); err != nil {
 		t.Fatalf("RenameAccount: %v", err)
 	}
+	clone = status.RepoPath(cfg, "new", "alice/repo", cfg.Sources["new"].Repos["alice/repo"])
 	helpers := gitRun(t, clone, "config", "--local", "--get-all", "credential.helper")
 	if want := credential.StoreHelper(credential.CredentialFilePath("new")); !strings.Contains(helpers, want) {
 		t.Errorf("credential.helper = %q, want it to contain %q", helpers, want)
@@ -565,9 +578,9 @@ func TestGCMProviderFor(t *testing.T) {
 	}
 }
 
-// A failed folder move must abort the rename before anything else changes,
-// so config, credentials and disk stay consistent.
-func TestRenameAccount_ExistingTargetFolderDoesNotMoveClones(t *testing.T) {
+// A destination folder that already exists refuses the rename before
+// anything changes, so config, credentials and disk stay as they were.
+func TestRenameAccount_ExistingTargetFolderRefusesRename(t *testing.T) {
 	_, cfg := isolate(t)
 	if err := AddAccount(cfg, "old", testAccount("token")); err != nil {
 		t.Fatal(err)
@@ -582,11 +595,28 @@ func TestRenameAccount_ExistingTargetFolderDoesNotMoveClones(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(cfg.Global.Roots[0], "new"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := renameAccountInMemory(t, cfg, "old", "new"); err != nil {
+	before, err := cfg.Clone()
+	if err != nil {
 		t.Fatal(err)
 	}
-	if got := status.RepoPath(cfg, "new", "alice/repo", cfg.Sources["new"].Repos["alice/repo"]); got != clone || !git.IsRepo(got) {
-		t.Fatalf("renamed account clone resolves to %q, want %q", got, clone)
+	report, err := RenameAccount(t.Context(), cfg, "old", "new", testTransitionOwner(t.Context(), cfg))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report.OK || !failedStepCode(report, StepMove, FolderExists) {
+		t.Fatalf("report = %+v, want a refused move", report)
+	}
+	if _, ok := cfg.Accounts["old"]; !ok || cfg.Accounts["old"].CredentialTransition != nil {
+		t.Fatalf("config changed: %+v", cfg.Accounts)
+	}
+	if !reflect.DeepEqual(before, cfg) {
+		t.Error("config changed after a refused rename")
+	}
+	if !git.IsRepo(clone) {
+		t.Fatalf("clone left its folder: %s", clone)
+	}
+	if tok, err := credential.GetToken("old"); err != nil || tok != "fixture" {
+		t.Errorf("credential changed: %q, %v", tok, err)
 	}
 }
 
@@ -603,7 +633,7 @@ func TestRenameAccount_NoFolderYet(t *testing.T) {
 	}
 }
 
-// An account rename keeps the clone paths in both roots (#149).
+// An account rename moves the account folder in both roots (#149, #634).
 func TestRenameAndDeleteAccount_AcrossRoots(t *testing.T) {
 	root, cfg := isolate(t)
 	second := filepath.Join(root, "git2")
@@ -626,8 +656,8 @@ func TestRenameAndDeleteAccount_AcrossRoots(t *testing.T) {
 		t.Fatal(err)
 	}
 	clones := []string{
-		filepath.Join(cfg.Global.Roots[0], "old", "alice", "one"),
-		filepath.Join(second, "old", "alice", "two"),
+		filepath.Join(cfg.Global.Roots[0], "new", "alice", "one"),
+		filepath.Join(second, "new", "alice", "two"),
 	}
 	for _, p := range clones {
 		if !git.IsRepo(p) {
