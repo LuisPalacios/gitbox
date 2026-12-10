@@ -51,6 +51,8 @@
     showAccountView: (accountKey: string) => void;
     // Opens Tidy up for an account, narrowed to some of its clones (#635).
     openTidy: (accountKey: string, repos?: string[]) => void;
+    // Opens the Check section of an account's page (#635).
+    openAccountCheck: (accountKey: string) => void;
   }
 </script>
 

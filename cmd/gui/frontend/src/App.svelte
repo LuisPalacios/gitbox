@@ -53,12 +53,10 @@
   import { openExternal, setLinkNoticeTitle } from './lib/external';
   import DiscoverModal from './lib/modals/DiscoverModal.svelte';
   import SshTokenModal from './lib/modals/SshTokenModal.svelte';
-  import EditAccountModal from './lib/modals/EditAccountModal.svelte';
   import DeleteCloneModal from './lib/modals/DeleteCloneModal.svelte';
   import SweepModal from './lib/modals/SweepModal.svelte';
   import OrphansModal from './lib/modals/OrphansModal.svelte';
-  import TidyClonesModal from './lib/modals/TidyClonesModal.svelte';
-  import AccountCheckModal from './lib/modals/AccountCheckModal.svelte';
+  import AccountPage from './lib/components/account/AccountPage.svelte';
   import AddAccountModal from './lib/modals/AddAccountModal.svelte';
   import CredentialModal from './lib/modals/CredentialModal.svelte';
   import DeleteAccountModal from './lib/modals/DeleteAccountModal.svelte';
@@ -957,11 +955,22 @@
   let deleteCloneDialog: DeleteCloneModal;
   const askDelete = (sourceKey: string, repoKey: string, status: string, removeFolder = false) => deleteCloneDialog.askDelete(sourceKey, repoKey, status, removeFolder);
 
-  // ── Edit account ──
-  let editAccountDialog: EditAccountModal;
-  let tidyDialog: TidyClonesModal;
-  const openTidy = (key: string, repos: string[] = []) => tidyDialog.openTidy(key, repos);
-  const openEditAccount = (key: string) => editAccountDialog.openEditAccount(key);
+  // ── An account's page (#635): Settings (once Edit account) and Check,
+  // whose Tidy up panel a clone's menu opens narrowed to that clone ──
+  let accountPage: { key: string; section: 'settings' | 'check'; tidy: { repos: string[]; n: number } | null } | null = null;
+  let tidyRequests = 0;
+  function openAccountPage(key: string, section: 'settings' | 'check', tidy: string[] | null = null) {
+    accountPage = { key, section, tidy: tidy ? { repos: tidy, n: ++tidyRequests } : null };
+    expandedRepo = null;
+    repoDetail = null;
+    page = 'account';
+  }
+  const openEditAccount = (key: string) => openAccountPage(key, 'settings');
+  const openAccountCheck = (key: string) => openAccountPage(key, 'check');
+  const openTidy = (key: string, repos: string[] = []) => openAccountPage(key, 'check', repos);
+  // Back from the page shows the account's clones.
+  const closeAccountPage = (key: string) => { if ($accounts[key]) showAccountView(key); else closePage(); };
+  const accountRenamed = (key: string) => { if (accountPage) accountPage = { ...accountPage, key }; };
 
   // ── Add account ──
   let addAccountDialog: AddAccountModal;
@@ -1187,7 +1196,7 @@
   // ── Settings ──
   // 'terminals' is the Terminals manager (#598) and 'aiTools' the AI tools
   // manager (#610), pages of Preferences.
-  let page: 'dashboard' | 'preferences' | 'terminals' | 'aiTools' | 'remoteHosts' = 'dashboard';
+  let page: 'dashboard' | 'preferences' | 'terminals' | 'aiTools' | 'remoteHosts' | 'account' = 'dashboard';
   $: prefsShown = page === 'preferences' || page === 'terminals' || page === 'aiTools';
   // Window calls this only on This computer, once that session is active.
   export function openRemoteHosts() { page = 'remoteHosts'; }
@@ -1403,7 +1412,7 @@
     expandedRepo, repoDetail, detailLoading, cloneLayout, setCloneLayout, repoActions, credentialStatuses: $credStatuses, fixProofCredential,
     activateRepoRow, askDelete, syncRepo, cloneRepo, fetchRepo, toggleActionMenu, closeActionMenu,
     togglePRPopover, sweepBranches,
-    toggleContainer, rescanContainer, chooseWorkspace, findWorkspaceFolder, toggleRepoCollapsed, isContainerRepo, showAccountView, openTidy,
+    toggleContainer, rescanContainer, chooseWorkspace, findWorkspaceFolder, toggleRepoCollapsed, isContainerRepo, showAccountView, openTidy, openAccountCheck,
   };
 
   // The first repo row on screen is a startup stage of the session.
@@ -1675,6 +1684,11 @@
         <svelte:component this={terminals.default} apps={configApps} shells={configShells} profiles={configProfiles}
           onSave={saveTerminalProfilesAndReload} onConfigReloaded={reloadConfigFromDisk} onBack={backToPreferences} />
       {/await}
+    {:else if page === 'account' && accountPage}
+      <!-- ── AN ACCOUNT'S PAGE (#635): Settings and Check ── -->
+      <AccountPage accountKey={accountPage.key} bind:section={accountPage.section} tidyRequest={accountPage.tidy}
+        credStatuses={$credStatuses} {rankOf} {retryCredential} {fixCredential} {reloadFromDisk}
+        onRenamed={accountRenamed} onClose={closeAccountPage} />
     {:else if page === 'aiTools'}
       <!-- ── AI TOOLS MANAGER (#610): every AI tool of this computer, with
            the missing and hidden ones the rows and menus leave out ── -->
@@ -1735,15 +1749,6 @@
 
   <!-- ── SSH DISCOVERY TOKEN MODAL ── -->
   <SshTokenModal bind:this={sshTokenDialog} {openDiscover} />
-
-  <!-- ── EDIT ACCOUNT MODAL ── -->
-  <EditAccountModal bind:this={editAccountDialog} {reloadFromDisk} />
-
-  <!-- ── ACCOUNT CHECK MODAL (above Edit account, below Tidy up) ── -->
-  <AccountCheckModal credStatuses={$credStatuses} {rankOf} {openTidy} {retryCredential} />
-
-  <!-- ── TIDY UP MODAL ── -->
-  <TidyClonesModal bind:this={tidyDialog} {reloadFromDisk} />
 
   <!-- ── DELETE CONFIRMATION MODAL ── -->
   <DeleteCloneModal bind:this={deleteCloneDialog} bind:expandedRepo bind:repoDetail bind:deleteMode {reloadFromDisk} {setFolderDeleteFailure} />

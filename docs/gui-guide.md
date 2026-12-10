@@ -44,11 +44,11 @@ The logo, **⌘B** on macOS or **Ctrl+B** elsewhere, folds the sidebar to a rail
 
 An account's view starts with a card. It tells me whether the account works and what I can do with it:
 
-1. The health mark and the name, which opens **Edit account**. Then the provider and the ⋯ menu.
+1. The health mark and the name, which opens the account's page on **Settings** ([Editing an account](#editing-an-account)). Then the provider and the ⋯ menu.
 2. The health in words: **Credential works**, **Works, with a warning**, **Offline · can't reach the server**, **Credential failed** or **No credential set up**. The button beside it fixes the problem: **Retry**, **Fix credential** or **Set up credential**.
 3. The counts, then **Find** to add projects from the provider, **New** to create one, and **Pull** to update this account's clones.
 
-**Account check…** in the ⋯ menu shows the account's health and where its clones live ([Account check](#account-check)).
+**Account check…** in the ⋯ menu opens the account's page on **Check**: its health and where its clones live ([Account check](#account-check)).
 
 **Find** and **New** need a credential that reaches the provider's API, so an SSH account needs a companion token ([Credentials](credentials.md)). Hover a disabled button to see why it is disabled.
 
@@ -426,7 +426,9 @@ With several roots, **Clone root** picks where the clone goes.
 
 ### Editing an account
 
-**Edit account…** changes the **Account key**, the provider, URL, user name, name, email, default branch, and **Fetches at once**. **Account check…**, at the top right, opens [Account check](#account-check) for the account.
+**Edit account…** opens the account's page in the content area, on **Settings**. The page header has **Back**, which returns to the account's clones, the account key, and the session it belongs to: **This computer** or the remote host, whose header takes the host's tint. The index on the left switches between **Settings** and **Check** ([Account check](#account-check)).
+
+**Settings** changes the **Account key**, the provider, URL, user name, name, email, default branch, and **Fetches at once**. **Save** and **Cancel** return to the account's clones.
 
 - **Account folder** shows where new clones of the account go. The folder carries the account key, unless the configuration names another folder. While I type a new key, the row shows where the folder goes.
 - A new key renames the account folder in every clone root where it exists, and moves the credentials. Before anything changes, a short warning lists what Gitbox updates and what it can't: editors, terminals or agents open in that folder, and paths I wrote elsewhere, such as editor workspaces or scripts. **Rename** goes ahead; **Cancel** changes nothing. If a step fails, **Retry** finishes it.
@@ -438,17 +440,19 @@ With several roots, **Clone root** picks where the clone goes.
 
 ### Account check
 
-**Account check…**, in the account's ⋯ menu or at the top right of **Edit account**, shows the account's health in one window. **Check again** verifies the credential again and reads the folders again.
+**Account check…**, in the account's ⋯ menu, opens the account's page on **Check**. **Check** is one list: first what needs me, each with the action that fixes it, then what works with a ✓, then what is only informative. **Check again** verifies the credential again and reads the folders again.
 
-- **Health** lists the credential and its type, whether the provider's API answers so **Find** and **New** work, the account's name and email, the account folder in each clone root, and the clones that need me.
-- **Clone locations** counts the clones in the account folder, the ones outside it that can move in, with **Tidy up…**, the containers and their nested clones that stay where they are, and the clones not on disk.
+- The credential and its type, with **Fix credential** or **Retry** when it fails, and whether the provider's API answers so **Find** and **New** work.
+- The account's name and email, with **Settings** when one is missing, and the account folder in each clone root.
+- The clones that need me, with **Show**, which returns to the account's clones.
+- The clones in the account folder, the ones outside it that can move in, with **Tidy up…** ([Tidy clones into the account folder](#tidy-clones-into-the-account-folder)), the containers and their nested clones that stay where they are, and the clones not on disk.
 - Nothing changes until I choose an action. A clone I keep outside the folder on purpose shows only here and in its own menu.
 
 ### Tidy clones into the account folder
 
-A clone I adopted from elsewhere keeps its path in the configuration, outside the account folder. **Tidy up…** in [Account check](#account-check), or **Move to the account folder…** in the clone's ⋯ menu, moves it to its standard place: `<root>/<account folder>/<owner>/<repo>`, under the clone's own root.
+A clone I adopted from elsewhere keeps its path in the configuration, outside the account folder. **Tidy up…** in [Account check](#account-check) moves it to its standard place: `<root>/<account folder>/<owner>/<repo>`, under the clone's own root. **Move to the account folder…** in the clone's ⋯ menu opens **Check** with the panel for that clone alone.
 
-- The window lists each clone with its current path → its destination, checked by default. **Move** moves the checked ones. The window then lists the clones that moved, and under **Not moved** the rest, each with why. A clone that did not move stays outside, so **Tidy up…** offers it again.
+- **Tidy up…** opens a panel under its row of **Check**, not a window. The panel lists each clone with its current path → its destination, checked by default. **Move** moves the checked ones. The panel then lists the clones that moved, and under **Not moved** the rest, each with why. A clone that did not move stays outside, so **Tidy up…** offers it again.
 - A clone that can't move shows why and can't be checked: something already exists at the destination, the destination is on another volume, or Gitbox can't inspect the clone. A clone that a Git operation of Gitbox is using when I click **Move** goes under **Not moved**.
 - Gitbox first stops its own Git work in the clone, then moves the folder, reconnects its linked worktrees and saves the configuration without the old path. It removes the folders the move leaves empty and keeps those that still hold something.
 - Editors, terminals or agents open in the clone keep the old path, so I close them first. Paths I wrote elsewhere, such as editor workspaces or scripts, don't change.

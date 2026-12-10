@@ -7,7 +7,6 @@
   import { bridge } from '../bridge';
   import type { CallName } from '../bridge';
   import { openAccountExternal } from '../external';
-  import { openAccountCheck } from '../accountCheck';
   import { openAITool } from '../ailaunch';
   import { pushNotice, errorText } from '../notices';
   import { accounts } from '../stores';
@@ -78,7 +77,7 @@
     // runs, so a remote window dims only the SSH key setup it refuses (#242).
     const credCalls: CallName[] = ['changeCredentialType', 'credentialStoreToken'];
     const items = [{ label: $t('menu.editAccount'), icon: 'pencil', onClick: () => { closeAccountMenu(); openEditAccount(accountKey); }, ro: ['updateAccount', 'renameAccount'] as CallName[] }];
-    items.push({ label: $t('check.menu'), icon: 'attention', onClick: () => { closeAccountMenu(); openAccountCheck(accountKey); }, ro: ['accountCheck'] as CallName[] });
+    items.push({ label: $t('check.menu'), icon: 'attention', onClick: () => { closeAccountMenu(); rowProps.openAccountCheck(accountKey); }, ro: ['accountCheck'] as CallName[] });
     items.push({ label: $t('menu.changeCredential'), icon: 'key', onClick: cred, ro: credCalls });
     items.push({ label: $t('account.delete'), icon: 'x', onClick: () => { closeAccountMenu(); void askDeleteAccount(accountKey); }, ro: ['deleteAccount'] });
     return items;

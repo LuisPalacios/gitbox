@@ -2,10 +2,11 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { mount } from '../testing/mount.mjs'
 
-// Tidy up (#635): Account check says where the clones live, a clone outside
-// the account folder offers the move in its menu, and the window
-// lists each clone with its paths and lets me choose. After Move it lists
-// what moved, then what did not and why, with Close alone.
+// Tidy up (#635): the Check section of an account's page says where the
+// clones live and opens Tidy up as a panel under that row; a clone outside
+// the account folder offers the move in its menu. The panel lists each
+// clone with its paths and lets me choose. After Move it lists what moved,
+// then what did not and why, with Close alone.
 const repoKey = 'src/me/app'
 const config = (outsideFolder) => ({
   accounts: { 'github-me': { provider: 'github' }, 'github-other': { provider: 'github' } },
@@ -26,7 +27,7 @@ function rowProps(extra = {}) {
     syncRepo: () => {}, cloneRepo: () => {}, fetchRepo: () => {}, toggleActionMenu: () => {}, closeActionMenu: () => {},
     togglePRPopover: () => {}, sweepBranches: () => {}, toggleContainer: async () => {}, rescanContainer: async () => {},
     chooseWorkspace: async () => {}, findWorkspaceFolder: async () => {}, toggleRepoCollapsed: () => {}, isContainerRepo: () => false,
-    showAccountView: () => {}, openTidy: () => {},
+    showAccountView: () => {}, openTidy: () => {}, openAccountCheck: () => {},
     ...extra,
   }
 }
@@ -54,49 +55,62 @@ test('the account card does not nag about clones outside the folder', async (t) 
   assert.equal(ui.screen.queryByText(/outside the account folder/), null)
 })
 
-// Account check (#635): the account menu opens it, it lists the account's
-// health and where its clones live, and Tidy up opens from it.
+// The Check section (#635): the account menu opens it, it lists what works
+// and what needs me with problems first, and Tidy up opens under its row.
 const check = (extra = {}) => ({
   folders: [{ path: '~/git/github-me', exists: true }, { path: '~/other/github-me', exists: false }],
   inside: 1, outside: 2, stay: 1, missing: 0, ...extra,
 })
 
-async function checkWindow(t, data, creds = { 'github-me': { status: 'ok' } }) {
+async function checkPage(t, data, extra = {}) {
   const ui = await mount(t)
-  const native = ui.fakeBridge(ui.window, { AccountCheck: async () => data, CredentialVerify: async () => ({ status: 'ok' }) })
+  const native = ui.fakeBridge(ui.window, {
+    AccountCheck: async () => data,
+    CloneTidyPlan: async () => plan,
+    TidyClones: async () => [],
+  })
   ui.defaultBundle.configStore.set({ ...config(['src/me/app', 'src/me/lib']), accounts: { 'github-me': { provider: 'github', name: 'Me', email: 'me@example.com', default_credential_type: 'token' } } })
   ui.repoStates.set({ 'src/me/home': { status: 'gone', progress: 0, behind: 0, ahead: 0, modified: 0, untracked: 0 } })
-  const tidied = []
+  const closed = []
   const retried = []
-  ui.render(ui.AccountCheckModal, {
+  ui.render(ui.AccountPage, {
     props: {
-      credStatuses: creds, rankOf: (key) => key === 'src/me/home' ? 0 : 1000,
-      openTidy: (...args) => tidied.push(args), retryCredential: (key) => retried.push(key),
+      accountKey: 'github-me', section: 'check', credStatuses: { 'github-me': { status: 'ok' } },
+      rankOf: (key) => key === 'src/me/home' ? 0 : 1000, retryCredential: (key) => retried.push(key), fixCredential: () => {},
+      reloadFromDisk: async () => {}, onRenamed: () => {}, onClose: (key) => closed.push(key), ...extra,
     },
   })
-  return { ui, native, tidied, retried }
+  await ui.waitFor(() => assert.ok(ui.window.document.querySelector('[data-check-row="inside"]')))
+  return { ui, native, closed, retried }
 }
 
-test('the account menu offers Account check and opens it', async (t) => {
-  const { ui, native } = await checkWindow(t, check())
+const rowIds = (doc) => [...doc.querySelectorAll('[data-check-row]')].map((li) => `${li.dataset.checkRow}:${li.dataset.level}`)
+
+test('the account menu offers Account check', async (t) => {
+  const ui = await mount(t)
+  ui.fakeBridge(ui.window, {})
+  ui.defaultBundle.configStore.set(config([]))
+  const opened = []
   ui.render(ui.AccountMenu, {
     props: {
-      accountKey: 'github-me', credStatus: 'ok', actionMenuAccount: 'github-me', rowProps: rowProps(),
+      accountKey: 'github-me', credStatus: 'ok', actionMenuAccount: 'github-me', rowProps: rowProps({ openAccountCheck: (key) => opened.push(key) }),
       toggleAccountMenu: () => {}, closeAccountMenu: () => {}, askDeleteAccount: async () => {}, openDiscover: () => {},
       openCreateRepo: async () => {}, openEditAccount: () => {}, openCredChange: () => {},
     },
   })
   await ui.fireEvent.click(ui.screen.getByRole('menuitem', { name: /Account check/ }))
-  await ui.waitFor(() => assert.ok(ui.window.document.querySelector('[data-account-check]')))
-  assert.deepEqual(called(native, 'AccountCheck'), [['github-me']])
-  assert.ok(ui.screen.getByText('Account check · github-me'))
+  assert.deepEqual(opened, ['github-me'])
 })
 
-test('Account check lists the health and where the clones live, and opens Tidy up', async (t) => {
-  const { ui, tidied, retried, native } = await checkWindow(t, check())
-  ui.openAccountCheck('github-me')
-  await ui.waitFor(() => assert.ok(ui.window.document.querySelector('[data-check-locations]')))
+test('Check lists the problems first, each with its action, then what works', async (t) => {
+  const { ui, native, closed, retried } = await checkPage(t, check())
   const doc = ui.window.document
+  assert.deepEqual(called(native, 'AccountCheck'), [['github-me']])
+  assert.deepEqual(rowIds(doc), [
+    'clones:warn', 'outside:warn',
+    'credential:ok', 'api:ok', 'identity:ok', 'folder:ok', 'inside:ok',
+    'folder:info', 'stay:info',
+  ])
   const row = (name) => doc.querySelector(`[data-check-row="${name}"]`).textContent
   assert.match(row('credential'), /Credential \(token\)/)
   assert.match(row('api'), /Find and New work/)
@@ -104,27 +118,51 @@ test('Account check lists the health and where the clones live, and opens Tidy u
   const folders = [...doc.querySelectorAll('[data-check-row="folder"]')].map((li) => li.textContent)
   assert.match(folders[0], /~\/git\/github-me/)
   assert.match(folders[1], /~\/other\/github-me · not created yet/)
-  assert.match(row("clones"), /1 needs you/)
-  assert.match(doc.querySelector('[data-check-needing]').textContent, /me\/home/)
+  assert.match(row('clones'), /1 clone needs you/)
   assert.match(row('inside'), /1 clone in the account folder/)
-  assert.match(row('outside'), /2 clones outside it, which can move in/)
-  assert.match(row('stay'), /1 container or clone nested in one outside it/)
-  assert.equal(doc.querySelector('[data-check-row="missing"]'), null)
-  await ui.fireEvent.click(doc.querySelector('[data-check-tidy]'))
-  assert.deepEqual(tidied, [['github-me']])
+  assert.match(row('outside'), /2 clones outside the account folder, which can move in/)
+  assert.match(row('stay'), /1 container or clone nested in one stays where it is/)
+  await ui.fireEvent.click(doc.querySelector('[data-check-action="clones"]'))
+  assert.deepEqual(closed, ['github-me'], 'Show goes to the account\'s clones')
   await ui.fireEvent.click(doc.querySelector('[data-check-again]'))
   assert.deepEqual(retried, ['github-me'])
   await ui.waitFor(() => assert.equal(called(native, 'AccountCheck').length, 2))
 })
 
-test('Account check with every clone in its place offers no Tidy up', async (t) => {
-  const { ui } = await checkWindow(t, check({ outside: 0, stay: 0, missing: 2 }))
-  ui.openAccountCheck('github-me')
-  await ui.waitFor(() => assert.ok(ui.window.document.querySelector('[data-check-locations]')))
+test('Tidy up opens as a panel under its row and closes back', async (t) => {
+  const { ui, native } = await checkPage(t, check())
   const doc = ui.window.document
-  assert.equal(doc.querySelector('[data-check-tidy]'), null)
-  assert.match(doc.querySelector('[data-check-tile="locations"]').textContent, /Every clone in its place/)
+  await ui.fireEvent.click(doc.querySelector('[data-check-action="outside"]'))
+  await ui.waitFor(() => assert.ok(doc.querySelector('[data-tidy-row="src/me/app"]')))
+  assert.deepEqual(called(native, 'CloneTidyPlan'), [['github-me', []]])
+  assert.equal(doc.querySelector('[data-check-row="outside"]').nextElementSibling.querySelector('[data-tidy]') !== null, true, 'the panel sits under its row')
+  assert.equal(doc.querySelector('[data-check-action="outside"]'), null, 'the open panel replaces the button')
+  assert.equal(ui.screen.queryByRole('dialog'), null, 'no window opens')
+  await ui.fireEvent.click(doc.querySelector('[data-tidy-close]'))
+  await ui.waitFor(() => assert.equal(doc.querySelector('[data-tidy]'), null))
+  assert.ok(doc.querySelector('[data-check-action="outside"]'))
+})
+
+test("a clone's move request opens Check with the panel narrowed to it", async (t) => {
+  const { ui, native } = await checkPage(t, check(), { tidyRequest: { repos: ['src/me/app'], n: 1 } })
+  await ui.waitFor(() => assert.ok(ui.window.document.querySelector('[data-tidy]')))
+  assert.deepEqual(called(native, 'CloneTidyPlan'), [['github-me', ['src/me/app']]])
+})
+
+test('Check with every clone in its place offers no Tidy up', async (t) => {
+  const { ui } = await checkPage(t, check({ outside: 0, stay: 0, missing: 2 }))
+  const doc = ui.window.document
+  assert.equal(doc.querySelector('[data-check-row="outside"]'), null)
+  assert.equal(doc.querySelector('[data-check-action="outside"]'), null)
   assert.match(doc.querySelector('[data-check-row="missing"]').textContent, /2 clones not on disk/)
+})
+
+test('a broken credential leads the list with its fix and hides the API line', async (t) => {
+  const { ui } = await checkPage(t, check({ outside: 0 }), { credStatuses: { 'github-me': { status: 'error' } } })
+  const doc = ui.window.document
+  assert.equal(rowIds(doc)[0], 'credential:bad')
+  assert.ok(doc.querySelector('[data-check-action="credential"]'))
+  assert.equal(doc.querySelector('[data-check-row="api"]'), null)
 })
 
 async function menu(t, outsideFolder) {
@@ -166,15 +204,14 @@ async function windowFor(t, moves, rows = plan) {
   })
   ui.defaultBundle.configStore.set(config(['src/me/app', 'src/me/lib']))
   let reloads = 0
-  const view = ui.render(ui.TidyClonesModal, { props: { reloadFromDisk: async () => { reloads++ } } })
-  view.component.openTidy('github-me')
+  ui.render(ui.TidyPanel, { props: { accountKey: 'github-me', reloadFromDisk: async () => { reloads++ }, onClose: () => {} } })
   await ui.waitFor(() => assert.ok(ui.window.document.querySelector('[data-tidy-row="src/me/app"]')))
   return { ui, native, reloads: () => reloads }
 }
 
 const rowEl = (ui, key) => ui.window.document.querySelector(`[data-tidy-row="${key}"]`)
 
-test('the window lists each clone with its paths and why one cannot move', async (t) => {
+test('the panel lists each clone with its paths and why one cannot move', async (t) => {
   const { ui, native } = await windowFor(t, [])
   assert.deepEqual(called(native, 'CloneTidyPlan'), [['github-me', []]])
   const app = ui.within(rowEl(ui, 'src/me/app'))
@@ -192,7 +229,7 @@ const plan3 = [
   { source: 'src', repo: 'me/home', from: '~/elsewhere/home', to: '~/git/github-me/me/home' },
 ]
 
-test('after Move the window lists the moved clones, then the rest with why, and only Close', async (t) => {
+test('after Move the panel lists the moved clones, then the rest with why, and only Close', async (t) => {
   const { ui, native, reloads } = await windowFor(t, [
     (repos) => repos.map((r) => ({ source: 'src', repo: r.slice(4) })),
   ], plan3)
@@ -211,7 +248,7 @@ test('after Move the window lists the moved clones, then the rest with why, and 
   assert.ok(ui.within(rowEl(ui, 'src/me/lib')).getByText('Something already exists at the destination'))
   assert.ok(ui.within(rowEl(ui, 'src/me/home')).getByText('Not selected'))
   assert.equal(ui.screen.queryByRole('button', { name: 'Move' }), null)
-  assert.equal(doc.querySelector('.modal-foot').textContent.trim(), 'Close')
+  assert.equal(doc.querySelector('.tidy-foot').textContent.trim(), 'Close')
 })
 
 test('a Move where nothing moved says so and lists why', async (t) => {
@@ -225,5 +262,5 @@ test('a Move where nothing moved says so and lists why', async (t) => {
   assert.equal(doc.querySelector('[data-tidy-moved]'), null)
   assert.equal(doc.querySelector('[data-tidy-note]'), null)
   assert.ok(ui.within(rowEl(ui, 'src/me/app')).getByText('A Git operation of Gitbox is using this clone'))
-  assert.equal(doc.querySelector('.modal-foot').textContent.trim(), 'Close')
+  assert.equal(doc.querySelector('.tidy-foot').textContent.trim(), 'Close')
 })
