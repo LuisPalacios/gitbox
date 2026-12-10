@@ -262,13 +262,16 @@ func TestRenameAccount_ReconfiguresClonesOfALoadedConfig(t *testing.T) {
 	if err := credential.StoreToken("old", "pat-123"); err != nil {
 		t.Fatal(err)
 	}
-	clone := makeClone(t, cfg, "old", "alice/repo", "https://alice@github.com/alice/repo.git")
+	before := makeClone(t, cfg, "old", "alice/repo", "https://alice@github.com/alice/repo.git")
 	ReconfigureClones(cfg, "old")
 
 	if err := renameAccountInMemory(t, cfg, "old", "new"); err != nil {
 		t.Fatalf("RenameAccount: %v", err)
 	}
-	clone = status.RepoPath(cfg, "new", "alice/repo", cfg.Sources["new"].Repos["alice/repo"])
+	if _, err := os.Stat(before); !os.IsNotExist(err) {
+		t.Errorf("the clone is still at its old path %s: %v", before, err)
+	}
+	clone := status.RepoPath(cfg, "new", "alice/repo", cfg.Sources["new"].Repos["alice/repo"])
 	helpers := gitRun(t, clone, "config", "--local", "--get-all", "credential.helper")
 	if want := credential.StoreHelper(credential.CredentialFilePath("new")); !strings.Contains(helpers, want) {
 		t.Errorf("credential.helper = %q, want it to contain %q", helpers, want)
