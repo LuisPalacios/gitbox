@@ -14,8 +14,9 @@ type CloneTidyDTO struct {
 	From   string `json:"from"`
 	To     string `json:"to"`
 	// Reason is a fixed code that keeps the clone where it is
-	// (ops.FolderExists, ops.FolderOtherVolume, ops.FolderUnavailable,
-	// ops.FolderInUse), or "".
+	// (ops.FolderExists, ops.FolderOtherVolume, ops.FolderUnavailable), or
+	// "". Git work of Gitbox in the clone passes: it ends on its own, and
+	// Move checks it again and reports ops.FolderInUse.
 	Reason string `json:"reason,omitempty"`
 }
 
@@ -47,11 +48,7 @@ func (s *localSession) cloneTidyPlanLocal(accountKey string, repos []string) ([]
 	}
 	out := []CloneTidyDTO{}
 	for _, c := range ops.PlanCloneTidy(cfg, accountKey, repos) {
-		reason := c.Reason
-		if reason == "" && s.refuseBusyDeletion(c.From) != nil {
-			reason = ops.FolderInUse
-		}
-		out = append(out, CloneTidyDTO{Source: c.Source, Repo: c.Repo, From: pathkey.ShortHome(c.From), To: pathkey.ShortHome(c.To), Reason: reason})
+		out = append(out, CloneTidyDTO{Source: c.Source, Repo: c.Repo, From: pathkey.ShortHome(c.From), To: pathkey.ShortHome(c.To), Reason: c.Reason})
 	}
 	return out, nil
 }
