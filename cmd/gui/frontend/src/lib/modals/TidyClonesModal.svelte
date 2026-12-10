@@ -122,11 +122,11 @@
             <ul class="tidy-rows" data-tidy-moved>
               {#each moved as row (ref(row))}
                 <li class="tidy-row" data-tidy-row={ref(row)}>
-                  <span class="tidy-mark ok"><UIIcon name="check" size={14} inline /></span>
+                  <span class="tidy-mark ok"><UIIcon name="check" size={16} inline /></span>
                   <div class="tidy-paths">
                     <span class="tidy-name">{row.repo}</span>
                     <code class="tidy-path" title={row.from}><bdi dir="ltr">{row.from}</bdi></code>
-                    <div class="tidy-next"><span class="tidy-arrow">→</span><code class="tidy-path" title={row.to}><bdi dir="ltr">{row.to}</bdi></code></div>
+                    <div class="tidy-next"><span class="tidy-arrow">→</span><code class="tidy-path tidy-dest" title={row.to}><bdi dir="ltr">{row.to}</bdi></code></div>
                     {#if results[ref(row)] === 'worktrees'}
                       <span class="tidy-warn" data-tidy-result="worktrees">{$t('tidy.result.worktrees')}</span>
                     {/if}
@@ -143,7 +143,7 @@
                   <div class="tidy-paths">
                     <span class="tidy-name">{row.repo}</span>
                     <code class="tidy-path" title={row.from}><bdi dir="ltr">{row.from}</bdi></code>
-                    <span class="tidy-bad" data-tidy-result={why}>{reasonText(why, $t)}</span>
+                    <span class={why === 'notSelected' ? 'tidy-muted' : 'tidy-bad'} data-tidy-result={why}>{reasonText(why, $t)}</span>
                   </div>
                 </li>
               {/each}
@@ -204,6 +204,9 @@
   .tidy-arrow { flex: none; font-size: 12px; }
   .tidy-mark { flex: none; margin-top: 1px; }
   .tidy-mark.ok { color: var(--state-success); }
+  .tidy-mark.ok :global(svg path) { stroke-width: 3.2; }
+  .tidy-dest { color: var(--state-success); }
+  .tidy-muted { font-size: 12px; color: var(--text-secondary); }
   .tidy-heading { font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; margin: 14px 0 6px; }
   .tidy-warn { font-size: 12px; color: var(--state-attention); }
   .tidy-bad { font-size: 12px; color: var(--state-danger); }
