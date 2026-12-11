@@ -224,3 +224,15 @@ test('a dirty branch without upstream names the case in its hint, never "up to d
   assert.equal(card.querySelector('.gitbox-hint-text').textContent, 'spike · Local branch · 2 changed files')
   assert.equal(hintKeys(card), '~ changed')
 })
+
+test('Pull stays off while the startup fetch or a Fetch all runs', async (t) => {
+  const { show, calls } = await rowUI(t)
+  const waiting = show({ status: 'behind', behind: 3 }, { pullWaitsFetch: true })
+  const pull = waiting.querySelector('.btn-pull')
+  assert.equal(pull.disabled, true, 'the counts are stale until the fetch ends')
+  pull.click()
+  assert.deepEqual(calls.splice(0), [])
+
+  const ready = show({ status: 'behind', behind: 3 })
+  assert.equal(ready.querySelector('.btn-pull').disabled, false, 'positive control')
+})
