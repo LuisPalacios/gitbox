@@ -41,7 +41,7 @@ shellcheck bootstrap actionlint markdown docs-parity ui-labels harness selftest"
 CHECK_GROUPS="go"
 
 # Pinned tool versions. Bump deliberately; a new release can add findings.
-STATICCHECK="honnef.co/go/tools/cmd/staticcheck@v0.8.1"
+STATICCHECK="honnef.co/go/tools/cmd/staticcheck@v0.8.2"
 MODERNIZE="golang.org/x/tools/go/analysis/passes/modernize/cmd/modernize@v0.50.0"
 GOVULNCHECK="golang.org/x/vuln/cmd/govulncheck@v1.8.0"
 DEADCODE="golang.org/x/tools/cmd/deadcode@v0.50.0"
