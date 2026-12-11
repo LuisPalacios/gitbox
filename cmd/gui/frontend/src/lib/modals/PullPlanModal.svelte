@@ -24,7 +24,7 @@
       <h3 id="pull-plan-title">{plan.account ? $t('pullPlan.accountTitle', { account: plan.account }) : $t('pullPlan.title')}</h3>
     </div>
     <div class="modal-body">
-      <p>{$t(count === 1 ? 'pullPlan.project' : 'pullPlan.projects', { n: count })}</p>
+      <p class="count">{$t(count === 1 ? 'pullPlan.project' : 'pullPlan.projects', { n: count })}</p>
       {#if plan.stale}
         <p role="status">{$t('pullPlan.stale')}</p>
       {/if}
@@ -37,8 +37,8 @@
             {#each groups as group}
               {#each group.projects as project}
                 <tr>
-                  <td><bdi>{project.source}/{project.repo}</bdi></td>
-                  <td>
+                  <td class="repo"><bdi><span class="source">{project.source}/</span>{project.repo}</bdi></td>
+                  <td class="action">
                     {#if project.behind}
                       {$t('pullPlan.fastForward', { n: project.behind })}
                     {:else if project.reason}
@@ -65,10 +65,16 @@
 </div>
 
 <style>
-  .modal { width: min(580px, 90vw); }
-  .modal-body { max-height: 60vh; overflow: auto; }
+  /* The app's list scale (12-13px), wide enough for a long clone name and
+     its action on one line each. */
+  .modal { width: min(860px, calc(100vw - 48px)); }
+  .modal-body { max-height: 60vh; overflow: auto; font-size: 13px; color: var(--text-primary); }
   p { margin: 0 0 8px; }
-  table { border-collapse: collapse; width: 100%; text-align: start; }
-  th, td { padding: 6px 8px; text-align: start; border-bottom: 1px solid var(--border); }
-  td:first-child { overflow-wrap: anywhere; }
+  .count { color: var(--text-secondary); }
+  table { border-collapse: collapse; width: 100%; text-align: start; font-size: 12px; }
+  th, td { padding: 4px 8px; text-align: start; border-bottom: 1px solid var(--border); }
+  th { font-size: 11px; font-weight: 600; color: var(--text-muted); position: sticky; top: 0; background: var(--bg-card); }
+  .repo { overflow-wrap: anywhere; }
+  .source { color: var(--text-muted); }
+  .action { white-space: nowrap; color: var(--text-secondary); }
 </style>

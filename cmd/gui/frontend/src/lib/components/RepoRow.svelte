@@ -13,6 +13,8 @@
     deleteMode: boolean;
     folderDeleteFailures: Record<string, string>;
     fetchingRepos: Record<string, boolean>;
+    // Pull waits for the startup fetch, or a Fetch all, to end.
+    pullWaitsFetch?: boolean;
     collapsedRepos: Set<string>;
     // Containers ("source/repo") whose root holds several .code-workspace
     // files and no pick yet.
@@ -111,6 +113,7 @@
   export let deleteMode: boolean;
   export let folderDeleteFailures: Record<string, string> = {};
   export let fetchingRepos: Record<string, boolean>;
+  export let pullWaitsFetch = false;
   export let collapsedRepos: Set<string>;
   export let workspaceChoices: Set<string>;
   export let revealLabel: string;
@@ -499,7 +502,7 @@
         {#if !seg || seg.word}{@render words()}{/if}
         {#if presentation.primaryAction === 'update'}
           <!-- A narrow list shows only the arrow; the name and help stay. -->
-          <button use:ro={'pullRepo'} use:hint={{ text: $t('repo.pullTip'), code: PULL_COMMAND }} class="btn-action btn-pull" aria-label={$t('repo.pull')}
+          <button use:ro={'pullRepo'} use:hint={{ text: $t('repo.pullTip'), code: PULL_COMMAND }} class="btn-action btn-pull" aria-label={$t('repo.pull')} disabled={pullWaitsFetch}
             on:click|stopPropagation={() => syncRepo(rowSourceKey, repoName)}><span class="pull-icon"><UIIcon name="pull" size={15} /></span><span class="pull-text">{$t('repo.pull')}</span></button>
         {:else if presentation.primaryAction === 'clone'}
           <button use:ro={'cloneRepo'} class="btn-action" on:click|stopPropagation={() => cloneRepo(rowSourceKey, repoName)}>{$t('repo.clone')}</button>
@@ -628,7 +631,8 @@
     /* Colours only: a stage change must not animate the size it measures. */
     transition: background 0.15s, color 0.15s, border-color 0.15s;
   }
-  .btn-action:hover { background: var(--bg-hover); color: var(--text-primary); border-color: var(--border-hover); }
+  .btn-action:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-primary); border-color: var(--border-hover); }
+  .btn-action:disabled { opacity: 0.4; cursor: default; }
   .btn-fetch:disabled { opacity: 1; }
   .icon-spin { display: inline-flex; align-items: center; }
   /* AI, editor, terminal, fetch and ⋯: one group, evenly spaced. */

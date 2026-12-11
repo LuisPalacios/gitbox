@@ -101,7 +101,7 @@ When the list narrows, every row compacts its right block one step at a time, ju
 
 **Pull all** brings every clean clone that is behind up to date, then downloads the projects whose folder is missing. It runs `git pull --ff-only --no-autostash --prune`, which only moves a branch forward. **Pull** on an account card does the same for one account. A row's **Pull** does it for one clone. Its help card explains the fast-forward and shows the `git pull --ff-only` it runs.
 
-Just before each pull, Gitbox checks the clone again. It skips a clone with local changes, conflicts or an operation in progress. It never sets changes aside (stash). If an editor writes during the pull and Git refuses, the row reports the new local work. Hover the status segment to see why Gitbox skipped a clone. A pull of a single clone also says why in a notice. While a pull runs, the other pull buttons are disabled.
+Just before each pull, Gitbox checks the clone again. It skips a clone with local changes, conflicts or an operation in progress. It never sets changes aside (stash). If an editor writes during the pull and Git refuses, the row reports the new local work. Hover the status segment to see why Gitbox skipped a clone. A pull of a single clone also says why in a notice. While a pull runs, the other pull buttons are disabled. They also stay disabled until the first fetch after launch ends, and while **Fetch all** runs, so a pull never works from out-of-date counts.
 
 With **Show plan before Pull all** on (it starts off), **Pull all** first lists each project and what it will do. It warns when the last check may be out of date. **Cancel** closes the plan. **Go** checks each update again and runs it. The result counts the projects skipped since the plan opened.
 

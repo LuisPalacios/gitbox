@@ -204,7 +204,7 @@
     }
   }
   const {
-    syncing, fetchRun, pullRun, fetchingAll, fetchingRepos, lastFetchTime, networkDown, credStatuses,
+    syncing, fetchRun, pullRun, fetchingAll, refreshing, fetchingRepos, lastFetchTime, networkDown, credStatuses,
     rollbackVersion, remoteTint,
     firstRun, cfgLoadErrorModal, cfgLoadErrorMsg, cfgLoadErrorBusy, cfgRepairFailure, cfgBackups, configPath, serverOS,
     reloadError, repoNesting, credentialFindings, orphanList, ignoredClones, skippedClones, skippedFolders, skippedScans,
@@ -406,8 +406,12 @@
   let loadingPullPlan = false;
   $: if (remoteOffline) pullPlan = null;
 
+  // A fetch decides what is behind: until the cold start's first fetch ends,
+  // and while any Fetch all runs, a pull or its plan would read stale counts.
+  $: pullWaitsFetch = $refreshing || $fetchingAll;
+
   // One pull run at a time: Pull all and every account's Pull wait for it.
-  $: pullBusy = $syncing || loadingPullPlan || !!pullPlan || remoteOffline;
+  $: pullBusy = $syncing || loadingPullPlan || !!pullPlan || remoteOffline || pullWaitsFetch;
 
   const syncAll = () => startPull('');
   const pullAccount = (accountKey: string) => startPull(accountKey);
@@ -417,7 +421,7 @@
   async function startPull(account: string) {
     // Live values, not pullBusy: a second click can land before Svelte
     // recomputes it.
-    if ($syncing || loadingPullPlan || pullPlan || remoteOffline) return;
+    if ($syncing || loadingPullPlan || pullPlan || remoteOffline || get(refreshing) || get(fetchingAll)) return;
     if (!$configStore?.global?.show_pull_plan) {
       await executePullAll('', account);
       return;
@@ -444,6 +448,7 @@
     const key = `${sourceKey}/${repoKey}`;
     // The open clone keeps Bring in updates on screen while it pulls (#566).
     if ($repoStates[key]?.status === 'syncing') return;
+    if (get(refreshing) || get(fetchingAll)) return;
     markSyncStart(key, 'syncing');
     bridge.pullRepo(sourceKey, repoKey);
   }
@@ -1407,7 +1412,7 @@
   // every repo view (RowProps in RepoRow.svelte).
   let rowProps: RowProps;
   $: rowProps = {
-    deleteMode, folderDeleteFailures, fetchingRepos: $fetchingRepos, collapsedRepos, workspaceChoices: $workspaceChoices,
+    deleteMode, folderDeleteFailures, fetchingRepos: $fetchingRepos, pullWaitsFetch, collapsedRepos, workspaceChoices: $workspaceChoices,
     revealLabel, configEditors, configProfiles, configAIHarnesses, actionMenuRepo, openPRPopover,
     expandedRepo, repoDetail, detailLoading, cloneLayout, setCloneLayout, repoActions, credentialStatuses: $credStatuses, fixProofCredential,
     activateRepoRow, askDelete, syncRepo, cloneRepo, fetchRepo, toggleActionMenu, closeActionMenu,
@@ -1601,7 +1606,7 @@
 {#if active && framed}
   <!-- svelte-ignore a11y-no-static-element-interactions -->
   <div class="frame-head" on:dblclick={zoomFromFrame}>
-    <TopBar bare={!dashboard} dimmed={dashboard && remoteOffline} syncing={$syncing} pullPlanBusy={loadingPullPlan || !!pullPlan} fetchingAll={$fetchingAll} {themeChoice} bind:deleteMode showSettings={prefsShown} {toggleSettings} remote={windowMode === 'remote' ? $remoteState : null}
+    <TopBar bare={!dashboard} dimmed={dashboard && remoteOffline} syncing={$syncing} pullPlanBusy={loadingPullPlan || !!pullPlan || pullWaitsFetch} fetchingAll={$fetchingAll} {themeChoice} bind:deleteMode showSettings={prefsShown} {toggleSettings} remote={windowMode === 'remote' ? $remoteState : null}
       {syncAll} runFetchAll={() => runFetchAll(true)} {cycleTheme} {rail} {sidebarShortcut} {toggleSidebar}>
       <UpdatePill bind:updateInfo={$updateInfo} bind:updateApplying={$updateApplying} bind:updateError bind:updateDismissed={$updateDismissed} updateProgress={$updateProgress} updateDone={$updateDone} />
     </TopBar>
