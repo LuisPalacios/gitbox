@@ -106,6 +106,14 @@ Gitbox looks for a new release at launch and every six hours. The update pill in
 
 The [documentation index](docs/README.md) covers daily use, customizing, credentials, remote hosts and the config file, in English and Spanish.
 
+## How it is built
+
+Gitbox is one desktop binary, `GitboxApp`, written in Go. The window is a Svelte app compiled to plain HTML, CSS and JavaScript and embedded in the binary. Wails opens a native window and shows that UI in the webview the operating system already ships: WebView2 on Windows, WKWebView on macOS and WebKitGTK on Linux. The UI calls Go through Wails bindings, and Go pushes progress back as events. The Go library under `pkg/` runs the system `git` and calls each provider's API over HTTP.
+
+<p align="center">
+  <img src="docs/diagrams/tech-stack.png" alt="Gitbox tech stack. Inside the GitboxApp binary, a native Wails window holds the OS webview that renders the Svelte UI. The UI calls the Wails glue in cmd/gui through bindings and receives events from it. The glue calls the Go library in pkg/, which runs the system git and calls the provider APIs, both outside the binary." width="600" />
+</p>
+
 ## Contributing
 
 The [developer guide](docs/developer-guide.md) covers building from source, the design rules and the tests.
